@@ -4,7 +4,9 @@
 //    ("Camaron A La Plancha Tacos" -> "grilled shrimp tacos"), and its menu-description ingredients for house names
 //    ("New York taco" -> "Angus beef taco"). Run it once per Yelp listing at the same address (find them with Yelp
 //    search by name; one business can have unrelated slugs such as kikos-place-seafood-san-diego and kikos-place-san-diego-15).
-// 2. paste this file; poll window.PR2 ({done, stop, err}); calls over 45 s time out so the loop runs un-awaited.
+// 2. paste this file; poll window.PR2 ({done, stop, err, note, fin}); calls over 45 s time out so the loop runs un-awaited.
+//    Finished venues are saved to localStorage.cpR and skipped on a re-paste, so a lost tab or a stop loses nothing
+//    (localStorage.removeItem('cpR') before a new region). Gateway errors (5xx) are retried; 403/429 stop the run.
 // 3. dump: document.body.innerHTML='<pre id=o></pre>'; o.textContent = Object.entries(R).filter(([k,v])=>Object.keys(v.m).length)
 //      .map(([k,v])=>k+'|'+v.slug+'|'+Object.entries(v.m).map(([i,[p,c]])=>i+'='+p+'~~'+c).join(';;')).join('\n')
 //    then read it with get_page_text. Review the captions: drop any that name a different or several dishes, then
@@ -12,7 +14,8 @@
 const SW = new Set('the and with a of de la el en y al in on for pc add plus gf v our served du des le'.split(' '));
 window.toks = s => (s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/\([^)]*\)/g, ' ').replace(/[^a-z0-9 ]/g, ' ')
   .split(/\s+/).filter(w => w && !SW.has(w) && !/^\d+$/.test(w)).map(w => (w.length > 3 && w.endsWith('s') && !w.endsWith('ss') ? w.slice(0, -1) : w)));
-window.R = {}; window.PR2 = { done: 0, stop: false, cur: '' };
+window.saved = () => { try { return JSON.parse(localStorage.getItem('cpR') || '{}'); } catch { return {}; } }; // no localStorage under the unit test
+window.R = window.saved(); window.PR2 = { done: 0, stop: false, cur: '', note: '' };
 window.sl = ms => new Promise(r => setTimeout(r, ms));
 window.photoCaption = (business, alt) => {
   const prefix = new RegExp('^' + business.trim().split(/\s+/).map(part => part.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('\\s+') + '\\s+-\\s+', 'i');
@@ -21,15 +24,22 @@ window.photoCaption = (business, alt) => {
 };
 window.getPh = async slug => {
   const seen = {};
+  let fails = 0;
   for (let s = 0; s <= 1500; s += 30) { // every page: some trucks have 1,000+ photos
     if (window.PR2.stop) break;
-    let r; try { r = await fetch('/biz_photos/' + slug + '?tab=food&start=' + s); } catch (e) { continue; }
+    let r; try { r = await fetch('/biz_photos/' + slug + '?tab=food&start=' + s); } catch (e) { r = { status: 599 }; }
+    if (r.status >= 500 && ++fails <= 2) { await window.sl(45000); s -= 30; continue; } // gateway timeout: retry the same page
     if (r.status !== 200) { window.PR2.stop = true; window.PR2.err = slug + ' ' + r.status; break; } // bot check: ask the user to clear it
+    fails = 0;
     const d = new DOMParser().parseFromString(await r.text(), 'text/html'); let n = 0;
     const heading = d.querySelector('h1')?.textContent?.trim() || '';
     // Business names can contain " - " (Lionfish ... - San Diego). Splitting
     // the whole alt at segment 1 silently treated the city as the caption.
-    if (!heading.startsWith('Photos and videos for ')) { window.PR2.stop = true; window.PR2.err = slug + ' missing photo-gallery heading'; break; }
+    if (!heading.startsWith('Photos and videos for ')) {
+      // past the last page Yelp can answer with a page that has no gallery heading; only the first page proves a problem
+      if (s === 0) { window.PR2.stop = true; window.PR2.err = slug + ' missing photo-gallery heading'; } else window.PR2.note += slug + ' end@' + s + ' ';
+      break;
+    }
     const business = heading.slice('Photos and videos for '.length);
     for (const i of d.querySelectorAll('img')) {
       const src = i.src || '';
@@ -38,7 +48,7 @@ window.getPh = async slug => {
       const id = src.split('/bphoto/')[1].split('/')[0];
       if (!seen[id]) { seen[id] = caption; n++; }
     }
-    await window.sl(2200 + Math.random() * 1500);
+    await window.sl(3500 + Math.random() * 1800);
     if (n < 5) break;
   }
   return seen;
@@ -60,7 +70,12 @@ window.match = (items, ph) => {
 };
 (async () => {
   for (const [vid, [slug, items]] of Object.entries(window.P)) {
+    if (window.R[vid]) { window.PR2.done++; continue; }
     if (window.PR2.stop) break; window.PR2.cur = vid;
-    const ph = await window.getPh(slug); window.R[vid] = { slug, n: Object.keys(ph).length, m: window.match(items, ph) }; window.PR2.done++;
+    const ph = await window.getPh(slug); if (window.PR2.stop) break; // a cut-off venue is rescanned from the start
+    window.R[vid] = { slug, n: Object.keys(ph).length, m: window.match(items, ph) }; window.PR2.done++;
+    localStorage.setItem('cpR', JSON.stringify(window.R));
+    await window.sl(4000);
   }
+  window.PR2.fin = 1;
 })();

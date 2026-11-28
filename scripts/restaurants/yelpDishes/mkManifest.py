@@ -1,7 +1,7 @@
 """Build an applyReviewed.py manifest from reviewed Yelp photo candidates.
 Usage: SCRATCH=<dir> python3 mkManifest.py <batchdir> <accepted candidate numbers, comma separated>
 <dir>/<batchdir>/cand.txt lines: folder|localRecordId|yelpSlug|itemName|photoId|yelpCaption; <n>.jpg are the downloaded photos
-(numbered by line). <dir>/dallas-venues.json: [{id,kind,name,...}] of local records. Writes up/<folder>/<item>.jpg, manifest.json and
+(numbered by line). <dir>/$VENUES (default dallas-venues.json): [{id,kind,name,...}] of local records. Writes up/<folder>/<item>.jpg, manifest.json and
 files.txt (feed files.txt to uploadDishPhotos.ts auto, then applyReviewed.py --local --apply, then syncPhotosToProd.py)."""
 import sys,json,re,shutil,os
 from urllib.request import Request,urlopen
@@ -10,7 +10,7 @@ S=os.environ.get('SCRATCH') or sys.exit('set SCRATCH=<work dir containing dallas
 bd,acc=sys.argv[1],set(int(x) for x in sys.argv[2].split(','))
 T=open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'../../../.scrape/admin-local.token')).read().strip()
 def g(p): return json.load(urlopen(Request('http://localhost:3000'+p,headers={'Authorization':'Bearer '+T}),timeout=60))
-V={v['id']:v for v in json.load(open(S+'/dallas-venues.json'))}
+V={v['id']:v for v in json.load(open(S+'/'+os.environ.get('VENUES','dallas-venues.json')))}
 rows=[l.rstrip('\n').split('|') for l in open(f'{S}/{bd}/cand.txt')]
 recs={};man=[];files=[]
 for n,r in enumerate(rows,1):

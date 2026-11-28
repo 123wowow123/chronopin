@@ -108,6 +108,24 @@ Dallas on prod before the round: 613 items, 85 photos, 32 reviews.
   earlier run, so a local "gap" can already be filled on prod. Rejected: dark shots, half-eaten plates, a person in frame, and a
   mislabelled burrata filed under "chicken wings" (Yelp alt text can carry unrelated tag words). Dallas total from this work: 36 photos on prod.
 
+## Houston run (2026-11-28): photos 198 -> 230, reviews 20 -> 33 (prod, 646 items)
+- Venue list: local content + specials records whose `pinSourceUrl` is in `.scrape/menu-photo-gaps-houston.json`; save it as
+  `<SCRATCH>/houston-venues.json` and run `VENUES=houston-venues.json python3 .../mkManifest.py <batch> <numbers>`.
+- Branch check in bulk: after the `/search` lookups, fetch `/biz/<slug>` for the top two links and compare `"streetAddress"` with the
+  specials `profile.address` / content pin `address` (Chama Gaucha resolved only to Katy, Cafe Rabelais to another cafe: skipped).
+- The matcher now saves finished venues to `localStorage.cpR`, retries 5xx and ends a gallery quietly when a later page has no heading
+  (Uchi). A dropped Chrome connection had lost the first pass's in-memory results. 32 venues took about an hour with no 403.
+- Process finished venues while the scan runs: download one at a time (1.5 s apart) from
+  `https://s3-media0.fl.yelpcdn.com/bphoto/<id>/o.jpg`, contact sheet, apply, sync.
+- Rejects worth knowing: a "vegan" minestrone with bacon, a negihama hand roll for a maki line, a mixed shrimp/calamari platter for
+  calamari, entree portions with sides for a happy-hour small plate, captions naming two dishes.
+- Specials records with `regionSlug: null` (Gyu-Kaku, prod 501) are invisible to the sync scripts' `?region=` lookup: they report
+  `applied 0 venues`. Write those straight to prod (`saveDishReviews.py <catalog with the prod id> --prod --apply`).
+- Yelp review extraction that worked: on `/biz/<slug>?q=<dish>` wait 6-7 s, take `main ul li` cards that carry a date, cut at
+  "Business owner", and print only `name | date | sentences matching the dish and an opinion word`; strip `?&=` from the output
+  (so re-read any quote that had one). Store one review per item per source URL (the save and sync scripts key on `sourceUrl`).
+  Skip pre-2018 quotes and quotes about another preparation (flatbread vs spread, pork belly mac vs bites, entree vs happy-hour size).
+
 ## Background jobs
 A `nohup ... &` loop dies when its wrapper command exits. Run a long sync/dry-run loop as one `run_in_background` Bash command.
 

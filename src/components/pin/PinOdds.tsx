@@ -111,10 +111,10 @@ export function PinOdds({ pinId, ours }: { pinId: number; ours?: PinForecastOutc
   // Resolved markets are history: they stay folded away until asked for.
   const open = markets.filter((m) => !m.closed);
   const visible = showResolved ? markets : open;
-  // Two to a row from sm up; an odd one out at the end takes the full row.
-  // (The sr-only heading is absolutely positioned, so it takes no cell.)
+  // One market to a row: two side by side squeeze the titles and the
+  // Market / Chronopin columns.
   return (
-    <section aria-labelledby="odds-heading" className="mb-4 grid gap-3 sm:grid-cols-2 sm:[&>div:last-of-type:nth-of-type(odd)]:col-span-2">
+    <section aria-labelledby="odds-heading" className="mb-4 flex flex-col gap-3">
       <h2 id="odds-heading" className="sr-only">
         {t('odds.heading')}
       </h2>
