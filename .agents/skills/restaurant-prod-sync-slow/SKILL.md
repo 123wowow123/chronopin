@@ -41,6 +41,71 @@ research rules: `.agents/skills/restaurant-guide-research/SKILL.md` ("All-cities
    budgets, zero pending operations. Preserve production-only fields. Update `ToDo.md` with the new totals and the
    next region.
 
+## Sync is not research (learned 2026-11-27, Dallas)
+The sync scripts only copy photos/reviews that already exist locally. A dry run over Austin, Columbus, Dallas, Houston,
+San Diego and San Jose found **0 items to copy**: prod already had everything local had. Most of the real gap (ToDo.md:
+~41k photo gaps, ~54k review gaps) is un-researched. So "get missing photos/reviews on prod" = research locally first,
+then sync. Start by listing a region's gaps from prod (not the stale `.scrape/menu-photo-gaps-<region>.json` counts).
+Dallas on prod before the round: 613 items, 85 photos, 32 reviews.
+
+## Research and push loop that worked (Dallas photos, 2026-11-27/28)
+1. Refresh both admin tokens (`admin-login-refresh`); they expire overnight and 401 the scripts.
+2. Local items without a photo, per venue -> `dallas-venues.json` (local ids differ from prod; match by `pinSourceUrl`).
+3. Yelp slugs: in one Yelp tab, fetch `/search?find_desc=<name>&find_loc=<city>` for each venue (3-4 s apart) and read the
+   top `/biz/` links. Chains have several branches: confirm the branch address (`"streetAddress"` in `/biz/<slug>`) against the pin
+   (Mignon resolved only to the Plano branch: skipped).
+4. `scripts/restaurants/yelpDishes/matcher.browser.js` (paste into `javascript_tool`, run un-awaited, poll `window.PR2`). Order is
+   numeric by venue id. Big galleries are slow (Uchi 1,530 photos, Lucia 1,234, Cattleack 1,015: several minutes each).
+5. Download matches, build a labelled contact sheet, view every photo. Reject multi-dish trays and captions naming other dishes.
+6. `SCRATCH=<dir> python3 scripts/restaurants/yelpDishes/mkManifest.py <batch> <accepted numbers>`, then
+   `npx tsx scripts/restaurants/uploadDishPhotos.ts auto $(cat files.txt)`, `applyReviewed.py --local --apply`, then
+   `syncPhotosToProd.py <region> --only "<venue>" --delay 5 --apply` per venue with a ~20 s pause between venues.
+   Result: Elephante 16 photos (39 rows), 7 more venues 15 photos.
+
+## Yelp limits
+- A scan of ~10 venues (~25 min of paging) ended in a Yelp **403 bot check** (`window.PR2.err`). Stop; the owner clears it in
+  Chrome ("yelp also cleared" 2026-11-28), then resume from the venue that failed. Keep gaps of 3+ s between page fetches.
+- `browser_batch` with several 40 s polls times out: poll with single `javascript_tool` calls of at most ~44 s.
+- Review text is script-rendered: use `navigate` to `/biz/<slug>?q=<dish>`, wait 4 s, read `main ul li` with `javascript_tool`
+  (the Yelp review pass; output is truncated around 700 chars per review, so extract only the sentence naming the dish).
+- Close the Chrome tab when a batch ends.
+
+## Review pass (Dallas, 2026-11-28)
+- **Quote budget: each source URL may carry at most 25 words in total** across every dish and menu of a record set
+  (`.scrape/menu-research-all-2026-11-13/resumed-audit.py`, counts unique quotes per `sourceUrl`). One Yelp biz URL covers a whole venue,
+  so Yelp yields only about two short quotes per venue. Articles (The Infatuation, Michelin, local press) each have their own budget,
+  so prefer them for volume. Check the venue's existing prod reviews first (Elephante already used Paper City, 11 words).
+- Yelp dish reviews: `navigate` to `/biz/<slug>?q=<dish>`, wait 4 s, read `main ul li` with `javascript_tool`, keep only the sentence
+  naming that exact dish (skip multi-dish lists), take the reviewer name from the start of the card text ("Amaya R.") and the date
+  from the card. `sourceUrl` = the biz URL without `?q`. Review links with `hrid=`/`user_details` are blocked in tool output.
+- Save locally with `scripts/restaurants/yelpDishes/saveDishReviews.py catalog.json [--apply]` (content or specials, adds to every menu's
+  item of that exact name, enforces 25 words per source, 6 reviews per item, readback), then
+  `syncReviewsToProd.py <region> --only "<venue>" --delay 5 --apply`. First run: Elephante Vodka Gratinata and Branzino (2 reviews, 4 rows).
+- Keep criticism as well as praise when the budget allows (Elephante's "Whipped Eggplant: Wouldn't recommend" did not fit).
+
+## Press reviews (Dallas, 2026-11-28): low yield, check budgets first
+- WebSearch finds candidate articles; its summaries are paraphrases, so read the page (web-fetch agent, ask for verbatim sentences with
+  title/author/date) before quoting. **D Magazine and Dallas Observer return 403 to fetch**: read them in Chrome or skip. The Infatuation,
+  CultureMap, CraveDFW, People Newspapers and What Now loaded.
+- Before searching, list the sources already quoted on prod (content + specials, `limit=1000`) with their word totals: the earlier
+  review rounds had already spent the budget of the obvious sources (Infatuation Cattleack 24/25, People Newspapers Nobu 8, Paper City
+  Elephante 11). Only a new source or a short fragment fits. A quote must be an evaluation of that exact dish: pre-opening menu
+  descriptions (CultureMap Nuri tartare, What Now Bluebonnet deviled eggs) and a different preparation (tuna tartare vs "Steak Tartare Cigar")
+  do not qualify.
+- Dallas result: only Lucia "Chef's Choice Salumi" (CraveDFW, 14 words) was addable from this batch.
+
+## Resuming after a Yelp 403 (Dallas, 2026-11-28)
+- After the owner clears the check, re-run only the venues that did not finish (rebuild `window.P` from the local record's items that
+  still have no photo; drop drinks, wine, beer, spirits and "(glass)" lines, they never have a photo). A venue that was cut off mid-scan
+  (Yardbird) must be re-scanned from the start.
+- Slow the second pass down: 3.0-4.8 s between photo pages and 4 s between venues; budget about 2-5 minutes per venue (galleries of
+  1,000+ photos take longest) and poll with single ~44 s `javascript_tool` calls. Venues come out in numeric record-id order.
+- Navigate the Yelp tab to any `/biz/` page first so relative `fetch('/biz_photos/...')` calls run on yelp.com.
+- Skip venues whose Yelp branch address differs from the pin (Mignon: Plano) and low-yield venues whose gaps are all drinks or promos.
+
+## Background jobs
+A `nohup ... &` loop dies when its wrapper command exits. Run a long sync/dry-run loop as one `run_in_background` Bash command.
+
 ## Traps
 - Anonymous rapid `GET /pin/<id>` loops against prod trigger the `?cg=1` crawler guard (403). Verify with the authenticated
   admin API readbacks and at most a few page loads; keep a cookie jar (`403 Cookies are required` otherwise).

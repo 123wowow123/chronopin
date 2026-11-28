@@ -154,3 +154,13 @@ asked for both to be done, and for them to be part of every 06:00 / 18:00 run:
 - `find_pins` can return `[]` for recent pins that exist: check duplicates with `create_pin`'s 409 and prod
   `/api/admin/db/Pin` by source URL.
 - **Layoffs.fyi** is an Airtable embed: `get_page_text` is empty and the iframe `src` is filtered. Open it in the owner's Chrome, scroll the table (newest rows first) and read the screenshots. It lists confirmed rounds, so use it to find confirmed layoffs with no pin (check prod `/api/admin/db/Pin?title.like=%25Company%25`, one filter per call), not forecasts. Reddit is blocked by the Chrome tool's site policy: record it as a gap, do not route around it. After the run closes, `create_pin` refuses ("No run is open"): use `POST /api/admin/db/Pin` as the curator.
+
+## Never stop a lane unfinished (owner, 2026-11-28)
+
+Run 54 closed after a light pass (sentiment, markets, ads only) with revisits, event info, model rubrics,
+forecasts, competitors, duplicates, layoffs and quakes untouched. The owner's instruction: **do not stop the lanes
+without finishing.** A "run the 6am/6pm job" request means every lane is worked to its end (queues drained, every
+revisit mark re-checked) before `--finish`, in the same session, with no status question to the owner. If
+the session is running out of room, hand lanes to background subagents rather than closing early, and
+never write "Not done" for a lane without a named concrete blocker (session limit, unreadable source). If a run
+was closed early, reopen another with `--prepare` and finish the lanes it skipped.

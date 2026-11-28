@@ -52,7 +52,7 @@ type Info = {
   primaryData?: { lastSalePrice: string; netChange: string; percentageChange: string; lastTradeTimestamp: string };
 };
 
-type ChartQuote = { symbol: string; company: string; lastSalePrice: string; netChange: string; percentageChange: string; timeAsOf: string };
+type ChartQuote = { symbol: string; company: string; lastSalePrice: string; netChange: string; percentageChange: string; timeAsOf: string; previousClose?: string; volume?: string };
 
 function parseInfoQuote(info: Info | null): (StockQuote & { name: string }) | null {
   const price = nasdaqNumber(info?.primaryData?.lastSalePrice);
@@ -174,9 +174,27 @@ async function readDailyBars(symbol: string): Promise<DailyBar[]> {
       const volume = nasdaqNumber(row.volume);
       return day && close != null && volume != null ? [{ day, close, volume }] : [];
     });
-    if (bars.length) return bars;
+    if (bars.length) return withLatestSession(symbol, assetClass, bars);
   }
   return [];
+}
+
+// Nasdaq's historical table runs a session or more behind its live quote (BW's
+// ended 11/25 while the quote already read 11/27), so the streak and the
+// up / down counts missed the latest day. Add that session from the quote when
+// it is newer than the last bar and follows on from it: its previous close is
+// the last bar's close, so no session sits unseen between them.
+async function withLatestSession(symbol: string, assetClass: AssetClass, bars: DailyBar[]): Promise<DailyBar[]> {
+  const last = bars.reduce((a, b) => (b.day > a.day ? b : a));
+  const quote = await get<ChartQuote>(`/quote/${q(symbol)}/chart?assetclass=${assetClass}`).catch(() => null);
+  const t = quote ? Date.parse(`${quote.timeAsOf} UTC`) : NaN;
+  const close = nasdaqNumber(quote?.lastSalePrice);
+  const previous = nasdaqNumber(quote?.previousClose);
+  const volume = nasdaqNumber(quote?.volume);
+  if (!Number.isFinite(t) || close == null || previous == null || volume == null) return bars;
+  const day = new Date(t).toISOString().slice(0, 10);
+  if (day <= last.day || Math.abs(previous - last.close) > 0.005 * last.close) return bars;
+  return [...bars, { day, close, volume }];
 }
 
 // The last session's minute prices (pre-market included), as instants.
