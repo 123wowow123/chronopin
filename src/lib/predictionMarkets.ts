@@ -102,6 +102,27 @@ export function marketRefKey(ref: MarketRef): string {
   return ref.source === 'Kalshi' ? `k:${ref.ticker}` : ref.source === 'Polymarket' ? `p:${ref.slug}` : `u:${ref.slug}`;
 }
 
+// The one market whose rows Chronopin's per-row chances (PinForecast.outcomes)
+// belong to, by its url. Rows are matched by label and markets share labels
+// ("December 31, 2027"), so only one panel may show them: the pin's own
+// (sourceUrl) market, or when none of the rows are its, an open market holding
+// most of them (pin 1985, whose ladder is a referenced market).
+export function forecastMarketUrl(sourceUrl: string | null | undefined, markets: MarketOdds[], rows: { label: string }[]): string | undefined {
+  if (!rows.length) return undefined;
+  const labels = new Set(rows.map((r) => r.label));
+  const matches = (m: MarketOdds) => m.outcomes.filter((o) => labels.has(o.label)).length;
+  const source = parseMarketUrl(sourceUrl);
+  const own = source && markets.find((m) => {
+    const ref = parseMarketUrl(m.url);
+    return ref && marketRefKey(ref) === marketRefKey(source);
+  });
+  if (own && matches(own)) return own.url;
+  const [best] = markets
+    .filter((m) => !m.closed && matches(m) * 2 > labels.size)
+    .sort((a, b) => matches(b) - matches(a));
+  return best?.url;
+}
+
 // Each distinct market a pin links to, from its source and its references.
 export function pinMarketRefs(pin: { sourceUrl?: string | null; references?: { url?: string | null }[] | null }): MarketRef[] {
   const seen = new Set<string>();

@@ -23,3 +23,5 @@ touches it. Owner request 2026-11-26 (pin 21508, Ornn H100 rental price).
 - `outcomes` (0273): Chronopin's chance per row of the pin's market, `label` exactly as the odds panel shows it ("Above $3.00").
   `PinOdds` shows them as a column beside the market's percentage, headed Market / Chronopin; a row without one reads "–".
   Draw a ladder's rows from one distribution so they never cross (cumulative "above" chances fall as the strike rises).
+- One panel only (`forecastMarketUrl`): rows go on the pin's `sourceUrl` market, since markets share labels. Only when
+  none of them are on it does an open referenced market holding most of them show the column.

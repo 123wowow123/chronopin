@@ -4,7 +4,7 @@ import Anchor from '@/components/ui/Anchor';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { Icon } from '@/components/ui/Icon';
 import { useMarketOdds, watchMarketOdds } from '@/lib/client/marketOdds';
-import { marketRefKey, parseMarketUrl, pinMarketRefs, type MarketOdds, type MarketOutcome } from '@/lib/predictionMarkets';
+import { forecastMarketUrl, marketRefKey, parseMarketUrl, pinMarketRefs, type MarketOdds, type MarketOutcome } from '@/lib/predictionMarkets';
 import { MoveAlertButton } from '@/components/pin/MoveAlertButton';
 import type { PinJson } from '@/lib/types';
 import type { PinForecastOutcome } from '@/lib/pinForecast';
@@ -101,7 +101,7 @@ export function ResolvedToggle({ pinId }: { pinId: number }) {
 // Odds from the Kalshi and Polymarket markets the pin cites, pushed by the
 // server as they refresh (at least once a minute) for as long as the page is
 // in view. Nothing when none of them answer.
-export function PinOdds({ pinId, ours }: { pinId: number; ours?: PinForecastOutcome[] }) {
+export function PinOdds({ pinId, sourceUrl, ours }: { pinId: number; sourceUrl?: string | null; ours?: PinForecastOutcome[] }) {
   const markets = useMarketOdds(pinId);
   const t = useT();
   useEffect(() => watchMarketOdds(pinId), [pinId]);
@@ -111,6 +111,7 @@ export function PinOdds({ pinId, ours }: { pinId: number; ours?: PinForecastOutc
   // Resolved markets are history: they stay folded away until asked for.
   const open = markets.filter((m) => !m.closed);
   const visible = showResolved ? markets : open;
+  const oursUrl = forecastMarketUrl(sourceUrl, markets, ours ?? []);
   // One market to a row: two side by side squeeze the titles and the
   // Market / Chronopin columns.
   return (
@@ -119,7 +120,7 @@ export function PinOdds({ pinId, ours }: { pinId: number; ours?: PinForecastOutc
         {t('odds.heading')}
       </h2>
       {visible.map((market) => (
-        <Market key={market.url} market={market} pinId={pinId} ours={ours} />
+        <Market key={market.url} market={market} pinId={pinId} ours={market.url === oursUrl ? ours : undefined} />
       ))}
     </section>
   );
