@@ -34,3 +34,7 @@ export const tickerHoverProps = (symbol: string) => ({
   },
   onBlur: () => hoverTicker(null),
 });
+
+// A lit ticker: tinted, ringed and scaled up a little. Pair `TICKER_BASE` with it so the pop eases in and out.
+export const TICKER_LIT = 'bg-accent/25 ring-2 ring-accent/25 scale-105';
+export const TICKER_BASE = 'transition-transform duration-100 motion-reduce:transition-none';

@@ -8,7 +8,7 @@ import { useRefreshTick } from '@/lib/client/refreshTick';
 import { useIntlLocale, useT } from '@/lib/client/i18n';
 import { ADV_DAYS, HIGH_VOLUME_MULTIPLE, HIGH_VOLUME_SYMBOLS, type HighVolumeDay, type Trend } from '@/lib/highVolume';
 import { term } from '@/lib/searchTerms';
-import { tickerHoverProps, useHoveredTicker } from '@/lib/client/tickerHover';
+import { TICKER_BASE, TICKER_LIT, tickerHoverProps, useHoveredTicker } from '@/lib/client/tickerHover';
 
 type Result = { stocks: { symbol: string; days: HighVolumeDay[]; trend: Trend; aboveWeekly: number | null }[] };
 
@@ -192,7 +192,7 @@ function Panel({ title, hint, tone, stocks, onRetry, conflicts, own, both }: (ty
                       href={`/search?q=${encodeURIComponent(term('ticker', symbol))}`}
                       // A stock in both panels is paler: gray, or light purple for one of the reader's own.
                       {...tickerHoverProps(symbol)}
-                      className={`rounded-sm hover:underline ${hovered === symbol ? 'bg-accent/25 ring-2 ring-accent/25' : ''} ${own.includes(symbol) ? (both.has(symbol) ? 'text-own-ticker/55' : 'text-own-ticker') : both.has(symbol) ? 'text-faint/60' : 'text-ink'}`}
+                      className={`inline-block rounded-sm ${TICKER_BASE} hover:underline ${hovered === symbol ? TICKER_LIT : ''} ${own.includes(symbol) ? (both.has(symbol) ? 'text-own-ticker/55' : 'text-own-ticker') : both.has(symbol) ? 'text-faint/60' : 'text-ink'}`}
                       title={both.has(symbol) ? t('notifications.highVolumeBothHint') : undefined}
                     >
                       {symbol}

@@ -1,6 +1,6 @@
 'use client';
 
-import { tickerHoverProps, useHoveredTicker } from '@/lib/client/tickerHover';
+import { TICKER_BASE, TICKER_LIT, tickerHoverProps, useHoveredTicker } from '@/lib/client/tickerHover';
 import { personPath } from '@/lib/people';
 import Link from '@/components/ui/Link';
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
@@ -491,7 +491,7 @@ function TradeDay({ items, day, renderRow, expanded, wide, onNavigate }: { items
                     <span key={ticker} className="flex min-w-0 items-baseline gap-1.5">
                       <span className="w-4 shrink-0 text-end tabular-nums">{people}</span>
                       {/* The ticker searches its company: the panel shows it with its stock graph. */}
-                      <Link href={tickerHref(ticker)} onClick={onNavigate} {...tickerHoverProps(ticker)} className={`truncate rounded-sm font-medium text-ink hover:underline ${hoveredTicker === ticker ? 'bg-accent/25 ring-2 ring-accent/25' : ''}`}>{ticker}</Link>
+                      <Link href={tickerHref(ticker)} onClick={onNavigate} {...tickerHoverProps(ticker)} className={`truncate rounded-sm font-medium text-ink ${TICKER_BASE} hover:underline ${hoveredTicker === ticker ? TICKER_LIT : ''}`}>{ticker}</Link>
                       {conflicts.has(ticker) ? (
                         <span title={`${t('notifications.conflict')}: ${[...conflicts.get(ticker)!].slice(0, 3).join(', ')}`} className="ms-auto shrink-0 text-warning-soft">
                           <Icon name="warning" className="size-3" />
@@ -1398,7 +1398,7 @@ export function TradesHistoryFeed({ everyone, wide }: { everyone?: boolean; wide
         {...tickerHoverProps(tk)}
         title={conflicts.has(tk) ? `${t('notifications.conflict')}: ${[...conflicts.get(tk)!].slice(0, 3).join(', ')}` : undefined}
         // An own ticker keeps its buy or sell tint and gains the reader's colour.
-        className={`relative inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[11px] font-semibold hover:underline ${hoveredTicker === tk ? 'bg-accent/25 ring-2 ring-accent/25' : ''} ${own.includes(tk) ? 'bg-own-ticker/15 text-own-ticker ring-2 ring-own-ticker ring-inset' : cls}`}
+        className={`relative inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[11px] font-semibold ${TICKER_BASE} hover:underline ${hoveredTicker === tk ? TICKER_LIT : ''} ${own.includes(tk) ? 'bg-own-ticker/15 text-own-ticker ring-2 ring-own-ticker ring-inset' : cls}`}
       >
         {conflicts.has(tk) ? <Icon name="warning" className="size-3 shrink-0 text-warning-soft" /> : null}
         {tk}
@@ -1465,7 +1465,7 @@ export function TradesHistoryFeed({ everyone, wide }: { everyone?: boolean; wide
                   // A narrow screen has one column, so the second column's share waits for "Show more".
                   <li key={ticker} className={`mb-1 items-baseline gap-2 break-inside-avoid ${!allTickers && i >= TICKER_ROWS && !own.includes(ticker) ? 'hidden lg:flex' : 'flex'}`}>
                     <span className="w-5 shrink-0 text-end text-xs tabular-nums text-subtle">{st.people.size}</span>
-                    <Link href={tickerHref(ticker)} {...tickerHoverProps(ticker)} className={`min-w-0 truncate rounded-sm font-semibold hover:underline ${hoveredTicker === ticker ? 'bg-accent/25 ring-2 ring-accent/25' : ''} ${own.includes(ticker) ? (bothSides.has(ticker) ? 'text-own-ticker/55' : 'text-own-ticker') : bothSides.has(ticker) ? 'text-faint/60' : 'text-ink'}`}>{ticker}</Link>
+                    <Link href={tickerHref(ticker)} {...tickerHoverProps(ticker)} className={`min-w-0 truncate rounded-sm font-semibold ${TICKER_BASE} hover:underline ${hoveredTicker === ticker ? TICKER_LIT : ''} ${own.includes(ticker) ? (bothSides.has(ticker) ? 'text-own-ticker/55' : 'text-own-ticker') : bothSides.has(ticker) ? 'text-faint/60' : 'text-ink'}`}>{ticker}</Link>
                     {conflicts.has(ticker) ? (
                       <span title={`${t('notifications.conflict')}: ${[...conflicts.get(ticker)!].slice(0, 3).join(', ')}`} className="shrink-0 text-warning-soft">
                         <Icon name="warning" className="size-3" />
