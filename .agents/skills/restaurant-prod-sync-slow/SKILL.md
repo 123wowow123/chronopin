@@ -103,6 +103,11 @@ Dallas on prod before the round: 613 items, 85 photos, 32 reviews.
 - Navigate the Yelp tab to any `/biz/` page first so relative `fetch('/biz_photos/...')` calls run on yelp.com.
 - Skip venues whose Yelp branch address differs from the pin (Mignon: Plano) and low-yield venues whose gaps are all drinks or promos.
 
+- Dallas photo result (2026-11-28): the slower second pass over 11 venues ran without a 403 (~35 min). Of 10 candidates, 6 were kept
+  (Dakota's, Nobu x2, 12 Cuts, Delucca Irving x2) and 5 reached prod; 12 Cuts' Empanadas (6) already had a prod photo from an
+  earlier run, so a local "gap" can already be filled on prod. Rejected: dark shots, half-eaten plates, a person in frame, and a
+  mislabelled burrata filed under "chicken wings" (Yelp alt text can carry unrelated tag words). Dallas total from this work: 36 photos on prod.
+
 ## Background jobs
 A `nohup ... &` loop dies when its wrapper command exits. Run a long sync/dry-run loop as one `run_in_background` Bash command.
 
