@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import * as db from '../db';
-import { sponsoredTranslationRequest, apiBase, prodBase, pushEventInfo, pushModelPerf, pushSentiment, scrapeUrl, updatePin } from './pinApi';
+import { localForecastCopy, prodForecastCandidates, saveProdForecast, sponsoredTranslationRequest, apiBase, prodBase, pushEventInfo, pushModelPerf, pushSentiment, scrapeUrl, updatePin } from './pinApi';
 import { sentimentHash } from '../model/pinSentiment';
 import { productionWrite } from './productionWrites';
 
@@ -194,3 +194,65 @@ it('keeps production-only benchmark charts when replaying a table-only edit', as
   expect(await pushModelPerf(10, 'performance', { tables })).toBe(true);
   expect(saved).toEqual({ charts: [chart], tables });
 });
+
+describe('Chronopin predictions on production', () => {
+  const useProd = () => {
+    process.env.JOBS_PROD_BASE = 'https://prod.example';
+    process.env.JOBS_PROD_SESSION_SECRET = 'prod-secret';
+    vi.mocked(db.query).mockResolvedValue([{ id: 1 }]);
+  };
+  const forecast = { outcome: 'No', probability: 2, marketProbability: 5, reasoning: 'Why', evidence: [{ pinId: 9, note: 'Earlier talks' }], outcomes: [] };
+  const market = { id: 5, title: 'Market', sourceUrl: 'https://polymarket.com/event/a' };
+
+  it('lists production pins with no call first, then stale ones, soonest first', async () => {
+    useProd();
+    const now = Date.parse('2026-11-28T00:00:00Z');
+    const pin = (id: number, day: string) => ({ id, title: `Pin ${id}`, description: null, utcStartDateTime: `${day}T00:00:00.000Z`, sourceUrl: 'https://polymarket.com/event/a' });
+    const urls: string[] = [];
+    vi.stubGlobal('fetch', async (url: string, init: any) => {
+      expect(init.method).toBe('GET');
+      urls.push(url);
+      const rows = url.includes('/PinForecast?')
+        ? [{ pinId: 1, checkedAt: '2026-11-20T00:00:00Z' }, { pinId: 2, checkedAt: '2026-11-27T00:00:00Z' }]
+        : url.includes('polymarket') ? [pin(1, '2026-11-29'), pin(2, '2026-11-30'), pin(3, '2027-03-01'), pin(4, '2026-12-31'), pin(6, '2026-12-01')] : [];
+      return new Response(JSON.stringify({ rows, total: rows.length }));
+    });
+    const result = await prodForecastCandidates(2, 3, [6], now);
+    expect(result.candidates.map((c) => c.id)).toEqual([4, 3]);
+    expect(result.remaining).toBe(1);
+    expect(urls.every((u) => u.startsWith('https://prod.example/api/admin/db/'))).toBe(true);
+  });
+
+  it('saves on the production id and reads it back', async () => {
+    useProd();
+    const calls: string[] = [];
+    let stored: unknown = null;
+    vi.stubGlobal('fetch', async (url: string, init: any) => {
+      calls.push(`${init.method} ${url.replace('https://prod.example', '')}`);
+      if (init.method === 'PUT') stored = JSON.parse(init.body);
+      const body = url.endsWith('/forecast') ? stored : url.endsWith('/5') ? market : { id: 9, title: 'Talks', sourceUrl: 'https://news.example/talks' };
+      return new Response(JSON.stringify(body));
+    });
+    const result = await saveProdForecast(5, forecast);
+    expect(result.evidencePins.map((p) => p.id)).toEqual([9]);
+    expect(calls).toEqual(['GET /api/pins/5', 'GET /api/pins/9', 'PUT /api/pins/5/forecast', 'GET /api/pins/5/forecast']);
+    expect(productionWrite).toHaveBeenCalledTimes(1);
+  });
+
+  it('writes nothing for a pin that is not a market, or evidence that is not there', async () => {
+    useProd();
+    vi.stubGlobal('fetch', async (url: string) => (url.endsWith('/9')
+      ? new Response('Not Found', { status: 404 })
+      : new Response(JSON.stringify(url.endsWith('/5') ? market : { id: 6, title: 'News', sourceUrl: 'https://news.example/a' }))));
+    await expect(saveProdForecast(6, forecast)).rejects.toThrow(/not a Polymarket or Kalshi pin/);
+    await expect(saveProdForecast(5, forecast)).rejects.toThrow(/Evidence pin 9 is not on production/);
+    expect(productionWrite).not.toHaveBeenCalled();
+  });
+
+  it('copies a call here under local ids, leaving out evidence with no single match', async () => {
+    vi.mocked(db.query).mockImplementation((async (_sql: string, [url]: unknown[]) => (url === market.sourceUrl ? [{ id: 50 }] : [{ id: 70 }, { id: 71 }])) as never);
+    const copy = await localForecastCopy(market, [{ id: 9, title: 'Talks', sourceUrl: 'https://news.example/talks' }], forecast);
+    expect(copy).toEqual({ pinId: 50, forecast: { ...forecast, evidence: [] } });
+  });
+});
+

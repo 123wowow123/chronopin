@@ -56,12 +56,14 @@ job run), read the pin's market (`gamma-api.polymarket.com/events?slug=<slug>`) 
 
 ## Chronopin prediction block (owner, 2026-11-26; every 06:00 and 18:00 run)
 Run `forecast_candidates`, work each pin and save with `save_pin_forecast` (docs: `docs/okf/api/pin-forecast.md`).
+Both read and write production, with production ids, when the run writes there. Take evidence ids from `get_pin`
+(production), not `find_pins` (local ids), and check the titles the save returns.
 It renders under the market odds: the call, Chronopin's probability beside the market's, the reasoning and links to
 site pins it rests on. Research the question and read related pins first (`find_pins`/`get_pin`: earlier instalments of
 the series, the company's recent pins, data-series pins). `probability` = chance the market's headline outcome happens;
 `marketProbability` = the market's figure that day. Only disagree with the market for a sourced reason, say what would
 change the call, list at most 6 `evidence` pins you opened, never invent figures. Redo calls older than 3 days.
-Also send `outcomes`: Chronopin's chance for **every row** of the market's ladder or field, label exactly as the odds panel shows it (`Above $3.00`), from one distribution so rows stay consistent. The odds panel shows them as a column right of the market's percentages.
+Also send `outcomes`: Chronopin's chance for **every row** of the market's ladder or field, label exactly as the odds panel shows it (`Above $3.00`), from one distribution so rows stay consistent. The odds panel shows them as a column right of the market's percentages, on the pin's own market. Cover every other open market the pin cites too: each of those rows carries `market` (that market's link), and the markets' chances must agree with each other.
 
 ## Unconfirmed reports panel (owner, 2026-11-25)
 - The scrape's reference search records them for any new pin, and every 06:00/18:00 run looks for them on each pin it researches (daily-news-job skill, "Unconfirmed reports on every pin"). While updating a predicted pin, look for fresh leak or unnamed-source reports about the event.

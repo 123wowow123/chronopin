@@ -1,7 +1,11 @@
 // Chronopin's own call on a market-predicted pin (PinForecast, 0272).
+import { parseMarketUrl } from './predictionMarkets';
+
 export type PinForecastEvidence = { pinId: number; note: string; title?: string | null };
 
-export type PinForecastOutcome = { label: string; probability: number };
+// `market` is the url of the cited market the row belongs to; without it the row
+// is the pin's own market's (forecastRowsByMarket).
+export type PinForecastOutcome = { label: string; probability: number; market?: string };
 
 export type PinForecastJson = {
   outcome: string;
@@ -9,7 +13,7 @@ export type PinForecastJson = {
   marketProbability: number | null;
   reasoning: string;
   evidence: PinForecastEvidence[];
-  // Chronopin's chance per market outcome row, matched by the row's exact label.
+  // Chronopin's chance per market outcome row, matched by market and the row's exact label.
   outcomes: PinForecastOutcome[];
   checkedAt?: string;
 };
@@ -45,7 +49,9 @@ export function parseForecast(body: Record<string, unknown>): Omit<PinForecastJs
     const label = typeof item?.label === 'string' ? item.label.trim() : '';
     const probability = pct(item?.probability);
     if (!label || probability == null) throw new Error('each outcome needs the market row label and a probability 0-100');
-    return { label, probability };
+    const market = typeof item?.market === 'string' ? item.market.trim() : '';
+    if (item?.market != null && !parseMarketUrl(market)) throw new Error('an outcome market must be a Polymarket or Kalshi market link');
+    return market ? { label, probability, market } : { label, probability };
   });
   return { outcome, reasoning, probability: pct(body.probability), marketProbability: pct(body.marketProbability), evidence, outcomes };
 }

@@ -52,7 +52,7 @@ import { importCampaigns } from '../services/personCampaignsImport';
 import PersonCampaign from '../model/personCampaign';
 import { getCampaignRefreshDeadline, setCampaignRefreshDeadline } from '../model/appSetting';
 import { campaignRefreshDue, cycleOf } from '@/lib/campaigns';
-import { pushOutcomePhotos, pushPinSales, personCampaignsRequest, personTradesRequest, tickerAlertsRequest, traderPositionsRequest, sponsoredTranslationRequest, createPin, getPin, prodHoroscopeSource, pushEventInfo, pushHoroscope, pushModelPerf, pushProductBlurb, pushSentiment, scrapeUrl, updatePin, type PinPatch } from './pinApi';
+import { pushOutcomePhotos, pushPinSales, personCampaignsRequest, personTradesRequest, tickerAlertsRequest, traderPositionsRequest, sponsoredTranslationRequest, createPin, getPin, localForecastCopy, prodBase, prodForecastCandidates, prodHoroscopeSource, saveProdForecast, pushEventInfo, pushHoroscope, pushModelPerf, pushProductBlurb, pushSentiment, scrapeUrl, updatePin, type PinPatch } from './pinApi';
 import * as signals from './signals';
 import { syncMonthlyOilCommodities } from './commodityOil';
 import { marketCandidates } from './markets';
@@ -583,10 +583,11 @@ export const TOOLS: JobTool[] = [
   {
     name: 'forecast_candidates',
     description:
-      "Open Polymarket/Kalshi predicted pins that have no Chronopin prediction yet, or one older than `staleDays` (default 3), unreviewed first, soonest event first. For each: read the market, research the underlying question, run find_pins / get_pin on related pins on the site (earlier instalments of the series, the company's recent pins, data-series pins), then save_pin_forecast. `remaining` is how many more wait.",
+      "Open Polymarket/Kalshi predicted pins that have no Chronopin prediction yet, or one older than `staleDays` (default 3), unreviewed first, soonest event first. Read from production, with production ids, when the run writes there. For each: read the market, research the underlying question, run find_pins / get_pin on related pins on the site (earlier instalments of the series, the company's recent pins, data-series pins), then save_pin_forecast. `remaining` is how many more wait.",
     input_schema: obj({ limit: num('At most this many, default 10, at most 30'), staleDays: num('Re-do a call older than this, default 3'), skip: { type: 'array', items: { type: 'integer' }, description: 'Pin ids already handled this run' } }),
     run: async (input, ctx) => {
-      const result = await forecastCandidates(int(input.limit, 10, 1, 30), int(input.staleDays, 3, 1, 90), Array.isArray(input.skip) ? input.skip.map(Number).filter(Number.isInteger) : []);
+      const list = prodBase() ? prodForecastCandidates : forecastCandidates;
+      const result = await list(int(input.limit, 10, 1, 30), int(input.staleDays, 3, 1, 90), Array.isArray(input.skip) ? input.skip.map(Number).filter(Number.isInteger) : []);
       await act(ctx, { tool: 'forecast_candidates', detail: `${result.candidates.length} pin(s) listed, ${result.remaining} more waiting` });
       return result;
     },
@@ -594,7 +595,7 @@ export const TOOLS: JobTool[] = [
   {
     name: 'save_pin_forecast',
     description:
-      "Saves Chronopin's own prediction for a market-predicted pin, shown as a block under the market odds. `outcome` (required, at most 200 characters) is the call in one line; `probability` (0-100) is Chronopin's estimate that the market's headline outcome happens, `marketProbability` the market's figure today; `reasoning` (required, at most 1200) is the case from pages you opened (trend, base rates, scheduled catalysts), never a guess, and says what would change the call; `evidence` lists up to 6 other pins on the site the call rests on, each { pinId, note }. `outcomes` gives Chronopin's chance for every row of the market's ladder or field (labels exactly as the odds panel shows them), drawn from one distribution so the rows are consistent; the panel shows them in a column beside the market's. Disagree with the market only with a reason. Saved here, and on production when the run writes there (matched by sourceUrl; evidence pin ids are production ids only when the databases agree, so check them).",
+      "Saves Chronopin's own prediction for a market-predicted pin, shown as a block under the market odds. `outcome` (required, at most 200 characters) is the call in one line; `probability` (0-100) is Chronopin's estimate that the market's headline outcome happens, `marketProbability` the market's figure today; `reasoning` (required, at most 1200) is the case from pages you opened (trend, base rates, scheduled catalysts), never a guess, and says what would change the call; `evidence` lists up to 6 other pins on the site the call rests on, each { pinId, note }. `outcomes` gives Chronopin's chance for every row of the market's ladder or field (labels exactly as the odds panel shows them), drawn from one distribution so the rows are consistent; the panel shows them in a column beside the market's. Disagree with the market only with a reason. When the run writes to production, pinId and every evidence pinId are production ids (get_pin reads production; find_pins lists local ids, so open each with get_pin and check its title): it is saved there, read back, and copied to this database by sourceUrl. Otherwise saved here.",
     input_schema: obj({
       pinId: num('Pin id'),
       outcome: str('The call, one line'),
@@ -602,19 +603,32 @@ export const TOOLS: JobTool[] = [
       marketProbability: num('0-100'),
       reasoning: str('The case and what would change it'),
       evidence: { type: 'array', items: { type: 'object', properties: { pinId: { type: 'integer' }, note: { type: 'string' } }, required: ['pinId', 'note'] }, description: 'Other pins the call rests on, at most 6' },
-      outcomes: { type: 'array', items: { type: 'object', properties: { label: { type: 'string' }, probability: { type: 'number' } }, required: ['label', 'probability'] }, description: "Chronopin's chance for each row of the market (label exactly as the odds panel shows it, e.g. 'Above $3.00'); shown as a column beside the market's percentages. Give every row of a ladder, from one distribution so the rows never cross." },
+      outcomes: { type: 'array', items: { type: 'object', properties: { label: { type: 'string' }, probability: { type: 'number' }, market: { type: 'string' } }, required: ['label', 'probability'] }, description: "Chronopin's chance for each row of the market (label exactly as the odds panel shows it, e.g. 'Above $3.00'); shown as a column beside the market's percentages. Give every row of a ladder, from one distribution so the rows never cross. Cover every open market the pin cites: a row for any market but the pin's own (sourceUrl) carries `market`, that market's link, and keep the markets consistent with each other." },
     }, ['pinId', 'outcome', 'reasoning']),
     run: async (input, ctx) => {
       const pinId = int(input.pinId, 0, 1, 2 ** 31 - 1);
       const forecast = parseForecast(input);
-      await saveForecast(pinId, forecast);
-      expirePinPage(pinId);
-      const pushed = await pushModelPerf(pinId, 'forecast', forecast).catch((err) => {
-        log.warn(`pin ${pinId}'s forecast did not reach production:`, (err as Error).message);
-        return false;
-      });
-      await act(ctx, { tool: 'save_pin_forecast', pinId, detail: `${forecast.probability ?? '-'}% vs market ${forecast.marketProbability ?? '-'}%${pushed ? '; prod saved' : ''}` });
-      return { pinId, probability: forecast.probability, production: pushed };
+      const detail = `${forecast.probability ?? '-'}% vs market ${forecast.marketProbability ?? '-'}%`;
+      if (!prodBase()) {
+        await saveForecast(pinId, forecast);
+        expirePinPage(pinId);
+        await act(ctx, { tool: 'save_pin_forecast', pinId, detail });
+        return { pinId, probability: forecast.probability, production: false };
+      }
+      const { pin, saved, evidencePins } = await saveProdForecast(pinId, forecast);
+      const localCopy = await localForecastCopy(pin, evidencePins, forecast)
+        .then(async (copy) => {
+          if (!copy) return false;
+          await saveForecast(copy.pinId, copy.forecast);
+          expirePinPage(copy.pinId);
+          return true;
+        })
+        .catch((err) => {
+          log.warn(`pin ${pinId}'s forecast was saved on production but not copied here:`, (err as Error).message);
+          return false;
+        });
+      await act(ctx, { tool: 'save_pin_forecast', pinId, detail: `${detail}; prod saved` });
+      return { pinId, title: pin.title, probability: forecast.probability, production: true, localCopy, evidence: saved.evidence.map((e) => ({ pinId: e.pinId, title: e.title })) };
     },
   },
   // --- Industry forecast panels (the industryForecasts task) ----------------

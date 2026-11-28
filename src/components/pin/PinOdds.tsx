@@ -4,7 +4,7 @@ import Anchor from '@/components/ui/Anchor';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { Icon } from '@/components/ui/Icon';
 import { useMarketOdds, watchMarketOdds } from '@/lib/client/marketOdds';
-import { forecastMarketUrl, marketRefKey, parseMarketUrl, pinMarketRefs, type MarketOdds, type MarketOutcome } from '@/lib/predictionMarkets';
+import { forecastRowsByMarket, marketRefKey, parseMarketUrl, pinMarketRefs, type MarketOdds, type MarketOutcome } from '@/lib/predictionMarkets';
 import { MoveAlertButton } from '@/components/pin/MoveAlertButton';
 import type { PinJson } from '@/lib/types';
 import type { PinForecastOutcome } from '@/lib/pinForecast';
@@ -111,7 +111,7 @@ export function PinOdds({ pinId, sourceUrl, ours }: { pinId: number; sourceUrl?:
   // Resolved markets are history: they stay folded away until asked for.
   const open = markets.filter((m) => !m.closed);
   const visible = showResolved ? markets : open;
-  const oursUrl = forecastMarketUrl(sourceUrl, markets, ours ?? []);
+  const oursByUrl = forecastRowsByMarket(sourceUrl, markets, ours ?? []);
   // One market to a row: two side by side squeeze the titles and the
   // Market / Chronopin columns.
   return (
@@ -120,7 +120,7 @@ export function PinOdds({ pinId, sourceUrl, ours }: { pinId: number; sourceUrl?:
         {t('odds.heading')}
       </h2>
       {visible.map((market) => (
-        <Market key={market.url} market={market} pinId={pinId} ours={market.url === oursUrl ? ours : undefined} />
+        <Market key={market.url} market={market} pinId={pinId} ours={oursByUrl.get(market.url)} />
       ))}
     </section>
   );

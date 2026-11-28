@@ -3,6 +3,7 @@ import { SignJWT } from 'jose';
 import { signToken } from '../auth';
 import { sentimentHash, type SentimentText } from '../model/pinSentiment';
 import { REVIEW_TABLES, type PinReview, type ReviewTable } from '@/lib/pinReviews';
+import type { PinForecastJson } from '@/lib/pinForecast';
 import { curatorId, isCurator } from './curators';
 export { isCurator };
 import { productionWrite } from './productionWrites';
@@ -218,7 +219,7 @@ export async function pushSentiment(pinId: number, sentiment: number, product: s
 
 // Replay enrichment by source identity, since production ids can differ.
 // Admin maintenance preserves ownership, including non-curator authors.
-export async function pushModelPerf(pinId: number, endpoint: 'llm-performance' | 'video-performance' | 'performance' | 'competitors' | 'factory' | 'market-impact' | 'forecast' | 'model-training', body: Record<string, unknown> | unknown[]): Promise<boolean> {
+export async function pushModelPerf(pinId: number, endpoint: 'llm-performance' | 'video-performance' | 'performance' | 'competitors' | 'factory' | 'market-impact' | 'model-training', body: Record<string, unknown> | unknown[]): Promise<boolean> {
   if (!prodBase()) return false;
   const [local] = await db.query<{ sourceUrl: string | null }>(`SELECT "sourceUrl" FROM "Pin" WHERE "id" = $1 AND "utcDeletedDateTime" IS NULL`, [pinId]);
   if (!local?.sourceUrl) throw new Error(`Pin ${pinId}: missing sourceUrl for production enrichment`);
@@ -492,3 +493,108 @@ export async function setAsideDuplicates(ids: number[], reasoning: string): Prom
 export async function decideDuplicatePair(pinId: number, otherPinId: number, status: 'confirmed' | 'rejected'): Promise<void> {
   await call('PUT', `/api/pins/${pinId}/duplicates/${otherPinId}`, { token: await adminToken('duplicate cleanup'), body: { status } });
 }
+
+// --- Chronopin predictions (forecast_candidates, save_pin_forecast) ---------
+// Both work on production's own pins and ids when the run writes there: the
+// local database lags it, so pins made or re-dated on production were never
+// listed (2026-11-28).
+
+const MARKET_HOSTS = ['polymarket.com', 'kalshi.com'];
+const isMarketSource = (url: unknown) => MARKET_HOSTS.some((host) => String(url ?? '').toLowerCase().includes(host));
+const DAY_MS = 86_400_000;
+
+// Every row an admin table filter picks, a page at a time.
+async function adminRows<T>(table: string, query: string, token: string): Promise<T[]> {
+  const rows: T[] = [];
+  for (;;) {
+    const page = await call<{ rows: T[]; total: number }>('GET', `/api/admin/db/${table}?${query}&limit=500&offset=${rows.length}`, { token });
+    rows.push(...page.rows);
+    if (!page.rows.length || rows.length >= page.total) return rows;
+  }
+}
+
+type MarketPinRow = { id: number; title: string; description: string | null; utcStartDateTime: string; sourceUrl: string | null };
+
+// Production's open predicted market pins with no call, or one older than
+// `staleDays`: unreviewed first, then soonest (as model/pinForecast.ts picks).
+export async function prodForecastCandidates(limit: number, staleDays: number, skip: number[], now = Date.now()) {
+  const token = await adminToken('market prediction candidates');
+  const open = `dateConfidence=estimated&utcStartDateTime.gt=${encodeURIComponent(new Date(now - DAY_MS).toISOString())}&utcDeletedDateTime.null=true&order=id`;
+  const pins = new Map<number, MarketPinRow>();
+  for (const host of MARKET_HOSTS) {
+    for (const pin of await adminRows<MarketPinRow>('Pin', `${open}&sourceUrl.ilike=${encodeURIComponent(`%${host}%`)}`, token)) pins.set(pin.id, pin);
+  }
+  const checked = new Map<number, string>();
+  const ids = [...pins.keys()];
+  for (let i = 0; i < ids.length; i += 200) {
+    const rows = await adminRows<{ pinId: number; checkedAt: string }>('PinForecast', `pinId.in=${ids.slice(i, i + 200).join(',')}&order=pinId`, token);
+    for (const row of rows) checked.set(row.pinId, row.checkedAt);
+  }
+  const start = (p: MarketPinRow) => Date.parse(p.utcStartDateTime);
+  const due = [...pins.values()]
+    .filter((p) => !skip.includes(p.id) && (!checked.has(p.id) || Date.parse(checked.get(p.id)!) < now - staleDays * DAY_MS))
+    .sort((a, b) => Number(checked.has(a.id)) - Number(checked.has(b.id)) || start(a) - start(b) || a.id - b.id);
+  return {
+    candidates: due.slice(0, limit).map((p) => ({
+      id: p.id,
+      title: p.title,
+      description: p.description,
+      start: new Date(p.utcStartDateTime).toISOString(),
+      sourceUrl: p.sourceUrl,
+      checkedAt: checked.get(p.id) ?? null,
+    })),
+    remaining: Math.max(0, due.length - limit),
+  };
+}
+
+type Forecast = Omit<PinForecastJson, 'checkedAt'>;
+
+// Saves a call on a production pin by its production id and reads it back. A
+// pin that is not a market's is refused (a local id can name another pin
+// here), and every evidence pin must exist on production.
+export async function saveProdForecast(pinId: number, forecast: Forecast) {
+  const pin = await getPin(pinId);
+  if (!isMarketSource(pin.sourceUrl)) throw new Error(`Pin ${pinId} on production is not a Polymarket or Kalshi pin: use the id forecast_candidates lists (local ids can differ)`);
+  const evidencePins: PinJson[] = [];
+  for (const { pinId: id } of forecast.evidence) {
+    evidencePins.push(await getPin(id).catch((err) => {
+      if (err instanceof ApiCallError && err.status === 404) throw new Error(`Evidence pin ${id} is not on production`);
+      throw err;
+    }));
+  }
+  const path = `/api/pins/${pinId}/forecast`;
+  await call('PUT', path, { token: await adminToken('market prediction'), body: forecast });
+  const saved = await call<PinForecastJson | null>('GET', path);
+  const same = saved
+    && (['outcome', 'reasoning', 'probability', 'marketProbability'] as const).every((key) => saved[key] === forecast[key])
+    && saved.evidence.length === forecast.evidence.length
+    && saved.outcomes.length === forecast.outcomes.length
+    // A server without a field drops it quietly, which would put a row on the wrong panel.
+    && forecast.outcomes.every((row, i) => saved.outcomes[i].market === row.market);
+  if (!saved || !same) throw new Error(`Pin ${pinId}: forecast readback verification failed`);
+  return { pin, saved, evidencePins };
+}
+
+// The same call as this machine's database would hold it: the pin and each
+// evidence pin found by sourceUrl (the same id first), evidence with no single
+// local match left out. Null when the pin itself has none.
+export async function localForecastCopy(pin: PinJson, evidencePins: PinJson[], forecast: Forecast): Promise<{ pinId: number; forecast: Forecast } | null> {
+  const localId = async (source: PinJson): Promise<number | null> => {
+    if (!source.sourceUrl) return null;
+    const rows = await db.query<{ id: number }>(
+      `SELECT "id" FROM "Pin" WHERE "sourceUrl" = $1 AND "utcDeletedDateTime" IS NULL ORDER BY ("id" = $2) DESC LIMIT 2`,
+      [source.sourceUrl, source.id],
+    );
+    return rows[0] && (rows[0].id === source.id || rows.length === 1) ? rows[0].id : null;
+  };
+  const pinId = await localId(pin);
+  if (pinId == null) return null;
+  const evidence: Forecast['evidence'] = [];
+  for (const item of forecast.evidence) {
+    const source = evidencePins.find((p) => p.id === item.pinId);
+    const id = source ? await localId(source) : null;
+    if (id != null) evidence.push({ ...item, pinId: id });
+  }
+  return { pinId, forecast: { ...forecast, evidence } };
+}
+

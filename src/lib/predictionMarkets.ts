@@ -123,6 +123,25 @@ export function forecastMarketUrl(sourceUrl: string | null | undefined, markets:
   return best?.url;
 }
 
+// Chronopin's rows for each market panel, by the panel's url. A row naming its
+// market (`market`, any link to it) shows there; the rest go to one panel only
+// (forecastMarketUrl).
+export function forecastRowsByMarket<Row extends { label: string; market?: string }>(sourceUrl: string | null | undefined, markets: MarketOdds[], rows: Row[]): Map<string, Row[]> {
+  const key = (url: string | undefined) => {
+    const ref = parseMarketUrl(url);
+    return ref ? marketRefKey(ref) : null;
+  };
+  const unnamed = rows.filter((r) => !r.market);
+  const home = forecastMarketUrl(sourceUrl, markets, unnamed);
+  const byUrl = new Map<string, Row[]>();
+  for (const m of markets) {
+    const own = rows.filter((r) => r.market && key(r.market) === key(m.url));
+    const shown = m.url === home ? [...unnamed, ...own] : own;
+    if (shown.length) byUrl.set(m.url, shown);
+  }
+  return byUrl;
+}
+
 // Each distinct market a pin links to, from its source and its references.
 export function pinMarketRefs(pin: { sourceUrl?: string | null; references?: { url?: string | null }[] | null }): MarketRef[] {
   const seen = new Set<string>();

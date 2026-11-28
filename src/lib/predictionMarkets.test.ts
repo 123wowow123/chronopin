@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { forecastMarketUrl, parseMarketUrl, pinMarketRefs, totalMarketVolume, type MarketOdds } from './predictionMarkets';
+import { forecastMarketUrl, forecastRowsByMarket, parseMarketUrl, pinMarketRefs, totalMarketVolume, type MarketOdds } from './predictionMarkets';
 
 describe('parseMarketUrl', () => {
   it('reads Polymarket US event links, apart from polymarket.com ones', () => {
@@ -54,6 +54,16 @@ describe('forecastMarketUrl', () => {
   it('uses a referenced market when the rows are its and not the own market’s', () => {
     const ladder = market('ladder', ['Above $100', 'Above $110']);
     expect(forecastMarketUrl(source, [ceasefire, ladder], rows('Above $100', 'Above $110'))).toBe(ladder.url);
+  });
+
+  it('shows a row that names its market there, and the rest on the own one', () => {
+    const named = [
+      { label: 'December 31, 2027' },
+      { label: 'December 31, 2027', market: 'https://www.polymarket.com/event/deal' },
+    ];
+    const byUrl = forecastRowsByMarket(source, [ceasefire, deal], named);
+    expect(byUrl.get(ceasefire.url)).toEqual([named[0]]);
+    expect(byUrl.get(deal.url)).toEqual([named[1]]);
   });
 
   it('has no market without rows', () => {
