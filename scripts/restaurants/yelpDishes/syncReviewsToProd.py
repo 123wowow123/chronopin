@@ -16,18 +16,22 @@ from urllib.request import Request, urlopen
 
 ap = argparse.ArgumentParser()
 ap.add_argument('region'); ap.add_argument('--apply', action='store_true'); ap.add_argument('--only')
+ap.add_argument('--delay', type=float, default=3.0, help='seconds to wait before every production request (default 3)')
 a = ap.parse_args()
 root = Path(__file__).resolve().parents[3]
 tok = {k: (root / f).read_text().strip() for k, f in [('local', '.scrape/admin-local.token'), ('prod', '.scrape/admin.token')]}
 base = {'local': 'http://localhost:3000', 'prod': 'https://www.chronopin.com'}
 def api(env, path, method='GET', body=None):
-    for attempt in range(4):
+    for attempt in range(6):
+        if env == 'prod': time.sleep(a.delay)
         try:
             r = Request(base[env] + path, method=method, data=json.dumps(body).encode() if body is not None else None,
                         headers={'Authorization': 'Bearer ' + tok[env], 'Content-Type': 'application/json'})
             return json.load(urlopen(r, timeout=90))
         except (TimeoutError, OSError) as e:
-            if hasattr(e, 'code') or attempt == 3: raise
+            if getattr(e, 'code', None) in (429, 503) and attempt < 5:  # rate limited: back off and slow down for good
+                a.delay = min(a.delay * 2, 60); time.sleep(30 * (attempt + 1)); continue
+            if hasattr(e, 'code') or attempt == 5: raise
             time.sleep(4 * (attempt + 1))
 
 def find(env, kind, source):

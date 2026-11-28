@@ -497,4 +497,4 @@ open menu-pricing gaps, and verification notes.
 
 
 
-Missing restaurant menu pictures and reviews on prod
+get Missing restaurant menu pictures and reviews on prod slowly so rate limits of site does not trigger
