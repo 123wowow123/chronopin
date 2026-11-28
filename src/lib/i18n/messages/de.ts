@@ -221,6 +221,8 @@ const de: Messages = {
     highVolumeTrendUp: 'Auf',
     highVolumeTrendDown: 'Ab',
     highVolumeTrendHint: 'Serie: wie viele Handelstage in Folge, vom letzten an zurückgezählt, auf- oder abwärts schlossen; leer bei unverändertem Schluss',
+    highVolumeAbove: 'Über 200W',
+    highVolumeAboveHint: 'Über 200W: wie weit der letzte Schluss über (rot: unter) dem Durchschnitt der letzten 200 Wochenschlusskurse liegt; — bei weniger als 200 Wochen Kursen',
     highVolumeTrendValue: '{dir} seit {count} T',
     whyTrade: 'Du beobachtest die Geschäfte von {name}',
     whyWatch: 'Pin, den du beobachtest',

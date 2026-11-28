@@ -222,6 +222,8 @@ const ms: Messages = {
     highVolumeTrendUp: 'Naik',
     highVolumeTrendDown: 'Turun',
     highVolumeTrendHint: 'Berturutan: berapa hari dagangan berturut-turut, dikira dari yang terkini, ditutup naik atau turun; kosong jika penutupan terkini tidak berubah',
+    highVolumeAbove: 'Atas 200M',
+    highVolumeAboveHint: 'Atas 200M: berapa jauh penutupan terkini di atas (merah: di bawah) purata 200 penutupan mingguan terakhir; — jika harga kurang daripada 200 minggu',
     highVolumeTrendValue: '{dir} {count}h berturut-turut',
     whyTrade: 'Anda memantau dagangan {name}',
     whyWatch: 'Pin yang anda tonton',

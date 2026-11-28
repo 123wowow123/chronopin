@@ -222,6 +222,8 @@ const zh: Messages = {
     highVolumeTrendUp: '涨',
     highVolumeTrendDown: '跌',
     highVolumeTrendHint: '连续：从最近一个交易日往回数，连续收涨或收跌的天数；最近收盘价不变则留空',
+    highVolumeAbove: '高于200周',
+    highVolumeAboveHint: '高于200周：最新收盘价高于（红色：低于）最近200周周收盘价平均值的百分比；不足200周价格数据则为 —',
     highVolumeTrendValue: '{dir}连续{count}日',
     whyTrade: '你在关注 {name} 的交易',
     whyWatch: '你关注的图钉',

@@ -221,6 +221,8 @@ const fr: Messages = {
     highVolumeTrendUp: 'Hausse',
     highVolumeTrendDown: 'Baisse',
     highVolumeTrendHint: 'Série : combien de séances d\'affilée, en remontant depuis la dernière, ont clôturé en hausse ou en baisse ; vide si la dernière clôture est inchangée',
+    highVolumeAbove: 'Sur 200 sem.',
+    highVolumeAboveHint: 'Sur 200 sem. : l\'écart de la dernière clôture au-dessus (rouge : en dessous) de la moyenne des 200 dernières clôtures hebdomadaires ; — s\'il y a moins de 200 semaines de cours',
     highVolumeTrendValue: '{dir} {count} j d\'affilée',
     whyTrade: 'Vous suivez les opérations de {name}',
     whyWatch: 'Une épingle que vous suivez',

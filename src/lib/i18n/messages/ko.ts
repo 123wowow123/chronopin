@@ -221,6 +221,8 @@ const ko: Messages = {
     highVolumeTrendUp: '상승',
     highVolumeTrendDown: '하락',
     highVolumeTrendHint: '연속: 최근 거래일부터 거슬러 올라가 연속으로 상승 또는 하락 마감한 일수, 최근 종가가 변하지 않았으면 빈칸',
+    highVolumeAbove: '200주 대비',
+    highVolumeAboveHint: '200주 대비: 최근 종가가 최근 200주 주간 종가 평균보다 높은(빨강: 낮은) 비율, 200주 미만의 가격이면 —',
     highVolumeTrendValue: '{dir} {count}일 연속',
     whyTrade: '{name} 님의 거래를 지켜보는 중',
     whyWatch: '관심 핀',

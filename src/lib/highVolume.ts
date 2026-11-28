@@ -76,3 +76,22 @@ export function highVolumeDays(bars: DailyBar[], since: string): HighVolumeDay[]
   }
   return out.reverse();
 }
+
+export const WEEKLY_AVERAGE_WEEKS = 200;
+
+// How far the latest close is above (negative: below) the simple average of the
+// last WEEKLY_AVERAGE_WEEKS weekly closes (each week's last close, weeks start
+// Monday UTC), as a fraction; null with fewer weeks than that. `bars` may be in any order.
+export function aboveWeeklyAverage(bars: DailyBar[]): number | null {
+  const sorted = [...bars].sort((a, b) => a.day.localeCompare(b.day));
+  const weeks = new Map<string, number>();
+  for (const { day, close } of sorted) {
+    const d = new Date(`${day}T00:00:00Z`);
+    const monday = new Date(+d - ((d.getUTCDay() + 6) % 7) * 86_400_000).toISOString().slice(0, 10);
+    weeks.set(monday, close);
+  }
+  const closes = [...weeks.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([, c]) => c).slice(-WEEKLY_AVERAGE_WEEKS);
+  if (closes.length < WEEKLY_AVERAGE_WEEKS || !sorted.length) return null;
+  const average = closes.reduce((a, c) => a + c, 0) / closes.length;
+  return average > 0 ? sorted[sorted.length - 1].close / average - 1 : null;
+}

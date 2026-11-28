@@ -1,5 +1,6 @@
 'use client';
 
+import { tickerHoverProps, useHoveredTicker } from '@/lib/client/tickerHover';
 import { personPath } from '@/lib/people';
 import Link from '@/components/ui/Link';
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
@@ -405,6 +406,7 @@ function ConflictBadge({ n }: { n: Notification }) {
 }
 
 function TradeDay({ items, day, renderRow, expanded, wide, onNavigate }: { items: Notification[]; day: number; renderRow: (n: Notification) => React.ReactNode; expanded?: boolean; wide?: boolean; onNavigate?: () => void }) {
+  const hoveredTicker = useHoveredTicker();
   const t = useT();
   const locale = useIntlLocale();
   const dayLabel = day >= -1
@@ -489,7 +491,7 @@ function TradeDay({ items, day, renderRow, expanded, wide, onNavigate }: { items
                     <span key={ticker} className="flex min-w-0 items-baseline gap-1.5">
                       <span className="w-4 shrink-0 text-end tabular-nums">{people}</span>
                       {/* The ticker searches its company: the panel shows it with its stock graph. */}
-                      <Link href={tickerHref(ticker)} onClick={onNavigate} className="truncate font-medium text-ink hover:underline">{ticker}</Link>
+                      <Link href={tickerHref(ticker)} onClick={onNavigate} {...tickerHoverProps(ticker)} className={`truncate rounded-sm font-medium text-ink hover:underline ${hoveredTicker === ticker ? 'bg-accent/25 ring-2 ring-accent/25' : ''}`}>{ticker}</Link>
                       {conflicts.has(ticker) ? (
                         <span title={`${t('notifications.conflict')}: ${[...conflicts.get(ticker)!].slice(0, 3).join(', ')}`} className="ms-auto shrink-0 text-warning-soft">
                           <Icon name="warning" className="size-3" />
@@ -1281,6 +1283,7 @@ const dayDate = (offset: number) => {
 // weeks, or the span picked. Read-only, so unlike the main list it leaves the
 // unread marks alone.
 export function TradesHistoryFeed({ everyone, wide }: { everyone?: boolean; wide?: boolean }) {
+  const hoveredTicker = useHoveredTicker();
   const t = useT();
   const locale = useIntlLocale();
   const [weeks, setWeeks] = useState(4);
@@ -1392,9 +1395,10 @@ export function TradesHistoryFeed({ everyone, wide }: { everyone?: boolean; wide
       <Link
         key={tk}
         href={tickerHref(tk)}
+        {...tickerHoverProps(tk)}
         title={conflicts.has(tk) ? `${t('notifications.conflict')}: ${[...conflicts.get(tk)!].slice(0, 3).join(', ')}` : undefined}
         // An own ticker keeps its buy or sell tint and gains the reader's colour.
-        className={`relative inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[11px] font-semibold hover:underline ${own.includes(tk) ? 'bg-own-ticker/15 text-own-ticker ring-2 ring-own-ticker ring-inset' : cls}`}
+        className={`relative inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[11px] font-semibold hover:underline ${hoveredTicker === tk ? 'bg-accent/25 ring-2 ring-accent/25' : ''} ${own.includes(tk) ? 'bg-own-ticker/15 text-own-ticker ring-2 ring-own-ticker ring-inset' : cls}`}
       >
         {conflicts.has(tk) ? <Icon name="warning" className="size-3 shrink-0 text-warning-soft" /> : null}
         {tk}
@@ -1402,12 +1406,13 @@ export function TradesHistoryFeed({ everyone, wide }: { everyone?: boolean; wide
       </Link>
     ));
   // Holdings with no ticker (bonds, T-bills, private companies), by name.
+  const bothSides = new Set(ranked.buys.map(([ticker]) => ticker).filter((ticker) => ranked.sells.some(([other]) => other === ticker)));
   const assetChips = (assets: string[] | null, side: 'buy' | 'sell') =>
     assets?.map((a) => (
       <span key={a} title={`${side === 'buy' ? t('notifications.tradeBuys') : t('notifications.tradeSells')}: ${a}`} className={`min-w-0 max-w-full break-words rounded-md px-1.5 py-0.5 text-[11px] font-medium ring-1 ring-inset ${side === 'buy' ? 'bg-success/10 text-success-soft ring-success/30' : 'bg-danger/10 text-danger-soft ring-danger/30'}`}>{a}</span>
     ));
   return (
-    <div className={wide ? 'flex flex-col gap-4 lg:grid lg:grid-cols-[min(32rem,40%)_minmax(0,1fr)_minmax(0,1fr)] lg:grid-rows-[auto_auto_1fr] lg:items-start' : 'flex flex-col gap-4'}>
+    <div className={wide ? 'flex flex-col gap-4 lg:grid lg:grid-cols-[min(40rem,48%)_minmax(0,1fr)_minmax(0,1fr)] lg:grid-rows-[auto_auto_1fr] lg:items-start' : 'flex flex-col gap-4'}>
       <div role="group" aria-label={t('notifications.tradesToday')} className={`surface flex gap-1 p-1 ${wide ? 'lg:col-span-3' : ''}`}>
         {HISTORY_WEEKS.map((w) => {
           // A dot marks a span in which one of the reader's tickers shows in a panel.
@@ -1446,6 +1451,7 @@ export function TradesHistoryFeed({ everyone, wide }: { everyone?: boolean; wide
           <span className="text-xs font-medium tracking-wide text-subtle uppercase">{t('notifications.tradePeople')}</span>
         </div>
       </div>
+      {/* A ticker on both sides is listed in both columns: grayed, as in the high-volume panels. */}
       <div className={`surface grid grid-cols-1 divide-y divide-line sm:grid-cols-2 sm:divide-x sm:divide-y-0 rtl:sm:divide-x-reverse ${wide ? 'lg:col-span-2 lg:col-start-2 lg:row-span-2 lg:row-start-2' : ''}`}>
         {([
           ['tradeBuys', ranked.buys, assets.buys, 'buy'],
@@ -1459,7 +1465,7 @@ export function TradesHistoryFeed({ everyone, wide }: { everyone?: boolean; wide
                   // A narrow screen has one column, so the second column's share waits for "Show more".
                   <li key={ticker} className={`mb-1 items-baseline gap-2 break-inside-avoid ${!allTickers && i >= TICKER_ROWS && !own.includes(ticker) ? 'hidden lg:flex' : 'flex'}`}>
                     <span className="w-5 shrink-0 text-end text-xs tabular-nums text-subtle">{st.people.size}</span>
-                    <Link href={tickerHref(ticker)} className={`min-w-0 truncate font-semibold hover:underline ${own.includes(ticker) ? 'text-own-ticker' : 'text-ink'}`}>{ticker}</Link>
+                    <Link href={tickerHref(ticker)} {...tickerHoverProps(ticker)} className={`min-w-0 truncate rounded-sm font-semibold hover:underline ${hoveredTicker === ticker ? 'bg-accent/25 ring-2 ring-accent/25' : ''} ${own.includes(ticker) ? (bothSides.has(ticker) ? 'text-own-ticker/55' : 'text-own-ticker') : bothSides.has(ticker) ? 'text-faint/60' : 'text-ink'}`}>{ticker}</Link>
                     {conflicts.has(ticker) ? (
                       <span title={`${t('notifications.conflict')}: ${[...conflicts.get(ticker)!].slice(0, 3).join(', ')}`} className="shrink-0 text-warning-soft">
                         <Icon name="warning" className="size-3" />

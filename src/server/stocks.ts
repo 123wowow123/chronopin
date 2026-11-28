@@ -152,13 +152,14 @@ async function readCloses(symbol: string, assetClass: AssetClass): Promise<Daily
 }
 
 // Recent daily closes with volume: enough sessions for a 50-day average ahead
-// of the oldest day the trades page shows (twelve weeks). A symbol with no rows
+// of the oldest day the trades page shows (twelve weeks), and 200 weeks of closes. A symbol with no rows
 // as a stock is read as an ETF; empty when Nasdaq has neither.
 export function fetchDailyBars(symbol: string): Promise<DailyBar[]> {
   return cached(`bars|${symbol}`, () => readDailyBars(symbol));
 }
 
-const BAR_CALENDAR_DAYS = 200;
+// Four years and a bit: 200 weekly closes for the weekly average, and well over 50 sessions before the oldest day shown.
+const BAR_CALENDAR_DAYS = 1450;
 
 async function readDailyBars(symbol: string): Promise<DailyBar[]> {
   const today = new Date();

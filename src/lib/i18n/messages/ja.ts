@@ -221,6 +221,8 @@ const ja: Messages = {
     highVolumeTrendUp: '上昇',
     highVolumeTrendDown: '下落',
     highVolumeTrendHint: '連続：直近の営業日から遡って、連続で上昇または下落した日数。直近の終値が変わらなければ空欄',
+    highVolumeAbove: '200週超',
+    highVolumeAboveHint: '200週超：直近の終値が直近200週の週足終値の平均を上回る（赤：下回る）割合。200週分の株価がなければ —',
     highVolumeTrendValue: '{dir}{count}日連続',
     whyTrade: '{name}の取引を通知中',
     whyWatch: 'ウォッチ中のピン',

@@ -70,3 +70,13 @@ describe('highVolumeDays', () => {
     expect(highVolumeDays(bars, day(ADV_DAYS + 1))).toHaveLength(1);
   });
 });
+
+import { aboveWeeklyAverage } from './highVolume';
+describe('aboveWeeklyAverage', () => {
+  const weekly = (n: number, close: (i: number) => number) =>
+    Array.from({ length: n }, (_, i) => ({ day: new Date(Date.UTC(2020, 0, 6) + i * 7 * 86_400_000).toISOString().slice(0, 10), close: close(i), volume: 1 }));
+  it('is null under 200 weeks', () => expect(aboveWeeklyAverage(weekly(199, () => 10))).toBeNull());
+  it('compares the latest close with the 200-week average', () => {
+    expect(aboveWeeklyAverage(weekly(200, (i) => (i === 199 ? 20 : 10)))).toBeCloseTo(20 / 10.05 - 1);
+  });
+});

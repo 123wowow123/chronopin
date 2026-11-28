@@ -221,6 +221,8 @@ const es: Messages = {
     highVolumeTrendUp: 'Sube',
     highVolumeTrendDown: 'Baja',
     highVolumeTrendHint: 'Racha: cuántas sesiones seguidas, contando desde la última, cerraron al alza o a la baja; vacío si el último cierre no cambió',
+    highVolumeAbove: 'Sobre 200S',
+    highVolumeAboveHint: 'Sobre 200S: cuánto está el último cierre por encima (rojo: por debajo) de la media de los últimos 200 cierres semanales; — si hay menos de 200 semanas de precios',
     highVolumeTrendValue: '{dir} {count}d seguidos',
     whyTrade: 'Sigues las operaciones de {name}',
     whyWatch: 'Un pin que sigues',

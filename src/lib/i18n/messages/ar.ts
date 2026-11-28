@@ -243,6 +243,8 @@ const ar: Messages = {
     highVolumeTrendUp: 'صعود',
     highVolumeTrendDown: 'هبوط',
     highVolumeTrendHint: 'تتابع: عدد جلسات التداول المتتالية، بدءًا من الأحدث، التي أغلقت صعودًا أو هبوطًا؛ فارغ إذا لم يتغير آخر إغلاق',
+    highVolumeAbove: 'فوق 200 أسبوع',
+    highVolumeAboveHint: 'فوق 200 أسبوع: مقدار ارتفاع آخر إغلاق عن متوسط آخر 200 إغلاق أسبوعي (أحمر: أقل منه)؛ — إذا توفرت أسعار لأقل من 200 أسبوع',
     highVolumeTrendValue: '{dir} {count} أيام متتالية',
     whyTrade: 'أنت تتابع صفقات {name}',
     whyWatch: 'دبوس تراقبه',

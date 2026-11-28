@@ -222,6 +222,8 @@ const hi: Messages = {
     highVolumeTrendUp: 'ऊपर',
     highVolumeTrendDown: 'नीचे',
     highVolumeTrendHint: 'लगातार: आख़िरी कारोबारी दिन से पीछे गिनते हुए लगातार कितने दिन ऊपर या नीचे बंद हुए; आख़िरी बंद भाव न बदला हो तो खाली',
+    highVolumeAbove: '200 सप्ताह से ऊपर',
+    highVolumeAboveHint: '200 सप्ताह से ऊपर: आख़िरी बंद भाव पिछले 200 साप्ताहिक बंद भावों के औसत से कितना ऊपर (लाल: नीचे) है; 200 सप्ताह से कम के भाव हों तो —',
     highVolumeTrendValue: '{dir} लगातार {count} दिन',
     whyTrade: 'आप {name} के लेन-देन देख रहे हैं',
     whyWatch: 'एक पिन जिसे आप देख रहे हैं',

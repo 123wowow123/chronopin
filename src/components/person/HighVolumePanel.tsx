@@ -8,8 +8,9 @@ import { useRefreshTick } from '@/lib/client/refreshTick';
 import { useIntlLocale, useT } from '@/lib/client/i18n';
 import { ADV_DAYS, HIGH_VOLUME_MULTIPLE, HIGH_VOLUME_SYMBOLS, type HighVolumeDay, type Trend } from '@/lib/highVolume';
 import { term } from '@/lib/searchTerms';
+import { tickerHoverProps, useHoveredTicker } from '@/lib/client/tickerHover';
 
-type Result = { stocks: { symbol: string; days: HighVolumeDay[]; trend: Trend }[] };
+type Result = { stocks: { symbol: string; days: HighVolumeDay[]; trend: Trend; aboveWeekly: number | null }[] };
 
 const SHOWN = 8;
 
@@ -117,6 +118,7 @@ function Panel({ title, hint, tone, stocks, onRetry, conflicts, own, both }: (ty
   const [all, setAll] = useState(false);
   const [explaining, setExplaining] = useState(false);
   const aboutId = useId();
+  const hovered = useHoveredTicker();
   // The info text: the rule, then what a row's day count and columns mean.
   const about = [
     t(hint, { multiple: HIGH_VOLUME_MULTIPLE, days: ADV_DAYS }),
@@ -126,6 +128,7 @@ function Panel({ title, hint, tone, stocks, onRetry, conflicts, own, both }: (ty
     t('notifications.highVolumeMovedHint'),
     t('notifications.highVolumeSinceHint'),
     t('notifications.highVolumeTrendHint'),
+    t('notifications.highVolumeAboveHint'),
   ];
   // A session's day is a calendar date: formatted in UTC so it never shifts.
   const date = new Intl.DateTimeFormat(locale, { month: 'short', day: 'numeric', timeZone: 'UTC' });
@@ -177,17 +180,19 @@ function Panel({ title, hint, tone, stocks, onRetry, conflicts, own, both }: (ty
                 <th scope="col" className="px-1.5 py-1 text-end font-medium">{t('notifications.highVolumeVolume')}</th>
                 <th scope="col" className="px-1.5 py-1 text-end font-medium">{t('notifications.highVolumeMoved')}</th>
               <th scope="col" className="px-1.5 py-1 text-end font-medium">{t('notifications.highVolumeSince')}</th>
+              <th scope="col" className="px-1.5 py-1 text-end font-medium">{t('notifications.highVolumeAbove')}</th>
               <th scope="col" className="ps-1 pe-4 py-1 text-center font-medium">{t('notifications.highVolumeTrend')}</th>
               </tr>
             </thead>
             <tbody>
-              {(all ? stocks : stocks.slice(0, SHOWN)).map(({ symbol, days: hits, trend }) => (
+              {(all ? stocks : stocks.slice(0, SHOWN)).map(({ symbol, days: hits, trend, aboveWeekly }) => (
                 <tr key={symbol}>
                   <th scope="row" className="ps-4 pe-1 py-0.5 text-start font-semibold">
                     <Link
                       href={`/search?q=${encodeURIComponent(term('ticker', symbol))}`}
                       // A stock in both panels is paler: gray, or light purple for one of the reader's own.
-                      className={`hover:underline ${own.includes(symbol) ? (both.has(symbol) ? 'text-own-ticker/55' : 'text-own-ticker') : both.has(symbol) ? 'text-faint' : 'text-ink'}`}
+                      {...tickerHoverProps(symbol)}
+                      className={`rounded-sm hover:underline ${hovered === symbol ? 'bg-accent/25 ring-2 ring-accent/25' : ''} ${own.includes(symbol) ? (both.has(symbol) ? 'text-own-ticker/55' : 'text-own-ticker') : both.has(symbol) ? 'text-faint/60' : 'text-ink'}`}
                       title={both.has(symbol) ? t('notifications.highVolumeBothHint') : undefined}
                     >
                       {symbol}
@@ -215,6 +220,7 @@ function Panel({ title, hint, tone, stocks, onRetry, conflicts, own, both }: (ty
                     </span>
                     <span className="sr-only">{t('notifications.highVolumeSinceValue', { up: hits[0].up, down: hits[0].down })}</span>
                   </td>
+                <td className={`px-1.5 py-0.5 text-end ${aboveWeekly == null ? 'text-subtle' : aboveWeekly > 0 ? 'text-success-soft' : aboveWeekly < 0 ? 'text-danger-soft' : 'text-subtle'}`}>{aboveWeekly == null ? '—' : moved.format(aboveWeekly)}</td>
                 {/* An arrow alone, to keep the column narrow; blank when the latest close was unchanged. */}
                 <td
                   className={`ps-1 pe-4 py-0.5 text-center ${trend?.dir === 'down' ? 'text-danger-soft' : 'text-success-soft'} ${trend && trend.days < 3 ? 'opacity-25' : ''}`}

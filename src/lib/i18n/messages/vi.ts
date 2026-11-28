@@ -221,6 +221,8 @@ const vi: Messages = {
     highVolumeTrendUp: 'Tăng',
     highVolumeTrendDown: 'Giảm',
     highVolumeTrendHint: 'Chuỗi: số phiên liên tiếp, tính ngược từ phiên gần nhất, đóng cửa tăng hoặc giảm; để trống nếu giá đóng cửa gần nhất không đổi',
+    highVolumeAbove: 'Trên 200T',
+    highVolumeAboveHint: 'Trên 200T: giá đóng cửa gần nhất cao hơn (đỏ: thấp hơn) trung bình 200 giá đóng cửa tuần gần nhất bao nhiêu; — nếu có giá chưa đủ 200 tuần',
     highVolumeTrendValue: '{dir} {count} phiên liên tiếp',
     whyTrade: 'Bạn đang theo dõi giao dịch của {name}',
     whyWatch: 'Một ghim bạn đang quan sát',

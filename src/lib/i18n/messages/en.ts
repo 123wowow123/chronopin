@@ -222,6 +222,8 @@ const en = {
     highVolumeTrendUp: 'Up',
     highVolumeTrendDown: 'Down',
     highVolumeTrendHint: 'Streak: how many trading days in a row, counting back from the latest, closed up or down; blank if the latest close was unchanged',
+    highVolumeAbove: 'Above 200W',
+    highVolumeAboveHint: 'Above 200W: how far the latest close is above (red: below) the average of the last 200 weekly closes; — if under 200 weeks of prices',
     highVolumeTrendValue: '{dir} {count}d in a row',
     whyTrade: 'You watch {name}’s trades',
     whyWatch: 'A pin you watch',

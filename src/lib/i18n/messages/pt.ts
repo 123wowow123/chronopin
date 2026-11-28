@@ -222,6 +222,8 @@ const pt: Messages = {
     highVolumeTrendUp: 'Alta',
     highVolumeTrendDown: 'Baixa',
     highVolumeTrendHint: 'Sequência: quantos pregões seguidos, contando a partir do último, fecharam em alta ou em baixa; vazio se o último fechamento não mudou',
+    highVolumeAbove: 'Acima 200S',
+    highVolumeAboveHint: 'Acima 200S: quanto o último fechamento está acima (vermelho: abaixo) da média dos últimos 200 fechamentos semanais; — se houver menos de 200 semanas de preços',
     highVolumeTrendValue: '{dir} há {count}d',
     whyTrade: 'Você acompanha as operações de {name}',
     whyWatch: 'Um pin que você acompanha',
