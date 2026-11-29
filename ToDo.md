@@ -453,6 +453,8 @@ Synced `12` venues (`38` newly priced items across `USD` and `JPY`) to local and
 
 ## All-cities menu photo and review inventory — updated November 20, 2026
 
+**November 28 — slow sync, San Diego:** production went from 1,894 to 1,913 photographed and 100 to 199 reviewed (of 4,734 items, 292 venues; 19 Yelp photos at 6 venues, 99 short Yelp quotes at about 75 venues). Photo scan stopped after 8 of 88 queued venues; about 16 venues' review pages were not read. Sammy's Imperial Beach, Oggi's Encinitas and Haven Farm have another branch's Yelp listing attached. Reddit source on Sovereign is over the quote budget (existing). No deploy or translations.
+
 **November 28 — slow sync, Austin:** production went from 193 to 257 photographed and 27 to 42 reviewed (of 613 items; 64 Yelp reviewer photos at 20 venues, 15 short Yelp quotes at 13 venues). Not scanned: El Chile Cafe Manor and Las Palomas (no listing confirmed at the saved address), and eight venues whose gaps are drinks or generic promo lines (Salty Sow, Intero, It's Italian Cucina, The Backspace, Kitsu Nori, La Volta, Il Brutto, Caroline). No deploy or translations.
 
 **November 28 — slow sync, Dallas and Houston:** Houston production went from 198 to 230 photographed and 20 to 33 reviewed (of 646 items; 32 Yelp reviewer photos at 10 venues, 13 short Yelp quotes at 12 venues). Dallas gained 36 photos and 3 reviews. Not scanned in Houston: Daily Gather, Haywire, Chama Gaucha (branch unverified), Cafe Rabelais (no matching listing), Candelari's (drink line only), Pane e Vino, Fleming's and Eunice (no local record matched). Method and traps: `.agents/skills/restaurant-prod-sync-slow/`. No deploy or translations.
