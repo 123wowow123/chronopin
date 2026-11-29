@@ -1054,7 +1054,7 @@ const zh: Messages = {
     chanceOfRain: '降雨概率 {percent}%',
     wetDays: '{percent}% 的日子有雨',
     noRain: '无雨',
-    pastYears: '过去 {count} 年同一周',
+    weekAverage: '{from}–{to} 年同一周平均值',
     conditions: {
       clear: '晴',
       mainlyClear: '大致晴朗',

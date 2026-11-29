@@ -4,17 +4,25 @@
 // apps without a reading in the last 55, so a restart loses nothing and costs
 // no extra readings.
 
-import { dueSteamApps, recordSteamSample, type SteamApp } from '../model/pinPlayers';
+import { dueSteamApps, recordSteamSample, type DueSteamApp } from '../model/pinPlayers';
 import { isReleased, readPlayerCount } from '../steamPlayers';
 import log from '../util/log';
 
 const CHECK_MS = 10 * 60_000;
+// Steam's store allows about 200 calls in five minutes.
+const STORE_PAUSE_MS = 1600;
 
-export async function sampleSteamApps(apps: SteamApp[]): Promise<number> {
+export async function sampleSteamApps(apps: DueSteamApp[]): Promise<number> {
   let read = 0;
   // One at a time: the list is short and Valve's endpoints are shared.
+  let asked = false;
   for (const app of apps) {
-    if (app.kind === 'game' && !(await isReleased(app.appId))) continue;
+    // Only a game with no reading yet needs the store asked whether it is out.
+    if (app.kind === 'game' && !app.sampled) {
+      if (asked) await new Promise((resolve) => setTimeout(resolve, STORE_PAUSE_MS));
+      asked = true;
+      if (!(await isReleased(app.appId))) continue;
+    }
     const players = await readPlayerCount(app.appId);
     if (players === null) continue;
     await recordSteamSample(app.appId, players);

@@ -1060,7 +1060,7 @@ const es: Messages = {
     chanceOfRain: '{percent}% de probabilidad de lluvia',
     wetDays: 'Llueve el {percent}% de los días',
     noRain: 'Sin lluvia',
-    pastYears: { one: 'Último año, misma semana', other: 'Últimos {count} años, misma semana' },
+    weekAverage: 'Promedio de esta semana, {from}–{to}',
     conditions: {
       clear: 'Despejado',
       mainlyClear: 'Mayormente despejado',

@@ -7,7 +7,8 @@ export type WeatherJson = {
   kind: 'forecast' | 'observed' | 'typical';
   date: string;
   timezone: string;
-  years?: number;
+  fromYear?: number;
+  toYear?: number;
   weatherCode: number | null;
   temperatureMax: number | null;
   temperatureMin: number | null;
@@ -85,7 +86,7 @@ export function formatWeather(weather: WeatherJson, imperial: boolean, t: Transl
     kind: weather.kind,
     heading: t(HEADINGS[weather.kind]),
     // Typical weather is an average of past years, with no single condition.
-    label: condition ? t(condition[0]) : weather.kind === 'typical' ? t('weather.pastYears', { count: weather.years ?? 0 }) : '',
+    label: condition ? t(condition[0]) : weather.kind === 'typical' && weather.fromYear ? t('weather.weekAverage', { from: String(weather.fromYear), to: String(weather.toYear) }) : '',
     icon: (condition ? condition[1] : 'thermometer') as IconName,
     high: temp(weather.temperatureMax),
     low: temp(weather.temperatureMin),

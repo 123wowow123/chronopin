@@ -86,6 +86,7 @@
     "markets:volume": "tsx scripts/markets/volume.ts",
     "merchants:prices": "tsx scripts/merchants/prices.ts",
     "merchants:steam": "tsx scripts/merchants/steam.ts",
+    "players:backfill": "tsx scripts/players/backfill.ts",
     "merchants:movies": "tsx scripts/merchants/movies.ts",
     "games:info": "tsx scripts/games/info.ts",
     "products:taste": "tsx scripts/products/taste.ts",

@@ -1050,7 +1050,7 @@ const th: Messages = {
     chanceOfRain: 'โอกาสฝนตก {percent}%',
     wetDays: 'ฝนตก {percent}% ของวัน',
     noRain: 'ไม่มีฝน',
-    pastYears: 'ย้อนหลัง {count} ปี สัปดาห์เดียวกัน',
+    weekAverage: 'ค่าเฉลี่ยของสัปดาห์นี้ ค.ศ. {from}–{to}',
     conditions: {
       clear: 'ท้องฟ้าแจ่มใส',
       mainlyClear: 'ท้องฟ้าโปร่งเป็นส่วนใหญ่',

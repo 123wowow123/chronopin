@@ -1151,14 +1151,7 @@ const ar: Messages = {
     chanceOfRain: 'احتمال المطر {percent}%',
     wetDays: 'ممطر في {percent}% من الأيام',
     noRain: 'لا مطر',
-    pastYears: {
-      zero: 'لا سنوات سابقة، الأسبوع نفسه',
-      one: 'السنة الماضية، الأسبوع نفسه',
-      two: 'السنتان الماضيتان، الأسبوع نفسه',
-      few: 'آخر {count} سنوات، الأسبوع نفسه',
-      many: 'آخر {count} سنة، الأسبوع نفسه',
-      other: 'آخر {count} سنة، الأسبوع نفسه',
-    },
+    weekAverage: 'متوسط هذا الأسبوع، من {from} إلى {to}',
     conditions: {
       clear: 'صافٍ',
       mainlyClear: 'صافٍ في الغالب',

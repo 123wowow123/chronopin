@@ -1065,7 +1065,7 @@ const hi: Messages = {
     chanceOfRain: 'बारिश की {percent}% संभावना',
     wetDays: '{percent}% दिन बारिश वाले',
     noRain: 'बारिश नहीं',
-    pastYears: { one: 'पिछला साल, वही हफ़्ता', other: 'पिछले {count} साल, वही हफ़्ता' },
+    weekAverage: 'इस हफ़्ते का औसत, {from}–{to}',
     conditions: {
       clear: 'साफ़',
       mainlyClear: 'ज़्यादातर साफ़',

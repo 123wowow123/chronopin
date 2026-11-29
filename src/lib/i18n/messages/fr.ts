@@ -1060,7 +1060,7 @@ const fr: Messages = {
     chanceOfRain: '{percent} % de risque de pluie',
     wetDays: 'Pluie {percent} % des jours',
     noRain: 'Pas de pluie',
-    pastYears: { one: 'L’an dernier, même semaine', other: 'Les {count} dernières années, même semaine' },
+    weekAverage: 'Moyenne pour cette semaine, {from}–{to}',
     conditions: {
       clear: 'Dégagé',
       mainlyClear: 'Plutôt dégagé',

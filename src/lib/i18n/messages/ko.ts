@@ -1054,7 +1054,7 @@ const ko: Messages = {
     chanceOfRain: '강수확률 {percent}%',
     wetDays: '비 오는 날 {percent}%',
     noRain: '비 없음',
-    pastYears: '과거 {count}년, 같은 주',
+    weekAverage: '이 주의 평균, {from}~{to}년',
     conditions: {
       clear: '맑음',
       mainlyClear: '대체로 맑음',

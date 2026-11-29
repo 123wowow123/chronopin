@@ -26,5 +26,18 @@ Sampling ([steamPlayerSampling.ts](../../../src/server/services/steamPlayerSampl
 history, so a chart begins the day its app is attached; the local database samples separately from production. A full
 game still listed as coming soon is not sampled (testers report a handful of players), and starts on release.
 
+## Backfill
+
+`npm run players:backfill` attaches charts to existing Gaming pins from the Steam pages they link (the Steam button, else
+a source or reference link whose game the title names). Plan, read the `review` list, then apply:
+
+```bash
+npm run players:backfill -- --prod --plan plan.json     # read-only, from production over SSH; drop --prod for local
+npm run players:backfill -- --apply plan.json --base https://www.chronopin.com --token .scrape/admin.token
+```
+
+A plan's pin ids belong to the database it was read from. Apply skips pins that already chart something. New game pins
+are not attached automatically; run it again.
+
 Dated figures from before sampling (a developer's launch peak, total demo players) go in the pin's summary with a
 citation, not in these tables. Panel strings: `players.*` in every `messages/*.ts`.

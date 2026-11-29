@@ -1060,7 +1060,7 @@ const id: Messages = {
     chanceOfRain: 'Peluang hujan {percent}%',
     wetDays: 'Hujan {percent}% dari hari',
     noRain: 'Tidak hujan',
-    pastYears: '{count} tahun terakhir, minggu yang sama',
+    weekAverage: 'Rata-rata minggu ini, {from}–{to}',
     conditions: {
       clear: 'Cerah',
       mainlyClear: 'Sebagian besar cerah',

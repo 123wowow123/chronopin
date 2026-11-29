@@ -1072,12 +1072,7 @@ const ru: Messages = {
     chanceOfRain: 'Вероятность дождя {percent}%',
     wetDays: 'Дождь в {percent}% дней',
     noRain: 'Без дождя',
-    pastYears: {
-      one: 'Прошлый год, та же неделя',
-      few: 'Последние {count} года, та же неделя',
-      many: 'Последние {count} лет, та же неделя',
-      other: 'Последние {count} года, та же неделя',
-    },
+    weekAverage: 'Среднее за эту неделю, {from}–{to} гг.',
     conditions: {
       clear: 'Ясно',
       mainlyClear: 'Преимущественно ясно',

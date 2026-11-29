@@ -1059,7 +1059,7 @@ const vi: Messages = {
     chanceOfRain: '{percent}% khả năng có mưa',
     wetDays: 'Mưa {percent}% số ngày',
     noRain: 'Không mưa',
-    pastYears: '{count} năm qua, cùng tuần',
+    weekAverage: 'Trung bình tuần này, {from}–{to}',
     conditions: {
       clear: 'Trời quang',
       mainlyClear: 'Chủ yếu quang đãng',

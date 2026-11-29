@@ -1054,7 +1054,7 @@ const ja: Messages = {
     chanceOfRain: '降水確率 {percent}%',
     wetDays: '雨の日は {percent}%',
     noRain: '雨なし',
-    pastYears: '過去{count}年の同じ週',
+    weekAverage: 'この週の平均（{from}～{to}年）',
     conditions: {
       clear: '快晴',
       mainlyClear: '晴れ',

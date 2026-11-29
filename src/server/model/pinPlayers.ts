@@ -49,10 +49,14 @@ export async function deleteSteamApps(pinId: number): Promise<void> {
   await db.query(`DELETE FROM "PinSteamApp" WHERE "pinId" = $1`, [pinId]);
 }
 
+// An app to read; `sampled` once it has any reading, so it is known to be out.
+export type DueSteamApp = SteamApp & { sampled?: boolean };
+
 // Every app some live pin charts that has no reading in the last gap.
-export async function dueSteamApps(): Promise<SteamApp[]> {
-  return db.query<SteamApp>(
-    `SELECT a."appId", CASE WHEN bool_or(a."kind" = 'demo') THEN 'demo' ELSE 'game' END AS "kind"
+export async function dueSteamApps(): Promise<DueSteamApp[]> {
+  return db.query<DueSteamApp>(
+    `SELECT a."appId", CASE WHEN bool_or(a."kind" = 'demo') THEN 'demo' ELSE 'game' END AS "kind",
+       EXISTS (SELECT 1 FROM "SteamPlayerDay" s WHERE s."appId" = a."appId") AS "sampled"
      FROM "PinSteamApp" a
      JOIN "Pin" p ON p."id" = a."pinId" AND p."utcDeletedDateTime" IS NULL
      WHERE NOT EXISTS (

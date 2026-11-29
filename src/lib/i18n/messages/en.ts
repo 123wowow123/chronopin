@@ -1060,7 +1060,7 @@ const en = {
     chanceOfRain: '{percent}% chance of rain',
     wetDays: 'Wet {percent}% of days',
     noRain: 'No rain',
-    pastYears: { one: 'Past year, same week', other: 'Past {count} years, same week' },
+    weekAverage: 'Average for this week, {from}–{to}',
     conditions: {
       clear: 'Clear',
       mainlyClear: 'Mainly clear',

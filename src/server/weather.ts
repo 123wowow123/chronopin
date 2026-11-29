@@ -60,7 +60,9 @@ export type PinWeather = {
   kind: WeatherKind;
   date: string;
   timezone: string;
-  years?: number;
+  // The first and last year a 'typical' reading averages.
+  fromYear?: number;
+  toYear?: number;
   weatherCode: number | null;
   temperatureMax: number | null;
   temperatureMin: number | null;
@@ -311,7 +313,8 @@ async function typical(place: Place, start: Date, allDay: boolean): Promise<PinW
     kind: 'typical',
     date: ymd(local.getTime()),
     timezone: responses[0].timezone,
-    years: TYPICAL_YEARS,
+    fromYear: years[0],
+    toYear: years[years.length - 1],
     // No single condition: the commonest code over a week of past days is
     // nearly always "overcast", which says little.
     weatherCode: null,
