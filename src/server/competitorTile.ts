@@ -2,7 +2,7 @@
 // the pin page's list thumbnails. A product shot on a plain ground, a box or a
 // poster is shown whole; a wide photograph fills the tile.
 
-import sharp from 'sharp';
+import sharp, { type OverlayOptions, type Sharp } from 'sharp';
 
 const WIDTH = 320;
 const HEIGHT = 216;
@@ -21,7 +21,7 @@ export async function competitorTile(input: Buffer, whole = false): Promise<Buff
       if (small[i] > 238 && small[i + 1] > 238 && small[i + 2] > 238) white++;
     }
   }
-  const out = (image: sharp.Sharp) => image.webp({ quality: 84 }).toBuffer();
+  const out = (image: Sharp) => image.webp({ quality: 84 }).toBuffer();
   if (white / edge > 0.7) {
     // The white margin is trimmed so the product fills the tile.
     const trimmed = await sharp(flat)

@@ -6,7 +6,7 @@
 
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
-import sharp from 'sharp';
+import sharp, { type OverlayOptions } from 'sharp';
 import { competitorTile } from '@/server/competitorTile';
 import type { Found } from './competitorPicturesGather.types';
 
@@ -33,7 +33,7 @@ async function run() {
   const prefix = only ? 'redo' : 'sheet';
   let n = 0;
   for (let at = 0; at < keys.length; at += COLS * ROWS) {
-    const parts: sharp.OverlayOptions[] = [];
+    const parts: OverlayOptions[] = [];
     for (const [i, key] of keys.slice(at, at + COLS * ROWS).entries()) {
       const f = found[key];
       const left = (i % COLS) * (W + 8);
