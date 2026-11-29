@@ -17,14 +17,27 @@ export function PinCompetitors({ competitors, t }: { competitors: PinCompetitorJ
       <ul className="surface flex flex-col gap-3 rounded-lg p-3">
         {competitors.map((c) => {
           const href = c.pin ? localizePath(pinPath(c.pin), t.locale) : null;
+          // The rival pin's picture first, then the rival's own.
+          const thumb = (
+            <PinThumb
+              thumbName={c.pin?.thumbName}
+              originalUrl={c.pin?.originalUrl ?? c.picture?.url}
+              title={c.name}
+              className="h-11 w-16"
+            />
+          );
           return (
             <li key={c.rank} className="grid grid-cols-[4rem_minmax(0,1fr)] items-center gap-x-3 text-sm">
               {href ? (
                 <Link href={href} tabIndex={-1} aria-hidden>
-                  <PinThumb thumbName={c.pin!.thumbName} originalUrl={c.pin!.originalUrl} title={c.name} className="h-11 w-16" />
+                  {thumb}
                 </Link>
+              ) : c.picture ? (
+                <a href={c.picture.pageUrl} target="_blank" rel="noopener noreferrer" title={new URL(c.picture.pageUrl).hostname} tabIndex={-1} aria-hidden>
+                  {thumb}
+                </a>
               ) : (
-                <PinThumb title={c.name} className="h-11 w-16" />
+                thumb
               )}
               <div className="min-w-0">
                 <div className="leading-snug">

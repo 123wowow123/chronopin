@@ -42,6 +42,11 @@ If a figure or review is unavailable, record a specific research gap instead of 
   (ids differ). Not for restaurants, films, events or projects. Never invent a rival; queue the pin with a reason
   when no sourced rival exists. Extraction (`src/server/extract/index.ts`) names rivals when it reads a product
   page and the pin save stores them unsourced; the `productCompetitors` daily task then sources or replaces them.
+- **Competitor thumbnails** (owner, 2026-11-28): no row shows a letter tile. A linked rival pin supplies its first
+  image; otherwise send `imageSource` + `imagePage` on the row (admin token on the PUT), stored once per rival name in
+  `CompetitorPicture` (0275). Bulk backfill: `scripts/products/competitorPicturesGather.ts` (search and download),
+  `competitorPicturesSheets.ts` (view every tile; reject wrong ones), `competitorPicturesUpload.ts` (Azure + catalog
+  `scripts/products/competitorPictures.json` + SQL). View every picture: the name must match the exact product.
 - **Food and drink**: applies to every consumable (regional snack awards, ciders, beers, confectionery, new
   launches). Never leave one without a native taste radar and review citations, on local and production.
 - **Cars**: aim for at least 3 verified independent reviews; up to 6. Keep scripts and JSON catalogs in sync.

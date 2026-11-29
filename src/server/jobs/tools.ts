@@ -64,6 +64,7 @@ import { competitorGaps } from './productCompetitors';
 import { buildFactoryProfile, factoryEvidenceProblem, factoryGaps } from './factoryProfiles';
 import { saveFactory } from '../model/pinFactory';
 import { competitorsProblem, saveCompetitors } from '../model/pinCompetitor';
+import { saveCompetitorPictures } from '../model/competitorPicture';
 import { ACTIONS, INSTRUMENTS, TRADER_SOURCES } from '@/lib/traders';
 import TraderPosition from '../model/traderPosition';
 import { addPosition } from '../services/traders';
@@ -791,20 +792,21 @@ export const TOOLS: JobTool[] = [
   {
     name: 'save_product_competitors',
     description:
-      "Replaces a goods pin's competing products with 2-5 rows { rank (1 = closest rival), name, maker, competitorPinId (the live pin for that rival: find_pins first, create_pin it when missing; omit only when it cannot be pinned), summary (how it competes, at most 400 characters), sourceUrl (an HTTPS page opened this run that names the rival) }. Send every row the pin should have, existing ones included. Saved here, and on production when the run writes there, as the pin's author.",
+      "Replaces a goods pin's competing products with 2-5 rows { rank (1 = closest rival), name, maker, competitorPinId (the live pin for that rival: find_pins first, create_pin it when missing; omit only when it cannot be pinned), summary (how it competes, at most 400 characters), sourceUrl (an HTTPS page opened this run that names the rival), imageSource (a direct HTTPS picture of that exact product) and imagePage (the page the picture is on) }. Give imageSource and imagePage for every rival whose pin is missing or has no picture, so its row has a thumbnail; look at the picture first. Send every row the pin should have, existing ones included. Saved here, and on production when the run writes there, as the pin's author.",
     input_schema: obj({ pinId: num('Pin id'), competitors: { type: 'array', items: { type: 'object' } } }, ['pinId', 'competitors']),
     run: async (input, ctx) => {
       const pinId = int(input.pinId, 0, 1, 2 ** 31 - 1);
       const rows = competitorsProblem(input.competitors);
       if (typeof rows === 'string') throw new Error(rows);
       await saveCompetitors(pinId, rows);
+      const pictures = await saveCompetitorPictures(input.competitors);
       expirePinPage(pinId);
       const pushed = await pushModelPerf(pinId, 'competitors', input.competitors as unknown as Record<string, unknown>).catch((err) => {
         log.warn(`pin ${pinId}'s competitors did not reach production:`, (err as Error).message);
         return false;
       });
       await act(ctx, { tool: 'save_product_competitors', detail: `Pin ${pinId}: ${rows.length} competitor(s)${pushed ? '; prod saved' : ''}` });
-      return { pinId, competitors: rows.length, production: pushed };
+      return { pinId, competitors: rows.length, pictures: pictures.saved, pictureFailures: pictures.failed, production: pushed };
     },
   },
   // --- Factory buildout profiles on plant pins (the factoryProfiles task) ---

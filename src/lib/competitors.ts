@@ -8,12 +8,15 @@ export type PinCompetitorJson = {
   // The pin for the rival, already shaped for pinPath(), with the picture a
   // list shows for it (its first image).
   pin: { id: number; title: string; thumbName: string | null; originalUrl: string | null } | null;
+  // The rival's own picture (CompetitorPicture, 0275) and the page that
+  // credits it, shown when it has no pin or its pin has no picture.
+  picture: { url: string; pageUrl: string } | null;
   summary: string | null;
   sourceUrl: string | null;
 };
 
 // A competitor row as it is backed up and restored.
-export type StoredPinCompetitor = Omit<PinCompetitorJson, 'pin'> & { pinId: number; competitorPinId: number | null };
+export type StoredPinCompetitor = Omit<PinCompetitorJson, 'pin' | 'picture'> & { pinId: number; competitorPinId: number | null };
 
 // A competitor an extraction names for a goods pin, sent with the pin and saved
 // once it exists (server/services/createPin.ts). No rival pin or source is

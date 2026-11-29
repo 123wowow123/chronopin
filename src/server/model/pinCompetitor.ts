@@ -13,12 +13,15 @@ type Row = {
   competitorTitle: string | null;
   thumbName: string | null;
   thumbOriginalUrl: string | null;
+  pictureUrl: string | null;
+  picturePageUrl: string | null;
 };
 
 export async function competitorsForPin(pinId: number): Promise<PinCompetitorJson[]> {
   const rows = await db.query<Row>(
     `SELECT c."rank", c."name", c."maker", c."summary", c."sourceUrl",
-            c."competitorPinId", w."title" AS "competitorTitle", pic."thumbName", pic."originalUrl" AS "thumbOriginalUrl"
+            c."competitorPinId", w."title" AS "competitorTitle", pic."thumbName", pic."originalUrl" AS "thumbOriginalUrl",
+            cp."imageUrl" AS "pictureUrl", cp."pageUrl" AS "picturePageUrl"
      FROM "PinCompetitor" c
      LEFT JOIN "Pin" w ON w."id" = c."competitorPinId" AND w."utcDeletedDateTime" IS NULL
      -- The rival's first image, else its first medium.
@@ -29,6 +32,8 @@ export async function competitorsForPin(pinId: number): Promise<PinCompetitorJso
        ORDER BY m."type" = '1' DESC, pm."weight" DESC, pm."id"
        LIMIT 1
      ) pic ON true
+     -- For a rival with no pin, or one whose pin has no picture.
+     LEFT JOIN "CompetitorPicture" cp ON cp."key" = lower(trim(c."name"))
      WHERE c."pinId" = $1
      ORDER BY c."rank"`,
     [pinId],
@@ -38,6 +43,7 @@ export async function competitorsForPin(pinId: number): Promise<PinCompetitorJso
     name: r.name,
     maker: r.maker,
     pin: r.competitorPinId && r.competitorTitle ? { id: r.competitorPinId, title: r.competitorTitle, thumbName: r.thumbName, originalUrl: r.thumbOriginalUrl } : null,
+    picture: r.pictureUrl ? { url: r.pictureUrl, pageUrl: r.picturePageUrl! } : null,
     summary: r.summary,
     sourceUrl: r.sourceUrl,
   }));
