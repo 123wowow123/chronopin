@@ -37,7 +37,8 @@ npm run players:backfill -- --apply plan.json --base https://www.chronopin.com -
 ```
 
 A plan's pin ids belong to the database it was read from. Apply skips pins that already chart something. New game pins
-are not attached automatically; run it again.
+are attached by the news job's [steamPlayers task](../scraping/daily-jobs.md#steamplayers); a backfill plan covers every
+pin that charts nothing, so it brings back a chart that was taken off.
 
 Dated figures from before sampling (a developer's launch peak, total demo players) go in the pin's summary with a
 citation, not in these tables. Panel strings: `players.*` in every `messages/*.ts`.

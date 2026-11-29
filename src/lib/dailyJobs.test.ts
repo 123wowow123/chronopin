@@ -188,6 +188,14 @@ describe('productLifecycle task', () => {
   });
 });
 
+describe('steamPlayers task', () => {
+  it('runs in the news job upkeep, and not at midnight', () => {
+    expect(TASKS.steamPlayers.group).toBe('upkeep');
+    expect(news.tasks).toContain('steamPlayers');
+    expect(midnight.tasks).not.toContain('steamPlayers');
+  });
+});
+
 describe('ad translation task', () => {
   it('runs inside midnight and the 6am/6pm news job without a separate job', () => {
     expect(midnight.tasks).toContain('adTranslations');

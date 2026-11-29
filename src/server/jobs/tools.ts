@@ -84,6 +84,7 @@ import { predictedPins } from './threadPredicted';
 import { predictedDateChecks } from './predictedDates';
 import { DUPLICATE_BATCH, DUPLICATE_DECISIONS, MAX_DUPLICATE_BATCH, decideDuplicate, duplicateBatch, type DuplicateDecision } from './duplicateCleanup';
 import { syncProductLifecycle } from './productLifecycle';
+import { NEW_PIN_DAYS, syncSteamPlayers } from './steamPlayers';
 import { trendCandidates } from './trends';
 import { syncStorms } from './stormTracks';
 import { jobStormTransport } from './stormTransport';
@@ -542,6 +543,19 @@ export const TOOLS: JobTool[] = [
     run: async (_input, ctx) => {
       const result = await syncProductLifecycle();
       await act(ctx, { tool: 'product_lifecycle_sync', detail: `local ${result.local.tagged} tagged / ${result.local.untagged} untagged of ${result.local.goods}${result.production ? `; production ${result.production.tagged} / ${result.production.untagged} of ${result.production.goods}` : ''}` });
+      return result;
+    },
+  },
+  // --- Steam player charts on new game pins (the steamPlayers task) --------
+  {
+    name: 'steam_players_sync',
+    description:
+      "The steamPlayers task's only call. Attaches the Steam player chart to Gaming pins posted in the last `days` (default 14) that link a Steam page and chart nothing, on this database and, when the run writes to production, on production. Returns, for each side, checked, attached (pin and app names), review (links left out, and ones kept although the pin title does not name the app) and failed. Read the attached and review lists; a chart of the wrong game is removed with DELETE /api/pins/:id/players.",
+    input_schema: obj({ days: num('Look at pins posted this many days back, default 14') }),
+    run: async (input, ctx) => {
+      const result = await syncSteamPlayers(int(input.days, NEW_PIN_DAYS, 1, 365));
+      const side = (s: typeof result.local) => `${s.attached.length} attached of ${s.checked}${s.failed.length ? `, ${s.failed.length} failed` : ''}`;
+      await act(ctx, { tool: 'steam_players_sync', detail: `local ${side(result.local)}${result.production ? `; production ${side(result.production)}` : ''}` });
       return result;
     },
   },

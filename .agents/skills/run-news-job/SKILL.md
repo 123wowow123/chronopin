@@ -92,7 +92,8 @@ only grew. Per run:
 - Lane 4: `model_scores`, `model_rubric_gaps` (work the batch it lists), `industry_forecast_status`,
   `review_research_gaps`, horoscopes.
 - Lane 5: `pin_ads_check` fills every pin in `needsAds`, `holiday_ads_check`, `product_lifecycle_sync`,
-  `pending_ad_translations`, trader positions, person trades, product competitors, factory profiles.
+  `pending_ad_translations`, trader positions, person trades, product competitors, factory profiles,
+  `steam_players_sync` (after the run's new pins are created).
 - If a run cannot finish (session limit, blocked source), say which task and why in the run note; do not close
   with lanes silently skipped. Delegate independent lanes to subagents to finish in time.
 - Do **not** use `oil_commodity_markets` with `apply: true`: it writes canned text through direct SQL (see

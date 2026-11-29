@@ -394,11 +394,19 @@ export async function traderPositionsRequest(positions: unknown[]) {
   return call<{ added: number[]; skipped: number }>('POST', '/api/admin/traders', { token: await adminToken('trader positions'), body: { positions } });
 }
 
-// The tag backfill for goods pins (productLifecycle.ts): reads of Pin and
-// PinTag and writes of PinTag rows through the admin DB API, signed as the
-// existing admin. Nothing else.
+// A game pin's Steam apps on production (PUT /api/pins/:id/players, the
+// steamPlayers task), by production's own pin id.
+export async function putPinPlayers(pinId: number, apps: { appId: number; kind: string }[]): Promise<void> {
+  if (!prodBase()) return;
+  await call('PUT', `/api/pins/${pinId}/players`, { token: await adminToken('Steam player charts'), body: { apps } });
+}
+
+// The tag backfill for goods pins (productLifecycle.ts) and the Steam chart
+// candidates (steamPlayers.ts): reads of the tables they need and writes of
+// PinTag rows through the admin DB API, signed as the existing admin. Nothing
+// else.
 export async function adminDbRequest<T = Record<string, any>>(method: 'GET' | 'POST' | 'DELETE', path: string, body?: unknown): Promise<T> {
-  if (!/^\/api\/admin\/db\/(?:Pin|PinTag)(?:\?[^#]*)?$/.test(path)) throw new Error('Not a Pin or PinTag admin table path');
+  if (!/^\/api\/admin\/db\/(?:Pin|PinTag|PinReference|PinSteamApp|Merchant)(?:\?[^#]*)?$/.test(path)) throw new Error('Not an admin table path this helper reads');
   if (method !== 'GET' && !path.startsWith('/api/admin/db/PinTag')) throw new Error('Only PinTag rows may be written');
   const [admin] = await db.query<{ id: number }>(`SELECT "id" FROM "User" WHERE "role" = 'admin' ORDER BY "id" LIMIT 1`);
   if (!admin) throw new Error('No admin account available');

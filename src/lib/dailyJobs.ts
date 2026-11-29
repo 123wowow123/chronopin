@@ -132,6 +132,11 @@ export const TASKS = {
     label: 'Buildout timeline on construction pins',
     summary: 'For each plant, factory, fab or other construction pin (priced, with a status tag) with no buildout profile, research its sourced metrics (investment, jobs, floor area, capacity) and dated project timeline from pages opened in the run and save them.',
   },
+  steamPlayers: {
+    group: 'upkeep',
+    label: 'Steam player charts on game pins',
+    summary: 'Give each newly posted game pin that links a Steam page its player count chart, locally and on production.',
+  },
 
   trends: {
     group: 'discover',
@@ -320,7 +325,7 @@ export const DEFAULT_DAILY_JOBS: DailyJobsSetting = {
       // new rounds and updates existing pins twice a day (owner, 2026-10-15).
       // Hiring, new roles and job-creating investment follow the same twice-daily
       // discovery and maintenance cadence.
-      tasks: ['revisits', 'weekReview', 'freshSources', 'eventInfo', 'pinAds', 'holidayAds', 'adTranslations', 'personTrades', 'tickerAlerts', 'traderPositions', 'threadPredicted', 'duplicates', 'productLifecycle', 'productCompetitors', 'factoryProfiles', 'trends', 'breakingNews', 'specialDayFreebies', 'predictionMarkets', 'earthquakes', 'stormTracks', 'layoffs', 'hiringJobCreation', 'modelScores', 'modelRubrics', 'horoscopes', 'industryForecasts', 'productSales', 'outcomePhotos', 'marketImpact', 'sentiment'],
+      tasks: ['revisits', 'weekReview', 'freshSources', 'eventInfo', 'pinAds', 'holidayAds', 'adTranslations', 'personTrades', 'tickerAlerts', 'traderPositions', 'threadPredicted', 'duplicates', 'productLifecycle', 'productCompetitors', 'factoryProfiles', 'steamPlayers', 'trends', 'breakingNews', 'specialDayFreebies', 'predictionMarkets', 'earthquakes', 'stormTracks', 'layoffs', 'hiringJobCreation', 'modelScores', 'modelRubrics', 'horoscopes', 'industryForecasts', 'productSales', 'outcomePhotos', 'marketImpact', 'sentiment'],
       driver: 'auto',
       maxNewPins: MAX_NEW_PINS,
       maxUpdates: null,
@@ -369,10 +374,11 @@ export function withDefaultJobs(setting: DailyJobsSetting): DailyJobsSetting {
   // and the alerts on readers' own tickers (2026-11-25), to saved news jobs too.
   // Owner, 2026-10-28: repair discovered content collisions in both news runs.
   // Owner, 2026-11-25: and clean up possible duplicates in small batches.
+  // Owner, 2026-11-28: and chart Steam players on new game pins.
   let changed = false;
   const jobs = setting.jobs.flatMap((job): JobSetting[] => {
     if (job.id === 'ad-translations') { changed = true; return []; }
-    const required: TaskId[] = job.id === 'news' ? ['revisits', 'adTranslations', 'layoffs', 'hiringJobCreation', 'personTrades', 'tickerAlerts', 'traderPositions', 'earthquakes', 'stormTracks', 'productCompetitors', 'factoryProfiles', 'modelRubrics', 'horoscopes', 'industryForecasts', 'productSales', 'outcomePhotos', 'marketImpact', 'specialDayFreebies', 'trends', 'duplicates'] : job.id === 'midnight' ? ['adTranslations', 'personCampaigns'] : [];
+    const required: TaskId[] = job.id === 'news' ? ['revisits', 'adTranslations', 'layoffs', 'hiringJobCreation', 'personTrades', 'tickerAlerts', 'traderPositions', 'earthquakes', 'stormTracks', 'productCompetitors', 'factoryProfiles', 'modelRubrics', 'horoscopes', 'industryForecasts', 'productSales', 'outcomePhotos', 'marketImpact', 'specialDayFreebies', 'trends', 'duplicates', 'steamPlayers'] : job.id === 'midnight' ? ['adTranslations', 'personCampaigns'] : [];
     if (required.some((task) => !job.tasks.includes(task))) {
       changed = true;
       return [{ ...job, tasks: TASK_IDS.filter((task) => required.includes(task) || job.tasks.includes(task)) }];
