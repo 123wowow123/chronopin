@@ -1,5 +1,8 @@
 # Update Log
 
+## 2026-11-28
+* **Creation**: Added [Steam player counts](/api/pin-players.md) on game pins (0274): `PinSteamApp` and `SteamPlayerDay`, hourly sampling in the server, a daily-peak chart on the pin page.
+
 ## 2026-10-24
 * **Update:** Completed production news run21:2new pins, Brent refresh,41event readings,25scores,75ad translations and1traditionalholiday ad. [Report](../news-job-2026-10-24.md); [learnings](scraping/learnings.md).
 

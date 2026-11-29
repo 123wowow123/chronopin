@@ -41,6 +41,7 @@ import { candidatesForPin } from '../model/pinCandidate';
 import { competitorsForPin } from '../model/pinCompetitor';
 import { gameInfoForPin } from '../model/pinGameInfo';
 import { salesForPin } from '../model/pinSales';
+import { steamAppsForPin, type SteamApp } from '../model/pinPlayers';
 import type { PinSalesJson } from '@/lib/sales';
 import { tasteForPin } from '../model/pinTaste';
 import { carPerfForPin } from '../model/pinCarPerf';
@@ -421,6 +422,14 @@ export async function pinSales(id: number): Promise<PinSalesJson[]> {
   cacheLife('hours');
   cacheTag(TAGS.pin(id));
   return salesForPin(id);
+}
+
+// The Steam apps a game pin charts players for (empty when none).
+export async function pinSteamApps(id: number): Promise<SteamApp[]> {
+  'use cache';
+  cacheLife('hours');
+  cacheTag(TAGS.pin(id));
+  return steamAppsForPin(id);
 }
 
 // A consumable pin's taste profile, or null when it has none.

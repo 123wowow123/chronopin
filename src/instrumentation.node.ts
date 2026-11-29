@@ -23,4 +23,5 @@ export function startSchedules() {
   void import('@/server/services/siteCard').then(({ warmSiteCard }) => warmSiteCard()).catch((err: Error) => console.warn(`share collage: ${err.message}`));
   void import('@/server/services/predictionRecords').then(({ startPredictionRecords }) => startPredictionRecords());
   void import('@/server/services/listingPrices').then(({ startListingPriceRefresh }) => startListingPriceRefresh());
+  void import('@/server/services/steamPlayerSampling').then(({ startSteamPlayerSampling }) => startSteamPlayerSampling());
 }

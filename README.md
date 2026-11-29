@@ -498,3 +498,6 @@ open menu-pricing gaps, and verification notes.
 
 
 get Missing restaurant menu pictures and reviews on prod slowly so rate limits of site does not trigger
+
+add restaurant specials tab on every supported city
+add Maui
