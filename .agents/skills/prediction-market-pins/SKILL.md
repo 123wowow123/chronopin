@@ -2,7 +2,8 @@
 name: prediction-market-pins
 description: >-
   Use this skill when creating or updating Predicted pins from Polymarket and Kalshi in the 06:00/18:00 news
-  job, including the monthly Brent and WTI crude oil commodity threads and their post-settlement updates.
+  job, adding or refreshing Chronopin estimates on market pins, writing up settled markets, and the monthly Brent
+  and WTI crude oil commodity threads and their post-settlement updates.
 ---
 
 # Prediction market pins
@@ -38,6 +39,12 @@ job run), read the pin's market (`gamma-api.polymarket.com/events?slug=<slug>`) 
   figure always grows with the date). Quote both lines in `dateConfidenceReasoning`. Pin 20946 (US-Iran ceasefire,
   2026-11-26): Nov 23-30 added 16 points (57.5% to 73.5%), Dec 1-31 added 9 (to 82.5%), so the date is Nov 30; Dec 31 was
   set once on the owner's request and was the wrong rule.
+- **Thin prints do not move a date (owner, 2026-11-28).** For Kalshi the panels and the date check take a last trade
+  outside the bid/ask book as the middle of the quotes (`kalshiTraded`, `src/server/kalshiStream.ts`; a spread over 50c:
+  the nearer quote; panels need the deploy). A middle over a wide book is still weak: where a deadline then sits above a
+  later one (Oura July about 59 against October 49), read `bid`/`ask` and the market's `trades` and size that window on
+  the previous trade. Say in the pin which print was left out and when two steps are close. Pins 20104 (77% on a 33/40 book: date held, an unwarranted delay cleared) and 20094 (92% from four
+  contracts: date moved back).
 - **Missed date** (the pin's day passed, no event, moved later): set `originalStartDate` to the missed day **only when
   it is empty**, and `delayReasoning` starting `Estimated:`. The start bar shows that date and each later one pushed
   back as separate segments, labelled under the bar (from the update log, `missedDates` in `src/lib/delay.ts`). Later
@@ -54,16 +61,60 @@ job run), read the pin's market (`gamma-api.polymarket.com/events?slug=<slug>`) 
 - Worked example: pin 15613 (next Claude Opus): Nov 30 estimate (Oct 15), brought to Nov 1 (Oct 21, not a slip),
   Nov 1 missed, moved to Dec 1 (Nov 25) with `originalStartDate` 2026-11-01.
 
+### Writing up a settled market (worked example: pin 20961, 2026-11-28)
+A pin whose market has closed gets its result, not a forecast. Until it is `confirmed`, `forecast_candidates` keeps
+listing it.
+1. Open the primary source (the company or official release) and read the market's settlement: Kalshi
+   `markets?event_ticker=` (`status`, `result`, `settlement_ts`), Polymarket gamma (`closed`, `outcomePrices`).
+   sec.gov refuses a bare `curl`; use `read_page` (never put the owner's email in a User-Agent).
+2. `update_pin`: `utcStartDateTime` to the day it happened, `dateConfidence: 'confirmed'`, `dateConfidenceReasoning`
+   starting `Confirmed:`, a result title and description, a dated result section on top of `longFormSummary` (including
+   how the early odds fared), and the primary source in `addReferences`. Leave `originalStartDate` empty when the event
+   came before the pin's date.
+3. Put older present-tense lines in the past ("is interim CEO", "results are still due").
+4. Check related pins (`find_pins`) so the result matches theirs, then read back date, author, tags, media and parent.
+
 ## Chronopin prediction block (owner, 2026-11-26; every 06:00 and 18:00 run)
-Run `forecast_candidates`, work each pin and save with `save_pin_forecast` (docs: `docs/okf/api/pin-forecast.md`).
-Both read and write production, with production ids, when the run writes there. Take evidence ids from `get_pin`
-(production), not `find_pins` (local ids), and check the titles the save returns.
-It renders under the market odds: the call, Chronopin's probability beside the market's, the reasoning and links to
-site pins it rests on. Research the question and read related pins first (`find_pins`/`get_pin`: earlier instalments of
-the series, the company's recent pins, data-series pins). `probability` = chance the market's headline outcome happens;
-`marketProbability` = the market's figure that day. Only disagree with the market for a sourced reason, say what would
-change the call, list at most 6 `evidence` pins you opened, never invent figures. Redo calls older than 3 days.
-Also send `outcomes`: Chronopin's chance for **every row** of the market's ladder or field, label exactly as the odds panel shows it (`Above $3.00`), from one distribution so rows stay consistent. The odds panel shows them as a column right of the market's percentages, on the pin's own market. Cover every other open market the pin cites too: each of those rows carries `market` (that market's link), and the markets' chances must agree with each other.
+Docs: `docs/okf/api/pin-forecast.md`. It renders under the market odds (the call, Chronopin's probability beside the
+market's, the reasoning, the site pins it rests on) and as a column in each odds panel.
+
+**Coverage (owner, 2026-11-28).** A market pin resolving within about a month must carry an estimate ("these should be
+close enough to have chronopin estimates"), on **every open market panel** the pin cites and every row of it ("this does
+not have chronopin estimates"). Work soonest first until none due by then is left, then continue with later ones.
+
+- **Queue:** `forecast_candidates`, then `save_pin_forecast`. When the run writes to production both use production and
+  its ids; a tool server started before a code change keeps the old code (reconnect with `/mcp` or a new session). Take
+  evidence ids from `get_pin` (production), not `find_pins` (local ids), and check the titles the save returns.
+- **Settled market:** no forecast; write the result up (above). An event already decided the same day counts too.
+- **Read first:** the market's resolution rules, its current odds, and fresh pages on the question, then related site
+  pins (earlier instalments, the company's recent pins, data-series pins). The rules often decide the call: who must
+  announce (the AI-math market needs the lab, not an employee), what counts as a strike or a ceasefire, which contract
+  month an oil reading tracks. A fact that settles the question (Capital One owning Brex) is worth telling the owner.
+- **Fields:** `probability` = chance the market's headline outcome happens; `marketProbability` = the market's figure
+  that day. Disagree with the market only for a sourced reason, and say what would change the call; with no independent
+  information, stay close and say so. At most 6 `evidence` pins you opened. Never invent figures.
+- **`reasoning` (at most 1200)** is read by the public: plain facts with dates, unverified figures labelled as such, no
+  notes about our process beyond what a reader needs. Keep room for the other markets' sentence.
+- **A large gap** (dozens of pins): split into topic lanes of drafting agents with a big search budget (they draft
+  JSON only; the lead checks labels, consistency and claims, then saves). 2026-11-28 (43 pins, five lanes): check
+  filing figures that come only from secondary summaries (cut what cannot be confirmed), replace pronouns with names,
+  and drop rows duplicated with and without `market`.
+- **Stale last trades:** the exchange's last price can be one tiny trade far from the book (Waymo 77% on a 33/40 book,
+  Oura 92% on 41/66; the panel's rule is above; Kalshi IPO ladders also need an effective S-1, pricing or a ticker, not a filing). Quote bid and
+  ask, say so, and do not date or title a pin from such a print.
+- **`outcomes`:** every row, label exactly as the panel shows it (`Above $3.00`), probabilities whole numbers. At most
+  60 rows a pin: past that, the top 12 of each market (a panel shows six). Rows of
+  the pin's own (`sourceUrl`) market need no `market`; rows of any other cited market carry `market` (that market's
+  link), because markets share labels ("December 31, 2027"). A save with `market` needs the deployed 2026-11-28 code.
+- **Consistency:** a ladder comes from one distribution (never copy thin, out-of-order exchange quotes: oil rows far
+  from the money showed 25% on stale books), and markets on one pin agree (a signed peace text no likelier than a
+  ceasefire; a meeting likelier only for a stated reason). A one-winner field adds to about 100, a top-five list to
+  about 500, unless the rules let several rows win.
+- **Outside a job run:** build the queue from production (`prodForecastCandidates` in `src/server/jobs/pinApi.ts`) and
+  `PUT /api/pins/:id/forecast` with the admin token (`admin-login-refresh`). The PUT replaces the whole call, so send
+  the existing outcome, reasoning, evidence and rows with the change. Read it back, and view one pin page (odds panels
+  can take about 30 seconds to appear).
+- Redo calls older than 3 days.
 
 ## Unconfirmed reports panel (owner, 2026-11-25)
 - The scrape's reference search records them for any new pin, and every 06:00/18:00 run looks for them on each pin it researches (daily-news-job skill, "Unconfirmed reports on every pin"). While updating a predicted pin, look for fresh leak or unnamed-source reports about the event.

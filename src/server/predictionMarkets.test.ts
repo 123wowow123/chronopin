@@ -6,7 +6,7 @@ import type { MarketRef } from '@/lib/predictionMarkets';
 const stream = { watch: () => () => {}, quote: () => undefined, coveredSince: () => undefined };
 vi.mock('./kalshiStream', async () => {
   const actual = await vi.importActual<typeof import('./kalshiStream')>('./kalshiStream');
-  return { kalshiChance: actual.kalshiChance, kalshiHeaders: () => null, kalshiStream: stream };
+  return { kalshiChance: actual.kalshiChance, kalshiTraded: actual.kalshiTraded, kalshiHeaders: () => null, kalshiStream: stream };
 });
 vi.mock('./polymarketStream', () => ({ polymarketStream: stream }));
 vi.mock('./polymarketUsStream', () => ({ polymarketUsHeaders: () => null, polymarketUsStream: stream }));

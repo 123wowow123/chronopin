@@ -1,5 +1,6 @@
 // Paste into javascript_tool on a yelp.com tab (claude-in-chrome). Pace is deliberate: Yelp 403s fast bursts.
-// 1. window.P = { "<venueId>": ["<yelp-slug>", ["<menu item>", ...]], ... }   (drop packaged drinks first)
+// 1. window.P = { "<venueId>": ["<yelp-slug>", ["<menu item>", ...], <first photo offset, optional>], ... }   (drop packaged drinks
+//    first). Give an offset (a multiple of 30, e.g. 240) when an earlier pass already read the first pages of that gallery.
 //    List each item under several search names that all map back to it: the menu name, its English translation
 //    ("Camaron A La Plancha Tacos" -> "grilled shrimp tacos"), and its menu-description ingredients for house names
 //    ("New York taco" -> "Angus beef taco"). Run it once per Yelp listing at the same address (find them with Yelp
@@ -22,10 +23,10 @@ window.photoCaption = (business, alt) => {
   const matched = alt.match(prefix);
   return matched ? alt.slice(matched[0].length).split(' - ')[0] : null;
 };
-window.getPh = async slug => {
+window.getPh = async (slug, from = 0) => {
   const seen = {};
   let fails = 0;
-  for (let s = 0; s <= 1500; s += 30) { // every page: some trucks have 1,000+ photos
+  for (let s = from; s <= 1500; s += 30) { // every page: some trucks have 1,000+ photos
     if (window.PR2.stop) break;
     let r; try { r = await fetch('/biz_photos/' + slug + '?tab=food&start=' + s); } catch (e) { r = { status: 599 }; }
     if (r.status >= 500 && ++fails <= 2) { await window.sl(45000); s -= 30; continue; } // gateway timeout: retry the same page
@@ -69,10 +70,10 @@ window.match = (items, ph) => {
   return res;
 };
 (async () => {
-  for (const [vid, [slug, items]] of Object.entries(window.P)) {
+  for (const [vid, [slug, items, from]] of Object.entries(window.P)) {
     if (window.R[vid]) { window.PR2.done++; continue; }
     if (window.PR2.stop) break; window.PR2.cur = vid;
-    const ph = await window.getPh(slug); if (window.PR2.stop) break; // a cut-off venue is rescanned from the start
+    const ph = await window.getPh(slug, from); if (window.PR2.stop) break; // a cut-off venue is rescanned from the start
     window.R[vid] = { slug, n: Object.keys(ph).length, m: window.match(items, ph) }; window.PR2.done++;
     localStorage.setItem('cpR', JSON.stringify(window.R));
     await window.sl(4000);

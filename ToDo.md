@@ -453,6 +453,8 @@ Synced `12` venues (`38` newly priced items across `USD` and `JPY`) to local and
 
 ## All-cities menu photo and review inventory — updated November 20, 2026
 
+**November 28 — slow sync, Austin:** production went from 193 to 257 photographed and 27 to 42 reviewed (of 613 items; 64 Yelp reviewer photos at 20 venues, 15 short Yelp quotes at 13 venues). Not scanned: El Chile Cafe Manor and Las Palomas (no listing confirmed at the saved address), and eight venues whose gaps are drinks or generic promo lines (Salty Sow, Intero, It's Italian Cucina, The Backspace, Kitsu Nori, La Volta, Il Brutto, Caroline). No deploy or translations.
+
 **November 28 — slow sync, Dallas and Houston:** Houston production went from 198 to 230 photographed and 20 to 33 reviewed (of 646 items; 32 Yelp reviewer photos at 10 venues, 13 short Yelp quotes at 12 venues). Dallas gained 36 photos and 3 reviews. Not scanned in Houston: Daily Gather, Haywire, Chama Gaucha (branch unverified), Cafe Rabelais (no matching listing), Candelari's (drink line only), Pane e Vino, Fleming's and Eunice (no local record matched). Method and traps: `.agents/skills/restaurant-prod-sync-slow/`. No deploy or translations.
 
 [Full inventory, research queue and production audit](docs/restaurant-menu-inventory-2026-11-12.md) (one section per round, rounds 26-74 with evidence paths and traps).

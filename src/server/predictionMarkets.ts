@@ -12,7 +12,7 @@
 // in-process, so like the pin stream this holds for a single replica.
 
 import type { MarketOdds, MarketOutcome, MarketRef, MarketTrend } from '@/lib/predictionMarkets';
-import { kalshiChance, kalshiHeaders, kalshiStream } from './kalshiStream';
+import { kalshiChance, kalshiHeaders, kalshiStream, kalshiTraded } from './kalshiStream';
 import type { MarketStream } from './marketSocket';
 import { polymarketStream } from './polymarketStream';
 import { polymarketUsHeaders, polymarketUsStream } from './polymarketUsStream';
@@ -417,13 +417,13 @@ const TREND_DAYS = 7;
 const TREND_TTL_MS = 10 * 60_000;
 const trends: Map<string, { promise: Promise<[number, number][]>; expires: number }> = ((globalThis as any).__chronopinMarketTrends ??= new Map());
 
-// A Kalshi hour's price: its last trade, else the one before, else the midpoint
-// of the book, as kalshiChance reads a market.
+// A Kalshi hour's price: its last trade, else the one before, read against the
+// hour's closing quotes, else their midpoint, as kalshiChance reads a market.
 function candleChance(candle: Json): number | undefined {
   const price = num(candle.price?.close_dollars) ?? num(candle.price?.previous_dollars);
-  if (price !== undefined) return price;
   const bid = num(candle.yes_bid?.close_dollars);
   const ask = num(candle.yes_ask?.close_dollars);
+  if (price !== undefined) return kalshiTraded(price, bid, ask);
   return bid !== undefined && ask !== undefined ? (bid + ask) / 2 : undefined;
 }
 

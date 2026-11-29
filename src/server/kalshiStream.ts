@@ -17,15 +17,31 @@ function num(value: unknown): number | undefined {
   return typeof n === 'number' && Number.isFinite(n) ? n : undefined;
 }
 
+// The widest spread whose midpoint still says something: past it the book is
+// next to empty.
+const WIDE_BOOK = 0.5;
+
+// A last trade read against the quotes standing now. On a thin market one small
+// order can sweep the book and leave the last price far outside it (a 77c print
+// over 33c bid, 40c offered), so a trade outside the quotes gives way to their
+// midpoint; over a book wider than WIDE_BOOK, to the quote nearest the trade.
+export function kalshiTraded(last: number, bid: number | undefined, ask: number | undefined): number {
+  if (bid === undefined || ask === undefined || !(ask > 0 && ask >= bid) || (last >= bid && last <= ask)) return last;
+  // Rounded past the floating-point noise of halving two prices.
+  if (ask - bid <= WIDE_BOOK) return Math.round(((bid + ask) / 2) * 1e6) / 1e6;
+  return last < bid ? bid : ask;
+}
+
 // Kalshi quotes in dollars per $1 contract, so a price is the chance. The last
-// trade is what kalshi.com shows; the bid/ask midpoint stands in before one.
+// trade is what kalshi.com shows, kept while it sits within the quotes
+// (kalshiTraded); the bid/ask midpoint stands in before one.
 export function kalshiChance(market: Json): number | null {
   if (market.result === 'yes') return 1;
   if (market.result === 'no') return 0;
   const last = num(market.last_price_dollars) ?? (num(market.last_price) ?? NaN) / 100;
-  if (last > 0) return last;
   const bid = num(market.yes_bid_dollars) ?? (num(market.yes_bid) ?? NaN) / 100;
   const ask = num(market.yes_ask_dollars) ?? (num(market.yes_ask) ?? NaN) / 100;
+  if (last > 0) return kalshiTraded(last, Number.isFinite(bid) ? bid : undefined, Number.isFinite(ask) ? ask : undefined);
   return bid > 0 && ask > 0 ? (bid + ask) / 2 : null;
 }
 

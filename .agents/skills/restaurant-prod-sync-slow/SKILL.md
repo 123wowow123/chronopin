@@ -126,6 +126,18 @@ Dallas on prod before the round: 613 items, 85 photos, 32 reviews.
   (so re-read any quote that had one). Store one review per item per source URL (the save and sync scripts key on `sourceUrl`).
   Skip pre-2018 quotes and quotes about another preparation (flatbread vs spread, pork belly mac vs bites, entree vs happy-hour size).
 
+## Austin run (2026-11-28): photos 193 -> 257, reviews 27 -> 42 (prod, 613 items)
+- **Build the gap list against production, not local.** Local was behind for Freda's: six accepted photos were already on prod
+  (same Yelp ids), so reviewing them was wasted. Drop a candidate before viewing it when every prod item of that name has an image.
+- One pass for listings: for each venue fetch `/search`, then `/biz/<slug>` for up to three results until `"streetAddress"` starts
+  with the saved street number; keep results in `localStorage`. 41 of 43 matched in about 9 minutes (3.5 s pace).
+- Scan: 33 venues, about 1.5-2 hours, no 403 (galleries of 1,500 photos take about 5 minutes each). While it runs, wait with a
+  background `sleep 600` and publish finished venues in batches; run the review pass only after the scan (one Yelp stream).
+- `regionSlug: null` also hit Culinary Dropout and Bellissima: apply their photo manifest and review catalog straight to prod with
+  the prod record id (`applyReviewed.py <manifest> <uploads>` without `--local`; `saveDishReviews.py <catalog> --prod`).
+- Check the item's category/note before accepting: Uchi "Hirame"/"Kurodai" are nigiri lines, so usuzukuri and yaki plates fail;
+  a "Duck Bao" fails a pork belly bao; seasonal tasting dishes fail when the photo's components differ from the note.
+
 ## Background jobs
 A `nohup ... &` loop dies when its wrapper command exits. Run a long sync/dry-run loop as one `run_in_background` Bash command.
 

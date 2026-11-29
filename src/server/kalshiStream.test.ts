@@ -20,6 +20,38 @@ function ack(socket: FakeSocket, sid = 1) {
   socket.reply({ type, id, sid, msg: { channel: 'ticker', sid, market_tickers: params?.market_tickers } });
 }
 
+describe('kalshiChance', () => {
+  const chance = async (last: string, bid: string, ask: string) => (await load()).kalshiChance({ last_price_dollars: last, yes_bid_dollars: bid, yes_ask_dollars: ask });
+
+  it('keeps a last trade within the quotes', async () => {
+    expect(await chance('0.3300', '0.3300', '0.4000')).toBe(0.33);
+    expect(await chance('0.4000', '0.3300', '0.4000')).toBe(0.4);
+  });
+
+  it('takes the middle of the quotes when the last trade is outside them', async () => {
+    expect(await chance('0.7700', '0.3300', '0.4000')).toBe(0.365);
+    expect(await chance('0.9200', '0.4100', '0.8000')).toBe(0.605);
+    expect(await chance('0.0800', '0.0000', '0.0300')).toBe(0.015);
+    expect(await chance('0.2000', '0.3000', '0.3400')).toBe(0.32);
+  });
+
+  // An empty book is 0 bid, $1 offered, and holds every trade.
+  it('takes the nearest quote over a next to empty book', async () => {
+    expect(await chance('0.6000', '0.0000', '1.0000')).toBe(0.6);
+    expect(await chance('0.0200', '0.0500', '1.0000')).toBe(0.05);
+    expect(await chance('0.9500', '0.0100', '0.7000')).toBe(0.7);
+  });
+
+  it('keeps the last trade without quotes to set it against', async () => {
+    expect(await chance('0.6000', '0.0000', '0.0000')).toBe(0.6);
+    expect((await load()).kalshiChance({ last_price_dollars: '0.6000' })).toBe(0.6);
+  });
+
+  it('reports a settled market as its result', async () => {
+    expect((await load()).kalshiChance({ result: 'no', last_price_dollars: '0.7700', yes_bid_dollars: '0.3300', yes_ask_dollars: '0.4000' })).toBe(0);
+  });
+});
+
 describe('kalshiStream', () => {
   beforeEach(() => {
     FakeSocket.sockets = [];
