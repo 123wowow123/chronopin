@@ -142,6 +142,8 @@ Dallas on prod before the round: 613 items, 85 photos, 32 reviews.
 A `nohup ... &` loop dies when its wrapper command exits. Run a long sync/dry-run loop as one `run_in_background` Bash command.
 
 ## Traps
+- Check for an active backing pin before choosing a specials record as the pilot. An enabled specials row can pass
+  the admin readback and still be absent from the public guide. Ettan (San Jose guide, specials 762) has this gap.
 - Anonymous rapid `GET /pin/<id>` loops against prod trigger the `?cg=1` crawler guard (403). Verify with the authenticated
   admin API readbacks and at most a few page loads; keep a cookie jar (`403 Cookies are required` otherwise).
 - List endpoints default to 100 records: pass `limit=1000`. Local and prod IDs differ; match by source.
