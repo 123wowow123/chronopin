@@ -501,3 +501,7 @@ get Missing restaurant menu pictures and reviews on prod slowly so rate limits o
 
 add restaurant specials tab on every supported city
 add Maui
+
+
+
+any referenal programs that can be signed up to make money

@@ -24,7 +24,9 @@ const UA = 'Mozilla/5.0 (compatible; Chronopin/1.0)';
 // `q` is a hand-written search, whose results are taken in the order the search
 // gave them; `whole` shows the picture uncut.
 // A result whose title holds `not` (a sibling model's words) is passed over.
-type Reject = { urls?: string[]; q?: string; whole?: boolean; not?: string };
+// `need` and `skip` are patterns (any case) a result's title or addresses must
+// and must not hold: the model year of the generation meant, a sibling's name.
+type Reject = { urls?: string[]; q?: string; whole?: boolean; not?: string; need?: string; skip?: string };
 
 const read = <T>(file: string, fallback: T): T => (existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : fallback);
 const rows = read<{ name: string; maker: string | null }[]>(path.join(dir, 'rows.json'), []);
@@ -94,7 +96,7 @@ async function search(query: string, name: string, maker: string | null, inOrder
       // a tile with no readable metadata
     }
   }
-  if (inOrder) return out.filter((c) => !BAD_HOST.test(c.image) && !BAD_HOST.test(hostOf(c.page))).slice(0, 12);
+  if (inOrder) return out.filter((c) => !BAD_HOST.test(c.image) && !BAD_HOST.test(hostOf(c.page))).slice(0, 35);
   return out.sort((a, b) => b.score - a.score).slice(0, 12);
 }
 
@@ -108,7 +110,8 @@ async function download(c: Candidate, key: string): Promise<string | null> {
     if (!meta.width || !meta.height || meta.format === 'svg') return null;
     const ratio = meta.width / meta.height;
     if (meta.width < 240 || meta.height < 150 || ratio > 3.6 || ratio < 0.4) return null;
-    const file = `images/${createHash('sha256').update(key).digest('hex').slice(0, 16)}.bin`;
+    // Named for the product and the picture, so an earlier pick is never overwritten.
+    const file = `images/${createHash('sha256').update(`${key}\n${c.image}`).digest('hex').slice(0, 16)}.bin`;
     writeFileSync(path.join(dir, file), data);
     return file;
   } catch {
@@ -135,6 +138,9 @@ async function one(key: string, name: string, maker: string | null) {
   delete entry.title;
   for (const c of entry.candidates) {
     if (dropped.has(c.image) || (!out?.q && c.score < 5) || (out?.not && c.title.includes(out.not))) continue;
+    const about = `${c.title} ${decodeSafe(c.page)}`;
+    if (out?.need && !new RegExp(out.need, 'i').test(`${about} ${decodeSafe(c.image)}`)) continue;
+    if (out?.skip && new RegExp(out.skip, 'i').test(c.title)) continue;
     const file = await download(c, key);
     if (!file) continue;
     Object.assign(entry, { file, source: c.image, page: c.page, title: c.title });

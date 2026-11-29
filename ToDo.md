@@ -453,7 +453,7 @@ Synced `12` venues (`38` newly priced items across `USD` and `JPY`) to local and
 
 ## All-cities menu photo and review inventory — updated November 20, 2026
 
-**November 28 — slow sync, San Diego:** production went from 1,894 to 1,913 photographed and 100 to 199 reviewed (of 4,734 items, 292 venues; 19 Yelp photos at 6 venues, 99 short Yelp quotes at about 75 venues). Photo scan stopped after 8 of 88 queued venues; about 16 venues' review pages were not read. Sammy's Imperial Beach, Oggi's Encinitas and Haven Farm have another branch's Yelp listing attached. Reddit source on Sovereign is over the quote budget (existing). No deploy or translations.
+**November 28 — slow sync, San Diego:** production went from 1,894 to 1,915 photographed and 100 to 201 reviewed (of 4,734 items, 292 venues; 21 Yelp photos at 7 venues, 101 short Yelp quotes at about 76 venues). Photo scan stopped after 10 of 88 queued venues (a Yelp 403 interrupted the resume once; the owner cleared it, then the scan was stopped by request); about 16 venues' review pages were not read. Sammy's Imperial Beach, Sammy's Chula Vista, Oggi's Encinitas and Haven Farm have a Yelp listing at a different street address attached. Reddit source on Sovereign is over the quote budget (existing). No deploy or translations.
 
 **November 28 — slow sync, Austin:** production went from 193 to 257 photographed and 27 to 42 reviewed (of 613 items; 64 Yelp reviewer photos at 20 venues, 15 short Yelp quotes at 13 venues). Not scanned: El Chile Cafe Manor and Las Palomas (no listing confirmed at the saved address), and eight venues whose gaps are drinks or generic promo lines (Salty Sow, Intero, It's Italian Cucina, The Backspace, Kitsu Nori, La Volta, Il Brutto, Caroline). No deploy or translations.
 

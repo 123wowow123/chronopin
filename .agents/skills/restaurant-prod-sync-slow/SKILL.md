@@ -149,14 +149,14 @@ A `nohup ... &` loop dies when its wrapper command exits. Run a long sync/dry-ru
   every same-name row.
 - Do not log in as the owner or print tokens; do not run translations; do not deploy.
 
-## San Diego run (2026-11-28): photos 1,894 -> 1,913, reviews 100 -> 199 (prod, 4,734 items, 292 venues)
+## San Diego run (2026-11-28): photos 1,894 -> 1,915, reviews 100 -> 201 (prod, 4,734 items, 292 venues)
 - Gap list from prod: `/api/admin/restaurant-specials` returns all 1,552 records in one call (about 12 s); `?region=` misses `regionSlug: null` records.
   Known Yelp listings come from the Yelp URLs already stored on prod items; check the stored street number against Yelp's `address`
-  first (Sammy's Imperial Beach, Oggi's Encinitas and Haven Farm are attached to another branch's listing: left alone).
+  first (Sammy's Imperial Beach, Sammy's Chula Vista, Oggi's Encinitas and Haven Farm have a listing at a different address attached: left alone; exclude them from scan queues too).
 - `matcher.browser.js` now takes an optional start offset per venue (`[slug, items, 240]`) to skip pages an earlier pass read.
 - **Chrome throttles page timers when the window is covered** (a scan crawled at one step a minute). Use a Web Worker timer for waits.
 - Automated review pass: a same-origin iframe loads `/biz/<slug>` (and `?start=10`), a sentence matcher proposes quotes, then every quote is read by hand
   (dish name, other preparation, address) before `saveDishReviews.py --prod`. 207 venues took about 2.5 hours, no bot check. About 1 in 6 pages did not
   render reviews in time; retry them with a 45 s wait.
-- Photos: only 8 of 88 queued venues scanned (19 photos) before switching to reviews. Remaining queue is in `sd-queue.json` (scratchpad, not kept).
+- Photos: only 10 of 88 queued venues scanned (21 photos); the resume hit a Yelp 403 on the first gallery page until the owner cleared it before switching to reviews. Remaining queue is in `sd-queue.json` (scratchpad, not kept).
 - Pre-existing: the Reddit source for Sovereign is over the 25-word budget (not from this run).

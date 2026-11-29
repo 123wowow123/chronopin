@@ -17,7 +17,11 @@ window.toks = s => (s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').rep
   .split(/\s+/).filter(w => w && !SW.has(w) && !/^\d+$/.test(w)).map(w => (w.length > 3 && w.endsWith('s') && !w.endsWith('ss') ? w.slice(0, -1) : w)));
 window.saved = () => { try { return JSON.parse(localStorage.getItem('cpR') || '{}'); } catch { return {}; } }; // no localStorage under the unit test
 window.R = window.saved(); window.PR2 = { done: 0, stop: false, cur: '', note: '' };
-window.sl = ms => new Promise(r => setTimeout(r, ms));
+// worker timers: Chrome throttles page timers while the window is covered
+window.tw = window.tw || (typeof Worker === 'undefined' ? { postMessage: m => setTimeout(() => window.tw.onmessage({ data: m[0] }), m[1]) } : new Worker(URL.createObjectURL(new Blob(['onmessage=e=>setTimeout(()=>postMessage(e.data[0]),e.data[1])'], { type: 'text/javascript' }))));
+window.tw.waits = {}; window.tw.wid = window.tw.wid || 0;
+window.tw.onmessage = e => { window.tw.waits[e.data](); delete window.tw.waits[e.data]; };
+window.sl = ms => new Promise(r => { window.tw.waits[++window.tw.wid] = r; window.tw.postMessage([window.tw.wid, ms]); });
 window.photoCaption = (business, alt) => {
   const prefix = new RegExp('^' + business.trim().split(/\s+/).map(part => part.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('\\s+') + '\\s+-\\s+', 'i');
   const matched = alt.match(prefix);
