@@ -21,7 +21,10 @@ import type { Candidate, Found } from './competitorPicturesGather.types';
 const dir = path.resolve(process.argv[2] ?? '.scrape/prod-batches/competitor-pictures');
 const UA = 'Mozilla/5.0 (compatible; Chronopin/1.0)';
 
-type Reject = { urls?: string[]; q?: string };
+// `q` is a hand-written search, whose results are taken in the order the search
+// gave them; `whole` shows the picture uncut.
+// A result whose title holds `not` (a sibling model's words) is passed over.
+type Reject = { urls?: string[]; q?: string; whole?: boolean; not?: string };
 
 const read = <T>(file: string, fallback: T): T => (existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : fallback);
 const rows = read<{ name: string; maker: string | null }[]>(path.join(dir, 'rows.json'), []);
@@ -75,7 +78,7 @@ function hostOf(url: string) {
 }
 const unescape = (s: string) => s.replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
 
-async function search(query: string, name: string, maker: string | null): Promise<Candidate[]> {
+async function search(query: string, name: string, maker: string | null, inOrder = false): Promise<Candidate[]> {
   const url = `https://www.bing.com/images/search?${new URLSearchParams({ q: query, form: 'HDRSC2', first: '1' })}`;
   const res = await fetch(url, { headers: { 'User-Agent': UA, 'Accept-Language': 'en-US,en;q=0.8' }, signal: AbortSignal.timeout(25_000) });
   if (!res.ok) throw new Error(`search ${res.status}`);
@@ -91,6 +94,7 @@ async function search(query: string, name: string, maker: string | null): Promis
       // a tile with no readable metadata
     }
   }
+  if (inOrder) return out.filter((c) => !BAD_HOST.test(c.image) && !BAD_HOST.test(hostOf(c.page))).slice(0, 12);
   return out.sort((a, b) => b.score - a.score).slice(0, 12);
 }
 
@@ -118,10 +122,11 @@ async function one(key: string, name: string, maker: string | null) {
   const out = reject[key];
   const dropped = new Set(out?.urls ?? []);
   let entry = found[key];
-  if (entry?.file && !dropped.has(entry.source!)) return false;
+  if (out?.whole && entry) entry.whole = true;
+  if (entry?.file && !dropped.has(entry.source!) && (!out?.q || entry.q === out.q)) return false;
   const withMaker = maker && !words(maker).some((w) => words(name).includes(w)) ? `${maker.split(/[/(]/)[0].trim()} ${name}` : name;
   if (!entry || !entry.candidates.length || (out?.q && entry.q !== out.q)) {
-    const candidates = await search(out?.q ?? withMaker, name, maker);
+    const candidates = await search(out?.q ?? withMaker, name, maker, !!out?.q);
     entry = { name, maker, candidates, ...(out?.q ? { q: out.q } : {}) };
   }
   delete entry.file;
@@ -129,7 +134,7 @@ async function one(key: string, name: string, maker: string | null) {
   delete entry.page;
   delete entry.title;
   for (const c of entry.candidates) {
-    if (dropped.has(c.image) || (c.score < 5 && !out?.q) || c.score < -5) continue;
+    if (dropped.has(c.image) || (!out?.q && c.score < 5) || (out?.not && c.title.includes(out.not))) continue;
     const file = await download(c, key);
     if (!file) continue;
     Object.assign(entry, { file, source: c.image, page: c.page, title: c.title });

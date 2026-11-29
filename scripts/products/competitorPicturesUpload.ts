@@ -27,7 +27,7 @@ const key = execFileSync('az', ['storage', 'account', 'keys', 'list', '--subscri
 const container = new BlobServiceClient(`https://${account}.blob.core.windows.net`, new StorageSharedKeyCredential(account, key)).getContainerClient('thumb');
 
 async function one(k: string, f: Found) {
-  const tile = await competitorTile(readFileSync(path.join(dir, f.file!)));
+  const tile = await competitorTile(readFileSync(path.join(dir, f.file!)), f.whole);
   const hash = createHash('sha256').update(tile).digest('hex');
   const slug = k.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 60) || 'item';
   const blob = container.getBlockBlobClient(`competitor-pictures/${slug}-${hash.slice(0, 12)}.webp`);

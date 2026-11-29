@@ -39,7 +39,7 @@ async function run() {
       const left = (i % COLS) * (W + 8);
       const top = Math.floor(i / COLS) * (H + 8);
       try {
-        parts.push({ input: await competitorTile(readFileSync(path.join(dir, f.file!))), left, top });
+        parts.push({ input: await competitorTile(readFileSync(path.join(dir, f.file!)), f.whole), left, top });
       } catch (err) {
         console.log(`${key}: ${(err as Error).message}`);
       }

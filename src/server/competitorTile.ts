@@ -7,7 +7,8 @@ import sharp from 'sharp';
 const WIDTH = 320;
 const HEIGHT = 216;
 
-export async function competitorTile(input: Buffer): Promise<Buffer> {
+// `whole` shows a picture uncut, for a title card whose words a crop would lose.
+export async function competitorTile(input: Buffer, whole = false): Promise<Buffer> {
   const flat = await sharp(input, { failOn: 'none' }).rotate().flatten({ background: '#ffffff' }).toBuffer();
   const small = await sharp(flat).resize(64, 64, { fit: 'fill' }).removeAlpha().raw().toBuffer();
   let white = 0;
@@ -32,7 +33,7 @@ export async function competitorTile(input: Buffer): Promise<Buffer> {
   }
   const { width = 1, height = 1 } = await sharp(flat).metadata();
   const ratio = width / height;
-  if (ratio >= 1.15 && ratio <= 2.2) return out(sharp(flat).resize(WIDTH, HEIGHT, { fit: 'cover' }));
+  if (!whole && ratio >= 1.15 && ratio <= 2.2) return out(sharp(flat).resize(WIDTH, HEIGHT, { fit: 'cover' }));
   // Tall or very wide: whole, over a blurred copy of itself.
   const ground = await sharp(flat).resize(WIDTH, HEIGHT, { fit: 'cover' }).blur(14).modulate({ brightness: 0.8 }).toBuffer();
   const front = await sharp(flat).resize(WIDTH, HEIGHT, { fit: 'inside' }).toBuffer();
