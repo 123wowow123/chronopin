@@ -6,7 +6,9 @@ describe('holidayRanges', () => {
     const runs = holidayRanges(['Mid-Autumn Festival']);
     expect(runs).toContainEqual({ from: '2026-09-25', to: '2026-09-25' });
     expect(runs).toContainEqual({ from: '2027-09-15', to: '2027-09-15' });
-  });
+    // The first lookup works out 115 lunar years: about a second on an idle
+    // machine, over 30 on a throttled one.
+  }, 120_000);
 
   it('runs a holiday of several days from its first to its last', () => {
     const run = holidayRanges(["China's National Day Golden Week"]).find((r) => r.from === '2026-10-01');
