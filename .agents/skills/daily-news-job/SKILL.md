@@ -261,3 +261,10 @@ title, description, summary or date reasoning, and never let it move the date. R
 - **Quakes:** pin every USGS M5.5+ event, significant feed or not (earlier runs did: 21386, 21073-21075). Unpinned from run 61: us6000udd1 (5.9 Balleny), us6000udq5 (5.7 Revillagigedo), us6000udm8 (5.5 Indonesia), us6000ue4w (5.5 New Zealand).
 - **Bank of England estimate (21561):** keep Chronopin's own estimate where it differs from the market, with the reason (economist poll) stated on the pin.
 - **Carry-over list for the next slot:** see the end of `docs/okf/scraping/news-2026-11-29-am.md`.
+
+## Decisions on run 63's open questions (owner: "do recommended", 2026-11-30)
+
+- **Passed-date market (#20946):** keep the passed-date rule (move to the latest window end, here 31 Dec once 30 Nov passes); state the market's own start reading in `dateConfidenceReasoning`.
+- **Merges stay with a person:** 18358/18762 and 15937/18416 are decided `unsure` unless both pins and sources prove the same project; never merge or delete.
+- **Small cuts at well-known firms** (SpaceX AI ~60, Uber Freight ~80): pin only with a company memo, filing or statement.
+- **Unfinished lanes after a usage limit:** reopen a run with `jobs:run --job news --prepare` once the limit resets and work the carry-over list at the end of the previous note (`news-2026-11-30-am.md`).

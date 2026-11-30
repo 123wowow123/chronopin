@@ -187,14 +187,26 @@ async function readDailyBars(symbol: string): Promise<DailyBar[]> {
 async function withLatestSession(symbol: string, assetClass: AssetClass, bars: DailyBar[]): Promise<DailyBar[]> {
   const last = bars.reduce((a, b) => (b.day > a.day ? b : a));
   const quote = await get<ChartQuote>(`/quote/${q(symbol)}/chart?assetclass=${assetClass}`).catch(() => null);
-  const t = quote ? Date.parse(`${quote.timeAsOf} UTC`) : NaN;
+  // timeAsOf reads "Nov 30, 2026 3:06 PM ET": drop the zone, then read the wall clock as UTC for its calendar day.
+  const t = quote ? Date.parse(`${quote.timeAsOf.replace(/\s+[A-Z]{2,4}$/, '')} UTC`) : NaN;
   const close = nasdaqNumber(quote?.lastSalePrice);
   const previous = nasdaqNumber(quote?.previousClose);
   const volume = nasdaqNumber(quote?.volume);
   if (!Number.isFinite(t) || close == null || previous == null || volume == null) return bars;
   const day = new Date(t).toISOString().slice(0, 10);
-  if (day <= last.day || Math.abs(previous - last.close) > 0.005 * last.close) return bars;
-  return [...bars, { day, close, volume }];
+  if (day <= last.day) return bars;
+  if (Math.abs(previous - last.close) <= 0.005 * last.close) return [...bars, { day, close, volume }];
+  // The table is more than a session behind (BW's ended 11/25 while the quote
+  // read 11/30): the quote's previous close is the session between, so add it
+  // as a bridge, on the weekday before the quote's. Its volume is not known;
+  // the recent average keeps the 50-day averages neutral.
+  const bridge = new Date(t - 86_400_000);
+  while (bridge.getUTCDay() === 0 || bridge.getUTCDay() === 6) bridge.setUTCDate(bridge.getUTCDate() - 1);
+  const bridgeDay = bridge.toISOString().slice(0, 10);
+  if (bridgeDay <= last.day) return bars;
+  const recent = [...bars].sort((a, b) => a.day.localeCompare(b.day)).slice(-50);
+  const average = recent.reduce((a, b) => a + b.volume, 0) / recent.length;
+  return [...bars, { day: bridgeDay, close: previous, volume: average }, { day, close, volume }];
 }
 
 // The last session's minute prices (pre-market included), as instants.
