@@ -343,6 +343,10 @@ const ranges: Map<string, Promise<{ low: number; high: number } | null>> = ((glo
 // Histories read at once, so a 45-outcome market doesn't open 45 requests together.
 const RANGE_CONCURRENCY = 6;
 const RANGE_CACHE_LIMIT = 5000;
+// Open markets: the rows a market box shows, and how long their range is kept.
+const OPEN_RANGE_OUTCOMES = 6;
+const OPEN_RANGE_TTL_MS = 10 * 60_000;
+const openRanges: Map<string, { promise: Promise<{ low: number; high: number } | null>; expires: number }> = ((globalThis as any).__chronopinOpenMarketRanges ??= new Map());
 
 async function readFullHistory(history: string): Promise<number[]> {
   const [source, ...id] = history.split(':');
@@ -371,11 +375,12 @@ async function readFullHistory(history: string): Promise<number[]> {
   return [];
 }
 
-async function readRange(history: string): Promise<{ low: number; high: number } | null> {
+async function readRange(history: string, open = false): Promise<{ low: number; high: number } | null> {
   const prices = await readFullHistory(history);
   // The settlement snaps the price to 0 or 1: that is the result, not the polling.
+  // An open market has not settled, so every price counts.
   let end = prices.length;
-  while (end > 1 && (prices[end - 1] === 0 || prices[end - 1] === 1)) end--;
+  while (!open && end > 1 && (prices[end - 1] === 0 || prices[end - 1] === 1)) end--;
   // A new market opens with a few placeholder quotes (an empty book reads 50%): skipped.
   const polled = prices.slice(prices.length > 48 ? 6 : 0, end);
   return polled.length ? { low: Math.min(...polled), high: Math.max(...polled) } : null;
@@ -384,23 +389,37 @@ async function readRange(history: string): Promise<{ low: number; high: number }
 // A resolved market with each leading outcome's range while it traded. Best
 // effort: an outcome whose history cannot be read just has no range.
 async function withRanges(odds: MarketOdds | null): Promise<MarketOdds | null> {
-  if (!odds?.closed) return odds;
+  if (!odds) return odds;
+  const isOpen = !odds.closed;
   const outcomes = [...odds.outcomes];
+  // An open market's history is still growing: only the rows shown get a
+  // range, and it is re-read every OPEN_RANGE_TTL_MS.
+  const count = isOpen ? Math.min(outcomes.length, OPEN_RANGE_OUTCOMES) : outcomes.length;
   let next = 0;
   const worker = async () => {
-    while (next < outcomes.length) {
+    while (next < count) {
       const i = next++;
       const key = outcomes[i].history;
       if (!key) continue;
-      let hit = ranges.get(key);
+      const now = Date.now();
+      let hit = isOpen ? undefined : ranges.get(key);
+      if (isOpen) {
+        const fresh = openRanges.get(key);
+        if (fresh && fresh.expires > now) hit = fresh.promise;
+      }
       if (!hit) {
-        hit = readRange(key).catch((err) => {
+        hit = readRange(key, isOpen).catch((err) => {
           ranges.delete(key);
           log.warn(`Price range of ${key} failed (${(err as Error).message})`);
           return null;
         });
-        if (ranges.size >= RANGE_CACHE_LIMIT) ranges.delete(ranges.keys().next().value!);
-        ranges.set(key, hit);
+        if (isOpen) {
+          if (openRanges.size >= RANGE_CACHE_LIMIT) openRanges.delete(openRanges.keys().next().value!);
+          openRanges.set(key, { promise: hit, expires: now + OPEN_RANGE_TTL_MS });
+        } else {
+          if (ranges.size >= RANGE_CACHE_LIMIT) ranges.delete(ranges.keys().next().value!);
+          ranges.set(key, hit);
+        }
       }
       const range = await hit;
       if (range) outcomes[i] = { ...outcomes[i], range };

@@ -22,8 +22,8 @@ export type MarketOutcome = {
   volume?: number;
   // Which price history is this outcome's, for its trend (GET /api/pins/:id/trend).
   history?: string;
-  // Resolved markets only: the lowest and highest chance (0-1) this outcome
-  // traded at before it settled.
+  // The lowest and highest chance (0-1) this outcome has traded at (before it
+  // settled, for a resolved market; so far, for an open one).
   range?: { low: number; high: number };
   // A picture of the outcome (the contestant or candidate), where the exchange has one.
   image?: string;
