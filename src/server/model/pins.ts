@@ -789,6 +789,23 @@ export const pinConfidenceOf = (as: string) =>
 const withinRing = (as: string, point: number, meters: number) =>
   `($${point}::text IS NULL OR ST_DWithin("${as}"."location", $${point}::geography, $${meters}::double precision))`;
 
+// How far from a viewer's saved location a Seasonal pin may sit and still show
+// on their timeline: the day-trip reach the activities pages use.
+export const SEASONAL_LOCAL_KM = 250;
+
+// Pin "as" is not a Seasonal pin beyond the reach of the signed-in viewer's saved
+// location (User.location*, userParam is their id). A viewer with no saved
+// location, an anonymous one, or a Seasonal pin with no place on the map is
+// left alone: with nothing to measure from or to, nothing is known to be non-local.
+export const seasonalNearViewer = (as: string, userParam: string) =>
+  `NOT EXISTS (
+    SELECT 1 FROM "PinTagView" AS "snt"
+      INNER JOIN "User" AS "snu" ON "snu"."id" = ${userParam}::integer
+        AND "snu"."locationLatitude" IS NOT NULL AND "snu"."locationLongitude" IS NOT NULL
+    WHERE "snt"."pinId" = "${as}"."id" AND "snt"."name" = 'Seasonal'::citext
+      AND "${as}"."location" IS NOT NULL
+      AND NOT ST_DWithin("${as}"."location", ST_SetSRID(ST_MakePoint("snu"."locationLongitude", "snu"."locationLatitude"), 4326)::geography, ${SEASONAL_LOCAL_KM * 1000}))`;
+
 // Whether pin "as" clears the timeline's confidence bar at parameter "param"
 // (null for no bar). A predicted pin always does: its date is an estimate by
 // design, which the date-confidence cap (0238) would otherwise score under it.
@@ -970,7 +987,7 @@ function queryPage(
         AND ${onlyFavorites ? clearsBar('p', '$6') : clearsBarOrDayEmpty('p', '$6', '$9::text')}
         AND ${notCompanyHub('p')}
         AND ${withinRing('p', 7, 8)}
-        ${onlyFavorites ? '' : `AND ("p"."id" = $10 OR ${restaurantTimelineClause('p', '$9', `($4::timestamptz IS NULL OR ("timelineOther"."utcCreatedDateTime" >= $4 OR EXISTS (SELECT 1 FROM "PinUpdate" AS "pu" WHERE "pu"."pinId" = "timelineOther"."id" AND "pu"."utcCreatedDateTime" >= $4))) AND ${clearsBar('timelineOther', '$6')} AND ${withinRing('timelineOther', 7, 8)}`)})`}
+        ${onlyFavorites ? '' : `AND ("p"."id" = $10 OR ${seasonalNearViewer('p', '$1')}) AND ("p"."id" = $10 OR ${restaurantTimelineClause('p', '$9', `($4::timestamptz IS NULL OR ("timelineOther"."utcCreatedDateTime" >= $4 OR EXISTS (SELECT 1 FROM "PinUpdate" AS "pu" WHERE "pu"."pinId" = "timelineOther"."id" AND "pu"."utcCreatedDateTime" >= $4))) AND ${clearsBar('timelineOther', '$6')} AND ${withinRing('timelineOther', 7, 8)}`)})`}
       ORDER BY "p"."utcStartDateTime" ${direction}, "p"."id" ${direction}
       LIMIT $5))
     ORDER BY "Pin"."utcStartDateTime" ${direction}, "Pin"."id" ${direction},
@@ -996,6 +1013,7 @@ function queryBetween(start: Date, end: Date, userId: number, limit: number, cre
         AND ${clearsBar('p', '$6')}
         AND ${notCompanyHub('p')}
         AND ${withinRing('p', 7, 8)}
+        AND ${seasonalNearViewer('p', '$1')}
       ORDER BY "p"."utcStartDateTime", "p"."id"
       LIMIT $5))
     ORDER BY "Pin"."utcStartDateTime", "Pin"."id", "Pin"."Media.id", "Pin"."Merchant.id"`,

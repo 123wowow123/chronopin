@@ -251,3 +251,13 @@ beginning `Unconfirmed report:` and then one or two plain sentences for readers 
 confirmed). The pin page shows it in a panel under the market odds; the article rewrite skips it. Never put its claim in the
 title, description, summary or date reasoning, and never let it move the date. Rules and wording:
 `.agents/skills/prediction-market-pins/SKILL.md` ("Unconfirmed reports panel").
+
+## Decisions on run 61's open questions (owner delegated: "you decide and do recommended", 2026-11-29)
+
+- **Unsupported pins (18666 Mason storage):** never delete a pin. Keep it retitled "Project Unconfirmed" with no company; revisit mark stays until a source appears or a person removes it.
+- **Merges stay with a person:** 3584/21048, 18322/18736, 634/423, 17151/16487 remain `unsure`/unmerged. The Thanksgiving roundups 21086 (canonical) and 21235 cover the same offers: the next run may decide that pair `same` through `decide_duplicate`, keeping 21086, only after reading both back.
+- **Passed date, market still open (e.g. 20946):** the "never leave a passed day" rule wins. Move the estimated date to the market's latest sourced window end after today, keep the missed date on the countdown bar, and note it in `dateConfidenceReasoning`.
+- **Recurring rental-price ladders:** B200, H200 and B300 monthly Polymarket series get threads like H100 (one pin per month, chained by `parentId`), starting with the nearest month, a few per run.
+- **Quakes:** pin every USGS M5.5+ event, significant feed or not (earlier runs did: 21386, 21073-21075). Unpinned from run 61: us6000udd1 (5.9 Balleny), us6000udq5 (5.7 Revillagigedo), us6000udm8 (5.5 Indonesia), us6000ue4w (5.5 New Zealand).
+- **Bank of England estimate (21561):** keep Chronopin's own estimate where it differs from the market, with the reason (economist poll) stated on the pin.
+- **Carry-over list for the next slot:** see the end of `docs/okf/scraping/news-2026-11-29-am.md`.
