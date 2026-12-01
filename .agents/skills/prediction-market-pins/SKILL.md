@@ -29,6 +29,30 @@ and must reach production.
   (which math problems AI solves in 2026; the 2027 edition responds to it).
 - Check for duplicates with `GET /api/pins/search?q=...` first. Each reference needs a per-item `sourceUrl`.
 
+## Check both exchanges for every market pin (owner, 2026-12-01)
+A market pin cites **Polymarket and Kalshi whenever both list the question**, never one by default. Before creating
+a pin, and on every update of an existing one, look for the other exchange's counterpart and add it as a second
+source with its own dated odds bullet, reference and (for forecast panels) `market` rows.
+- **Find it:** Kalshi `GET https://api.elections.kalshi.com/trade-api/v2/events?status=open&limit=200` pages
+  (`cursor`; the feed stops near 8,000 events, so also try `events?series_ticker=KX...` for sports, awards and
+  rankings: `KXPREMIERLEAGUE`, `KXMLSCUP`, `KXWHR`, `KXBTCMAXY`, `KXRECSSNBER`, `KXIPO*`, `KXCLAUDE`). Prices from
+  `markets?event_ticker=<EVENT>&limit=200`: `yes_bid_dollars`, `yes_ask_dollars`, `last_price_dollars`, `volume_fp`
+  (contracts), `status` (`finalized` = already settled, e.g. an eliminated club). Polymarket: `gamma-api.polymarket.com/events?slug=<slug>`, or
+  `/public-search?q=` when the pin is Kalshi-first. Search both by the question's words, not the exchange's wording.
+- **Cite it:** market page plus the API URL as references (`confidence` 85/90, `publishedDate` = read day), a dated
+  bullet on top of `longFormSummary` quoting bid/ask, volume and where the two exchanges differ, and say when the
+  rules differ (the 2027 recession pin 1983 is the model). Never put a Kalshi last trade outside the bid/ask book in
+  as the price (see the thin-print rule below). A counterpart with **no trades and a wide book** (Kalshi World Happiness,
+  Finland 38 bid / 98 ask) is still cited, labelled as unreadable, and the other exchange stays the working estimate.
+- **Different question is not a counterpart:** Kalshi "When will Anthropic release Claude 6?" is not the Polymarket
+  "next Opus 5.6+" market (pin 15613 has no Kalshi twin as of 2026-12-01). Name the mismatch in the pin instead of
+  pairing them, and make a separate pin when the question deserves one.
+- **Worked example (2026-12-01):** pins 19332 (Premier League), 20639 (MLS Cup) and 21047 (World Happiness Report)
+  were Polymarket-only; they now carry `KXPREMIERLEAGUE-27`, `KXMLSCUP-26` and `KXWHR-27MAR20`. The Kalshi quotes
+  also showed Polymarket's 25 November MLS prices were stale (Nashville 19% there, 0-1 cent on Kalshi).
+- **Still unpinned Kalshi-only AI markets (2026-12-01):** `KXCLAUDE-CLAUDE6`, `KXPRICEINCREASECLAUDE-27`/`-27M`/`-27U`,
+  `KXCHINA1-27DEC31`. Pin them, and look for the Polymarket counterpart.
+
 ## Predicted date updates (owner, 2026-11-25; every 06:00 and 18:00 run)
 Run `predicted_date_checks` and work every pin it returns (`missed`, `resolved`, `ladder`, `odds`; `odds` = open market, date still ahead, title quotes a percentage not refreshed in 12 hours). Without the tool (no open
 job run), read the pin's market (`gamma-api.polymarket.com/events?slug=<slug>`) and apply the same rules.
