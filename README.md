@@ -505,3 +505,6 @@ add Maui
 
 
 any referenal programs that can be signed up to make money
+
+
+pin Trainium thread
