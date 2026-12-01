@@ -162,3 +162,15 @@ A `nohup ... &` loop dies when its wrapper command exits. Run a long sync/dry-ru
   render reviews in time; retry them with a 45 s wait.
 - Photos: only 10 of 88 queued venues scanned (21 photos); the resume hit a Yelp 403 on the first gallery page until the owner cleared it before switching to reviews. Remaining queue is in `sd-queue.json` (scratchpad, not kept).
 - Pre-existing: the Reddit source for Sovereign is over the 25-word budget (not from this run).
+
+## Dry-run, Houston/Austin/Miami/Tokyo top-up (2026-12-01): sync copied 0, new yield was tiny
+- All 11 regions dry-ran at `--delay 5` with 0 items to copy: prod already held every local photo/review. Sync scripts need a
+  `.scrape/menu-photo-gaps-<region>.json`; for a region without one write a one-venue file `[{kind, source, name, items:0, photos:0, menus:[]}]`.
+- Houston Yelp pass (7 venues, food items only, branch addresses checked): 0 usable photos (matches were two-dish captions). Remaining
+  gaps are happy-hour/social-hour lines and drinks. Operator sites (Chez Zee, The Nash use `sr-only` alt names with no image files; Roost,
+  Audrey 403) and Google Maps Menu-tab highlights (dinner dishes, not the specials) gave nothing.
+- Japan chain sites: Itadaki Kokko-chan (cocco.eastone.co.jp) and Sarabeth's Japan have no à la carte dish photos.
+- Review quotes that worked: pick items that are the chain's signature dishes, then search English Tokyo press (SoraNews24, Time Out
+  Tokyo). Added Sarabeth's Classic Eggs Benedict (Time Out Tokyo, 7 rows over 4 branches), Randy's Glazed Raised (SoraNews24),
+  Michael's Genuine crispy hominy (Time Out Miami). Read pages via the web-fetch agent for verbatim quotes. Qu'il fait bon, Gong cha,
+  Saint Marc found nothing usable (seasonal tarts, no English press). Texas Monthly 403s the fetch.
