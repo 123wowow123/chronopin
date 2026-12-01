@@ -169,6 +169,27 @@ test('the map plots pins', async ({ page }) => {
   await expect(page.locator('.leaflet-marker-icon').first()).toBeVisible({ timeout: 20_000 });
 });
 
+test('browser Back restores the pin and its thread map', async ({ page }) => {
+  await page.goto('/pin/2311');
+  const title = 'OpenAI Retires 6 GPT-5 and o3 Models';
+  const map = page.getByRole('group', { name: `Map of ${title}` });
+  const thread = map.getByRole('button', { name: 'Thread' });
+  const numberedMarkers = map.locator('div.leaflet-marker-icon');
+  await expect(numberedMarkers.first()).toBeVisible();
+
+  await page.getByRole('link', { name: /GPT-4o Released/ }).first().click();
+  await expect(page.getByRole('heading', { name: 'GPT-4o Released', level: 1 })).toBeVisible();
+  await page.goBack();
+
+  await expect(page.getByRole('heading', { name: title, level: 1 })).toBeVisible();
+  await expect(thread).toHaveAttribute('aria-pressed', 'true');
+  await expect(numberedMarkers.first()).toBeVisible();
+  await thread.click();
+  await expect(map.locator('img.leaflet-marker-icon')).toBeVisible();
+  await thread.click();
+  await expect(numberedMarkers.first()).toBeVisible();
+});
+
 // A card's distance is worked out in the browser, from the run's time zone
 // (Los Angeles), so the link is there for every card with a place.
 test('a distance opens the map and draws the line it measured', async ({ page }) => {

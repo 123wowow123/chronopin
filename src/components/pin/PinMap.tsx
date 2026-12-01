@@ -51,12 +51,14 @@ export default function PinMap({
   const [districtView, setDistrictView] = useState<DistrictView>('compare');
   const redraws = siteShape?.geojson.districtRedraws;
   const redraw = redraws?.find((r) => r.id === redrawId) ?? null;
-  // The map is made once; the outline (which may arrive after it) is drawn onto it.
-  const [map, setMap] = useState<L.Map | null>(null);
+  // Next.js can retain this component's state while tearing down its effects.
+  // Keep the live Leaflet instance available to the layer effects in setup order.
+  // The first four dependencies of each layer effect match the map setup so
+  // the layers are also rebuilt whenever the base map changes.
+  const mapRef = useRef<{ map: L.Map; marker: L.Marker } | null>(null);
   const framed = useRef<string | null>(null);
   const [armed, setArmed] = useState(false);
   const [showThread, setShowThread] = useState(true);
-  const mainMarker = useRef<L.Marker | null>(null);
   const t = useT();
   const [startLabel, finishLabel, loopLabel] = [t('pin.routeStart'), t('pin.routeFinish'), t('pin.routeStartFinish')];
 
@@ -81,7 +83,7 @@ export default function PinMap({
     map.on('blur', disarm);
     map.getContainer().addEventListener('mouseleave', disarm);
     L.tileLayer(TILE_URL, { maxZoom: 19, attribution: TILE_ATTRIBUTION }).addTo(map);
-    mainMarker.current = L.marker([latitude, longitude], { icon }).addTo(map).bindPopup(title);
+    const marker = L.marker([latitude, longitude], { icon }).addTo(map).bindPopup(title);
     // The path leaves the pin's place (the marker); a dashed line marks a
     // computed estimate as opposed to a simulated trajectory.
     if (flightPath) {
@@ -93,18 +95,19 @@ export default function PinMap({
       }).addTo(map);
       map.fitBounds(line.getBounds().extend([latitude, longitude]), { padding: [24, 24], maxZoom: 6 });
     }
-    setMap(map);
+    mapRef.current = { map, marker };
     return () => {
+      mapRef.current = null;
       map.getContainer().removeEventListener('mouseleave', disarm);
       framed.current = null;
-      mainMarker.current = null;
-      setMap(null);
       map.remove();
     };
   }, [latitude, longitude, title, flightPath]);
 
   useEffect(() => {
-    if (!map || !siteShape?.geojson.features.length) return;
+    const instance = mapRef.current;
+    if (!instance || !siteShape?.geojson.features.length) return;
+    const { map } = instance;
     // Traced outlines: boundaries under, their parts over
     // (SITE_KINDS is in drawing order), the map framed on the whole site.
     const site = L.featureGroup().addTo(map);
@@ -152,9 +155,9 @@ export default function PinMap({
       map.fitBounds(redraw ? bounds : bounds.extend([latitude, longitude]), { padding: [24, 24], maxZoom: 17 });
     }
     return () => {
-      site.remove();
+      if (mapRef.current === instance) site.remove();
     };
-  }, [map, siteShape, redraw, districtView, longitude, latitude, startLabel, finishLabel, loopLabel]);
+  }, [latitude, longitude, title, flightPath, siteShape, redraw, districtView, startLabel, finishLabel, loopLabel]);
 
   // The thread's pins: numbered as in the thread list, joined in order when the
   // thread is a journey, the pin being read highlighted. The pin's own marker
@@ -162,7 +165,9 @@ export default function PinMap({
   const hasThread = !!stops && stops.length > 0;
   const hasOutline = !!flightPath || !!siteShape?.geojson.features.length;
   useEffect(() => {
-    if (!map || !hasThread || !showThread || !stops) return;
+    const instance = mapRef.current;
+    if (!instance || !hasThread || !showThread || !stops) return;
+    const { map, marker: own } = instance;
     const group = L.layerGroup().addTo(map);
     const points = stops.map((s) => [s.latitude, s.longitude] as [number, number]);
     // A line joining them only helps when the thread moves on, a tour or a route:
@@ -187,15 +192,16 @@ export default function PinMap({
       link.textContent = s.title;
       marker.bindPopup(link);
     }
-    const own = mainMarker.current;
-    if (own && stops.some((s) => s.id === currentId)) own.remove();
+    if (stops.some((s) => s.id === currentId)) own.remove();
     if (!hasOutline) map.fitBounds(bounds, { padding: [28, 28], maxZoom: 12 });
     return () => {
+      // The base map's cleanup runs first when Next.js hides the page.
+      if (mapRef.current !== instance) return;
       group.remove();
-      if (own && !map.hasLayer(own)) own.addTo(map);
+      if (!map.hasLayer(own)) own.addTo(map);
       if (!hasOutline) map.setView([latitude, longitude], 11);
     };
-  }, [map, hasThread, showThread, stops, currentId, hasOutline, latitude, longitude]);
+  }, [latitude, longitude, title, flightPath, hasThread, showThread, stops, currentId, hasOutline]);
 
   // isolate: Leaflet's panes and controls use z-index 400-1000, which would
   // otherwise scroll over the sticky navbar.
