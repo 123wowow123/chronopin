@@ -116,6 +116,8 @@ function Chart({
     };
   }, [expanded]);
   const pinned = data.points.find((p) => p.key === data.pinned) ?? null;
+  // The other models of a two-model pin: lighter blue dots.
+  const alsoPoints = data.points.filter((p) => data.also?.includes(p.key) && p.key !== data.pinned);
 
   const frame = useMemo(() => {
     const times = data.points.map((p) => time(p.date));
@@ -352,7 +354,7 @@ function Chart({
             ) : null}
 
             {data.points
-              .filter((p) => p.key !== data.pinned)
+              .filter((p) => p.key !== data.pinned && !alsoPoints.includes(p))
               .map((p) => (
                 <circle
                   key={p.key}
@@ -370,6 +372,7 @@ function Chart({
                     (p) =>
                       p.thread &&
                       p.key !== data.pinned &&
+                      !data.also?.includes(p.key) &&
                       p.key !== hover?.key &&
                       p.key !== selected?.key,
                   )
@@ -384,6 +387,24 @@ function Chart({
                     </text>
                   ))
               : null}
+
+            {alsoPoints.map((p) => (
+              <g key={p.key} opacity="0.55">
+                {p.low != null && p.high != null ? (
+                  <line x1={x(p.date)} x2={x(p.date)} y1={y(p.low)} y2={y(p.high)} className="stroke-accent" strokeWidth="2" />
+                ) : null}
+                <circle cx={x(p.date)} cy={y(p.eci)} r="13" className="fill-accent/20 stroke-accent" strokeWidth="1.5" />
+                <circle cx={x(p.date)} cy={y(p.eci)} r="6" className="fill-accent stroke-panel" strokeWidth="2" />
+                <text
+                  x={x(p.date)}
+                  y={y(p.eci) + 26}
+                  textAnchor={x(p.date) > PAD.left + PLOT.w * 0.65 ? "end" : x(p.date) < PAD.left + PLOT.w * 0.2 ? "start" : "middle"}
+                  className="fill-current text-[12px] font-bold text-ink"
+                >
+                  {p.name}
+                </text>
+              </g>
+            ))}
 
             {pinned ? (
               <g>
@@ -467,7 +488,7 @@ function Chart({
             {label ? (
               <span className="text-ink tabular-nums">
                 <span
-                  className={`me-1.5 inline-block size-2 rounded-full align-middle ${label.key === data.pinned ? "bg-accent" : label.thread ? "bg-red-500" : "bg-subtle"}`}
+                  className={`me-1.5 inline-block size-2 rounded-full align-middle ${label.key === data.pinned ? "bg-accent" : data.also?.includes(label.key) ? "bg-accent/55" : label.thread ? "bg-red-500" : "bg-subtle"}`}
                   aria-hidden
                 />
                 {linkOf(label) ? (

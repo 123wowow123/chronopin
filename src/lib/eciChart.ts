@@ -28,12 +28,15 @@ export type EciChartData = {
   points: EciPoint[];
   // The key of the pin's own model.
   pinned: string;
+  // Other models the same pin names (a two-model release), scoring lower than
+  // `pinned`, drawn as lighter blue dots.
+  also?: string[];
   // Set client-side by a windowed chart: the best score before its first date.
   baseline?: number;
 };
 
 // Bump with any change to what the route sends (the response is cached for an hour).
-export const ECI_CHART_VERSION = 3;
+export const ECI_CHART_VERSION = 4;
 
 export async function loadEciChart(pinId: number): Promise<EciChartData | null> {
   try {

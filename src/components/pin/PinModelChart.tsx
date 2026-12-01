@@ -100,8 +100,10 @@ function Chart({ data, pinId, className }: { data: ModelChartData; pinId: number
   }, [expanded]);
 
   const pinned = useMemo(() => data.points.find((p) => p.key === data.pinned) ?? null, [data]);
-  const field = useMemo(() => data.points.filter((p) => p.year === year && p.key !== data.pinned), [data, year]);
-  const shown = useMemo(() => (pinned ? [...field, pinned] : field), [field, pinned]);
+  // The other models of a two-model pin: lighter blue dots, in every tab like the pinned one.
+  const alsoPoints = useMemo(() => data.points.filter((p) => data.also?.includes(p.key) && p.key !== data.pinned), [data]);
+  const field = useMemo(() => data.points.filter((p) => p.year === year && p.key !== data.pinned && !alsoPoints.includes(p)), [data, year, alsoPoints]);
+  const shown = useMemo(() => (pinned ? [...field, ...alsoPoints, pinned] : [...field, ...alsoPoints]), [field, alsoPoints, pinned]);
   const unscored = data.unscored ?? null;
   const unpriced = data.unpriced ?? null;
   const performanceUnpublished = Boolean(unscored || data.performanceUnpublished);
@@ -320,6 +322,21 @@ function Chart({ data, pinId, className }: { data: ModelChartData; pinId: number
             </g>
           ) : null}
 
+          {alsoPoints.map((p) => (
+            <g key={p.key} opacity="0.55">
+              <circle cx={x(p.price)} cy={y(p.elo)} r="13" className="fill-accent/20 stroke-accent" strokeWidth="1.5" />
+              <circle cx={x(p.price)} cy={y(p.elo)} r="6" className="fill-accent stroke-panel" strokeWidth="2" />
+              <text
+                x={x(p.price)}
+                y={y(p.elo) + 26}
+                textAnchor={x(p.price) > PAD.left + PLOT.w * 0.65 ? 'end' : x(p.price) < PAD.left + PLOT.w * 0.2 ? 'start' : 'middle'}
+                className="fill-current text-[12px] font-bold text-ink"
+              >
+                {p.name}
+              </text>
+            </g>
+          ))}
+
           {/* The pinned model: a ring, a large dot and its name, so it is the
               first thing read, in every year's tab. */}
           {pinned ? (
@@ -360,7 +377,7 @@ function Chart({ data, pinId, className }: { data: ModelChartData; pinId: number
         <div className="mt-1 flex min-h-5 flex-wrap items-baseline gap-x-3 gap-y-1 text-xs">
           {label ? (
             <span className="text-ink tabular-nums">
-              <span className={`me-1.5 inline-block size-2 rounded-full align-middle ${label.key === data.pinned ? 'bg-accent' : label.thread ? 'bg-red-500' : 'bg-subtle'}`} aria-hidden />
+              <span className={`me-1.5 inline-block size-2 rounded-full align-middle ${label.key === data.pinned ? 'bg-accent' : data.also?.includes(label.key) ? 'bg-accent/55' : label.thread ? 'bg-red-500' : 'bg-subtle'}`} aria-hidden />
               {linkOf(label) ? (
                 <Link href={linkOf(label)!} className="font-medium text-link hover:underline">
                   {label.name}

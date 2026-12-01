@@ -19,3 +19,4 @@ https://store.steampowered.com/app/4126220/Crusaders_Quest_Hero_Town/
 pachinco stages
 https://www.youtube.com/watch?v=UpWcETLgoC8
 
+launch gap should not be so jagged and made more tappered like how real physics will work

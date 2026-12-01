@@ -7,7 +7,7 @@ import { markFrontierByDate, matchModel, parseEciScores } from './eciParse';
 import type { EciChartData, EciPoint } from '@/lib/eciChart';
 import { pinPath } from '@/lib/seo';
 import { modelRelease } from '@/lib/modelSeries';
-import { pinFor, wordsOf, type ModelPinIndex } from './modelChart';
+import { hasRun, pinFor, wordsOf, type ModelPinIndex } from './modelChart';
 import log from './util/log';
 
 const CSV_URL = 'https://epoch.ai/data/eci_scores.csv';
@@ -41,8 +41,17 @@ export function cachedEciScores(): Promise<EciPoint[] | null> {
 // Same-thread flag as the cost/quality chart: a dot is red when its own pin is
 // on the same model line as the pin being read.
 export function buildEciChart(points: EciPoint[], title: string, pins: ModelPinIndex = [], currentPinId?: number): EciChartData | null {
-  const own = matchModel(points, title);
-  if (!own) return null;
+  const found = matchModel(points, title);
+  if (!found) return null;
+  // A pin naming two models (a two-model release): the best scorer is the pinned
+  // model, the weaker ones are `also`. A name that is only part of another
+  // named model's ("gpt 6.2 sol" in "gpt 6.2 sol max") is not a second model.
+  const words = wordsOf(title);
+  const named = points.filter((p) => hasRun(words, wordsOf(p.key)));
+  const models = named.filter((p) => !named.some((q) => q !== p && wordsOf(q.key).length > wordsOf(p.key).length && hasRun(wordsOf(q.key), wordsOf(p.key))));
+  models.sort((a, b) => b.eci - a.eci);
+  const own = models[0] ?? found;
+  const also = models.slice(1).map((p) => p.key);
   const line = modelRelease(title)?.line;
   const keys = points.map((p) => wordsOf(p.key));
   const flagged = points.map((p) => {
@@ -51,5 +60,5 @@ export function buildEciChart(points: EciPoint[], title: string, pins: ModelPinI
     if (p.key === own.key) return { ...p, thread, pinId: currentPinId };
     return pin ? { ...p, thread, pinId: pin.id, href: pinPath(pin) } : { ...p, thread };
   });
-  return { points: flagged, pinned: own.key };
+  return also.length ? { points: flagged, pinned: own.key, also } : { points: flagged, pinned: own.key };
 }

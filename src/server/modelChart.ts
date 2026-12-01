@@ -346,9 +346,16 @@ export function buildPinModelChart(
   pin: { id: number; title: string; utcStartDateTime: string | Date },
 ): ModelChartData | null {
   const ownIndex = [{ id: pin.id, title: pin.title, words: wordsOf(pin.title) }];
-  const mine = buildModelChart(universe, null, ownIndex).points
-    .sort((a, b) => b.elo - a.elo)[0];
-  if (mine) return buildModelChart(universe, mine.key, pins, pin.id, pin.title);
+  const named = buildModelChart(universe, null, ownIndex).points.sort((a, b) => b.elo - a.elo);
+  // A key that is only a part of another named key ("gpt 6.2 sol" in "gpt 6.2 sol max") is not a second model.
+  const words = named.map((p) => wordsOf(p.key));
+  const models = named.filter((_, i) => !words.some((w, j) => j !== i && w.length > words[i].length && hasRun(w, words[i])));
+  const mine = models[0] ?? named[0];
+  if (mine) {
+    const chart = buildModelChart(universe, mine.key, pins, pin.id, pin.title);
+    const also = models.slice(1).map((p) => p.key).filter((key) => chart.points.some((p) => p.key === key));
+    return also.length ? { ...chart, also } : chart;
+  }
 
   const unscored = unscoredFor(universe, pin.title);
   if (unscored) return buildUnscoredChart(universe, unscored, pins, pin.id, pin.title);

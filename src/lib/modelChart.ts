@@ -55,6 +55,9 @@ export type ModelChartData = {
   years: number[];
   // The key of the pin's own model, when it is among the points.
   pinned: string | null;
+  // Other models the same pin names (a two-model release), weaker than `pinned`,
+  // drawn as lighter blue dots.
+  also?: string[];
   // The year the pin's model belongs to, so the chart opens on it.
   pinnedYear: number | null;
   // When the arena published the scores this reads (YYYY-MM-DD).
@@ -72,7 +75,7 @@ export type ModelChartData = {
 // expired: a new data field (the same-thread flag) showed nothing for an hour
 // after the deploy. Bump this with any change to what the route sends, and the
 // URL - and so the cache entry - is new.
-export const CHART_VERSION = 8;
+export const CHART_VERSION = 9;
 
 export async function loadModelChart(pinId: number): Promise<ModelChartData | null> {
   try {
