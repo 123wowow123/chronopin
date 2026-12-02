@@ -28,11 +28,11 @@ the raw page. Translations were not run (translation agent).
 
 Roots host the tracker when the bill's start predates the thread's later pins, so no step pin changes its own date.
 
-## Held or skipped
+## Repaired and timeline-only (2026-12-02)
 
-- **18972 Pennsylvania SB 937:** identity mismatch. The legislature's page shows SB 937 is a Fiscal Code bill; the pin describes a data-center bill. Likely real bill SB 1469 (Pennycuick) or SB 1114 (Muth); repair the identity first.
-- **4733 Hunt amendment:** a single step inside the NDAA, no bar of its own.
-- **21432 West Bengal renaming resolution:** one scheduled day (Dec 9); revisit after it.
+- **18972 Pennsylvania SB 937 -> SB 1469:** identity repaired. The legislature's page shows SB 937 is an unrelated Fiscal Code bill; the pin described the Pennycuick hyperscale data center tariff bill (SB 1469, PN 1940, introduced and referred 2026-09-24; hyperscale = 25 MW individually or 50 MW aggregate; no PJM language). Source URL, title, description, summary, tags (PJM tag dropped) and references rewritten from the legislature's pages; author kept. The 2025-26 session adjourned Nov 30 with no action, so the profile is `offline` with 2 milestones and no tag or bar.
+- **21432 West Bengal renaming resolution:** profile only (4 milestones: cabinet Nov 23, session Dec 4-14, resolution Dec 9); no sourced completion date, so no bar or tag. Revisit after Dec 9.
+- **4733 Hunt amendment:** no bar of its own; a "Where the defense bill stands" section with House and Senate roll-call citations was appended and points to the NDAA tracker (4312).
 
 ## Gaps to revisit
 

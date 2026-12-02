@@ -447,6 +447,19 @@ bar and "Factory buildout" panel. Do all of it in one pass; the first BAAJA draf
   estimate with it (basis `demonstrated`) and re-count every later date and the bar's end.
 - **Check the rendered page** (Project timeline list and the bar) after the PUT and the cache expiry; the first BAAJA
   version showed "December 2026" for the next step and the owner asked for an exact estimated date.
+- **Dead or lapsed bills and single-day items (2026-12-02).** A bill that got no action before its legislature adjourned
+  (PA SB 1469: introduced and referred Sept 24, 2026, two-year session adjourned Nov 30) is not a live build: profile
+  `status: "offline"`, two milestones (introduction, adjournment), no status tag, no bar, `utcEndDateTime` null, and say
+  in the title and summary that no action followed; cite the adjournment rule from a page you opened (Wikipedia's
+  "Both houses adjourn on November 30 in even-numbered years" was the fetchable one). A scheduled one-day step with a
+  published schedule but no sourced completion (West Bengal renaming: cabinet Nov 23, session Dec 4-14, resolution
+  Dec 9, then Parliament under Article 3 with no timetable) gets the profile-only treatment (`planned` milestones at
+  the published days). An amendment that rides inside a bill (Hunt amendment, pin 4733) gets no bar of its own: append a
+  "Where the defense bill stands" section with roll-call citations and point to the bill's tracker pin.
+- **Identity repair before tracking (PA SB 937 -> SB 1469).** Replace `sourceUrl` with the legislature's bill page,
+  rewrite title, description and summary from the introduced text (a threshold or agency the text does not mention goes:
+  the old pin's "50 MW" and "PJM" were not in SB 1469), drop tags the text does not support, keep the author, and add a
+  one-line correction note to the summary. The tracker site's wrong bill number was the only source of the mismatch.
 - **Backfill (2026-12-01).** Live-legislation pins found by a title search of production (`/api/admin/db/Pin?title.ilike=`)
   were backfilled the same way: see `docs/okf/scraping/legislation-trackers-2026-12-01.md`. Apply a checked draft with
   `python3 -I scripts/legislation/applyTracker.py <draft.json> [--apply]` (dry run by default; whole-pin PUT, profile,
