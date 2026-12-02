@@ -31,3 +31,5 @@ also make roulet version of this
 
 
 and will show winning rows highlight sucsesively
+
+BAAJA permitting bill
