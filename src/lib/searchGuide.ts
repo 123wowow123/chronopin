@@ -57,7 +57,7 @@ export const SEARCH_GUIDE: SearchGuideGroup[] = [
   {
     heading: 'Confidence and ratings',
     entries: [
-      { term: 'confidence:', what: 'A date confidence level (confirmed, scheduled, estimated, delayed, unverified), or how well the pin is evidenced overall: low (under 50%), medium or high.', examples: ['confidence:estimated', 'confidence:high'] },
+      { term: 'confidence:', what: 'A date confidence level (confirmed, scheduled, estimated, delayed, unverified, cancelled), or how well the pin is evidenced overall: low (under 50%), medium or high.', examples: ['confidence:estimated', 'confidence:high'] },
       { term: 'rating:', what: 'The pin’s headline rating as a percentage. A bare number means “that or more”. Several rating: terms narrow each other.', examples: ['rating:>80', 'rating:80-90', 'rating:>=70 rating:<90'] },
     ],
   },

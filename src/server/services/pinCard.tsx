@@ -30,7 +30,7 @@ const LOGO = `data:image/svg+xml;base64,${Buffer.from(
 ).toString('base64')}`;
 
 // Accent by state, so a glance tells upcoming from live from over.
-const ACCENT = { upcoming: '#ff5a4d', live: '#3ddc97', past: '#8a90a0', predicted: '#b57bff' } as const;
+const ACCENT = { upcoming: '#ff5a4d', live: '#3ddc97', past: '#8a90a0', predicted: '#b57bff', cancelled: '#ff5a4d' } as const;
 
 type Count = { state: keyof typeof ACCENT; tiles: { n: string; unit: string }[]; label?: string };
 
@@ -40,6 +40,7 @@ export function countdown(pin: Pick<PinJson, 'utcStartDateTime' | 'utcEndDateTim
   const start = Date.parse(pin.utcStartDateTime);
   const end = pin.utcEndDateTime ? Date.parse(pin.utcEndDateTime) : start + 3 * 3_600_000;
   const predicted = pin.dateConfidence === 'estimated';
+  if (pin.dateConfidence === 'cancelled') return { state: 'cancelled', tiles: [], label: 'Cancelled' };
   if (now >= start && now <= end) return { state: 'live', tiles: [], label: 'Happening now' };
   if (now > end) {
     const days = Math.max(1, Math.floor((now - end) / 86_400_000));

@@ -1118,6 +1118,7 @@ const en = {
     daysFromNow: { one: '{count} day from now', other: '{count} days from now' },
   },
   countdown: {
+    cancelled: 'Cancelled: no countdown',
     startsIn: 'Starts in',
     started: 'Started',
     elapsed: 'Time elapsed since posted',
@@ -1144,7 +1145,8 @@ const en = {
   },
   dateConfidence: {
     tipHeading: 'Date confidence',
-    tipScale: 'How firmly the source words the date: confirmed, scheduled, estimated, delayed or unverified.',
+    tipScale: 'How firmly the source words the date: confirmed, scheduled, estimated, delayed or unverified. Cancelled means it will not happen as dated.',
+    cancelled: { label: 'CANCELLED', title: 'This will not happen as dated' },
     delayed: { label: 'DELAYED', title: 'The date has moved' },
     unknown: { label: 'UNVERIFIED', title: 'No wording about the date was found' },
     estimated: { label: 'ESTIMATED', title: 'A target, not a fixed date' },
@@ -1563,6 +1565,7 @@ const en = {
     confirmed: 'Confirmed',
     scheduled: 'Scheduled',
     estimated: 'Estimated',
+    cancelled: 'Cancelled',
     delayed: 'Delayed',
     unverified: 'Unverified',
     high: 'High confidence',
@@ -2714,6 +2717,7 @@ const en = {
     settledOn: 'settled {date}',
     volume: '{amount} traded',
     pinPredicted: 'pin date still a prediction',
+    pinCancelled: 'pin cancelled',
     pinConfirmed: 'pin date confirmed',
     pinMoved: 'pin date moved from {date}',
     methodTitle: 'How this is scored',

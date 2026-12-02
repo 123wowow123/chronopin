@@ -1118,6 +1118,7 @@ const ms: Messages = {
     daysFromNow: '{count} hari dari sekarang',
   },
   countdown: {
+    cancelled: 'Dibatalkan: tiada kira detik',
     startsIn: 'Bermula dalam',
     started: 'Telah bermula',
     elapsed: 'Masa berlalu sejak disiarkan',
@@ -1144,7 +1145,8 @@ const ms: Messages = {
   },
   dateConfidence: {
     tipHeading: 'Keyakinan tarikh',
-    tipScale: 'Sejauh mana sumber menyatakan tarikh itu: disahkan, dijadualkan, dianggarkan, ditangguhkan atau belum disahkan.',
+    tipScale: 'Sejauh mana sumber menyatakan tarikh itu: disahkan, dijadualkan, dianggarkan, ditangguhkan atau belum disahkan. Dibatalkan bermaksud ia tidak akan berlaku pada tarikh itu.',
+    cancelled: { label: 'DIBATALKAN', title: 'Tidak akan berlaku pada tarikh ini' },
     delayed: { label: 'DITANGGUHKAN', title: 'Tarikh telah berubah' },
     unknown: { label: 'BELUM DISAHKAN', title: 'Tiada kenyataan tentang tarikh ditemui' },
     estimated: { label: 'DIANGGARKAN', title: 'Sasaran, bukan tarikh tetap' },
@@ -1563,6 +1565,7 @@ const ms: Messages = {
     confirmed: 'Disahkan',
     scheduled: 'Dijadualkan',
     estimated: 'Dianggarkan',
+    cancelled: 'Dibatalkan',
     delayed: 'Ditangguhkan',
     unverified: 'Belum disahkan',
     high: 'Keyakinan tinggi',
@@ -2713,6 +2716,7 @@ const ms: Messages = {
     settledOn: "diselesaikan pada {date}",
     volume: "{amount} didagangkan",
     pinPredicted: "tarikh pin masih ramalan",
+    pinCancelled: 'pin dibatalkan',
     pinConfirmed: "tarikh pin disahkan",
     pinMoved: "tarikh pin dialihkan daripada {date}",
     methodTitle: "Cara pemarkahan",

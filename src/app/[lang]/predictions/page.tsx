@@ -91,6 +91,7 @@ export default async function PredictionsPage() {
   }
 
   function pinDate(e: PredictionEntry) {
+    if (e.pinDateConfidence === 'cancelled') return t('predictions.pinCancelled');
     if (e.pinOriginalStart && e.pinOriginalStart !== e.pinStart.slice(0, 10)) return t('predictions.pinMoved', { date: day(`${e.pinOriginalStart}T00:00:00Z`) });
     return e.pinDateConfidence === 'confirmed' ? t('predictions.pinConfirmed') : t('predictions.pinPredicted');
   }

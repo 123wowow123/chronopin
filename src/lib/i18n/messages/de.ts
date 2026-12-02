@@ -1118,6 +1118,7 @@ const de: Messages = {
     daysFromNow: { one: 'in {count} Tag', other: 'in {count} Tagen' },
   },
   countdown: {
+    cancelled: 'Abgesagt: kein Countdown',
     startsIn: 'Beginnt in',
     started: 'Begonnen',
     elapsed: 'Seit dem Posten vergangene Zeit',
@@ -1144,7 +1145,8 @@ const de: Messages = {
   },
   dateConfidence: {
     tipHeading: 'Terminsicherheit',
-    tipScale: 'Wie fest die Quelle den Termin formuliert: bestätigt, geplant, geschätzt, verschoben oder unbestätigt.',
+    tipScale: 'Wie fest die Quelle den Termin formuliert: bestätigt, geplant, geschätzt, verschoben oder unbestätigt. Abgesagt heißt, er findet so nicht statt.',
+    cancelled: { label: 'ABGESAGT', title: 'Findet zu diesem Termin nicht statt' },
     delayed: { label: 'VERSCHOBEN', title: 'Der Termin hat sich verschoben' },
     unknown: { label: 'UNBESTÄTIGT', title: 'Es wurde nichts zum Termin gefunden' },
     estimated: { label: 'GESCHÄTZT', title: 'Ein Ziel, kein fester Termin' },
@@ -1559,6 +1561,7 @@ const de: Messages = {
     confirmed: 'Bestätigt',
     scheduled: 'Geplant',
     estimated: 'Geschätzt',
+    cancelled: 'Abgesagt',
     delayed: 'Verschoben',
     unverified: 'Unbestätigt',
     high: 'Hohe Sicherheit',
@@ -2709,6 +2712,7 @@ const de: Messages = {
     settledOn: "aufgelöst am {date}",
     volume: "{amount} gehandelt",
     pinPredicted: "Pin-Datum noch eine Vorhersage",
+    pinCancelled: 'Pin abgesagt',
     pinConfirmed: "Pin-Datum bestätigt",
     pinMoved: "Pin-Datum verschoben von {date}",
     methodTitle: "So wird gewertet",

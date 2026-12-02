@@ -1237,6 +1237,7 @@ const ar: Messages = {
     },
   },
   countdown: {
+    cancelled: 'ملغى: لا يوجد عد تنازلي',
     startsIn: 'يبدأ خلال',
     started: 'بدأ',
     elapsed: 'الوقت المنقضي منذ النشر',
@@ -1263,7 +1264,8 @@ const ar: Messages = {
   },
   dateConfidence: {
     tipHeading: 'الثقة بالتاريخ',
-    tipScale: 'مدى حزم المصدر في صياغة التاريخ: مؤكد أو مجدول أو تقديري أو متأخر أو غير موثّق.',
+    tipScale: 'مدى حزم المصدر في صياغة التاريخ: مؤكد أو مجدول أو تقديري أو متأخر أو غير موثّق. ملغى يعني أنه لن يحدث في هذا التاريخ.',
+    cancelled: { label: 'ملغى', title: 'لن يحدث في هذا التاريخ' },
     delayed: { label: 'متأخر', title: 'تغيّر التاريخ' },
     unknown: { label: 'غير موثّق', title: 'لم يُعثر على أي صياغة بشأن التاريخ' },
     estimated: { label: 'تقديري', title: 'هدف وليس تاريخًا ثابتًا' },
@@ -1831,6 +1833,7 @@ const ar: Messages = {
     confirmed: 'مؤكد',
     scheduled: 'مجدول',
     estimated: 'تقديري',
+    cancelled: 'ملغى',
     delayed: 'متأخر',
     unverified: 'غير موثّق',
     high: 'ثقة عالية',
@@ -3074,6 +3077,7 @@ const ar: Messages = {
     settledOn: "سُوّي في {date}",
     volume: "تداول بقيمة {amount}",
     pinPredicted: "تاريخ الدبوس ما زال توقعًا",
+    pinCancelled: 'أُلغي الدبوس',
     pinConfirmed: "تاريخ الدبوس مؤكد",
     pinMoved: "تاريخ الدبوس نُقل من {date}",
     methodTitle: "كيف يُحتسب",

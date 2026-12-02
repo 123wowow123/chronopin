@@ -49,7 +49,7 @@ export function StartTime({
   allDaySuffix,
   search,
 }: {
-  pin: { utcStartDateTime: string; utcEndDateTime?: string | null; allDay?: boolean; allDayStated?: boolean };
+  pin: { utcStartDateTime: string; utcEndDateTime?: string | null; allDay?: boolean; allDayStated?: boolean; dateConfidence?: string | null };
   serverTimeZone: string;
   // Prints "- All day", but only where the source said so (formatStart).
   allDaySuffix?: boolean;

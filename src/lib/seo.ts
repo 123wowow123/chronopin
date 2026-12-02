@@ -239,7 +239,9 @@ export function pinJsonLd(
         url,
         startDate: eventDate(pin.utcStartDateTime, pin.allDay),
         ...(endDate ? { endDate } : {}),
-        ...(delay
+        ...(pin.dateConfidence === 'cancelled'
+          ? { eventStatus: 'https://schema.org/EventCancelled' }
+          : delay
           ? { eventStatus: 'https://schema.org/EventRescheduled', previousStartDate: delay.from }
           : { eventStatus: 'https://schema.org/EventScheduled' }),
         eventAttendanceMode: 'https://schema.org/OfflineEventAttendanceMode',

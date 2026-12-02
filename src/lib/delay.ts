@@ -60,9 +60,10 @@ export function delaySearch(fromKey: string, toKey: string): string {
 }
 
 // Null when the pin has no original date, or its start is not after it (a
-// pin brought forward, or one whose delay was since made up).
-export function pinDelay(pin: Pick<PinJson, 'originalStartDate' | 'utcStartDateTime'>, locale: Locale = 'en'): PinDelay | null {
-  if (!pin.originalStartDate || !pin.utcStartDateTime) {
+// pin brought forward, or one whose delay was since made up), and for a
+// cancelled pin, which is not late for anything.
+export function pinDelay(pin: Pick<PinJson, 'originalStartDate' | 'utcStartDateTime' | 'dateConfidence'>, locale: Locale = 'en'): PinDelay | null {
+  if (!pin.originalStartDate || !pin.utcStartDateTime || pin.dateConfidence === 'cancelled') {
     return null;
   }
   const now = dayKeyIn(pin.utcStartDateTime, 'UTC');

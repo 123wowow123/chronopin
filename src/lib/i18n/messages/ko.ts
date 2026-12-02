@@ -1112,6 +1112,7 @@ const ko: Messages = {
     daysFromNow: '지금으로부터 {count}일 후',
   },
   countdown: {
+    cancelled: '취소됨: 카운트다운 없음',
     startsIn: '시작까지',
     started: '시작됨',
     elapsed: '게시 후 경과 시간',
@@ -1138,7 +1139,8 @@ const ko: Messages = {
   },
   dateConfidence: {
     tipHeading: '날짜 확실성',
-    tipScale: '출처가 날짜를 얼마나 확정적으로 표현하는지: 확정, 예정, 추정, 연기, 미확인.',
+    tipScale: '출처가 날짜를 얼마나 확정적으로 표현하는지: 확정, 예정, 추정, 연기, 미확인. 취소는 해당 날짜에 이루어지지 않음을 뜻합니다.',
+    cancelled: { label: '취소됨', title: '해당 날짜에 이루어지지 않습니다' },
     delayed: { label: '지연됨', title: '날짜가 변경되었습니다' },
     unknown: { label: '미확인', title: '날짜에 대한 언급을 찾을 수 없습니다' },
     estimated: { label: '추정', title: '확정일이 아닌 목표일입니다' },
@@ -1553,6 +1555,7 @@ const ko: Messages = {
     confirmed: '확정',
     scheduled: '예정',
     estimated: '추정',
+    cancelled: '취소',
     delayed: '지연',
     unverified: '미확인',
     high: '높은 신뢰도',
@@ -2704,6 +2707,7 @@ const ko: Messages = {
     settledOn: "결산일 {date}",
     volume: "거래액 {amount}",
     pinPredicted: "핀 날짜는 아직 예측",
+    pinCancelled: '핀 취소됨',
     pinConfirmed: "핀 날짜 확정",
     pinMoved: "핀 날짜가 {date}에서 변경됨",
     methodTitle: "채점 방식",

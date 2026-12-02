@@ -241,7 +241,7 @@ export type ReservedTag = {
 // The date confidence levels, firmest first, as their badge writes them
 // (src/components/pin/DateConfidence.tsx): the stored "unknown" is the badge's
 // UNVERIFIED, and the term takes either word.
-const CONFIDENCE_LEVELS = ['confirmed', 'scheduled', 'estimated', 'delayed', 'unverified'] as const;
+const CONFIDENCE_LEVELS = ['confirmed', 'scheduled', 'estimated', 'delayed', 'unverified', 'cancelled'] as const;
 // The level the term's value stands for in the database, where they differ.
 const STORED_LEVEL: Record<string, string> = { unverified: 'unknown' };
 

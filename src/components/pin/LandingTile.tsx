@@ -21,7 +21,7 @@ export function LandingTile({ pin, timeZone, t, upcoming }: { pin: PinJson; time
       <Link href={pinPath(pin)} className="flex flex-1 flex-col gap-1.5 p-4 hover:no-underline">
         <span className="flex items-center justify-between gap-2 text-xs text-subtle">
           <time dateTime={pin.allDay ? day : pin.utcStartDateTime}>{date}</time>
-          {upcoming ? <ThreadAge start={pin.utcStartDateTime} allDay={pin.allDay} /> : null}
+          {upcoming ? <ThreadAge start={pin.utcStartDateTime} allDay={pin.allDay} cancelled={pin.dateConfidence === 'cancelled'} /> : null}
         </span>
         <span className="line-clamp-2 text-[17px] leading-snug font-semibold text-ink">{pin.title}</span>
         {blurb ? <span className="line-clamp-2 text-sm text-muted">{blurb}</span> : null}

@@ -1118,6 +1118,7 @@ const fr: Messages = {
     daysFromNow: { one: 'dans {count} jour', other: 'dans {count} jours' },
   },
   countdown: {
+    cancelled: 'Annulé : pas de compte à rebours',
     startsIn: 'Commence dans',
     started: 'Commencé',
     elapsed: 'Temps écoulé depuis la publication',
@@ -1144,7 +1145,8 @@ const fr: Messages = {
   },
   dateConfidence: {
     tipHeading: 'Certitude de la date',
-    tipScale: 'Avec quelle fermeté la source formule la date : confirmée, programmée, estimée, reportée ou non vérifiée.',
+    tipScale: 'Avec quelle fermeté la source formule la date : confirmée, programmée, estimée, reportée ou non vérifiée. Annulée signifie qu’elle n’aura pas lieu à cette date.',
+    cancelled: { label: 'ANNULÉ', title: 'N’aura pas lieu à la date indiquée' },
     delayed: { label: 'REPORTÉ', title: 'La date a changé' },
     unknown: { label: 'NON VÉRIFIÉ', title: 'Aucune mention de la date n’a été trouvée' },
     estimated: { label: 'ESTIMÉ', title: 'Un objectif, pas une date fixe' },
@@ -1559,6 +1561,7 @@ const fr: Messages = {
     confirmed: 'Confirmé',
     scheduled: 'Programmé',
     estimated: 'Estimé',
+    cancelled: 'Annulé',
     delayed: 'Reporté',
     unverified: 'Non vérifié',
     high: 'Confiance élevée',
@@ -2709,6 +2712,7 @@ const fr: Messages = {
     settledOn: "réglé le {date}",
     volume: "{amount} échangés",
     pinPredicted: "date de l’épingle encore une prédiction",
+    pinCancelled: 'épingle annulée',
     pinConfirmed: "date de l’épingle confirmée",
     pinMoved: "date de l’épingle repoussée depuis le {date}",
     methodTitle: "Comment on note",

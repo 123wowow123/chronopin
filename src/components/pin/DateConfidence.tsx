@@ -12,6 +12,7 @@ import { RefineLink } from './RefineLink';
 
 // term: the confidence: search term's value, which stays English in any language.
 const LEVELS: Record<string, { term: string; className: string }> = {
+  cancelled: { term: 'cancelled', className: 'bg-red-500/15 text-danger-soft ring-red-500/30' },
   delayed: { term: 'delayed', className: 'bg-red-500/15 text-danger-soft ring-red-500/30' },
   unknown: { term: 'unverified', className: 'bg-tint/5 text-muted ring-tint/10' },
   estimated: { term: 'estimated', className: 'bg-amber-500/15 text-warning-soft ring-amber-500/30' },

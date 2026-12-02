@@ -358,8 +358,10 @@ export function formatPosted(instant: string | Date, timeZone: string, { dateOnl
 // event runs all day (allDayStated). Nearly every pin is stored all-day
 // because its page gave no clock time, and labelling those told the reader
 // about our data rather than about the event.
+//
+// A cancelled pin's date stands bare: nothing starts on it.
 export function formatStart(
-  pin: { utcStartDateTime: string; utcEndDateTime?: string | null; allDay?: boolean; allDayStated?: boolean },
+  pin: { utcStartDateTime: string; utcEndDateTime?: string | null; allDay?: boolean; allDayStated?: boolean; dateConfidence?: string | null },
   timeZone: string,
   { allDaySuffix = false }: { allDaySuffix?: boolean } = {},
   locale: Locale = 'en',
@@ -369,15 +371,16 @@ export function formatStart(
   // English appends the era to its month-first date; the others' formatDayKey writes it.
   const dateOf = (at: Date, zone: string) => (locale === 'en' ? numericDate(at, zone, locale) + eraSuffix(at, zone, locale) : numericDate(at, zone, locale));
   const dateIn = (zone: string) => dateOf(d, zone);
+  const starts = pin.dateConfidence === 'cancelled' ? '{date}' : words.starts;
   if (pin.allDay) {
     const last = lastAllDay(pin);
     if (last) {
       return fillWords(words.range, { start: dateIn('UTC'), end: dateOf(last, 'UTC') });
     }
-    return fillWords(words.starts, { date: dateIn('UTC') }) + (allDaySuffix && pin.allDayStated ? ` - ${words.allDay}` : '');
+    return fillWords(starts, { date: dateIn('UTC') }) + (allDaySuffix && pin.allDayStated ? ` - ${words.allDay}` : '');
   }
   const time = clockTime(d, timeZone, locale).replace(locale === 'en' ? ' ' : /(?!)/, '');
-  return fillWords(words.starts, { date: `${dateIn(timeZone)} ${time}` });
+  return fillWords(starts, { date: `${dateIn(timeZone)} ${time}` });
 }
 
 // The last day an all-day pin covers, or null when it covers only its start.

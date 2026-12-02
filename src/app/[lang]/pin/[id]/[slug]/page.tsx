@@ -640,7 +640,7 @@ async function PinBody({
       ) : null}
       {pin.utcStartDateTime ? <DateRanges {...dateRanges} evidence={pinEvidence(pin)} kind={pinDateKind(pin.tags, !!timeline, pin.categories, !!pin.utcEndDateTime)} /> : null}
 
-      {pin.utcStartDateTime ? <CountdownMeter start={timeline && timeline.start < Date.parse(pin.utcStartDateTime) ? new Date(timeline.start).toISOString() : pin.utcStartDateTime} since={pin.utcCreatedDateTime} allDay={timeline && timeline.start < Date.parse(pin.utcStartDateTime) ? true : pin.allDay} originalStart={pin.originalStartDate} missed={missed} end={timeline ? new Date(timeline.end + 86400000).toISOString() : pin.tags?.some((tag) => BUILD_STATUSES.includes(tag.name)) ? pin.utcEndDateTime : null} marks={timeline ? timeline.marks : buildMarks(buildMilestones)} kind={pinDateKind(pin.tags, !!timeline, pin.categories, !!pin.utcEndDateTime)} startStage={timeline?.startStage} /> : null}
+      {pin.utcStartDateTime ? <CountdownMeter cancelled={pin.dateConfidence === 'cancelled'} start={timeline && timeline.start < Date.parse(pin.utcStartDateTime) ? new Date(timeline.start).toISOString() : pin.utcStartDateTime} since={pin.utcCreatedDateTime} allDay={timeline && timeline.start < Date.parse(pin.utcStartDateTime) ? true : pin.allDay} originalStart={pin.originalStartDate} missed={missed} end={timeline ? new Date(timeline.end + 86400000).toISOString() : pin.tags?.some((tag) => BUILD_STATUSES.includes(tag.name)) ? pin.utcEndDateTime : null} marks={timeline ? timeline.marks : buildMarks(buildMilestones)} kind={pinDateKind(pin.tags, !!timeline, pin.categories, !!pin.utcEndDateTime)} startStage={timeline?.startStage} /> : null}
 
       {/* Above the title: on a pin you can walk into, what the place scores
           and whether it is open now is the first thing worth knowing, and the
@@ -1265,7 +1265,7 @@ async function Thread({ pin }: { pin: PinJson }) {
                     {/* A season's own score and run length, the way a card shows them. */}
                     <RatingSummary ratings={p.ratings} />
                     <EpisodeCount pin={p} chip />
-                    <ThreadAge start={p.utcStartDateTime} allDay={p.allDay} />
+                    <ThreadAge start={p.utcStartDateTime} allDay={p.allDay} cancelled={p.dateConfidence === 'cancelled'} />
                     {authorChanged ? (
                       <span className="surface inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-semibold text-ink">
                         {p.user?.userName ?? t('pin.threadAuthorChanged')}

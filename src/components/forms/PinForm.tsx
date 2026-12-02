@@ -45,7 +45,7 @@ import { useT } from '@/lib/client/i18n';
 import { INTL_LOCALES } from '@/lib/i18n/config';
 import { categoryLabel } from '@/lib/i18n/labels';
 
-const CONFIDENCE_LEVELS = ['confirmed', 'scheduled', 'estimated', 'delayed', 'unknown'];
+const CONFIDENCE_LEVELS = ['confirmed', 'scheduled', 'estimated', 'delayed', 'unknown', 'cancelled'];
 
 const inputClass = 'field';
 const labelClass = 'field-label';

@@ -59,7 +59,7 @@ export function pinEvent(pin: PinJson, now: Date): string[] {
     lines.push(`DTSTART:${stamp(start)}`);
     if (pin.utcEndDateTime && new Date(pin.utcEndDateTime) > start) lines.push(`DTEND:${stamp(new Date(pin.utcEndDateTime))}`);
   }
-  lines.push(`SUMMARY:${icsText(pin.title)}`, `DESCRIPTION:${icsText(body)}`, `URL:${url}`, `STATUS:${FIRM.has(pin.dateConfidence ?? '') ? 'CONFIRMED' : 'TENTATIVE'}`);
+  lines.push(`SUMMARY:${icsText(pin.title)}`, `DESCRIPTION:${icsText(body)}`, `URL:${url}`, `STATUS:${pin.dateConfidence === 'cancelled' ? 'CANCELLED' : FIRM.has(pin.dateConfidence ?? '') ? 'CONFIRMED' : 'TENTATIVE'}`);
   if (pin.address) lines.push(`LOCATION:${icsText(pin.address)}`);
   if (pin.latitude != null && pin.longitude != null) lines.push(`GEO:${pin.latitude};${pin.longitude}`);
   lines.push('END:VEVENT');

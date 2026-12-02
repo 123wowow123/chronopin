@@ -1118,6 +1118,7 @@ const id: Messages = {
     daysFromNow: '{count} hari lagi',
   },
   countdown: {
+    cancelled: 'Dibatalkan: tanpa hitung mundur',
     startsIn: 'Dimulai dalam',
     started: 'Sudah dimulai',
     elapsed: 'Waktu yang berlalu sejak diposting',
@@ -1144,7 +1145,8 @@ const id: Messages = {
   },
   dateConfidence: {
     tipHeading: 'Keyakinan tanggal',
-    tipScale: 'Seberapa tegas sumber menyebutkan tanggalnya: dikonfirmasi, dijadwalkan, diperkirakan, tertunda, atau belum diverifikasi.',
+    tipScale: 'Seberapa tegas sumber menyebutkan tanggalnya: dikonfirmasi, dijadwalkan, diperkirakan, tertunda, atau belum diverifikasi. Dibatalkan berarti tidak akan terjadi pada tanggal itu.',
+    cancelled: { label: 'DIBATALKAN', title: 'Tidak akan terjadi pada tanggal ini' },
     delayed: { label: 'TERTUNDA', title: 'Tanggalnya telah bergeser' },
     unknown: { label: 'BELUM DIVERIFIKASI', title: 'Tidak ditemukan keterangan tentang tanggalnya' },
     estimated: { label: 'PERKIRAAN', title: 'Sebuah target, bukan tanggal pasti' },
@@ -1563,6 +1565,7 @@ const id: Messages = {
     confirmed: 'Dikonfirmasi',
     scheduled: 'Dijadwalkan',
     estimated: 'Perkiraan',
+    cancelled: 'Dibatalkan',
     delayed: 'Tertunda',
     unverified: 'Belum diverifikasi',
     high: 'Keyakinan tinggi',
@@ -2713,6 +2716,7 @@ const id: Messages = {
     settledOn: "selesai {date}",
     volume: "{amount} diperdagangkan",
     pinPredicted: "tanggal pin masih prediksi",
+    pinCancelled: 'pin dibatalkan',
     pinConfirmed: "tanggal pin dikonfirmasi",
     pinMoved: "tanggal pin digeser dari {date}",
     methodTitle: "Cara penilaian",

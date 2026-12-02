@@ -1109,6 +1109,7 @@ const it: Messages = {
     daysFromNow: { one: 'tra {count} giorno', other: 'tra {count} giorni' },
   },
   countdown: {
+    cancelled: 'Annullato: nessun conto alla rovescia',
     startsIn: 'Inizia tra',
     started: 'Iniziato',
     elapsed: 'Tempo trascorso dalla pubblicazione',
@@ -1135,7 +1136,8 @@ const it: Messages = {
   },
   dateConfidence: {
     tipHeading: 'Affidabilità della data',
-    tipScale: 'Quanto la fonte è netta sulla data: confermata, programmata, stimata, rinviata o non verificata.',
+    tipScale: 'Quanto la fonte è netta sulla data: confermata, programmata, stimata, rinviata o non verificata. Annullata significa che non avverrà in quella data.',
+    cancelled: { label: 'ANNULLATO', title: 'Non avverrà nella data indicata' },
     delayed: { label: 'RINVIATO', title: 'La data è cambiata' },
     unknown: { label: 'NON VERIFICATO', title: 'Non è stata trovata alcuna indicazione sulla data' },
     estimated: { label: 'STIMATO', title: 'Un obiettivo, non una data fissa' },
@@ -1550,6 +1552,7 @@ const it: Messages = {
     confirmed: 'Confermato',
     scheduled: 'Programmato',
     estimated: 'Stimato',
+    cancelled: 'Annullato',
     delayed: 'Rinviato',
     unverified: 'Non verificato',
     high: 'Affidabilità alta',
@@ -2700,6 +2703,7 @@ const it: Messages = {
     settledOn: "risolto il {date}",
     volume: "{amount} scambiati",
     pinPredicted: "data del pin ancora una previsione",
+    pinCancelled: 'pin annullato',
     pinConfirmed: "data del pin confermata",
     pinMoved: "data del pin spostata dal {date}",
     methodTitle: "Come si assegna il punteggio",

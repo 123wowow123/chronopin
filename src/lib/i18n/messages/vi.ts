@@ -1117,6 +1117,7 @@ const vi: Messages = {
     daysFromNow: '{count} ngày nữa',
   },
   countdown: {
+    cancelled: 'Đã hủy: không đếm ngược',
     startsIn: 'Bắt đầu sau',
     started: 'Đã bắt đầu',
     elapsed: 'Thời gian đã trôi qua kể từ khi đăng',
@@ -1143,7 +1144,8 @@ const vi: Messages = {
   },
   dateConfidence: {
     tipHeading: 'Độ tin cậy của ngày',
-    tipScale: 'Mức độ chắc chắn mà nguồn nêu ngày: đã xác nhận, đã lên lịch, ước tính, bị hoãn hoặc chưa xác minh.',
+    tipScale: 'Mức độ chắc chắn mà nguồn nêu ngày: đã xác nhận, đã lên lịch, ước tính, bị hoãn hoặc chưa xác minh. Đã hủy nghĩa là sẽ không diễn ra vào ngày đó.',
+    cancelled: { label: 'ĐÃ HỦY', title: 'Sẽ không diễn ra vào ngày này' },
     delayed: { label: 'BỊ HOÃN', title: 'Ngày đã thay đổi' },
     unknown: { label: 'CHƯA XÁC MINH', title: 'Không tìm thấy thông tin nào về ngày' },
     estimated: { label: 'ƯỚC TÍNH', title: 'Một mục tiêu, không phải ngày cố định' },
@@ -1562,6 +1564,7 @@ const vi: Messages = {
     confirmed: 'Đã xác nhận',
     scheduled: 'Đã lên lịch',
     estimated: 'Ước tính',
+    cancelled: 'Đã hủy',
     delayed: 'Bị hoãn',
     unverified: 'Chưa xác minh',
     high: 'Độ tin cậy cao',
@@ -2712,6 +2715,7 @@ const vi: Messages = {
     settledOn: "thanh toán ngày {date}",
     volume: "{amount} giao dịch",
     pinPredicted: "ngày của ghim vẫn là dự đoán",
+    pinCancelled: 'ghim đã hủy',
     pinConfirmed: "ngày của ghim đã xác nhận",
     pinMoved: "ngày của ghim dời từ {date}",
     methodTitle: "Cách chấm điểm",

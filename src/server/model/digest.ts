@@ -97,7 +97,7 @@ export default class Digest {
     const until = new Date(now.getTime() + DIGEST_DAYS_AHEAD * 24 * 60 * 60 * 1000);
     const dayStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
     // An all-day pin starts at 00:00Z of its day, so today's still counts.
-    const inWindow = `p."utcDeletedDateTime" IS NULL AND p."utcStartDateTime" < $4
+    const inWindow = `p."utcDeletedDateTime" IS NULL AND p."dateConfidence" IS DISTINCT FROM 'cancelled' AND p."utcStartDateTime" < $4
       AND ((p."allDay" AND p."utcStartDateTime" >= $2) OR (NOT p."allDay" AND p."utcStartDateTime" >= $3))`;
     const rows = await db.query<{ id: number; title: string; start: string; allDay: boolean; reason: DigestReason; label: string | null }>(
       `SELECT * FROM (

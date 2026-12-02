@@ -110,6 +110,14 @@ not have chronopin estimates"). Work soonest first until none due by then is lef
   its ids; a tool server started before a code change keeps the old code (reconnect with `/mcp` or a new session). Take
   evidence ids from `get_pin` (production), not `find_pins` (local ids), and check the titles the save returns.
 - **Settled market:** no forecast; write the result up (above). An event already decided the same day counts too.
+- **Closed market with an old call still showing (owner, 2026-12-02, pin 15612):** mark the block cancelled. `PUT` the
+  forecast with `outcome` starting `Cancelled:`, `reasoning` saying what closed, how it settled and what the last call
+  was, and no `probability`, `marketProbability`, `evidence` or `outcomes`. Do this even if the pin stays `estimated`
+  on a placeholder date; do not give it a new call unless a new market opens.
+- **Cancelled pin (`dateConfidence: 'cancelled'`, migration 0276):** when every listed deadline settled No and no later
+  market is open, set the pin to `cancelled` with `dateConfidenceReasoning` starting `Cancelled:`. The page shows a
+  CANCELLED badge, no countdown, day count or delay, the calendar feed says `STATUS:CANCELLED`, and the date check and
+  forecast queue skip it. Needs the deployed code; if a new market opens, set it back to `estimated`.
 - **Read first:** the market's resolution rules, its current odds, and fresh pages on the question, then related site
   pins (earlier instalments, the company's recent pins, data-series pins). The rules often decide the call: who must
   announce (the AI-math market needs the lab, not an employee), what counts as a strike or a ceasefire, which contract

@@ -1130,6 +1130,7 @@ const ru: Messages = {
     daysFromNow: { one: 'через {count} день', few: 'через {count} дня', many: 'через {count} дней', other: 'через {count} дня' },
   },
   countdown: {
+    cancelled: 'Отменено: отсчёта нет',
     startsIn: 'Начнётся через',
     started: 'Началось',
     elapsed: 'Прошло с публикации',
@@ -1156,7 +1157,8 @@ const ru: Messages = {
   },
   dateConfidence: {
     tipHeading: 'Достоверность даты',
-    tipScale: 'Насколько твёрдо источник называет дату: подтверждена, запланирована, примерная, перенесена или не проверена.',
+    tipScale: 'Насколько твёрдо источник называет дату: подтверждена, запланирована, примерная, перенесена или не проверена. «Отменена» значит, что в эту дату не состоится.',
+    cancelled: { label: 'ОТМЕНЕНО', title: 'В эту дату не состоится' },
     delayed: { label: 'ПЕРЕНЕСЕНО', title: 'Дата сдвинулась' },
     unknown: { label: 'НЕ ПРОВЕРЕНО', title: 'Упоминаний даты не найдено' },
     estimated: { label: 'ПРИМЕРНО', title: 'Цель, а не точная дата' },
@@ -1611,6 +1613,7 @@ const ru: Messages = {
     confirmed: 'Подтверждено',
     scheduled: 'Запланировано',
     estimated: 'Примерно',
+    cancelled: 'Отменено',
     delayed: 'Перенесено',
     unverified: 'Не проверено',
     high: 'Высокая достоверность',
@@ -2796,6 +2799,7 @@ const ru: Messages = {
     settledOn: "закрыт {date}",
     volume: "оборот {amount}",
     pinPredicted: "дата пина всё ещё прогноз",
+    pinCancelled: 'пин отменён',
     pinConfirmed: "дата пина подтверждена",
     pinMoved: "дата пина перенесена с {date}",
     methodTitle: "Как выставляются оценки",

@@ -170,8 +170,9 @@ function Segment({ tip, grow, track, fill, filled, align, open, onToggle, onClos
 // A construction pin (end given: its completion) runs the bar over the build
 // itself, groundbreaking to completion, with any slip of the start in front
 // of it in its own shade. startStage (a timeline's first stage, e.g. "Launch")
-// names the left label in place of "Started".
-export function CountdownMeter({ start, since, allDay, originalStart, missed, end, marks = [], kind, startStage }: { start: string; since?: string; allDay?: boolean; originalStart?: string | null; missed?: string[]; end?: string | null; marks?: BuildMark[]; kind?: PinDateKind; startStage?: string }) {
+// names the left label in place of "Started". A cancelled pin counts to
+// nothing: a line saying so stands where the bar would.
+export function CountdownMeter({ start, since, allDay, originalStart, missed, end, marks = [], kind, startStage, cancelled }: { cancelled?: boolean; start: string; since?: string; allDay?: boolean; originalStart?: string | null; missed?: string[]; end?: string | null; marks?: BuildMark[]; kind?: PinDateKind; startStage?: string }) {
   const tick = useNow(SECOND);
   const t = useT();
   // The segment a click or tap has pinned open, by where it begins.
@@ -189,6 +190,10 @@ export function CountdownMeter({ start, since, allDay, originalStart, missed, en
   const now = tick || null;
   const startMs = localStart(start, allDay);
   const started = now != null && startMs - now <= 0;
+
+  if (cancelled) {
+    return <div className="my-3 rounded-lg border border-red-500/30 bg-red-500/10 px-3 py-1.5 text-xs font-bold tracking-wider text-danger-soft uppercase">{t('countdown.cancelled')}</div>;
+  }
 
   if (now == null || isNaN(startMs)) {
     return <div className="my-3 h-[26px]" />;

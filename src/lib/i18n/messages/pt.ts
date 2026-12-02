@@ -1109,6 +1109,7 @@ const pt: Messages = {
     daysFromNow: { one: 'daqui a {count} dia', other: 'daqui a {count} dias' },
   },
   countdown: {
+    cancelled: 'Cancelado: sem contagem regressiva',
     startsIn: 'Começa em',
     started: 'Começou',
     elapsed: 'Tempo desde a publicação',
@@ -1135,7 +1136,8 @@ const pt: Messages = {
   },
   dateConfidence: {
     tipHeading: 'Confiança da data',
-    tipScale: 'Quão firme a fonte é sobre a data: confirmada, agendada, estimada, adiada ou não verificada.',
+    tipScale: 'Quão firme a fonte é sobre a data: confirmada, agendada, estimada, adiada ou não verificada. Cancelada significa que não acontecerá nessa data.',
+    cancelled: { label: 'CANCELADO', title: 'Não acontecerá na data indicada' },
     delayed: { label: 'ADIADO', title: 'A data mudou' },
     unknown: { label: 'NÃO VERIFICADO', title: 'Nenhuma menção à data foi encontrada' },
     estimated: { label: 'ESTIMADO', title: 'Uma meta, não uma data fixa' },
@@ -1550,6 +1552,7 @@ const pt: Messages = {
     confirmed: 'Confirmado',
     scheduled: 'Agendado',
     estimated: 'Estimado',
+    cancelled: 'Cancelado',
     delayed: 'Adiado',
     unverified: 'Não verificado',
     high: 'Confiança alta',
@@ -2700,6 +2703,7 @@ const pt: Messages = {
     settledOn: "liquidado em {date}",
     volume: "{amount} negociados",
     pinPredicted: "data do pin ainda é uma previsão",
+    pinCancelled: 'pin cancelado',
     pinConfirmed: "data do pin confirmada",
     pinMoved: "data do pin adiada de {date}",
     methodTitle: "Como é a pontuação",

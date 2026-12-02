@@ -297,7 +297,7 @@ export function PinCard({
                 {/* How many episodes, for a series, anime or other episodic work. */}
                 <EpisodeCount pin={pin} compact />
                 {/* How far the start is from today, at the tail of the pills. */}
-                {pin.utcStartDateTime && todayKey ? <StartDistance pin={pin} todayKey={todayKey} serverTimeZone={serverTimeZone} /> : null}
+                {pin.utcStartDateTime && todayKey && pin.dateConfidence !== 'cancelled' ? <StartDistance pin={pin} todayKey={todayKey} serverTimeZone={serverTimeZone} /> : null}
               </PinPillRow>
               {/* Last, on a line of its own. An unverified pin's reasoning only restates
                   that nothing was found, so it stays hidden. */}

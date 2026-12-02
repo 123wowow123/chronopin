@@ -1112,6 +1112,7 @@ const ja: Messages = {
     daysFromNow: '今から{count}日後',
   },
   countdown: {
+    cancelled: '中止：カウントダウンはありません',
     startsIn: '開始まで',
     started: '開始済み',
     elapsed: '投稿からの経過時間',
@@ -1138,7 +1139,8 @@ const ja: Messages = {
   },
   dateConfidence: {
     tipHeading: '日付の確度',
-    tipScale: '情報源が日付をどれだけ確定的に述べているか：確定、予定、推定、延期、未確認。',
+    tipScale: '情報源が日付をどれだけ確定的に述べているか：確定、予定、推定、延期、未確認。中止はこの日付では実現しないことを示します。',
+    cancelled: { label: '中止', title: 'この日付では実現しません' },
     delayed: { label: '延期', title: '日付が変更されました' },
     unknown: { label: '未確認', title: '日付についての記述が見つかりませんでした' },
     estimated: { label: '推定', title: '確定日ではなく目標' },
@@ -1553,6 +1555,7 @@ const ja: Messages = {
     confirmed: '確定',
     scheduled: '予定',
     estimated: '推定',
+    cancelled: '中止',
     delayed: '延期',
     unverified: '未確認',
     high: '確度高',
@@ -2703,6 +2706,7 @@ const ja: Messages = {
     settledOn: "決着日 {date}",
     volume: "取引額 {amount}",
     pinPredicted: "ピンの日付は予測のまま",
+    pinCancelled: 'ピンは中止',
     pinConfirmed: "ピンの日付は確定",
     pinMoved: "ピンの日付は {date} から変更",
     methodTitle: "採点方法",

@@ -15,7 +15,7 @@ import { RefineLink } from './RefineLink';
 
 const isEstimate = (reasoning?: string) => /^\s*estimated\b/i.test(reasoning || '');
 
-export function DelayBadge({ pin, search = false }: { pin: Pick<PinJson, 'originalStartDate' | 'utcStartDateTime' | 'delayReasoning'>; search?: boolean }) {
+export function DelayBadge({ pin, search = false }: { pin: Pick<PinJson, 'originalStartDate' | 'utcStartDateTime' | 'delayReasoning' | 'dateConfidence'>; search?: boolean }) {
   const t = useT();
   const delay = pinDelay(pin, t.locale);
   if (!delay) {
@@ -53,7 +53,7 @@ export function DelayBadge({ pin, search = false }: { pin: Pick<PinJson, 'origin
 }
 
 // The delay's reasoning on a line of its own, for the pin page.
-export function DelayReasoning({ pin }: { pin: Pick<PinJson, 'originalStartDate' | 'utcStartDateTime' | 'delayReasoning'> }) {
+export function DelayReasoning({ pin }: { pin: Pick<PinJson, 'originalStartDate' | 'utcStartDateTime' | 'delayReasoning' | 'dateConfidence'> }) {
   const t = useT();
   const delay = pinDelay(pin, t.locale);
   if (!delay) {

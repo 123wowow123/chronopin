@@ -1123,6 +1123,7 @@ const hi: Messages = {
     daysFromNow: { one: 'अभी से {count} दिन बाद', other: 'अभी से {count} दिन बाद' },
   },
   countdown: {
+    cancelled: 'रद्द: कोई उलटी गिनती नहीं',
     startsIn: 'शुरू होने में',
     started: 'शुरू हो चुका है',
     elapsed: 'पोस्ट होने के बाद से बीता समय',
@@ -1149,7 +1150,8 @@ const hi: Messages = {
   },
   dateConfidence: {
     tipHeading: 'तारीख़ की निश्चितता',
-    tipScale: 'स्रोत तारीख़ को कितनी पक्की तरह बताता है: पुष्ट, निर्धारित, अनुमानित, स्थगित या अपुष्ट।',
+    tipScale: 'स्रोत तारीख़ को कितनी पक्की तरह बताता है: पुष्ट, निर्धारित, अनुमानित, स्थगित या अपुष्ट। रद्द का मतलब है कि यह इस तारीख़ पर नहीं होगा।',
+    cancelled: { label: 'रद्द', title: 'यह इस तारीख़ पर नहीं होगा' },
     delayed: { label: 'देरी', title: 'तारीख बदल गई है' },
     unknown: { label: 'अपुष्ट', title: 'तारीख के बारे में कोई जानकारी नहीं मिली' },
     estimated: { label: 'अनुमानित', title: 'एक तय लक्ष्य, पक्की तारीख नहीं' },
@@ -1569,6 +1571,7 @@ const hi: Messages = {
     confirmed: 'पुष्ट',
     scheduled: 'निर्धारित',
     estimated: 'अनुमानित',
+    cancelled: 'रद्द',
     delayed: 'देरी से',
     unverified: 'अपुष्ट',
     high: 'उच्च कॉन्फ़िडेंस',
@@ -2720,6 +2723,7 @@ const hi: Messages = {
     settledOn: "{date} को निपटा",
     volume: "{amount} का कारोबार",
     pinPredicted: "पिन की तारीख अब भी अनुमान है",
+    pinCancelled: 'पिन रद्द',
     pinConfirmed: "पिन की तारीख पक्की",
     pinMoved: "पिन की तारीख {date} से बदली",
     methodTitle: "स्कोर कैसे होता है",

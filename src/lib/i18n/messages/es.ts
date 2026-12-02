@@ -1118,6 +1118,7 @@ const es: Messages = {
     daysFromNow: { one: 'dentro de {count} día', other: 'dentro de {count} días' },
   },
   countdown: {
+    cancelled: 'Cancelado: sin cuenta atrás',
     startsIn: 'Empieza en',
     started: 'Empezado',
     elapsed: 'Tiempo transcurrido desde la publicación',
@@ -1144,7 +1145,8 @@ const es: Messages = {
   },
   dateConfidence: {
     tipHeading: 'Certeza de la fecha',
-    tipScale: 'Con qué firmeza la fuente expresa la fecha: confirmada, programada, estimada, retrasada o sin verificar.',
+    tipScale: 'Con qué firmeza la fuente expresa la fecha: confirmada, programada, estimada, retrasada o sin verificar. Cancelada significa que no ocurrirá en esa fecha.',
+    cancelled: { label: 'CANCELADO', title: 'No ocurrirá en la fecha indicada' },
     delayed: { label: 'RETRASADO', title: 'La fecha ha cambiado' },
     unknown: { label: 'SIN VERIFICAR', title: 'No se encontró nada escrito sobre la fecha' },
     estimated: { label: 'ESTIMADO', title: 'Un objetivo, no una fecha fija' },
@@ -1559,6 +1561,7 @@ const es: Messages = {
     confirmed: 'Confirmado',
     scheduled: 'Programado',
     estimated: 'Estimado',
+    cancelled: 'Cancelado',
     delayed: 'Retrasado',
     unverified: 'Sin verificar',
     high: 'Confianza alta',
@@ -2709,6 +2712,7 @@ const es: Messages = {
     settledOn: "resuelto el {date}",
     volume: "{amount} negociados",
     pinPredicted: "fecha del pin aún es una predicción",
+    pinCancelled: 'pin cancelado',
     pinConfirmed: "fecha del pin confirmada",
     pinMoved: "fecha del pin movida desde el {date}",
     methodTitle: "Cómo se puntúa",

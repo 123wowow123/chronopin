@@ -1112,6 +1112,7 @@ const zh: Messages = {
     daysFromNow: '距今 {count} 天后',
   },
   countdown: {
+    cancelled: '已取消：无倒计时',
     startsIn: '距开始',
     started: '已开始',
     elapsed: '自发布以来经过的时间',
@@ -1138,7 +1139,8 @@ const zh: Messages = {
   },
   dateConfidence: {
     tipHeading: '日期确定性',
-    tipScale: '来源对日期的表述有多确定：已确认、已排期、预估、已推迟或未核实。',
+    tipScale: '来源对日期的表述有多确定：已确认、已排期、预估、已推迟或未核实。已取消表示不会在该日期发生。',
+    cancelled: { label: '已取消', title: '不会在该日期发生' },
     delayed: { label: '已延期', title: '日期已变动' },
     unknown: { label: '未核实', title: '未找到关于日期的说明' },
     estimated: { label: '预估', title: '目标日期，而非确定日期' },
@@ -1553,6 +1555,7 @@ const zh: Messages = {
     confirmed: '已确认',
     scheduled: '已排期',
     estimated: '预估',
+    cancelled: '已取消',
     delayed: '已延期',
     unverified: '未核实',
     high: '可信度高',
@@ -2703,6 +2706,7 @@ const zh: Messages = {
     settledOn: "结算于 {date}",
     volume: "成交额 {amount}",
     pinPredicted: "图钉日期仍为预测",
+    pinCancelled: '图钉已取消',
     pinConfirmed: "图钉日期已确认",
     pinMoved: "图钉日期由 {date} 推迟",
     methodTitle: "评分方式",

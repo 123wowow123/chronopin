@@ -19,16 +19,18 @@ export const SOURCE_CONFIDENCE: Record<string, number> = {
   estimated: 50,
   delayed: 40,
   unknown: 25,
+  cancelled: 40,
 };
 
 // The most a pin can score whatever its references say, by its date confidence:
-// an estimated, delayed or unknown date is never high confidence, however well
+// an estimated, delayed, unknown or cancelled date is never high confidence, however well
 // its references are rated, and falls under TIMELINE_MIN_CONFIDENCE. Mirrored
-// in "pinConfidence" (0238).
+// in "pinConfidence" (0276).
 export const DATE_CONFIDENCE_CAP: Record<string, number> = {
   estimated: 65,
   delayed: 55,
   unknown: 40,
+  cancelled: 40,
 };
 
 // Below this a pin's score reads as low, and at or above HIGH_CONFIDENCE as
