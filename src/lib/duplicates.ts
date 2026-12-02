@@ -4,7 +4,10 @@
 
 import type { PinJson } from './types';
 
-type Ranked = Pick<PinJson, 'id' | 'favoriteCount' | 'viewCount' | 'likeCount' | 'utcCreatedDateTime'>;
+// Posting time is a string in pin JSON and a Date in a database row.
+type Ranked = Pick<PinJson, 'id' | 'favoriteCount' | 'viewCount' | 'likeCount'> & { utcCreatedDateTime?: string | Date };
+
+const postedAt = ({ utcCreatedDateTime }: Ranked) => (utcCreatedDateTime ? new Date(utcCreatedDateTime).getTime() : 0);
 
 // Which of a group shows first: most watched, then most viewed, then most
 // liked, then the one posted first.
@@ -13,7 +16,7 @@ export function compareDuplicateRank(a: Ranked, b: Ranked): number {
     (b.favoriteCount ?? 0) - (a.favoriteCount ?? 0) ||
     (b.viewCount ?? 0) - (a.viewCount ?? 0) ||
     (b.likeCount ?? 0) - (a.likeCount ?? 0) ||
-    (a.utcCreatedDateTime ?? '').localeCompare(b.utcCreatedDateTime ?? '') ||
+    postedAt(a) - postedAt(b) ||
     a.id - b.id
   );
 }

@@ -18,6 +18,16 @@ describe('compareDuplicateRank', () => {
     ].sort(compareDuplicateRank);
     expect(ranked.map((p) => p.id)).toEqual([2, 3, 1, 4, 5]);
   });
+
+  // Server code ranks rows straight from the database, where timestamps are Dates.
+  it('breaks a tie by posting time when the times are Dates', () => {
+    const ranked = [
+      pin(1, { utcCreatedDateTime: new Date('2026-10-02T00:00:00.000Z') }),
+      pin(2, { utcCreatedDateTime: new Date('2026-09-30T00:00:00.000Z') }),
+      pin(3, { utcCreatedDateTime: '2026-10-01T00:00:00.000Z' }),
+    ].sort(compareDuplicateRank);
+    expect(ranked.map((p) => p.id)).toEqual([2, 3, 1]);
+  });
 });
 
 describe('stackDuplicates', () => {

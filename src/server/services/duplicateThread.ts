@@ -20,7 +20,7 @@ type GroupPinRow = {
   favoriteCount?: number;
   viewCount?: number;
   likeCount?: number;
-  utcCreatedDateTime: string;
+  utcCreatedDateTime: Date;
   author?: string | null;
 };
 
