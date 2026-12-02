@@ -393,3 +393,64 @@ the `/dams` stats panel and state map, so `state` is required for the map and ev
 saved as sourced). A phase of a larger programme is a thread under the programme pin (Anderson Dam tunnel under the seismic retrofit).
 Catalog and replay: `scripts/construction/dams-2026-11-09.mjs`. Traps: army.mil refuses curl (use the dvidshub.net printable copy); the
 migration (0254) must be deployed before `PUT /dam` works on production, so post pins first and rerun with `--dam-only` after the deploy.
+
+## 13. Bills and laws tracked like a build (owner request, 2026-12-01, BAAJA pin 21653)
+A bill, law or regulation that is still moving (introduced, in committee, passed one chamber, awaiting signature,
+awaiting rules or an effective date) is tracked like a factory build: the pin page draws the same segmented progress
+bar and "Factory buildout" panel. Do all of it in one pass; the first BAAJA draft had only a profile and showed
+"Started today" with no segments until the bar inputs were added.
+- **Bar inputs (section 2 rules apply).** `utcStartDateTime` = the sourced **introduction/filing/draft** date (the
+  analogue of groundbreaking), `utcEndDateTime` = the **estimated completion** (final effective date, or the last
+  agency/implementation deadline when the statute sets deadlines counted from enactment), exactly one status tag
+  (`Proposed` before passage, `In Progress` once it is moving or enacted but not fully in force, `Completed` when in
+  force, `Withdrawn` when dropped/vetoed). A bill with no sourced introduction date or no estimable end is left untagged
+  and queued as a gap; never move the start to the vote day to fill the bar.
+- **Title** names the stage today ("Clears Congress, Awaits Trump's Signature"); the pin is not dated to one vote.
+  `dateConfidenceReasoning` says the start is firm and the end an estimate, and how the estimate is counted.
+- **Milestones (max 12, time order).** Past steps are `demonstrated` with a verbatim quote from an opened page: filed,
+  amendment, committee action, each cloture/floor vote with the tally, passage in each chamber, signature. Next steps
+  are `planned`, labelled "Estimated:", at the source's precision ("December 2026"), and each deadline is counted from
+  the assumed enactment month and says so. Use the legislature's own page, a nonpartisan analysis (Congressional
+  Research Service, state LRB/LAO analysis) or the bill text for deadlines; a CRS report may analyse a pre-amendment
+  text, so say which text and tell readers to check the enacted version. A signing date that nobody published is an
+  estimate from the constitutional/statutory signing window, never a fact. **The immediate next step always carries an
+  exact estimated date** (owner correction, 2026-12-01: "December 2026" was too vague): the latest day of the signing window
+  (BAAJA: Dec 14, 2026 = 10 days, Sundays excepted, if presented Dec 2), labelled "Estimated by <date>", and the later
+  deadlines and the bar's end are counted from that date to an exact day (60 days = Feb 12, 180 days = Jun 12, 2027). Drop precursors and minor votes first when
+  the 12-slot limit bites; keep the last past step and every future step.
+- **Profile.** `sector` "Legislation: <topic>", `status` mapped from the stage (`announced` only for a bill not yet filed or still a draft, because the API refuses demonstrated
+  metrics on an `announced` profile ("An announced factory cannot claim demonstrated metrics"); filed and referred to committee, or in a chamber = `construction`, passed and awaiting signature or rules = `commissioning`, in force = `production`,
+  dead/vetoed = `offline`). Metrics: recognized keys `stage` (current stage and what is awaited), `timeline`
+  (introduction to latest step, days) and `products` (statutes/agencies/sectors changed), plus keyless vote-tally
+  metrics (chamber, date, ayes/noes). All six radar axes `null`, basis `unknown`, with the gap named (no peer cohort of
+  bills): the buildout panel needs the three recognized keys, the radar stays hidden.
+- **Content.** `longFormSummary` sections: what happened, what the bill does (statutes changed, deadlines), who backs
+  and opposes it (named groups and votes), "Timeline and next steps" (the end-date logic and that later dates are
+  estimates), why it matters (earlier failed attempts). Add the analysis document and the newest report as
+  `references` before saving the profile (every profile source must be the pin's sourceUrl or a reference).
+- **Dates conflict between sources: use the legislature or sponsor.** BAAJA: a search summary said "unveiled Sept. 9";
+  NPR, the Senate committee release and Wikipedia all gave Sept. 30 (introduction). Check the primary page.
+- **Traps.** `create_pin` posts to production, but `save_factory_profile` reads the local DB first and fails with
+  "Pin N not found" for a prod-only pin: refresh the admin login (admin-login-refresh skill) and `PUT
+  https://www.chronopin.com/api/pins/<id>/factory` with the profile plus `assessmentDate`, `rubricYear: 2026`,
+  `source: "session"`; set dates/title/references with `update_pin`, add the status tag through
+  `POST /api/admin/db/PinTag`, then `POST /api/admin/pins/expire`. Verify quotes against the raw page (curl, strip
+  tags; citation markers like `[13]` and link spacing break naive matching, so compare around them). congress.gov
+  product pages need JavaScript: the CRS PDF (`/crs_external_products/R/PDF/<id>/<id>.8.pdf`) opens with `pdftotext`
+  (without `-layout`, which scrambles two-column tables). Translations are left to the translation agent.
+- **Limits that rejected a save (2026-12-01).** A milestone `label` is at most 100 characters and `date` is a real
+  `YYYY-MM-DD` or a phrase of at most 100 characters; the API answers 400 "Each milestone needs a label, date or time
+  window, basis and source." for any breach, so put the counting detail ("60 days after assumed Dec 14 signing") in as few
+  words as possible and the full working in `dateConfidenceReasoning` and the summary. A `demonstrated` exact day cannot be
+  after `assessmentDate`; future steps are `planned`. The bar's `utcEndDateTime` equals the last counted deadline (BAAJA:
+  2027-06-12), not a month-end, and a milestone on that day draws no dot. When the signing date is published, replace the
+  estimate with it (basis `demonstrated`) and re-count every later date and the bar's end.
+- **Check the rendered page** (Project timeline list and the bar) after the PUT and the cache expiry; the first BAAJA
+  version showed "December 2026" for the next step and the owner asked for an exact estimated date.
+- **Backfill (2026-12-01).** Live-legislation pins found by a title search of production (`/api/admin/db/Pin?title.ilike=`)
+  were backfilled the same way: see `docs/okf/scraping/legislation-trackers-2026-12-01.md`. Apply a checked draft with
+  `python3 -I scripts/legislation/applyTracker.py <draft.json> [--apply]` (dry run by default; whole-pin PUT, profile,
+  cache expiry and readback; reference `confidence` must be a whole number, the script maps high/medium/low to 90/75/55).
+  **Check the pin is about the bill it names** before tracking: PA SB 937's pin described a data-center bill, but the
+  legislature's page shows SB 937 is a Fiscal Code bill; repair or hold the identity first (a tracker site's page was the
+  only source and was script-rendered).
