@@ -203,7 +203,7 @@ A tab **Food courts** (`?view=courts`, hash `#food-courts`), after Food trucks. 
 - **Menus:** one menu per stall where the operator posts menu boards (Windmill's are images on its Squarespace vendor pages: download and read
   them; 11 menus, 155 priced items). Otherwise one directory menu (`coverage: 'sample'`) of stall names from the operator's vendor list.
   Never carry a chain's prices from one hall's stall to another's.
-- **San Diego batch (local pins 21460-21464, content 2206-2210; not on prod):** Liberty Public Market, Windmill Food Hall (Carlsbad),
+- **San Diego batch (local pins 21460-21464, content 2206-2210; on prod 2026-12-02 as pins 21662, 21663, 21664, 21665, 21666, content 2206, 2207, 2208, 2209, 2210; code deployed in `f2d788fd`):** Liberty Public Market, Windmill Food Hall (Carlsbad),
   Market on 8th (National City), Global Fork (Little Italy), Sky Deck (Del Mar Highlands). Script and images:
   `.scrape/food-courts-2026-12-02/`. Held: STATION8 at UC San Diego (postponed, not open).
 - **Gaps:** no dish photos or reviews; Liberty, Market on 8th, Global Fork and Sky Deck stall menus and prices not transcribed; Windmill's Thai
