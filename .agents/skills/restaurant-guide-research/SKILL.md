@@ -218,7 +218,14 @@ A tab **Food courts** (`?view=courts`, hash `#food-courts`), after Food trucks. 
 - **San Diego batch (local pins 21460-21464, content 2206-2210; on prod 2026-12-02 as pins 21662, 21663, 21664, 21665, 21666, content 2206, 2207, 2208, 2209, 2210; code deployed in `f2d788fd`):** Liberty Public Market, Windmill Food Hall (Carlsbad),
   Market on 8th (National City), Global Fork (Little Italy), Sky Deck (Del Mar Highlands). Script and images:
   `.scrape/food-courts-2026-12-02/`. Held: STATION8 at UC San Diego (postponed, not open).
-- **Gaps:** no dish photos or reviews; Liberty, Market on 8th, Global Fork and Sky Deck stall menus and prices not transcribed; Windmill's Thai
+- **Second photo pass (2026-12-02, local + prod):** every stall has a tile (71/71) and Windmill dishes went 82 -> 112 of 155. Replay
+  after `add_stalls.py`: `round2.py` (writes `extra_dishes.json` rows and `extra_stalls.json`), then `add_dishes.py --apply-local`, then
+  `push_prod.py <slug>...`. Production had no stall tiles or dish thumbs until this push, so check production, not just local.
+  Mini Donut 4/50/64-packs reuse a captioned pack photo; Alessie's tile is its East Village shop, labelled. Yelp stall listings
+  (`window` loop over `biz_photos?start=N`) work; the first load may reload once, so re-run the script.
+- **Vendor status to fix:** Yelp titles Poppy's & Cream (41 E 8th St) CLOSED, and a San Diego Magazine report (May 2025, seen in a
+  search summary) says Café Alessie left Market on 8th for 470 15th St. marketon8th.com still listed both on 2026-12-02.
+- **Gaps:** no reviews; Liberty, Market on 8th, Global Fork and Sky Deck stall menus and prices not transcribed; Windmill's Thai
   Style, Rolled Up SD, Lobster Lab, bar, dim sum and pasta boards not transcribed; Liberty's stall promotions and Windmill's bar happy hour
   not saved as Specials.
 - **Traps:** use `libertypublicmarketsd.com`; `libertypublicmarket.com` redirected to an unrelated domain (2026-12-02). Sky Deck's site sits
