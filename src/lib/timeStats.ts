@@ -28,7 +28,7 @@ function floorTo(unit: TimeUnit, time: number): Date {
   return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), 1));
 }
 
-function next(unit: TimeUnit, start: Date): Date {
+export function next(unit: TimeUnit, start: Date): Date {
   if (unit === 'day') return new Date(start.getTime() + DAY_MS);
   if (unit === 'week') return new Date(start.getTime() + 7 * DAY_MS);
   return new Date(Date.UTC(start.getUTCFullYear(), start.getUTCMonth() + 1, 1));

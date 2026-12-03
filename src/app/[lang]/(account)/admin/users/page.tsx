@@ -3,8 +3,7 @@ import { toJson } from '@/lib/types';
 import { requireAdminViewer } from '@/server/guard';
 import { pickUserProps, Users } from '@/server/model/user';
 import { AdminTabs } from '../AdminTabs';
-import { SignupCharts } from '../SignupCharts';
-import { UserList } from '../UserList';
+import { SignupUsers } from '../SignupUsers';
 
 // Reads the session, so it blocks per request (see ../../layout.tsx). The layout's
 // own opt-out only covers navigations into the group, not between its pages.
@@ -19,7 +18,7 @@ export default async function AdminUsersPage() {
     Users.listCreated(),
     Users.activityCounts(),
   ]);
-  const users = toJson<Parameters<typeof UserList>[0]['initialUsers']>(
+  const users = toJson<Parameters<typeof SignupUsers>[0]['users']>(
     allUsers.map((u) => ({ ...u.pick([...pickUserProps, 'utcCreatedDateTime']), ...(activity.get(u.id) ?? { pinsCreated: 0, pinsViewed: 0, viewsReceived: 0 }) })),
   );
   return (
@@ -27,13 +26,13 @@ export default async function AdminUsersPage() {
       <AdminTabs current="/admin/users" />
       <h1 className="sr-only">Users</h1>
       <p className="mb-6 text-sm text-subtle">Deleting and listing users is restricted to the admin role.</p>
-      <SignupCharts
+      <SignupUsers
+        users={users}
         createdTimes={created.map((u) => new Date(u.utcCreatedDateTime).toISOString())}
         liveCount={users.length}
         deletedCount={created.filter((u) => u.deleted).length}
         serverNow={new Date().toISOString()}
       />
-      <UserList initialUsers={users} />
     </div>
   );
 }

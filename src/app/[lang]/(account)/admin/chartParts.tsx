@@ -202,8 +202,13 @@ export function TimeColumns<B extends { start: string }>({
   series,
   describe,
   onTip,
+  onSelect,
+  selected,
 }: {
   buckets: B[];
+  // Makes each column clickable; `selected` is the chosen column's start.
+  onSelect?: (bucket: B) => void;
+  selected?: string | null;
   unit: TimeUnit;
   series: { color: string; value: (bucket: B) => number }[];
   // The column's accessible name.
@@ -244,7 +249,11 @@ export function TimeColumns<B extends { start: string }>({
                   onTip({ x: box.left + box.width / 2, y: box.top, bucket });
                 }}
                 onBlur={() => onTip(null)}
-                className="group flex h-full min-w-0 flex-1 items-end justify-center outline-none"
+                onClick={onSelect ? () => onSelect(bucket) : undefined}
+                onKeyDown={onSelect ? (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onSelect(bucket); } } : undefined}
+                role={onSelect ? 'button' : undefined}
+                aria-pressed={onSelect ? selected === bucket.start : undefined}
+                className={`group flex h-full min-w-0 flex-1 items-end justify-center outline-none ${onSelect ? 'cursor-pointer' : ''} ${selected === bucket.start ? 'bg-blue-500/10' : ''}`}
               >
                 <div
                   className="flex w-full max-w-6 flex-col gap-[2px] group-hover:brightness-125 group-focus-visible:brightness-125"

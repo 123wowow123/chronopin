@@ -31,7 +31,16 @@ const SORTS: { key: SortKey; label: string; value: (u: AdminUser) => number }[] 
 const joined = new Intl.DateTimeFormat('en-US', { year: 'numeric', month: 'short', day: 'numeric', timeZone: 'UTC' });
 const count = new Intl.NumberFormat('en-US');
 
-export function UserList({ initialUsers }: { initialUsers: AdminUser[] }) {
+export function UserList({
+  initialUsers,
+  filter,
+  onClearFilter,
+}: {
+  initialUsers: AdminUser[];
+  // Only users who signed up in [from, to), set by clicking a sign-up bar.
+  filter?: { from: number; to: number; label: string } | null;
+  onClearFilter?: () => void;
+}) {
   const [users, setUsers] = useState(initialUsers);
   const [sort, setSort] = useState<{ key: SortKey; descending: boolean }>({ key: 'signup', descending: true });
 
@@ -43,12 +52,28 @@ export function UserList({ initialUsers }: { initialUsers: AdminUser[] }) {
 
   const { value } = SORTS.find((s) => s.key === sort.key)!;
   // Ties (most users have no pins) fall back to the newest sign-up first.
-  const sorted = [...users].sort(
+  const shown = filter
+    ? users.filter((u) => {
+        const t = u.utcCreatedDateTime ? Date.parse(u.utcCreatedDateTime) : NaN;
+        return t >= filter.from && t < filter.to;
+      })
+    : users;
+  const sorted = [...shown].sort(
     (a, b) => (sort.descending ? value(b) - value(a) : value(a) - value(b)) || SORTS[0].value(b) - SORTS[0].value(a),
   );
 
   return (
     <>
+      {filter ? (
+        <div className="mb-3 flex items-center gap-2 text-sm">
+          <span>
+            {shown.length} {shown.length === 1 ? 'user' : 'users'} signed up {filter.label}
+          </span>
+          <button type="button" onClick={onClearFilter} className="btn btn-sm btn-ghost">
+            Show all
+          </button>
+        </div>
+      ) : null}
       <div className="mb-3 flex flex-wrap items-center gap-2 text-sm" role="group" aria-label="Sort users">
         <span className="text-subtle">Sort</span>
         {SORTS.map((s) => {

@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from 'react';
 import { signupStats, type SignupBucket } from '@/lib/signupStats';
-import { TIME_RANGES, type TimeRange } from '@/lib/timeStats';
+import { TIME_RANGES, type TimeRange, type TimeUnit } from '@/lib/timeStats';
 import {
   type ChartView,
   type ColumnTip,
@@ -23,7 +23,12 @@ export function SignupCharts({
   liveCount,
   deletedCount,
   serverNow,
+  selected,
+  onSelect,
 }: {
+  // The clicked bar, which filters the user list below.
+  selected: { start: string; unit: TimeUnit } | null;
+  onSelect: (pick: { start: string; unit: TimeUnit } | null) => void;
   createdTimes: string[];
   liveCount: number;
   deletedCount: number;
@@ -38,7 +43,7 @@ export function SignupCharts({
 
   return (
     <div className="mb-8 space-y-4">
-      <RangeTabs range={range} onChange={setRange} />
+      <RangeTabs range={range} onChange={(r) => { setRange(r); onSelect(null); }} />
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
         <StatTile label="Total users" value={liveCount} note={deletedCount ? `plus ${deletedCount} deleted` : 'active accounts'} />
@@ -58,6 +63,8 @@ export function SignupCharts({
             series={SIGNUPS}
             describe={(b) => `${b.signups} sign-ups, ${b.total} accounts by then`}
             onTip={setTip}
+            selected={selected?.start ?? null}
+            onSelect={(b) => onSelect(selected?.start === b.start ? null : { start: b.start, unit: stats.unit })}
           />
         ) : (
           <div role="tabpanel" className="max-h-72 overflow-y-auto text-sm">

@@ -27,8 +27,23 @@ launch gap should not be so jagged and made more tappered like how real physics 
 add gate in difficult lower middle part of pachinko board where if 3 balls enters it will roll a slot machine. the slot machine is displayed on the middle background of the pachinko board and winning will get hopper to feed generous amount of balls
 
 
-also make roulet version of this
+also make roulet version of this and that version should show on some maps
 
 
-and will show winning rows highlight sucsesively
 
+If wave continuation is not set
+at the beginning of each wave the 5 active heros will stand at the starting position and you will be able to swap with with queued hero and move heros to the desired locaiton on the starting board.
+
+need ability to pin queued unites so they keep leveling up by absorbing same matches
+
+
+after every wave all heroes revive
+
+can swap active hero with queud hero
+
+
+
+
+
+
+each type of element should have special effect like ice slows, electric has chance to stun and bounce to next target, and fire has chance to leave ground buring dealing burn damage when walked over. ships will burn over time when burn triggers. make these animation cool as always 
