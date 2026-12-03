@@ -208,6 +208,17 @@
 .cardArrow { width:29px; height:29px; display:grid; place-content:center; border:1px solid var(--rule); border-radius:50%; font-size:18px; flex-shrink:0; }
 .cardArrow:hover { background:var(--rule); }
 .topNote { font-size:11px; line-height:1.8; color:var(--soft); margin-bottom:22px; max-width:750px; }
+.courtTabs { display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:12px; margin-bottom:24px; }
+.courtTabs a { display:flex; flex-direction:column; overflow:hidden; border:1px solid var(--rule); border-radius:10px; color:var(--soft); }
+.courtTabs img,.courtTabs i { display:block; width:100%; aspect-ratio:16/10; object-fit:cover; background:var(--rule); }
+.courtTabs b { flex:1; font-size:12px; font-weight:600; line-height:1.4; padding:9px 11px; }
+.courtTabs b span { margin-left:6px; opacity:.7; }
+.courtTabs a:hover { color:var(--text); border-color:var(--text); }
+.courtTabs a[aria-current='true'] { border-color:var(--text); box-shadow:0 0 0 1px var(--text); color:var(--paper); background:var(--text); }
+.courtIntro { margin-bottom:24px; }
+.courtIntro h3 { font-family:Georgia,serif; font-size:25px; font-weight:400; margin-bottom:8px; }
+.courtIntro p { max-width:750px; }
+.courtIntro .topLinks { justify-content:flex-start; gap:22px; max-width:750px; margin-top:12px; }
 .iconicDish { margin:2px 0 6px; font-size:13px; font-weight:600; line-height:1.4; }
 .iconicDish span { font-size:9px; font-weight:600; letter-spacing:.12em; text-transform:uppercase; color:var(--soft); margin-right:4px; }
 .topAddress { font-size:10px; line-height:1.6; color:var(--soft); margin-top:auto; padding-bottom:14px; }

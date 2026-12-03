@@ -1,7 +1,7 @@
 import type { RestaurantMenuProfile } from '@/lib/restaurantMenus';
 import { restaurantSourceKey } from '@/lib/restaurantMenus';
 import type { RestaurantDetails } from '@/lib/restaurantDetails';
-import { RESTAURANT_REGIONS } from '@/lib/restaurants';
+import { RESTAURANT_REGIONS, type FoodCourtStall } from '@/lib/restaurants';
 import { parseSpecialVenue } from './restaurantSpecialValidation';
 import { HttpError } from './util/httpError';
 
@@ -29,6 +29,8 @@ export type RestaurantTile = {
   foodTruck?: boolean;
   // A food court or food hall with several vendors: listed in the guide's Food courts tab instead of Top restaurants (kind 'top' only).
   foodCourt?: boolean;
+  // The restaurants inside a food court, each a tile under the court's sub-tab (foodCourt tiles only).
+  stalls?: FoodCourtStall[];
   // The local dish this restaurant is famous for: listed in the guide's Iconic dishes tab (kind 'top' only; stays in Top restaurants too).
   iconicDish?: string;
 };
@@ -86,6 +88,20 @@ export function parseRestaurantContent(value: unknown): RestaurantContentInput {
     check(t.iconicDish === undefined || (text(t.iconicDish) && t.iconicDish.trim() && t.kind === 'top'), 'Invalid tile iconicDish (iconic dishes use kind top)');
     check(t.foodTruck === undefined || (typeof t.foodTruck === 'boolean' && (!t.foodTruck || t.kind === 'top')), 'Invalid tile foodTruck (food trucks use kind top)');
     check(t.foodCourt === undefined || (typeof t.foodCourt === 'boolean' && (!t.foodCourt || (t.kind === 'top' && !t.foodTruck))), 'Invalid tile foodCourt (food courts use kind top and are not food trucks)');
+    if (t.stalls !== undefined) {
+      check(t.foodCourt === true && Array.isArray(t.stalls) && t.stalls.length <= 100, 'Invalid tile stalls (food courts only, at most 100)');
+      const slugs = new Set<string>();
+      for (const s of t.stalls) {
+        object(s);
+        for (const key of ['slug', 'name', 'cuisine', 'description', 'imageCredit']) check(text(s[key]), `Invalid stall ${key}`);
+        check(s.slug.trim() && s.name.trim() && !slugs.has(s.slug), 'Stalls need a name and a unique slug');
+        slugs.add(s.slug);
+        check(s.image === null || (url(s.image) && new URL(s.image).protocol === 'https:' && new URL(s.image).hostname === 'chronopin.blob.core.windows.net'), 'Stall photos must use verified Chronopin Azure Blob URLs');
+        if (s.image) check(s.imageCredit.trim() && url(s.imageSourceUrl), 'Stall photos require credit and imageSourceUrl');
+        check(s.websiteUrl === undefined || url(s.websiteUrl), 'Invalid stall websiteUrl');
+        check(s.menuLabel === undefined || (p.menu?.menus ?? []).some((m: any) => m.label === s.menuLabel), 'Stall menuLabel must identify a menu');
+      }
+    }
   }
   return { profile: p as RestaurantContentProfile, enabled };
 }

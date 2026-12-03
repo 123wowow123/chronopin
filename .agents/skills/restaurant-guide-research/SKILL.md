@@ -200,6 +200,12 @@ A tab **Food courts** (`?view=courts`, hash `#food-courts`), after Food trucks. 
 `restaurant-content` record with `tile.kind: 'top'` and **`tile.foodCourt: true`** (not with `foodTruck`); like trucks it leaves Top restaurants.
 - **One pin and card per hall, not per stall.** Tags `Restaurant`, city, neighborhood, `Food Court`, `Food Hall`; start date is the hall's real
   opening (soft-opening month → day 1, `estimated`).
+- **Sub-tabs and stall tiles (owner, 2026-12-02):** each court has its own sub-tab under Food courts (`FoodCourtSection.tsx`) with a
+  restaurant tile per stall, from `tile.stalls`. Stalls get no pins (their tiles link to the court's pin; no invented opening dates). Give
+  each stall a photo from the hall's or stall's own page, else leave `image: null`; label a same-brand photo from another hall; set
+  `menuLabel` when the court record holds that stall's menu. First batch: 71 stalls, 46 with photos (none yet for Market on 8th or Sky Deck,
+  nor Windmill's El Puerto, Craft Pizza, Sidelines, Immersion, Twist). Replay: `build_and_save_local.py`, then `add_stalls.py --apply-local`
+  (data in `stalls.py`); running the first script alone drops the stalls.
 - **Menus:** one menu per stall where the operator posts menu boards (Windmill's are images on its Squarespace vendor pages: download and read
   them; 11 menus, 155 priced items). Otherwise one directory menu (`coverage: 'sample'`) of stall names from the operator's vendor list.
   Never carry a chain's prices from one hall's stall to another's.

@@ -39,7 +39,7 @@ A top tile with `iconicDish: "<dish>"` also lists in the guide's Iconic dishes t
 
 A top tile with `foodTruck: true` lists in the guide's Food trucks tab (`?view=trucks`) instead of Top restaurants; it is rejected on an opening tile. Its specials profile still feeds the Specials tab.
 
-A top tile with `foodCourt: true` (a food court or food hall) lists in the guide's Food courts tab (`?view=courts`) instead of Top restaurants; it is rejected on an opening tile or together with `foodTruck`. Its specials profile still feeds the Specials tab.
+A top tile with `foodCourt: true` (a food court or food hall) lists in the guide's Food courts tab (`?view=courts`) instead of Top restaurants; it is rejected on an opening tile or together with `foodTruck`. Its specials profile still feeds the Specials tab. Each court has a sub-tab (`?view=courts&court=<tile slug>`) listing `tile.stalls`, at most 100 of `{ slug, name, cuisine, description, image, imageCredit, imageSourceUrl?, websiteUrl?, menuLabel? }`: `slug` is unique within the court, `image` is `null` or an Azure blob with credit and source, and `menuLabel` names a menu in the same record's `profile.menu`, shown on that stall's tile. Stalls have no pins; their tiles link to the court's pin.
 
 An opening tile may retain `openingConfirmed` plus its original evidence `day`; this only confirms the opening while the pin's live date still matches. The pin itself remains the source of its date, coordinates, title and opening-date confidence. Use the pin management API to change those. The content record's source cannot be moved to another branch.
 

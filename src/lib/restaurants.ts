@@ -139,6 +139,21 @@ export type Restaurant = {
 
 export type OpeningGroup = 'upcoming' | 'new' | null;
 
+// One restaurant inside a food court, shown as a tile under that court's sub-tab. It has no
+// pin of its own: its card links to the court's pin.
+export type FoodCourtStall = {
+  slug: string;
+  name: string;
+  cuisine: string;
+  description: string;
+  image: string | null;
+  imageCredit: string;
+  imageSourceUrl?: string;
+  websiteUrl?: string;
+  // The label of this stall's own menu in the court's menu profile.
+  menuLabel?: string;
+};
+
 export type TopRestaurant = {
   pinId: number;
   pinTitle: string;
@@ -159,6 +174,7 @@ export type TopRestaurant = {
   kidsFriendly?: boolean;
   foodTruck?: boolean;
   foodCourt?: boolean;
+  stalls?: FoodCourtStall[];
   iconicDish?: string;
 };
 
