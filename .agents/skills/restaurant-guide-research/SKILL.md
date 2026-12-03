@@ -206,6 +206,12 @@ A tab **Food courts** (`?view=courts`, hash `#food-courts`), after Food trucks. 
   `menuLabel` when the court record holds that stall's menu. First batch: 71 stalls, 46 with photos (none yet for Market on 8th or Sky Deck,
   nor Windmill's El Puerto, Craft Pizza, Sidelines, Immersion, Twist). Replay: `build_and_save_local.py`, then `add_stalls.py --apply-local`
   (data in `stalls.py`); running the first script alone drops the stalls.
+- **Menu-item thumbnails (owner, 2026-12-02: "menu items need thumb"):** run `add_dishes.py --apply-local` after `add_stalls.py`. Sources, in
+  order: crops of the operator's menu boards that print a photo per dish (Sidelines 15/15, Cacio, Pho Ever, Secret Sauce dim sum); captioned
+  Yelp `biz_photos?tab=food` shots from the stall listing at the hall's own address (`yelp_picks.py`, check every one on a contact sheet);
+  stall-list menus reuse the stall tile photo. Coverage: Windmill dishes 82/155 (Mini Donut 0/7, Immersion 1/10), Liberty 30/30, Global Fork
+  6/6, Sky Deck 10/10, Market on 8th 8/10 (no listing found for Poppy's & Cream or Alessie Café). The Secret Sauce and Cacio extra boards
+  show about two dozen priced dishes not yet in the menus.
 - **Menus:** one menu per stall where the operator posts menu boards (Windmill's are images on its Squarespace vendor pages: download and read
   them; 11 menus, 155 priced items). Otherwise one directory menu (`coverage: 'sample'`) of stall names from the operator's vendor list.
   Never carry a chain's prices from one hall's stall to another's.
