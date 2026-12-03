@@ -1271,6 +1271,7 @@ const ja: Messages = {
     company: '企業',
     related: '関連企業',
     suppliers: 'サプライヤー',
+    competitors: '競合他社',
     noClose: '{date}の終値の記録はありません',
     closeOnce: '{date}の終値（取引終了後に表示）',
     since: '以降',

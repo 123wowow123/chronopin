@@ -2,6 +2,7 @@ import Anchor from '@/components/ui/Anchor';
 import Link from '@/components/ui/Link';
 import { JsonLd } from '@/components/JsonLd';
 import { CompanyCharts } from './CompanyCharts';
+import { CompetitorTickers } from './CompetitorTickers';
 import { CalendarSubscribe } from '@/components/pin/CalendarSubscribe';
 import { CardGrid } from '@/components/pin/CardGrid';
 import { LandingTile } from '@/components/pin/LandingTile';
@@ -110,6 +111,7 @@ export function TopicView({
             </Anchor>
           ) : null}
         </p>
+        {company ? <CompetitorTickers competitors={company.competitors} className="mt-4" /> : null}
       </header>
 
       {company ? <CompanyCharts name={page.name} ticker={company.ticker} sentiment={company.sentiment} className="mt-6" /> : null}

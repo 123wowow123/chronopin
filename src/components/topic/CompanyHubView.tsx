@@ -18,6 +18,7 @@ import type { CompanyTopicPage } from '@/server/services/topics';
 import type { SegmentRow } from '@/lib/companySegments';
 import { CompanyCharts } from './CompanyCharts';
 import { CompanySegments } from './CompanySegments';
+import { CompetitorTickers } from './CompetitorTickers';
 import { PinDate, TopicBody } from './TopicView';
 
 const CHIP = 'inline-flex items-center gap-1.5 rounded-full border border-line bg-panel px-3 py-1 text-xs font-medium text-ink hover:bg-raised hover:no-underline';
@@ -115,6 +116,7 @@ export function CompanyHubView({
               {t('thread.companyTreeAll', { name: page.name })}
             </Link>
           </div>
+          <CompetitorTickers competitors={company.competitors} className="mt-4" />
         </div>
         {spotlight ? (
           <aside aria-label={t(page.upcoming[0] ? 'topic.upcoming' : 'topic.past')} className="self-start rounded-xl border border-line bg-panel p-4 shadow-sm">

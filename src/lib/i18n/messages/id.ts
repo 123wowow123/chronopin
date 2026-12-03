@@ -1278,6 +1278,7 @@ const id: Messages = {
     company: 'Perusahaan',
     related: 'Perusahaan terkait',
     suppliers: 'Pemasok',
+    competitors: 'Pesaing',
     noClose: 'Tidak ada data penutupan untuk {date}',
     closeOnce: 'Penutupan pada {date}, setelah pasar tutup',
     since: 'sejak',

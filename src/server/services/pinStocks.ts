@@ -11,7 +11,7 @@
 import { closeKnown, closeOnOrBefore, MAX_PIN_TICKERS, priceAt, startMarketDay, type AssetClass, type PinStock, type ScrapedStock, type StockPrice } from '@/lib/stocks';
 import * as db from '../db';
 import { findCompanyRelations, RelationsUnavailable } from '../extract/companyRelations';
-import CompanyRelation, { type CompanyRelationRow } from '../model/companyRelation';
+import CompanyRelation, { type PinRelationRow } from '../model/companyRelation';
 import PinTicker, { type PriceRow } from '../model/pinTicker';
 import { fetchCloses, fetchIntraday, fetchMarketCap, fetchQuote, identify, lookupCompanyTicker } from '../stocks';
 import log from '../util/log';
@@ -112,7 +112,7 @@ function warnOnce(message: string) {
   log.warn(message);
 }
 
-async function companyRelations(pin: PinFacts, ownSymbol: string | null): Promise<CompanyRelationRow[]> {
+async function companyRelations(pin: PinFacts, ownSymbol: string | null): Promise<PinRelationRow[]> {
   if (!pin.companyId || !pin.company) return [];
   if (!pin.utcRelationsCheckedDateTime) {
     try {

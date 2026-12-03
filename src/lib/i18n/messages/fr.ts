@@ -1277,6 +1277,7 @@ const fr: Messages = {
     company: 'Entreprise',
     related: 'Entreprises liées',
     suppliers: 'Fournisseurs',
+    competitors: 'Concurrents',
     noClose: 'Aucune clôture enregistrée pour le {date}',
     closeOnce: 'Clôture du {date}, une fois le marché fermé',
     since: 'depuis',

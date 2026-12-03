@@ -1271,6 +1271,7 @@ const zh: Messages = {
     company: '公司',
     related: '相关公司',
     suppliers: '供应商',
+    competitors: '竞争对手',
     noClose: '{date} 没有收盘价记录',
     closeOnce: '{date} 收盘价，待收盘后显示',
     since: '以来',

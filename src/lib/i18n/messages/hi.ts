@@ -1284,6 +1284,7 @@ const hi: Messages = {
     company: 'कंपनी',
     related: 'संबंधित कंपनियां',
     suppliers: 'सप्लायर',
+    competitors: 'प्रतिस्पर्धी',
     noClose: '{date} के लिए कोई क्लोज़ रिकॉर्ड में नहीं है',
     closeOnce: 'मार्केट बंद होने के बाद, {date} का क्लोज़',
     since: 'से अब तक',

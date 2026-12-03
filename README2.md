@@ -27,8 +27,6 @@ launch gap should not be so jagged and made more tappered like how real physics 
 add gate in difficult lower middle part of pachinko board where if 3 balls enters it will roll a slot machine. the slot machine is displayed on the middle background of the pachinko board and winning will get hopper to feed generous amount of balls
 
 
-make roulet varient of pachinko board other than slot version and make it show up on every 5th stage
-
 
 
 If wave continuation is not set
@@ -45,9 +43,9 @@ can swap active hero with queud hero
 
 
 
-each type of element should have special effect like ice slows, electric has chance to stun and bounce to next target, and fire has chance to leave ground buring dealing burn damage when walked over. ships will burn over time when burn triggers. make these animation cool as always 
-
-
-
-
 add Plinko mechinism?
+
+
+roullet and 
+
+pointer or flapper 

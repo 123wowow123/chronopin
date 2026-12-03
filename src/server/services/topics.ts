@@ -3,6 +3,7 @@
 
 import { cacheLife, cacheTag } from 'next/cache';
 import Comment from '../model/comment';
+import CompanyRelation, { type CompetitorTicker } from '../model/companyRelation';
 import Company from '../model/company';
 import PinSentiment from '../model/pinSentiment';
 import type { CompanySentiment } from '@/lib/companySentiment';
@@ -65,7 +66,7 @@ export type TopicPage = {
 };
 
 export type CompanyTopicPage = TopicPage & {
-  company: { name: string; description: string | null; logoUrl: string | null; wikiUrl: string | null; websiteUrl: string | null; ticker: string | null; sentiment: CompanySentiment | null; hub: { id: number; title: string; description: string | null; summary: string | null } | null };
+  company: { name: string; description: string | null; logoUrl: string | null; wikiUrl: string | null; websiteUrl: string | null; ticker: string | null; competitors: CompetitorTicker[]; sentiment: CompanySentiment | null; hub: { id: number; title: string; description: string | null; summary: string | null } | null };
 };
 
 export async function tagPage(slug: string, locale: Locale = DEFAULT_LOCALE): Promise<(TopicPage & { kind: string }) | null> {
@@ -108,7 +109,7 @@ export async function companyPage(slug: string, locale: Locale = DEFAULT_LOCALE)
   const page = await topicPins(row.name, ids, index, locale, { company: row.name });
   return {
     ...page,
-    company: { name: row.name, description: row.description, logoUrl: row.logoUrl, wikiUrl: row.wikiUrl, websiteUrl: row.websiteUrl, ticker: await Company.tickerOf(entry.id), sentiment, hub: hubId && hubRow ? { id: hubId, title: hubRow.title, description: hubRow.description ?? null, summary: hubRow.longFormSummary ?? null } : null },
+    company: { name: row.name, description: row.description, logoUrl: row.logoUrl, wikiUrl: row.wikiUrl, websiteUrl: row.websiteUrl, ticker: await Company.tickerOf(entry.id), competitors: await CompanyRelation.competitorsOf(entry.id), sentiment, hub: hubId && hubRow ? { id: hubId, title: hubRow.title, description: hubRow.description ?? null, summary: hubRow.longFormSummary ?? null } : null },
   };
 }
 

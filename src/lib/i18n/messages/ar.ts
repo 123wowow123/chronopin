@@ -1447,6 +1447,7 @@ const ar: Messages = {
     company: 'الشركة',
     related: 'شركات ذات صلة',
     suppliers: 'الموردون',
+    competitors: 'المنافسون',
     noClose: 'لا إغلاق مسجّل لتاريخ {date}',
     closeOnce: 'الإغلاق في {date}، بعد إغلاق السوق',
     since: 'منذ',

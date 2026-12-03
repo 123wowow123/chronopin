@@ -1278,6 +1278,7 @@ const en = {
     company: 'Company',
     related: 'Related companies',
     suppliers: 'Suppliers',
+    competitors: 'Competitors',
     noClose: 'No close on record for {date}',
     closeOnce: 'Close on {date}, once the market has closed',
     since: 'since',

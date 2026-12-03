@@ -17,7 +17,8 @@
 // --about "clause" sets the company's own line the same way ("Company: Sony
 // (SONY), the Japanese electronics ... group behind PlayStation.").
 //
-// SYMBOL[=Name]:related|supplier:note. The note is the clause read after the
+// SYMBOL[=Name]:related|supplier|competitor:note. A competitor shows on the
+// company page only, not on its pins. The note is the clause read after the
 // name ("Related: Apple (AAPL), the biggest customer for ..."); the name is
 // the one people use, else Nasdaq's listing name.
 
@@ -54,7 +55,7 @@ async function relate(company: string, entries: string[], about?: string): Promi
     const [head, relation, ...note] = entry.split(':');
     const [raw, given] = head.split('=');
     const symbol = normalizeSymbol(raw);
-    if (!symbol || (relation !== 'related' && relation !== 'supplier')) throw new Error(`--relate "${entry}" is not SYMBOL:related|supplier:note`);
+    if (!symbol || (relation !== 'related' && relation !== 'supplier' && relation !== 'competitor')) throw new Error(`--relate "${entry}" is not SYMBOL:related|supplier|competitor:note`);
     const listing = await identify(symbol);
     if (!listing) throw new Error(`Nasdaq has no US stock or ETF ${symbol}`);
     const name = given?.trim() || listing.quote.name;
@@ -62,8 +63,8 @@ async function relate(company: string, entries: string[], about?: string): Promi
     console.log(`${row.name}: ${symbol} (${name}) ${relation}`);
   }
   // Relations set by hand are not asked of Claude as well. A line on its own
-  // (--about) leaves the relations to be found.
-  if (entries.length) await CompanyRelation.markChecked(row.id);
+  // (--about), or competitors only, leaves the relations to be found.
+  if (entries.some((e) => e.split(':')[1] !== 'competitor')) await CompanyRelation.markChecked(row.id);
   const pins = await db.query<{ id: number }>(`SELECT "id" FROM "Pin" WHERE "companyId" = $1 AND "utcDeletedDateTime" IS NULL ORDER BY "id"`, [row.id]);
   return pins.map((p) => p.id);
 }

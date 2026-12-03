@@ -1268,6 +1268,7 @@ const pt: Messages = {
     company: 'Empresa',
     related: 'Empresas relacionadas',
     suppliers: 'Fornecedores',
+    competitors: 'Concorrentes',
     noClose: 'Nenhum fechamento registrado em {date}',
     closeOnce: 'Fechamento de {date}, quando o mercado fechar',
     since: 'desde',

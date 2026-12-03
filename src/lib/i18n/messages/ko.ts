@@ -1271,6 +1271,7 @@ const ko: Messages = {
     company: '기업',
     related: '관련 기업',
     suppliers: '공급업체',
+    competitors: '경쟁사',
     noClose: '{date}의 종가 기록이 없습니다',
     closeOnce: '{date} 종가 (장 마감 후 표시)',
     since: '이후',

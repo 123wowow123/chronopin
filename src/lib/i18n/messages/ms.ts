@@ -1278,6 +1278,7 @@ const ms: Messages = {
     company: 'Syarikat',
     related: 'Syarikat berkaitan',
     suppliers: 'Pembekal',
+    competitors: 'Pesaing',
     noClose: 'Tiada penutupan direkodkan untuk {date}',
     closeOnce: 'Penutupan pada {date}, sebaik sahaja pasaran ditutup',
     since: 'sejak',

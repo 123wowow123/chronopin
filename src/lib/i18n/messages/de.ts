@@ -1277,6 +1277,7 @@ const de: Messages = {
     company: 'Firma',
     related: 'Verbundene Firmen',
     suppliers: 'Zulieferer',
+    competitors: 'Wettbewerber',
     noClose: 'Kein Schlusskurs für den {date} vorhanden',
     closeOnce: 'Schlusskurs vom {date}, sobald die Börse geschlossen hat',
     since: 'seitdem',

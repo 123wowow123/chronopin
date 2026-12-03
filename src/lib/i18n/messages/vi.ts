@@ -1277,6 +1277,7 @@ const vi: Messages = {
     company: 'Công ty',
     related: 'Công ty liên quan',
     suppliers: 'Nhà cung cấp',
+    competitors: 'Đối thủ cạnh tranh',
     noClose: 'Không có giá đóng cửa được ghi nhận cho {date}',
     closeOnce: 'Giá đóng cửa ngày {date}, sau khi thị trường đóng cửa',
     since: 'từ',

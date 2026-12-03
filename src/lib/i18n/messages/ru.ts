@@ -1309,6 +1309,7 @@ const ru: Messages = {
     company: 'Компания',
     related: 'Связанные компании',
     suppliers: 'Поставщики',
+    competitors: 'Конкуренты',
     noClose: 'Нет данных о закрытии на {date}',
     closeOnce: 'Закрытие {date}, после закрытия биржи',
     since: 'с',

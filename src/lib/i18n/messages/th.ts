@@ -1267,6 +1267,7 @@ const th: Messages = {
     company: 'บริษัท',
     related: 'บริษัทที่เกี่ยวข้อง',
     suppliers: 'ซัพพลายเออร์',
+    competitors: 'คู่แข่ง',
     noClose: 'ไม่มีราคาปิดของวันที่ {date}',
     closeOnce: 'ราคาปิดวันที่ {date} หลังตลาดปิด',
     since: 'ตั้งแต่',
