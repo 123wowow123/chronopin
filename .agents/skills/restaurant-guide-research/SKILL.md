@@ -195,6 +195,24 @@ region shows in Specials like any venue. Code: `restaurantGuidePage.ts` (`trucks
   *Traps:* Parse per-truck Klyde Warren Park `.ics` calendars directly (all 5 had active Nov–Dec 2026 slots); flatten transparent RGBA PNGs (e.g. Square item cutouts like `dal_mints_thai_tea.png`) onto solid `#ffffff` JPEG before Azure upload.
   Remaining US/global cities not started.
 
+## Food courts tab (added 2026-12-02, San Diego first)
+A tab **Food courts** (`?view=courts`, hash `#food-courts`), after Food trucks. Hidden while empty. A food court or food hall is a
+`restaurant-content` record with `tile.kind: 'top'` and **`tile.foodCourt: true`** (not with `foodTruck`); like trucks it leaves Top restaurants.
+- **One pin and card per hall, not per stall.** Tags `Restaurant`, city, neighborhood, `Food Court`, `Food Hall`; start date is the hall's real
+  opening (soft-opening month → day 1, `estimated`).
+- **Menus:** one menu per stall where the operator posts menu boards (Windmill's are images on its Squarespace vendor pages: download and read
+  them; 11 menus, 155 priced items). Otherwise one directory menu (`coverage: 'sample'`) of stall names from the operator's vendor list.
+  Never carry a chain's prices from one hall's stall to another's.
+- **San Diego batch (local pins 21460-21464, content 2206-2210; not on prod):** Liberty Public Market, Windmill Food Hall (Carlsbad),
+  Market on 8th (National City), Global Fork (Little Italy), Sky Deck (Del Mar Highlands). Script and images:
+  `.scrape/food-courts-2026-12-02/`. Held: STATION8 at UC San Diego (postponed, not open).
+- **Gaps:** no dish photos or reviews; Liberty, Market on 8th, Global Fork and Sky Deck stall menus and prices not transcribed; Windmill's Thai
+  Style, Rolled Up SD, Lobster Lab, bar, dim sum and pasta boards not transcribed; Liberty's stall promotions and Windmill's bar happy hour
+  not saved as Specials.
+- **Traps:** use `libertypublicmarketsd.com`; `libertypublicmarket.com` redirected to an unrelated domain (2026-12-02). Sky Deck's site sits
+  behind a bot challenge (do not solve it; use press). Push to prod only **after** the code is deployed: older code ignores `foodCourt` and
+  would list the halls under Top restaurants.
+
 ## Iconic dishes tab (added 2026-11-20, San Diego first)
 A sixth tab, **Iconic dishes** (`?view=iconic`, hash `#iconic-dishes`), between Top restaurants and Food trucks. Hidden while empty. A record is a
 `restaurant-content` `tile.kind: 'top'` with **`tile.iconicDish: '<dish name>'`** (card shows "Known for <dish>"). Unlike trucks it also stays in

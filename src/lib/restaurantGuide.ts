@@ -7,9 +7,9 @@ import type { RestaurantDetails, RestaurantSort } from './restaurantSort';
 import type { Restaurant, TopRestaurant } from './restaurants';
 
 export const GUIDE_PAGE_SIZE = 25;
-export type GuideView = 'upcoming' | 'new' | 'top' | 'iconic' | 'trucks' | 'discounts';
+export type GuideView = 'upcoming' | 'new' | 'top' | 'iconic' | 'trucks' | 'courts' | 'discounts';
 export type GuideSection = 'available' | 'next';
-export const GUIDE_VIEWS: GuideView[] = ['discounts', 'upcoming', 'new', 'top', 'iconic', 'trucks'];
+export const GUIDE_VIEWS: GuideView[] = ['discounts', 'upcoming', 'new', 'top', 'iconic', 'trucks', 'courts'];
 
 // The view a guide page really shows: the requested one when it has content,
 // otherwise the first populated one (what the bare city URL opens on).

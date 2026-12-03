@@ -39,6 +39,8 @@ A top tile with `iconicDish: "<dish>"` also lists in the guide's Iconic dishes t
 
 A top tile with `foodTruck: true` lists in the guide's Food trucks tab (`?view=trucks`) instead of Top restaurants; it is rejected on an opening tile. Its specials profile still feeds the Specials tab.
 
+A top tile with `foodCourt: true` (a food court or food hall) lists in the guide's Food courts tab (`?view=courts`) instead of Top restaurants; it is rejected on an opening tile or together with `foodTruck`. Its specials profile still feeds the Specials tab.
+
 An opening tile may retain `openingConfirmed` plus its original evidence `day`; this only confirms the opening while the pin's live date still matches. The pin itself remains the source of its date, coordinates, title and opening-date confidence. Use the pin management API to change those. The content record's source cannot be moved to another branch.
 
 Create the restaurant pin first, then POST its content using that pin's source URL. Top tiles resolve actual pin IDs rather than storing environment-specific IDs. Disabled content does not fall back to bundled menus or curated top tiles. Country/city navigation stays west to east; Coming soon, Just opened, Top restaurants and Specials retain their eligibility and empty-tab fallback behavior.

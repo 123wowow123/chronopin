@@ -158,6 +158,7 @@ export type TopRestaurant = {
   imageCredit: string;
   kidsFriendly?: boolean;
   foodTruck?: boolean;
+  foodCourt?: boolean;
   iconicDish?: string;
 };
 

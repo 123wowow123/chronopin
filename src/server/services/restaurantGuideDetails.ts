@@ -46,9 +46,9 @@ export async function restaurantGuideDetails(restaurants: Restaurant[], tops: To
       result[source.id] = { ...result[source.id], kidsFriendly };
     }
     const profile = venues.find((v) => restaurantSourceKey(v.profile.pinSourceUrl) === restaurantSourceKey(source.source ?? ''))?.profile;
-    // An iconic-dish or food-truck card shows the restaurant's own photos (the pin's media, cover first) and
+    // An iconic-dish, food-truck or food-court card shows the restaurant's own photos (the pin's media, cover first) and
     // any iconic dish's photos last; every other dish photo stays on its menu item.
-    const iconicImages = tileProfile?.iconicDish || tileProfile?.foodTruck
+    const iconicImages = tileProfile?.iconicDish || tileProfile?.foodTruck || tileProfile?.foodCourt
       ? (record?.profile.menu?.menus ?? []).flatMap((menu) => menu.items.filter((item) => item.iconic).flatMap((item) => restaurantDishImages(item).map((image) => ({ ...image, alt: image.caption, caption: image.caption })))).slice(0, 2)
       : undefined;
     result[source.id] = { ...result[source.id], photos: iconicImages

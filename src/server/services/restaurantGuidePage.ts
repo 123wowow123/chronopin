@@ -19,9 +19,10 @@ async function guideBase(regionSlug: string) {
   cacheTag(TAGS.restaurantContent);
   const region = RESTAURANT_REGIONS.find((item) => item.slug === regionSlug)!;
   const [data, allTops] = await Promise.all([regionalRestaurants(region.name), regionalTopRestaurants(region.slug)]);
-  // Food trucks have their own tab; their specials still count (offers read both).
-  const tops = allTops.filter((restaurant) => !restaurant.foodTruck);
+  // Food trucks and food courts have their own tabs; their specials still count (offers read all).
+  const tops = allTops.filter((restaurant) => !restaurant.foodTruck && !restaurant.foodCourt);
   const trucks = allTops.filter((restaurant) => restaurant.foodTruck);
+  const courts = allTops.filter((restaurant) => restaurant.foodCourt);
   const iconic = allTops.filter((restaurant) => restaurant.iconicDish);
   const today = dayKeyIn(new Date(), region.timeZone);
   const [offers, details] = await Promise.all([regionalRestaurantOffers(data.restaurants, allTops, today, region.slug), restaurantGuideDetails(data.restaurants, allTops)]);
@@ -29,7 +30,7 @@ async function guideBase(regionSlug: string) {
   return {
     // Changes only when this cache entry is rebuilt, so it tells a memo below when the offers did.
     version: crypto.randomUUID(),
-    today, tops, iconic, trucks, offers, details, previewSnapshot: data.previewSnapshot,
+    today, tops, iconic, trucks, courts, offers, details, previewSnapshot: data.previewSnapshot,
     upcoming: active.filter((restaurant) => openingGroup(restaurant, today) === 'upcoming').sort((a, b) => a.day.localeCompare(b.day)),
     recent: active.filter((restaurant) => openingGroup(restaurant, today) === 'new').sort((a, b) => b.day.localeCompare(a.day)),
   };
@@ -42,7 +43,7 @@ export async function allGuideCounts(now: Date): Promise<Record<string, Record<G
   return Object.fromEntries(RESTAURANT_REGIONS.filter((region) => all[region.slug]).map((region) => {
     const today = dayKeyIn(now, region.timeZone);
     const groups = all[region.slug].openings.map((opening) => openingGroup(opening, today));
-    return [region.slug, { upcoming: groups.filter((g) => g === 'upcoming').length, new: groups.filter((g) => g === 'new').length, top: all[region.slug].tops, iconic: all[region.slug].iconic, trucks: all[region.slug].trucks, discounts: 0 }];
+    return [region.slug, { upcoming: groups.filter((g) => g === 'upcoming').length, new: groups.filter((g) => g === 'new').length, top: all[region.slug].tops, iconic: all[region.slug].iconic, trucks: all[region.slug].trucks, courts: all[region.slug].courts, discounts: 0 }];
   }));
 }
 
@@ -53,7 +54,7 @@ export async function guideCounts(regionSlug: string, now: Date, venues?: Restau
   const region = RESTAURANT_REGIONS.find((item) => item.slug === regionSlug);
   if (!region) return null;
   const [openings, allTops] = await Promise.all([regionalOpeningDays(region.name), regionalTopRestaurants(region.slug)]);
-  const tops = allTops.filter((restaurant) => !restaurant.foodTruck);
+  const tops = allTops.filter((restaurant) => !restaurant.foodTruck && !restaurant.foodCourt);
   const today = dayKeyIn(now, region.timeZone);
   // Building the offers is the costly part; `withDiscounts: false` (the sitemap, which never lists the discounts view) leaves it at 0.
   let discounts = 0;
@@ -69,7 +70,8 @@ export async function guideCounts(regionSlug: string, now: Date, venues?: Restau
     new: groups.filter((group) => group === 'new').length,
     top: tops.length,
     iconic: allTops.filter((restaurant) => restaurant.iconicDish).length,
-    trucks: allTops.length - tops.length,
+    trucks: allTops.filter((restaurant) => restaurant.foodTruck).length,
+    courts: allTops.filter((restaurant) => restaurant.foodCourt).length,
     discounts,
   };
 }
@@ -93,7 +95,7 @@ function offerSchedule(regionSlug: string, version: string, offers: RestaurantOf
 export async function guideSummary(regionSlug: string, now: Date): Promise<(GuideSummary & { today: string; previewSnapshot: boolean }) | null> {
   const region = RESTAURANT_REGIONS.find((item) => item.slug === regionSlug);
   if (!region) return null;
-  const { today, tops, iconic, trucks, offers, upcoming, recent, previewSnapshot, version, details } = await guideBase(region.slug);
+  const { today, tops, iconic, trucks, courts, offers, upcoming, recent, previewSnapshot, version, details } = await guideBase(region.slug);
   const sections = arrangeRestaurantOfferSections(offerSchedule(region.slug, version, offers, now, region.timeZone));
   const names = (list: { neighborhood: string }[]) => [...new Set(list.map((item) => item.neighborhood))].sort();
   const featured = recent.find((restaurant) => restaurant.id === 6434 && restaurant.image) ?? recent.find((restaurant) => restaurant.image && !restaurant.imageNote) ?? recent.find((restaurant) => restaurant.image) ?? upcoming.find((restaurant) => restaurant.image) ?? null;
@@ -102,8 +104,8 @@ export async function guideSummary(regionSlug: string, now: Date): Promise<(Guid
     featuredPhotos: details[featured?.id ?? featuredTop?.pinId ?? 0]?.photos,
     today, previewSnapshot, featured,
     featuredTop,
-    counts: { upcoming: upcoming.length, new: recent.length, top: tops.length, iconic: iconic.length, trucks: trucks.length, discounts: sections.available.length + sections.upcoming.length },
-    neighborhoods: { upcoming: names(upcoming), new: names(recent), top: names(tops), iconic: names(iconic), trucks: names(trucks), discounts: names(offers) },
+    counts: { upcoming: upcoming.length, new: recent.length, top: tops.length, iconic: iconic.length, trucks: trucks.length, courts: courts.length, discounts: sections.available.length + sections.upcoming.length },
+    neighborhoods: { upcoming: names(upcoming), new: names(recent), top: names(tops), iconic: names(iconic), trucks: names(trucks), courts: names(courts), discounts: names(offers) },
   };
 }
 
@@ -111,7 +113,7 @@ export async function guideSummary(regionSlug: string, now: Date): Promise<(Guid
 export async function guidePage(query: GuideQuery, offset: number, now: Date, limit = GUIDE_PAGE_SIZE): Promise<GuidePage<GuideItem> | null> {
   const region = RESTAURANT_REGIONS.find((item) => item.slug === query.region);
   if (!region) return null;
-  const { tops, iconic, trucks, offers, details, upcoming, recent, version } = await guideBase(region.slug);
+  const { tops, iconic, trucks, courts, offers, details, upcoming, recent, version } = await guideBase(region.slug);
   const matches = (item: { neighborhood: string }) => query.neighborhood === 'all' || item.neighborhood === query.neighborhood;
   const withDetails = (items: GuideItem[], idOf: (item: any) => number): GuidePage<GuideItem>['details'] => Object.fromEntries(items.flatMap((item) => (details[idOf(item)] ? [[idOf(item), details[idOf(item)]]] : [])));
   const view: GuideView = query.view;
@@ -122,8 +124,8 @@ export async function guidePage(query: GuideQuery, offset: number, now: Date, li
     const bounds = located.length ? [Math.min(...located.map((place) => place.latitude)), Math.min(...located.map((place) => place.longitude)), Math.max(...located.map((place) => place.latitude)), Math.max(...located.map((place) => place.longitude))].join(',') : undefined;
     return { items: list.slice(offset, offset + limit), offset, total: list.length, ids: list.flatMap((offer) => (offer.offers ?? [offer]).map((item) => item.id)), bounds, details: {} };
   }
-  if (view === 'top' || view === 'iconic' || view === 'trucks') {
-    const list = sortRestaurants((view === 'top' ? tops : view === 'iconic' ? iconic : trucks).filter(matches), (r) => details[r.pinId], query.sort, query.origin, undefined, query.reverse);
+  if (view === 'top' || view === 'iconic' || view === 'trucks' || view === 'courts') {
+    const list = sortRestaurants((view === 'top' ? tops : view === 'iconic' ? iconic : view === 'trucks' ? trucks : courts).filter(matches), (r) => details[r.pinId], query.sort, query.origin, undefined, query.reverse);
     const items = list.slice(offset, offset + limit);
     return { items, offset, total: list.length, ids: list.map((r) => r.pinId), details: withDetails(items, (r) => r.pinId) };
   }
