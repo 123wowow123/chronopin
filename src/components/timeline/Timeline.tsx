@@ -61,6 +61,16 @@ type Focus = { id: number; utcStartDateTime: string; allDay?: boolean };
 // day itself rather than its place in the list, so a row stays put as earlier
 // or later days load around it. Never after the last day.
 const AD_EVERY_DAYS = 3;
+// A moment's outline around a pin card, so the eye lands on it after a jump.
+function flashCard(card: Element, delay = 300) {
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const ring = getComputedStyle(document.documentElement).getPropertyValue('--color-link').trim();
+  card.animate(
+    [{ boxShadow: `0 0 0 3px ${ring}` }, { boxShadow: `0 0 0 3px ${ring}`, offset: 0.65 }, { boxShadow: '0 0 0 3px transparent' }],
+    { duration: 3000, delay, easing: 'ease-out' },
+  );
+}
+
 function adAfterDay(day: string): boolean {
   const match = /^(-?\d+)-(\d{2})-(\d{2})/.exec(day);
   if (!match) return false;
@@ -439,14 +449,10 @@ export function Timeline({
     if (spotTop.current !== null) return;
     // A moment's outline, so the eye lands on the card it came back to.
     const card = target.querySelector('article');
-    if (card && !flashed.current && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    // Delayed and long enough to outlast the page still loading around it.
+    if (card && !flashed.current) {
       flashed.current = true;
-      const ring = getComputedStyle(document.documentElement).getPropertyValue('--color-link').trim();
-      // Delayed and long enough to outlast the page still loading around it.
-      card.animate(
-        [{ boxShadow: `0 0 0 3px ${ring}` }, { boxShadow: `0 0 0 3px ${ring}`, offset: 0.65 }, { boxShadow: '0 0 0 3px transparent' }],
-        { duration: 3000, delay: 300, easing: 'ease-out' },
-      );
+      flashCard(card);
     }
   }, [bags, focus, focusTarget, holdFocus, holdToday, holdDay, holdsDay, jumped, reload, postedWithin, ring, todayKey, timeZone]);
 
@@ -708,6 +714,11 @@ export function Timeline({
       last = window.scrollY;
       if (Math.abs(off) > 80 && !moving) el.scrollIntoView({ block: tall ? 'start' : 'center', behavior: still ? 'auto' : 'smooth' });
     };
+    // A pin card is outlined at once, so it is already lit as the scroll
+    // brings it in (a day stands in for a card folded into a stack, and is
+    // left plain).
+    const card = elementId.startsWith('pin-') ? document.getElementById(elementId)?.querySelector('article') : null;
+    if (card) flashCard(card, 0);
     go();
     const timers = [400, 800, 1200, 1800, 2500].map((wait) => setTimeout(go, wait));
     const takeovers = ['wheel', 'touchstart', 'pointerdown', 'keydown'] as const;
