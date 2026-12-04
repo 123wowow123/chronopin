@@ -507,3 +507,8 @@ add Maui
 any referenal programs that can be signed up to make money
 
 add to restaurant tab food courts. start with san diego
+
+
+
+
+get Missing restaurant menu pictures and reviews on prod slowly so rate limits of site does not trigger
