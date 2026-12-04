@@ -46,6 +46,8 @@ const ru: Messages = {
     browse: 'Обзор',
     you: 'Вы',
     watchedOnly: 'Только отслеживаемые пины',
+    weekAhead: 'Неделя',
+    weekWatched: 'Отслеживаемые',
     language: 'Язык',
     people: 'Люди',
     curated: 'Подборка',

@@ -39,6 +39,8 @@ const es: Messages = {
     browse: 'Explorar',
     you: 'Tú',
     watchedOnly: 'Solo pines seguidos',
+    weekAhead: 'Semana',
+    weekWatched: 'Seguidos',
     language: 'Idioma',
     people: 'Personas',
     curated: 'Selección',

@@ -39,6 +39,8 @@ const ja: Messages = {
     browse: '閲覧',
     you: 'あなた',
     watchedOnly: 'ウォッチ中のピンのみ',
+    weekAhead: '週',
+    weekWatched: 'ウォッチ中',
     language: '言語',
     people: '人物',
     curated: 'キュレーション',

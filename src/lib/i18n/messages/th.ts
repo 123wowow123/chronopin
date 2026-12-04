@@ -39,6 +39,8 @@ const th: Messages = {
     browse: 'เรียกดู',
     you: 'คุณ',
     watchedOnly: 'เฉพาะหมุดที่ติดตาม',
+    weekAhead: 'สัปดาห์',
+    weekWatched: 'ติดตาม',
     language: 'ภาษา',
     people: 'บุคคล',
     curated: 'คัดสรร',

@@ -40,6 +40,8 @@ const id: Messages = {
     browse: 'Telusuri',
     you: 'Anda',
     watchedOnly: 'Hanya pin yang dipantau',
+    weekAhead: 'Minggu',
+    weekWatched: 'Dipantau',
     language: 'Bahasa',
     people: 'Orang',
     curated: 'Pilihan kurasi',

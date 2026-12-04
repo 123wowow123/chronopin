@@ -40,6 +40,8 @@ const en = {
     browse: 'Browse',
     you: 'You',
     watchedOnly: 'Watched pins only',
+    weekAhead: 'Week',
+    weekWatched: 'Watched',
     language: 'Language',
     people: 'People',
     curated: 'Curated',

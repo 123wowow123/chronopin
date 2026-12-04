@@ -76,6 +76,22 @@ export default class Favorite extends PinUserLink {
     );
   }
 
+  // How many pins this user watches that start in the next 7 days, and which
+  // (the soonest first, up to 100). An all-day pin is a UTC day, counted from the viewer's today.
+  static async weekAhead(userId: number, timeZone: string) {
+    const rows = await db.query<{ id: number; utcStartDateTime: Date; allDay: boolean; watched: number }>(
+      `SELECT p."id", p."utcStartDateTime", p."allDay", count(*) OVER ()::integer AS "watched"
+       FROM "Favorite" f JOIN "Pin" p ON p."id" = f."pinId"
+       WHERE f."userId" = $1 AND f."utcDeletedDateTime" IS NULL AND p."utcDeletedDateTime" IS NULL
+         AND CASE WHEN p."allDay"
+           THEN (p."utcStartDateTime" AT TIME ZONE 'UTC')::date - (now() AT TIME ZONE $2)::date BETWEEN 0 AND 6
+           ELSE p."utcStartDateTime" >= now() AND p."utcStartDateTime" < now() + interval '7 days' END
+       ORDER BY p."utcStartDateTime", p."id" LIMIT 100`,
+      [userId, timeZone],
+    );
+    return { watched: rows[0]?.watched ?? 0, pins: rows.map(({ id, utcStartDateTime, allDay }) => ({ id, utcStartDateTime, allDay })) };
+  }
+
   // Which of these pins this user watches. Answers the whole of a page at
   // once, so a page of cards can be cached with no viewer in it.
   static async watchedAmong(userId: number, pinIds: number[]): Promise<number[]> {

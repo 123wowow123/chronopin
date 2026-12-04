@@ -8,6 +8,7 @@ import { openTagCloud, registerControls, useCardsSlot, useControlsSlot, useOwnsC
 import { useScrollLock } from '@/lib/client/scrollLock';
 import { useT } from '@/lib/client/i18n';
 import { PanelHeader, useFold } from './PanelHeader';
+import { WeekAhead } from './WeekAhead';
 
 type Fold = 'controls' | 'span' | null;
 
@@ -357,6 +358,7 @@ function TodayBar({ onToday, children }: { onToday?: () => void; children?: Reac
   return (
     <div data-today-bar className="fixed end-3 bottom-3 z-30 flex max-w-[calc(100%-1.5rem)] gap-1.5 max-sm:gap-1 lg:end-4 lg:gap-2 lg:bottom-4">
       {children}
+      <WeekAhead />
       {onToday ? (
         <button
           type="button"

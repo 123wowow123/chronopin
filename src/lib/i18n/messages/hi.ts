@@ -40,6 +40,8 @@ const hi: Messages = {
     browse: 'ब्राउज़ करें',
     you: 'आप',
     watchedOnly: 'सिर्फ़ देखे जा रहे पिन',
+    weekAhead: 'सप्ताह',
+    weekWatched: 'वॉच किए गए',
     language: 'भाषा',
     people: 'लोग',
     curated: 'चुनिंदा',

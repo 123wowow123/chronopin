@@ -21,6 +21,7 @@ import { viewerPlace, type ViewerPlace } from '@/lib/client/viewerPlace';
 import { distanceKm } from '@/lib/distance';
 import { radiusFromParam, radiusLabel, radiusSteps, radiusToParam } from '@/lib/radius';
 import { usesImperial } from '@/lib/weather';
+import { onRevealPin, type Reveal } from '@/lib/client/revealPin';
 import { browserTimeZone, useTimeZone } from '@/lib/client/timeZone';
 import { compareDayKeys, daysBetween, dayKeyIn, dayStartIn, monthDayOf } from '@/lib/format';
 import { DEFAULT_POSTED_WITHIN, SPAN_OPTIONS, offsetDate, spanLabel, spanPhrase, spanToParam } from '@/lib/postedSpan';
@@ -680,6 +681,91 @@ export function Timeline({
     [postedWithin],
   );
 
+  // A pin to scroll to in place (the Week pill): later pages are loaded until
+  // they reach it, and it is added when the timeline's own pick leaves it out.
+  // Its day keeps its card as it would a focused pin's. Given several pins of
+  // one day, the card highest on screen is taken, so stepping runs downward.
+  const [reveal, setReveal] = useState<(Reveal & { ask: number }) | null>(null);
+  const revealed = useRef(0);
+  const fetched = useRef(new Map<number, CardPin>());
+  // A smooth scroll is dropped when the days around it are still settling, so
+  // it is looked at again a few times and redone, until the reader takes over.
+  const stopScroll = useRef<() => void>(() => {});
+  const scrollToReveal = useCallback((elementId: string) => {
+    stopScroll.current();
+    const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let last = NaN;
+    const go = () => {
+      const el = document.getElementById(elementId);
+      if (!el) return;
+      const tall = el.offsetHeight > window.innerHeight * 0.8;
+      const box = el.getBoundingClientRect();
+      // Already wholly in view: no nudge, which could run back up.
+      if (box.top >= 56 && box.bottom <= window.innerHeight) return;
+      const off = tall ? box.top : box.top + box.height / 2 - window.innerHeight / 2;
+      // Left alone while it is still on its way.
+      const moving = !Number.isNaN(last) && window.scrollY !== last;
+      last = window.scrollY;
+      if (Math.abs(off) > 80 && !moving) el.scrollIntoView({ block: tall ? 'start' : 'center', behavior: still ? 'auto' : 'smooth' });
+    };
+    go();
+    const timers = [400, 800, 1200, 1800, 2500].map((wait) => setTimeout(go, wait));
+    const takeovers = ['wheel', 'touchstart', 'pointerdown', 'keydown'] as const;
+    const stop = () => {
+      timers.forEach(clearTimeout);
+      takeovers.forEach((type) => window.removeEventListener(type, stop));
+    };
+    takeovers.forEach((type) => window.addEventListener(type, stop, { passive: true }));
+    stopScroll.current = stop;
+  }, []);
+  useEffect(() => () => stopScroll.current(), []);
+  useEffect(() => onRevealPin((asked) => setReveal((last) => ({ ...asked, ask: (last?.ask ?? 0) + 1 }))), []);
+  useEffect(() => {
+    if (!reveal || revealed.current === reveal.ask) return;
+    const { ids, ask, onShown } = reveal;
+    let live = true;
+    const run = async () => {
+      const found = await Promise.all(
+        ids.map(async (id) => {
+          const held = pins.find((p) => p.id === id) ?? fetched.current.get(id);
+          if (held) return held;
+          const res = await fetch(withPageLang(`/api/pins/${id}`), { credentials: 'same-origin' });
+          if (!res.ok) return null;
+          const body = (await res.json()) as CardPin;
+          const pin = { ...body, safeDescription: safeHtmlInBrowser(body.description) };
+          fetched.current.set(id, pin);
+          return pin;
+        }),
+      );
+      const wanted = found.filter((p) => p !== null);
+      if (!live || !wanted.length) return;
+      const day = pinDayKey(wanted[0], timeZone);
+      const missing = wanted.filter((w) => !pins.some((p) => p.id === w.id));
+      if (missing.length) {
+        // Past the loaded end: load on, and this runs again with the page in.
+        if (links.next && bags.length && compareDayKeys(day, bags[bags.length - 1].day) >= 0) void loadMore('next');
+        else setPins((list) => [...list, ...missing]);
+        return;
+      }
+      const cards = wanted
+        .flatMap(({ id }) => {
+          const el = document.getElementById(`pin-${id}`);
+          return el ? [{ id, el, box: el.getBoundingClientRect() }] : [];
+        })
+        .sort((a, b) => a.box.top - b.box.top || a.box.left - b.box.left);
+      // The day, when the pin is folded into a duplicate's stack.
+      const el = cards[0]?.el ?? document.getElementById(`day-${day}`);
+      if (!el) return;
+      revealed.current = ask;
+      onShown(cards[0]?.id ?? wanted[0].id);
+      scrollToReveal(el.id);
+    };
+    void run().catch(() => undefined);
+    return () => {
+      live = false;
+    };
+  }, [reveal, pins, links, bags, timeZone, loadMore, scrollToReveal]);
+
   // The days at either end of what is loaded, where more pages wait beyond:
   // a page can stop partway through them, so their bags may hold only a few
   // of their pins. Each is counted on the server, so its "View all" appears
@@ -817,7 +903,7 @@ export function Timeline({
                 // today, so both hold a likely LCP image.
                 firstPinPriority={index === 0 || index === (marker.index === -1 ? marker.todayBagIndex : marker.index)}
                 sample
-                focusId={focus?.id}
+                focusId={reveal?.ids.find((id) => bag.pins.some((p) => p.id === id)) ?? focus?.id}
                 boost={boost}
                 daySearchHref={daySearchHref}
                 dayTotal={edgeDays.has(bag.day) ? dayCounts[countKey(bag.day)] : undefined}

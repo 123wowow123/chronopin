@@ -47,6 +47,8 @@ const ar: Messages = {
     browse: 'تصفّح',
     you: 'أنت',
     watchedOnly: 'الدبابيس المراقَبة فقط',
+    weekAhead: 'الأسبوع',
+    weekWatched: 'المتابَعة',
     language: 'اللغة',
     people: 'أشخاص',
     curated: 'مختارات',

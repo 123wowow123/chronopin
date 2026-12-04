@@ -39,6 +39,8 @@ const vi: Messages = {
     browse: 'Khám phá',
     you: 'Bạn',
     watchedOnly: 'Chỉ ghim đang quan sát',
+    weekAhead: 'Tuần',
+    weekWatched: 'Đang theo dõi',
     language: 'Ngôn ngữ',
     people: 'Nhân vật',
     curated: 'Tuyển chọn',

@@ -40,6 +40,8 @@ const it: Messages = {
     browse: 'Sfoglia',
     you: 'Tu',
     watchedOnly: 'Solo pin seguiti',
+    weekAhead: 'Settimana',
+    weekWatched: 'Seguiti',
     language: 'Lingua',
     people: 'Persone',
     curated: 'Selezione',

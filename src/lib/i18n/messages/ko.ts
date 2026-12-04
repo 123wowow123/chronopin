@@ -39,6 +39,8 @@ const ko: Messages = {
     browse: '둘러보기',
     you: '나',
     watchedOnly: '관심 핀만',
+    weekAhead: '주간',
+    weekWatched: '관심 핀',
     language: '언어',
     people: '인물',
     curated: '큐레이션',

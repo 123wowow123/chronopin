@@ -40,6 +40,8 @@ const pt: Messages = {
     browse: 'Explorar',
     you: 'Você',
     watchedOnly: 'Só pins acompanhados',
+    weekAhead: 'Semana',
+    weekWatched: 'Seguidos',
     language: 'Idioma',
     people: 'Pessoas',
     curated: 'Seleção',

@@ -39,6 +39,8 @@ const fr: Messages = {
     browse: 'Parcourir',
     you: 'Vous',
     watchedOnly: 'Épingles suivies uniquement',
+    weekAhead: 'Semaine',
+    weekWatched: 'Suivies',
     language: 'Langue',
     people: 'Personnes',
     curated: 'Sélection',

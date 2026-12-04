@@ -40,6 +40,8 @@ const ms: Messages = {
     browse: 'Layari',
     you: 'Anda',
     watchedOnly: 'Pin yang ditonton sahaja',
+    weekAhead: 'Minggu',
+    weekWatched: 'Dipantau',
     language: 'Bahasa',
     people: 'Orang',
     curated: 'Pilihan kurasi',

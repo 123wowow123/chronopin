@@ -39,6 +39,8 @@ const de: Messages = {
     browse: 'Entdecken',
     you: 'Du',
     watchedOnly: 'Nur beobachtete Pins',
+    weekAhead: 'Woche',
+    weekWatched: 'Beobachtet',
     language: 'Sprache',
     people: 'Personen',
     curated: 'Kuratiert',

@@ -40,6 +40,8 @@ const zh: Messages = {
     browse: '浏览',
     you: '我',
     watchedOnly: '仅显示关注的图钉',
+    weekAhead: '本周',
+    weekWatched: '已关注',
     language: '语言',
     people: '人物',
     curated: '精选',

@@ -984,7 +984,7 @@ function queryPage(
         AND "p"."utcDeletedDateTime" IS NULL
         ${onlyFavorites ? `AND "p"."id" IN (${watchedPinIdsOf('$1')})` : ''}
         AND ($4::timestamptz IS NULL OR ("p"."utcCreatedDateTime" >= $4 OR EXISTS (SELECT 1 FROM "PinUpdate" AS "pu" WHERE "pu"."pinId" = "p"."id" AND "pu"."utcCreatedDateTime" >= $4)))
-        AND ${onlyFavorites ? clearsBar('p', '$6') : clearsBarOrDayEmpty('p', '$6', '$9::text')}
+        AND ${onlyFavorites ? clearsBar('p', '$6') : `("p"."id" = $10 OR ${clearsBarOrDayEmpty('p', '$6', '$9::text')})`}
         AND ${notCompanyHub('p')}
         AND ${withinRing('p', 7, 8)}
         ${onlyFavorites ? '' : `AND ("p"."id" = $10 OR ${seasonalNearViewer('p', '$1')}) AND ("p"."id" = $10 OR ${restaurantTimelineClause('p', '$9', `($4::timestamptz IS NULL OR ("timelineOther"."utcCreatedDateTime" >= $4 OR EXISTS (SELECT 1 FROM "PinUpdate" AS "pu" WHERE "pu"."pinId" = "timelineOther"."id" AND "pu"."utcCreatedDateTime" >= $4))) AND ${clearsBar('timelineOther', '$6')} AND ${withinRing('timelineOther', 7, 8)}`)})`}
