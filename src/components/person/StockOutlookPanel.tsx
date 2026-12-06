@@ -36,12 +36,12 @@ export function StockOutlookPanel({ className = '' }: { className?: string }) {
       <div className="px-4 pt-3 pb-1">
         <h2 className="text-xs font-semibold tracking-wide text-ink uppercase">{t('notifications.outlookTitle')}</h2>
       </div>
-      <div className="flex flex-col divide-y divide-line">
+      <div className="grid grid-cols-1 divide-y divide-line md:grid-cols-2 md:divide-x md:divide-y-0 rtl:md:divide-x-reverse">
         {(['bullish', 'bearish'] as const).map((side) => {
           const pick = picks.find((p) => p.side === side);
           if (!pick) return null;
           return (
-            <div key={side} className="px-4 py-2.5">
+            <div key={side} className="min-w-0 px-4 py-2.5">
               <div className="flex items-baseline gap-2">
                 <span className={`text-[11px] font-semibold tracking-wide uppercase ${SIDES[side].tone}`}>{t(SIDES[side].title)}</span>
                 <Link

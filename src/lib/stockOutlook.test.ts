@@ -21,3 +21,9 @@ describe('outlookProblem', () => {
     expect(outlookProblem([a, b])).not.toBeNull();
   });
 });
+
+describe('cleanOutlook length', () => {
+  it('rejects a long rationale instead of cutting it', () => {
+    expect(cleanOutlook({ ...ok, rationale: 'x'.repeat(601) })).toHaveProperty('error');
+  });
+});

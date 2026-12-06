@@ -24,13 +24,15 @@ export function cleanOutlook(raw: OutlookInput): CleanOutlook | { error: string 
   if (!/^\d{4}-\d{2}-\d{2}$/.test(String(raw.weekOf ?? ''))) return { error: `${side}: weekOf must be YYYY-MM-DD` };
   const rationale = String(raw.rationale ?? '').trim();
   if (rationale.length < 40) return { error: `${side}: give the reasoning (at least 40 characters)` };
+  // Rejected, never cut: a sliced sentence reads as a mistake on the page.
+  if (rationale.length > MAX_RATIONALE) return { error: `${side}: the reasoning is ${rationale.length} characters; shorten it to ${MAX_RATIONALE} or fewer` };
   const evidence: OutlookEvidence[] = [];
   for (const e of raw.evidence ?? []) {
     const pinId = Number(e.pinId);
     if (Number.isInteger(pinId) && pinId > 0 && !evidence.some((x) => x.pinId === pinId)) evidence.push({ pinId, title: String(e.title ?? '').trim().slice(0, 200) });
   }
   if (!evidence.length) return { error: `${side}: cite at least one pin as evidence` };
-  return { side, symbol, name: raw.name ? String(raw.name).trim().slice(0, 255) || null : null, weekOf: raw.weekOf, rationale: rationale.slice(0, MAX_RATIONALE), evidence: evidence.slice(0, MAX_EVIDENCE) };
+  return { side, symbol, name: raw.name ? String(raw.name).trim().slice(0, 255) || null : null, weekOf: raw.weekOf, rationale, evidence: evidence.slice(0, MAX_EVIDENCE) };
 }
 
 // A stock cannot be both the week's best and worst.

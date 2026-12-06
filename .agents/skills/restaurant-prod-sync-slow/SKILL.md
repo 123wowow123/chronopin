@@ -123,6 +123,28 @@ cost about 9 minutes per venue (Duke's La Jolla, 1,530 photos) for 3 usable phot
   `8 oz Prime Filet (sliced to share)`. Not used: the hanger steak praise (an Angus cut; the item is Wagyu Hanger) and the Pop Rocks hamachi crudo (a different dish from
   the current Rainbow Crudo). CultureMap (Eric Sandler, 2020-01-30) loaded but covers only the 44-oz ribeye, fajitas and a different crudo, so no quote.
 
+### Houston round 3 (2026-12-06): 0 saved
+- Read and rejected for item mismatch: The Infatuation Jonathan's the Rub (2026-11-03; only "steak night", no item on the Campbell Place/East End records, which list happy-hour lines),
+  Houston Press "Brooklyn Gumbo" (2009, original Piney Point location, no gumbo verdict), The Infatuation Guard & Grace (Chelsea Thomas, 2024-12-26, URL `/houston/reviews/guard-and-grace-houston`;
+  covers a bone-in NY strip $92 and Bluefin Tuna Crudo, while prod has `8 oz Prime NY Strip (sliced to share)` and `Rainbow Crudo`, so not the same items). Eugene's, Mezzanotte, Daily Gather,
+  The Nash, Capital Grille: only OpenTable summaries or pieces without dishes.
+- WebSearch `allowed_domains` rejects `eater.com` (API 400 for the whole call): leave it out. A quote needs the *same item*, not the same cut or a neighbouring dish.
+
+### Japan review pass, round 1 (2026-12-06): 2 reviews added (Komeda Imaike, specials 1437)
+- Prod Japan specials (`?region=tokyo|osaka|nagoya|sapporo|fukuoka`, 5 calls 5 s apart): 174 venues, ~11,400 items, only 8 reviewed (all Tokyo). Most Japan items are course menus, buffets and
+  Japanese-only izakaya lines; search only for venues whose items are English-known dishes (Komeda, Sarabeth's, Eggs 'n Things, Randy's, Sanrio House Cafe, Jack in the Donuts, Gong cha).
+- Saved: Trvlogue (blogger Hyeoniz, 2026-10-04, Sakae Sanchome branch; read in Chrome because the fetch tool got 429) -> `小倉トースト` "It's incredibly smooth and sweet, pairing perfectly with the toast." (10 words)
+  and `トースト` "Komeda's toast is wonderfully thick." (5 words). Items were matched by the exact Japanese item names on the prod record.
+- Held: Time Out Tokyo "Finest French toast in Tokyo" (2014-03-07, Sarabeth's Shinjuku, only a vague "a creation well worth its name"); Savvy Tokyo Sarabeth's Daikanyama (Akamai bot wall on fetch, closed branch, old);
+  Metropolis 2010 Eggs 'n Things; Sanrio House Cafe Nagoya PARCO and Jack in the Donuts Fukuoka have only opening announcements and a pistachio malasada blog (different item).
+
+### Japan round 2 (2026-12-06): 1 review added (Sarabeth's Lumine Shinjuku, specials 1428)
+- Saved Time Out Tokyo "Tokyo pancake cafés top 20" (editors, 2015-06-03, Shinjuku branch = Lumine 2, 3-38-2 Shinjuku) "serves a mean plate of lemon and ricotta pancakes" (9 words) on `LEMON AND RICOTTA PANCAKES`.
+  Match the review's branch to the record's address; the same quote was not copied to the Omotesando/Tokyo/Shinagawa records.
+- Also read and held: Tokyo Weekender "Where to Eat the Best Pancakes in Tokyo" (2017-12-15, "Sarabeth's serves great pancakes with even better maple syrup", general, not tied to an item), Time Out Tokyo `/restaurants/sarabeths`
+  (2012, only a menu listing). Searches for Qu'il fait bon (SoraNews24 tomato tart, a seasonal item not on the Aoyama record), Randy's (only the already-used SoraNews24 Glazed Raised; prod 1423 has it), Gong cha (US/other-market reviews only), Shabu-Yo
+  (no Japan review of the duck/black beef buffet) and Toroichi (no English press) gave nothing attachable.
+
 ## Sync is not research (learned 2026-11-27, Dallas)
 The sync scripts only copy photos/reviews that already exist locally. A dry run over Austin, Columbus, Dallas, Houston,
 San Diego and San Jose found **0 items to copy**: prod already had everything local had. Most of the real gap (ToDo.md:

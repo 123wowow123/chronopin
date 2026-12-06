@@ -1413,6 +1413,9 @@ export function TradesHistoryFeed({ everyone, wide }: { everyone?: boolean; wide
       <span key={a} title={`${side === 'buy' ? t('notifications.tradeBuys') : t('notifications.tradeSells')}: ${a}`} className={`min-w-0 max-w-full break-words rounded-md px-1.5 py-0.5 text-[11px] font-medium ring-1 ring-inset ${side === 'buy' ? 'bg-success/10 text-success-soft ring-success/30' : 'bg-danger/10 text-danger-soft ring-danger/30'}`}>{a}</span>
     ));
   return (
+    <div className="flex flex-col gap-4">
+    {/* The week's top bullish and bearish stock sit above the span picker, side by side; only on the page open to everyone. */}
+    {everyone ? <StockOutlookPanel /> : null}
     <div className={wide ? 'flex flex-col gap-4 lg:grid lg:grid-cols-[min(40rem,48%)_minmax(0,1fr)_minmax(0,1fr)] lg:grid-rows-[auto_auto_1fr] lg:items-start' : 'flex flex-col gap-4'}>
       <div role="group" aria-label={t('notifications.tradesToday')} className={`surface flex gap-1 p-1 ${wide ? 'lg:col-span-3' : ''}`}>
         {HISTORY_WEEKS.map((w) => {
@@ -1497,15 +1500,13 @@ export function TradesHistoryFeed({ everyone, wide }: { everyone?: boolean; wide
       {/* The stocks the panel above lists collapsed, checked for high-volume days
           ("Show more" leaves them as they are); on a wide screen they sit under the
           totals, the third row taking the spare height. */}
-      <div className={`flex min-w-0 flex-col gap-4 ${wide ? 'lg:col-start-1 lg:row-start-3' : ''}`}>
-        <StockOutlookPanel />
-        <HighVolumePanel
-          symbols={[...new Set([ranked.buys, ranked.sells].flatMap((list) => topWithOwn(list, topTickers, own).map(([ticker]) => ticker)))]}
-          own={own}
-          days={weeks * 7}
-          conflicts={conflicts}
-        />
-      </div>
+      <HighVolumePanel
+        symbols={[...new Set([ranked.buys, ranked.sells].flatMap((list) => topWithOwn(list, topTickers, own).map(([ticker]) => ticker)))]}
+        own={own}
+        days={weeks * 7}
+        conflicts={conflicts}
+        className={wide ? 'lg:col-start-1 lg:row-start-3' : ''}
+      />
       {days.map((g) => (
         <section key={g.day} className={`surface overflow-hidden ${wide ? 'lg:col-span-3' : ''}`}>
           <header className="flex items-baseline justify-between gap-2 border-b border-line bg-raised/40 px-4 py-2.5">
@@ -1548,6 +1549,7 @@ export function TradesHistoryFeed({ everyone, wide }: { everyone?: boolean; wide
           </ul>
         </section>
       ))}
+    </div>
     </div>
   );
 }
