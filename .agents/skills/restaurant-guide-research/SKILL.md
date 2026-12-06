@@ -779,6 +779,8 @@ verify the pin and landing page. Dining rubric/reviews: see `pin-enrichment-rubr
 
 ### All-cities photo and review runs (November 12-13, 2026)
 
+Owner preference (2026-12-06): for missing dish photos, scrape the venue's own menu and crop the dish picture out of the menu image before using Yelp; procedure in `.agents/skills/restaurant-prod-sync-slow/SKILL.md` ("Preferred source").
+
 Owner priority (November 15, 2026): work **USA-based restaurants first** for menu photos and exact-dish reviews. Resume the US ledgers and Yelp queue before non-US queues; retain the latter for later continuation. Current US photo continuation: `.scrape/menu-research-all-2026-11-13/yelp-us/batches.json`, index 3 onward. US review research uses the per-item US ledgers and original sources; the priority does not relax exact branch/item, photo inspection, quote-budget, readback or production-audit requirements. Check `ToDo.md` for the latest checkpoint and queue position.
 
 Inventory and results: `docs/restaurant-menu-inventory-2026-11-12.md`. Workflow that worked for Tokyo,

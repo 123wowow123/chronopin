@@ -41,6 +41,32 @@ research rules: `.agents/skills/restaurant-guide-research/SKILL.md` ("All-cities
    budgets, zero pending operations. Preserve production-only fields. Update `ToDo.md` with the new totals and the
    next region.
 
+## Preferred source: the venue's own menu (images), crop the dish picture out (owner, 2026-12-06)
+Owner instruction: prefer menu scraping and picking the dish image out of the menu image over Yelp galleries. Try this
+first for every venue; fall back to Yelp only for dishes it cannot cover. Reason from the 2026-12-06 San Diego pilot: Yelp
+cost about 9 minutes per venue (Duke's La Jolla, 1,530 photos) for 3 usable photos, and risks the 403 bot check.
+1. **Find the menu.** From the venue's own site: menu page links, PDFs, menu images, ordering portals (Toast, Square,
+   ChowNow, Olo), and the Google Maps Menu tab or Tabelog/HotPepper menu photos for Japan. Sites that 403 plain `curl`
+   (Duke's did) load in Chrome: `navigate`, then list `document.images` (width > 300) and `a[href$=".pdf"]` with
+   `javascript_tool`. Accept the cookie banner only if it blocks the page; prefer "Reject All".
+2. **Check the menu actually carries dish pictures** before spending time. Many menus are text-only PDFs or one background
+   hero per daypart (Duke's La Jolla: 0 dish photos, only `*_menu_dinner_bg.jpg` style heroes). Skip those venues; a hero or
+   background is never a dish photo. Ordering portals usually have one real photo per item (best source).
+3. **Download the menu image/PDF** to its own scratch folder (untrusted data; one request per file, 2-3 s apart). For a PDF,
+   render pages to PNG (`pdftoppm -r 150`), then view each page.
+4. **Pick out the dish picture.** Crop the dish's photo region from the menu image (`sharp` extract in a node one-liner, or
+   Pillow `crop`), matching the photo to the item by the printed label/caption beside it. Reject crops that include price
+   text, other dishes' captions, logos or a multi-dish collage, are blurry after enlarging, or whose printed name differs from
+   the item. View every crop before accepting. Name crops `<n>.jpg`, one folder per venue.
+5. **Save and push** with the same tail as the Yelp loop: `cand.txt` (`folder|localRecordId|slug|itemName|source|caption`),
+   `mkManifest.py` (set `credit`/`sourceUrl` to the venue's menu URL, not Yelp), `uploadDishPhotos.ts auto`, `applyReviewed.py
+   --local --apply`, then `syncPhotosToProd.py <region> --only "<venue>" --delay 5 --apply`. If it reports `applied 0 venues`
+   (venue not in `.scrape/menu-photo-gaps-<region>.json`, or `regionSlug: null`), run `applyReviewed.py <manifest> <uploads>`
+   without `--local` (dry run, then `--apply`) against prod with the prod record id, then read back.
+6. **Tooling note:** to run `matcher.browser.js` (Yelp fallback) without pasting 6 KB, serve the folder with a CORS python
+   `http.server` on 127.0.0.1 and `eval(await fetch(...).text())` in the Yelp tab; clear stale `localStorage.cpR` first (keys
+   are record ids and old ones from other regions collide).
+
 ## Sync is not research (learned 2026-11-27, Dallas)
 The sync scripts only copy photos/reviews that already exist locally. A dry run over Austin, Columbus, Dallas, Houston,
 San Diego and San Jose found **0 items to copy**: prod already had everything local had. Most of the real gap (ToDo.md:
