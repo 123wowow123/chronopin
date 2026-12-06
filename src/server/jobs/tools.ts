@@ -67,6 +67,7 @@ import { competitorsProblem, saveCompetitors } from '../model/pinCompetitor';
 import { saveCompetitorPictures } from '../model/competitorPicture';
 import { ACTIONS, INSTRUMENTS, TRADER_SOURCES } from '@/lib/traders';
 import TraderPosition from '../model/traderPosition';
+import { saveOutlook, stockOutlookEvidence } from './stockOutlook';
 import { addPosition } from '../services/traders';
 import { impactCandidates, saveMarketImpact } from '../model/pinMarketImpact';
 import { forecastCandidates, saveForecast } from '../model/pinForecast';
@@ -1154,6 +1155,24 @@ export const TOOLS: JobTool[] = [
       const production = await tickerAlertsRequest().catch((err) => ({ error: (err as Error).message }));
       await act(ctx, { tool: 'ticker_alerts_update', detail: `${here.symbols} stocks, ${here.sent} alerts${production ? ('error' in production ? '; production failed' : `; production ${production.symbols} stocks, ${production.sent} alerts`) : ''}` });
       return { ...here, production };
+    },
+  },
+  {
+    name: 'stock_outlook_evidence',
+    description:
+      "The stockOutlook task's first call. For the 30 stocks most covered by pins from a week back to a week ahead (company, related and supplier tickers): pin count, mean pin sentiment (-1..1), the newest pin titles with ids, the last close and 5-session change, the up/down streak, distance above the 200-week average and any high-volume days in the last 14 days; plus `current`, the picks now saved. Weigh it with what pins_this_week, pins_changed_since_last_run and your own searches show, then choose ONE bullish and ONE bearish stock for the week.",
+    input_schema: obj({}),
+    run: () => stockOutlookEvidence(),
+  },
+  {
+    name: 'save_stock_outlook',
+    description:
+      "Saves the week's top bullish and bearish stock for the Notable trades page, here and on production when the run writes there; each side is replaced. `picks`: exactly [{ side: 'bullish'|'bearish', symbol, name, weekOf (the Monday of the week, YYYY-MM-DD), rationale (YOUR OWN words, 40-600 characters: the catalysts and price/volume signals, with the dates they land), evidence: [{ pinId, title }] (1-6 pins the reasoning rests on, pins that exist) }]. The two symbols must differ. A projection from public news, never a price target or advice: say what would change the view. Pick from stocks the pins actually name; never invent a catalyst.",
+    input_schema: obj({ picks: { type: 'array', items: { type: 'object' }, description: 'The bullish and bearish pick' } }, ['picks']),
+    run: async (input, ctx) => {
+      const out = await saveOutlook((Array.isArray(input.picks) ? input.picks : []).slice(0, 2) as never);
+      await act(ctx, { tool: 'save_stock_outlook', detail: `${out.saved} picks${out.production ? ('error' in out.production ? '; production failed' : '; production saved') : ''}` });
+      return out;
     },
   },
   {

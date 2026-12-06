@@ -103,6 +103,11 @@ export const TASKS = {
     label: 'Alerts on tickers readers added',
     summary: "Check the tickers readers added to the trades pages and tell each reader of a new high-volume up or down day, here and on production.",
   },
+  stockOutlook: {
+    group: 'upkeep',
+    label: 'Top bullish and bearish stock of the week',
+    summary: "From the pins and updates scraped, the high-volume days and price moves, pick the week's top bullish and bearish stock with sourced reasoning for the Notable trades page, here and on production.",
+  },
   traderPositions: {
     group: 'upkeep',
     label: 'Trader positions (premium)',
@@ -325,7 +330,7 @@ export const DEFAULT_DAILY_JOBS: DailyJobsSetting = {
       // new rounds and updates existing pins twice a day (owner, 2026-10-15).
       // Hiring, new roles and job-creating investment follow the same twice-daily
       // discovery and maintenance cadence.
-      tasks: ['revisits', 'weekReview', 'freshSources', 'eventInfo', 'pinAds', 'holidayAds', 'adTranslations', 'personTrades', 'tickerAlerts', 'traderPositions', 'threadPredicted', 'duplicates', 'productLifecycle', 'productCompetitors', 'factoryProfiles', 'steamPlayers', 'trends', 'breakingNews', 'specialDayFreebies', 'predictionMarkets', 'earthquakes', 'stormTracks', 'layoffs', 'hiringJobCreation', 'modelScores', 'modelRubrics', 'horoscopes', 'industryForecasts', 'productSales', 'outcomePhotos', 'marketImpact', 'sentiment'],
+      tasks: ['revisits', 'weekReview', 'freshSources', 'eventInfo', 'pinAds', 'holidayAds', 'adTranslations', 'personTrades', 'tickerAlerts', 'stockOutlook', 'traderPositions', 'threadPredicted', 'duplicates', 'productLifecycle', 'productCompetitors', 'factoryProfiles', 'steamPlayers', 'trends', 'breakingNews', 'specialDayFreebies', 'predictionMarkets', 'earthquakes', 'stormTracks', 'layoffs', 'hiringJobCreation', 'modelScores', 'modelRubrics', 'horoscopes', 'industryForecasts', 'productSales', 'outcomePhotos', 'marketImpact', 'sentiment'],
       driver: 'auto',
       maxNewPins: MAX_NEW_PINS,
       maxUpdates: null,
@@ -378,7 +383,7 @@ export function withDefaultJobs(setting: DailyJobsSetting): DailyJobsSetting {
   let changed = false;
   const jobs = setting.jobs.flatMap((job): JobSetting[] => {
     if (job.id === 'ad-translations') { changed = true; return []; }
-    const required: TaskId[] = job.id === 'news' ? ['revisits', 'adTranslations', 'layoffs', 'hiringJobCreation', 'personTrades', 'tickerAlerts', 'traderPositions', 'earthquakes', 'stormTracks', 'productCompetitors', 'factoryProfiles', 'modelRubrics', 'horoscopes', 'industryForecasts', 'productSales', 'outcomePhotos', 'marketImpact', 'specialDayFreebies', 'trends', 'duplicates', 'steamPlayers'] : job.id === 'midnight' ? ['adTranslations', 'personCampaigns'] : [];
+    const required: TaskId[] = job.id === 'news' ? ['revisits', 'adTranslations', 'layoffs', 'hiringJobCreation', 'personTrades', 'tickerAlerts', 'stockOutlook', 'traderPositions', 'earthquakes', 'stormTracks', 'productCompetitors', 'factoryProfiles', 'modelRubrics', 'horoscopes', 'industryForecasts', 'productSales', 'outcomePhotos', 'marketImpact', 'specialDayFreebies', 'trends', 'duplicates', 'steamPlayers'] : job.id === 'midnight' ? ['adTranslations', 'personCampaigns'] : [];
     if (required.some((task) => !job.tasks.includes(task))) {
       changed = true;
       return [{ ...job, tasks: TASK_IDS.filter((task) => required.includes(task) || job.tasks.includes(task)) }];

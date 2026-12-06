@@ -22,7 +22,7 @@ Owner update, October30,2026: research/editing runs leave pin translations to th
 | Job | Default time | Tasks | New pins / updates per run |
 | --- | --- | --- | --- |
 | `midnight` - maintenance and new pins | 00:00 America/Los_Angeles | Keep pins right: [revisits](#revisits), [pinHealth](#pinhealth), [thinPins](#thinpins), [personCampaigns](#personcampaigns), [restaurantRegions](#restaurantregions). Find new events: [trends](#trends), [thinCategories](#thincategories), [trendingCategories](#trendingcategories), [commentTopics](#commenttopics), [localEvents](#localevents). Beats: [fortune100](#fortune100), [layoffs](#layoffs) | 100 / 250 |
-| `news` - morning and evening check | 06:00 and 18:00 America/Los_Angeles | Keep pins right: [revisits](#revisits), [weekReview](#weekreview), [freshSources](#freshsources), [eventInfo](#eventinfo), [pinAds](#pinads), [holidayAds](#holidayads), [personTrades](#persontrades), [tickerAlerts](#tickeralerts), [threadPredicted](#threadpredicted), [duplicates](#duplicates), [productLifecycle](#productlifecycle), [productCompetitors](#productcompetitors), [factoryProfiles](#factoryprofiles), [steamPlayers](#steamplayers). Find new events: [breakingNews](#breakingnews), [trends](#trends), [specialDayFreebies](#specialdayfreebies), [predictionMarkets](#predictionmarkets), [earthquakes](#earthquakes), [stormTracks](#stormtracks). Beats: [layoffs](#layoffs), [hiringJobCreation](#hiringjobcreation). Scores: [modelScores](#modelscores), [modelRubrics](#modelrubrics), [horoscopes](#horoscopes), [industryForecasts](#industryforecasts), [productSales](#productsales), [outcomePhotos](#outcomephotos), [sentiment](#sentiment) | 100 / 250 |
+| `news` - morning and evening check | 06:00 and 18:00 America/Los_Angeles | Keep pins right: [revisits](#revisits), [weekReview](#weekreview), [freshSources](#freshsources), [eventInfo](#eventinfo), [pinAds](#pinads), [holidayAds](#holidayads), [personTrades](#persontrades), [tickerAlerts](#tickeralerts), [stockOutlook](#stockoutlook), [threadPredicted](#threadpredicted), [duplicates](#duplicates), [productLifecycle](#productlifecycle), [productCompetitors](#productcompetitors), [factoryProfiles](#factoryprofiles), [steamPlayers](#steamplayers). Find new events: [breakingNews](#breakingnews), [trends](#trends), [specialDayFreebies](#specialdayfreebies), [predictionMarkets](#predictionmarkets), [earthquakes](#earthquakes), [stormTracks](#stormtracks). Beats: [layoffs](#layoffs), [hiringJobCreation](#hiringjobcreation). Scores: [modelScores](#modelscores), [modelRubrics](#modelrubrics), [horoscopes](#horoscopes), [industryForecasts](#industryforecasts), [productSales](#productsales), [outcomePhotos](#outcomephotos), [sentiment](#sentiment) | 100 / 250 |
 | `monthly` - low-confidence re-check | 03:00 America/Los_Angeles on the 1st of each month | Keep pins right: [lowConfidence](#lowconfidence) | 0 / 250 |
 | `weekly` - products page refresh | 04:00 America/Los_Angeles every Monday | Keep pins right: [products](#products) | 0 / 100 |
 
@@ -655,6 +655,28 @@ deploy, which only the owner asks for).
 **Traps.** Today's session is in Nasdaq's history only some time after the close, so
 the 06:00 run tells of the previous session and the 18:00 run usually of today's.
 Nothing else needs review: the figures are computed, never estimated.
+
+### stockOutlook
+
+**Reads** `stock_outlook_evidence`: the 30 stocks most covered by pins from a week back to a week
+ahead (company, related and supplier tickers), each with its pin count, mean pin sentiment, newest
+pin titles, last close, 5-session change, up/down streak, distance above the 200-week average and
+high-volume days of the last 14 days, plus `current`, the picks now saved.
+**Does** (owner, 2026-12-06: "given all the pins and updates scraped information project the top
+bullish and bearish stock for the week ... add this for 6am/pm job"): weigh that with
+`pins_this_week`, `pins_changed_since_last_run`, the run's own scraped news and, where it matters,
+the trades and high-volume panels, then choose ONE bullish and ONE bearish stock and call
+`save_stock_outlook` with `picks: [{side, symbol, name, weekOf (the Monday), rationale, evidence:[{pinId,title}]}]`.
+The save replaces each side here and, when the run writes to production (`JOBS_PROD_BASE`), calls
+`POST /api/admin/stock-outlook` there. The Notable trades page (`/trades`) shows both in the
+"This week's outlook" panel above the high-volume panels (`GET /api/trades/outlook`, table
+`StockOutlook`, 0278).
+**Traps.** Rationale is our own words (40 to 600 characters): the catalysts with the dates they
+land, the price and volume signals, and what would change the view. Cite 1 to 6 existing pins; never
+invent a catalyst, and pick only stocks the pins name. The two symbols must differ. A projection
+from public news, not a price target or advice. Re-pick each run (a pick carried over is fine when
+the evidence still holds, but re-save it so the "updated" time is true). Check `current` first so a
+flip between runs has a reason in the new rationale.
 
 ### traderPositions
 

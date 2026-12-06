@@ -493,7 +493,7 @@ generate video on activites / food / stay per city. post to youtube shorts
 
 
 do
-get Missing restaurant menu pictures and reviews on prod slowly so rate limits of site does not trigger
+research Missing restaurant menu pictures and reviews online for gaps on prod. Research slowly so rate limits of online site does not trigger
 
 
 
@@ -506,7 +506,7 @@ add Maui
 
 any referenal programs that can be signed up to make money
 
-add to restaurant tab food courts. start with san diego
+add to restaurant tab food courts like the one in san diego to all supported cities
 
 
 

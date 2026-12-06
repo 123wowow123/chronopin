@@ -387,6 +387,12 @@ export async function tickerAlertsRequest() {
   return call<{ symbols: number; unchecked: string[]; sent: number }>('POST', '/api/admin/ticker-alerts', { token: await adminToken('ticker alerts') });
 }
 
+// The week's top bullish and bearish stock to production (the stockOutlook task).
+export async function stockOutlookRequest(picks: unknown[]) {
+  if (!prodBase()) return null;
+  return call<{ saved: number }>('POST', '/api/admin/stock-outlook', { token: await adminToken('stock outlook'), body: { picks } });
+}
+
 // Premium trader positions to production's admin endpoint (the traderPositions
 // task). Production pushes them to its own premium subscribers.
 export async function traderPositionsRequest(positions: unknown[]) {

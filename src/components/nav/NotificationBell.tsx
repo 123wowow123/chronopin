@@ -7,6 +7,7 @@ import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
 import { Icon, type IconName } from '@/components/ui/Icon';
 import { UserAvatar } from '@/components/ui/UserAvatar';
 import { HighVolumePanel } from '@/components/person/HighVolumePanel';
+import { StockOutlookPanel } from '@/components/person/StockOutlookPanel';
 import { useOwnTickers } from '@/lib/client/ownTickers';
 import { useOwnHighVolume } from '@/lib/client/ownHighVolume';
 import { highVolumeSince } from '@/lib/highVolume';
@@ -1496,13 +1497,15 @@ export function TradesHistoryFeed({ everyone, wide }: { everyone?: boolean; wide
       {/* The stocks the panel above lists collapsed, checked for high-volume days
           ("Show more" leaves them as they are); on a wide screen they sit under the
           totals, the third row taking the spare height. */}
-      <HighVolumePanel
-        symbols={[...new Set([ranked.buys, ranked.sells].flatMap((list) => topWithOwn(list, topTickers, own).map(([ticker]) => ticker)))]}
-        own={own}
-        days={weeks * 7}
-        conflicts={conflicts}
-        className={wide ? 'lg:col-start-1 lg:row-start-3' : ''}
-      />
+      <div className={`flex min-w-0 flex-col gap-4 ${wide ? 'lg:col-start-1 lg:row-start-3' : ''}`}>
+        <StockOutlookPanel />
+        <HighVolumePanel
+          symbols={[...new Set([ranked.buys, ranked.sells].flatMap((list) => topWithOwn(list, topTickers, own).map(([ticker]) => ticker)))]}
+          own={own}
+          days={weeks * 7}
+          conflicts={conflicts}
+        />
+      </div>
       {days.map((g) => (
         <section key={g.day} className={`surface overflow-hidden ${wide ? 'lg:col-span-3' : ''}`}>
           <header className="flex items-baseline justify-between gap-2 border-b border-line bg-raised/40 px-4 py-2.5">

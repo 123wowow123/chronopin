@@ -1,0 +1,72 @@
+'use client';
+
+import { useEffect, useState } from 'react';
+import Link from '@/components/ui/Link';
+import { api } from '@/lib/client/api';
+import { useIntlLocale, useT } from '@/lib/client/i18n';
+import { pinPath } from '@/lib/seo';
+import { term } from '@/lib/searchTerms';
+import type { OutlookPick } from '@/lib/stockOutlook';
+import { TICKER_BASE, TICKER_LIT, tickerHoverProps, useHoveredTicker } from '@/lib/client/tickerHover';
+
+const SIDES = {
+  bullish: { title: 'notifications.outlookBullish', tone: 'text-success-soft' },
+  bearish: { title: 'notifications.outlookBearish', tone: 'text-danger-soft' },
+} as const;
+
+// The week's top bullish and bearish stock, projected by the news job (06:00
+// and 18:00) from the pins and updates it scraped, with its reasoning and the
+// pins the reasoning rests on. Nothing shows until the job has saved a pick.
+export function StockOutlookPanel({ className = '' }: { className?: string }) {
+  const t = useT();
+  const locale = useIntlLocale();
+  const hovered = useHoveredTicker();
+  const [picks, setPicks] = useState<OutlookPick[] | null>(null);
+  useEffect(() => {
+    let stale = false;
+    api.get<{ picks: OutlookPick[] }>('/api/trades/outlook').then((r) => !stale && setPicks(r.picks), () => {});
+    return () => {
+      stale = true;
+    };
+  }, []);
+  if (!picks?.length) return null;
+  const updated = new Intl.DateTimeFormat(locale, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }).format(new Date(Math.max(...picks.map((p) => Date.parse(p.generatedAt)))));
+  return (
+    <section className={`surface min-w-0 overflow-hidden ${className}`}>
+      <div className="px-4 pt-3 pb-1">
+        <h2 className="text-xs font-semibold tracking-wide text-ink uppercase">{t('notifications.outlookTitle')}</h2>
+      </div>
+      <div className="flex flex-col divide-y divide-line">
+        {(['bullish', 'bearish'] as const).map((side) => {
+          const pick = picks.find((p) => p.side === side);
+          if (!pick) return null;
+          return (
+            <div key={side} className="px-4 py-2.5">
+              <div className="flex items-baseline gap-2">
+                <span className={`text-[11px] font-semibold tracking-wide uppercase ${SIDES[side].tone}`}>{t(SIDES[side].title)}</span>
+                <Link
+                  href={`/search?q=${encodeURIComponent(term('ticker', pick.symbol))}`}
+                  {...tickerHoverProps(pick.symbol)}
+                  className={`rounded-sm text-base font-semibold text-ink ${TICKER_BASE} hover:underline ${hovered === pick.symbol ? TICKER_LIT : ''}`}
+                >
+                  {pick.symbol}
+                </Link>
+                {pick.name ? <span className="min-w-0 truncate text-xs text-subtle">{pick.name}</span> : null}
+              </div>
+              <p className="mt-1 text-sm leading-relaxed text-muted">{pick.rationale}</p>
+              <p className="mt-1 text-xs text-subtle">
+                {pick.evidence.map((e, i) => (
+                  <span key={e.pinId}>
+                    {i ? ' · ' : ''}
+                    <Link href={pinPath({ id: e.pinId, title: e.title })} className="text-link hover:underline">{e.title || `#${e.pinId}`}</Link>
+                  </span>
+                ))}
+              </p>
+            </div>
+          );
+        })}
+      </div>
+      <p className="border-t border-line px-4 py-2 text-[11px] text-subtle">{t('notifications.outlookNote', { time: updated })}</p>
+    </section>
+  );
+}
