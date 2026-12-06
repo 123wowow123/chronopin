@@ -671,8 +671,16 @@ The save replaces each side here and, when the run writes to production (`JOBS_P
 `POST /api/admin/stock-outlook` there. The Notable trades page (`/trades`) shows both in the
 "This week's outlook" panel above the high-volume panels (`GET /api/trades/outlook`, table
 `StockOutlook`, 0278).
+**Automatic checks (owner, 2026-12-06).** The evidence is read from production when the run writes
+there (`GET /api/admin/stock-outlook`), because the local database lags: a stale local copy showed
+Lululemon's Q3 results on Dec 10 after production had them, confirmed, on Dec 8. When production
+cannot be read the result carries `source: "local"` and a `warning`: then `get_pin` each cited pin
+and check its start date before writing a date into the rationale. Saves check that every cited pin
+exists and replace the titles with the pins' own (production rejects a missing pin with a 400;
+here it only warns, as the local copy may be behind). Price bars from Nasdaq are newest first:
+sort before taking the latest (`localOutlookEvidence` does).
 **Traps.** Rationale is our own words (40 to 600 characters): the catalysts with the dates they
-land, the price and volume signals, and what would change the view. Cite 1 to 6 existing pins; never
+land, the price and volume signals, and what would change the view. Cite 1 to 6 existing pins, and state an earnings or event date only as the pin and the company's announcement give it; never
 invent a catalyst, and pick only stocks the pins name. The two symbols must differ. A projection
 from public news, not a price target or advice. Re-pick each run (a pick carried over is fine when
 the evidence still holds, but re-save it so the "updated" time is true). Check `current` first so a

@@ -393,6 +393,13 @@ export async function stockOutlookRequest(picks: unknown[]) {
   return call<{ saved: number }>('POST', '/api/admin/stock-outlook', { token: await adminToken('stock outlook'), body: { picks } });
 }
 
+// The stockOutlook evidence as production reads it (its pins are the newest;
+// the local database lags). Null unless the run writes to production.
+export async function stockOutlookEvidenceRequest() {
+  if (!prodBase()) return null;
+  return call<Record<string, unknown> & { stocks: unknown[]; current: unknown[] }>('GET', '/api/admin/stock-outlook', { token: await adminToken('stock outlook') });
+}
+
 // Premium trader positions to production's admin endpoint (the traderPositions
 // task). Production pushes them to its own premium subscribers.
 export async function traderPositionsRequest(positions: unknown[]) {

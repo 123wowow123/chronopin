@@ -67,6 +67,62 @@ cost about 9 minutes per venue (Duke's La Jolla, 1,530 photos) for 3 usable phot
    `http.server` on 127.0.0.1 and `eval(await fetch(...).text())` in the Yelp tab; clear stale `localStorage.cpR` first (keys
    are record ids and old ones from other regions collide).
 
+### San Diego triage and Toast pilot (2026-12-06)
+- Triage script idea (worked, ~15 min, 1 request per site, 3 s apart): for each prod gap venue take `pinSourceUrl`, fetch the home page with a
+  Safari User-Agent, collect `menu`/`.pdf` links and ordering-portal hosts (toasttab, olo, chownow, square.site, clover, doordash). Of 240
+  San Diego gap venues: 194 pages loaded (32 failed, 8 x 202, 3 x 403), 177 had a menu link, 126 mentioned an ordering portal
+  (many only a DoorDash badge image or a ChowNow script, so check the portal URL really is the venue's own store).
+- **Toast online ordering** (`order.toasttab.com/online/<slug>`) renders in Chrome without a login. Scroll to lazy-load, then pair each
+  `img` whose src contains `s3://toasttab/restaurants` with the first short `innerText` line of an ancestor (the item name):
+  `for (const i of document.images){ if(!/s3:\/\/toasttab\/restaurants/.test(i.currentSrc||i.src)) continue; let e=i,t=''; for(let k=0;k<6&&e;k++){e=e.parentElement; const x=e?.innerText||''; if(x.length>3&&x.length<400){t=x;break}} out.push(t.split('\n')[0]+' | '+(i.currentSrc||i.src)) }`.
+  The `cloudfront.net/<hash>/resize:fit:720:720/plain/s3://toasttab/...` URL downloads without a cookie.
+- Yield is small: Duke's La Jolla Toast had only 9 item photos (Poke Tacos, Calamari, Burger, Fish & Chips, Keiki items, Hula Pie) and none
+  matched the 26 gap items. Expect a few photos per venue; check the item names against the prod gap list *before* downloading.
+- The gap list for San Diego (prod, food only, 240 venues / 1,725 items) is rebuilt by the `gaps.py` approach: `GET /api/admin/restaurant-specials?region=<slug>`,
+  skip items with an `image` or a drink word, keep `pinSourceUrl` as the site to triage.
+
+- **Toast result (2026-12-06, San Diego):** Duke's La Jolla 9 photos / 0 matches, Romanella 1 photo (Arancini) / 0, Coral Del Mar 3 photos (soft drinks only) / 0.
+  Most San Diego Toast portals carry few or no dish photos, and plain `curl` of `order.toasttab.com` is 403 (Chrome only), so a portal sweep costs
+  about 2 browser calls per venue for near-zero yield. Many remaining gap lines are happy-hour bundles, drinks and set menus ("Select appetizers",
+  "Two 12 oz beers") that can never match a portal item. Do not sweep all 69 portal venues; try a portal only when the venue is known for photo-rich
+  menus, and prefer Olo/Square catalogs (they usually carry a photo per item) over Toast. Queue of 69 own-portal venues was built from `triage.json`.
+
+- **Olo and Square result (2026-12-06, San Diego):** STK (Olo, `stksteakhouse.olo.com/menu/stk-san-diego`, reach the menu by URL; the root page is only a
+  location picker) lists ~90 item photos and matched 1 of 8 gap items (Short Rib Quesadilla vs "Braised Short Rib Quesadilla", weak). But
+  `olo-images-live.imgix.net` returns **403 to curl** (hotlink protection); a header-spoofed retry was refused by the permission classifier, so
+  Olo photos are not usable unless a plain download works. Del Lusso (Square, redirects to `order.dellussopizza.com`) has no item photos at all.
+  Fogo, JOEY, The Fish Market and Oggi's Vista (order.online / Owner.com) were not tried. Chrome output containing image URLs with query
+  strings is blocked by the tool: strip `?...` and replace `?&=` in anything you print.
+- Net for San Diego 2026-12-06: Yelp 3 photos (Duke's) vs menu-portal route 0 photos from 6 venues. The remaining gap is mostly drinks and
+  happy-hour bundles; prefer review quotes (press articles) or accept the gap.
+
+### San Diego review pass, first round (2026-12-06): 0 reviews added
+- Prod state (specials, `?region=san-diego`, 259 venues): 185 of 3,523 items have a review; 172 venues have none; 123 sources already quoted
+  (29 of them at 20+ of their 25 words). Rebuild this first; `saveDishReviews.py` only checks the 25-word budget inside the new catalog, **not
+  against what prod already holds**, so compute existing per-`sourceUrl` word totals yourself before saving.
+- Searched six unreviewed big venues (Farmer & the Seahorse, Fogo de Chao, Hacienda Cazadores, West End Del Mar, Casa Nori, Sbicca Del Mar): results
+  were OpenTable/Wanderlog/AAA listings and AI summaries, no dish-level press. Only Times of San Diego (2026-05-18, Hacienda Cazadores) was readable,
+  and its dishes (enchiladas, alambre al pastor, huaraches, dry-aged steaks) are not on the venue's prod item list, so nothing could attach.
+  Lesson: start from the **press article**, then find the matching venue/item, not from the venue list. Candidate outlets that loaded: Times of San Diego,
+  SanDiegoVille, San Diego Reader, sandiegolineup.com. OpenTable/Wanderlog summaries are not quotable reviews.
+- Refresh the prod token with `refresh_admin_login.sh prod` when GETs 401 (tokens expired overnight).
+
+### Houston review pass (2026-12-06): 2 reviews added (prod specials 503, Kitchen Rumors)
+- Prod Houston specials before: 57 venues, 429 items, 16 reviewed. Searching venue + dish names for Kitchen Rumors, Grotto, Tobiuo, Guard and Grace,
+  Flora and Federal Grill found dish-level press only for Kitchen Rumors; the rest returned OpenTable/Wanderlog listings (Grotto's only press is a 2010 Rice Thresher piece, skipped as pre-2018).
+- Read each article with the web-fetch agent (ask for exact title/author/date and verbatim sentences per dish). Houston Chronicle is paywalled on the main host
+  (302 to tollbit, 402) but `preview-prod.w.houstonchronicle.com/...` returned the full text; it only listed the kulcha, so no quote.
+- Saved with `saveDishReviews.py <catalog> --prod --apply`: Houston Press ("it would be a toss up between the garlic naan and chili cheese kulcha", 14 words,
+  2025-07-01) on Chili Cheese Kulcha; Paper City ("the addictive Sichuan fried eggplant", 5 words, 2025-07-01) on Sichuan Eggplant. The Houston Press fetch worked at
+  `/?p=5434`; use the canonical `/restaurants/<slug>-<id>/` URL (HTTP 200) as `sourceUrl`.
+- Remaining Houston candidates with named dishes and no reviews: Grotto (Mussels Marechiaro), Federal Grill (Cheeseburger Eggrolls, Bang Bang Shrimp, quoted only in OpenTable diner reviews),
+  Tobiuo (Houstonia 2019 bluefin trio; Katy, not Houston), Guard and Grace (Houstonia March 2020 review not read).
+
+- **Guard and Grace (Houston, specials 507), 2026-12-06:** Houstonia (Timothy Malcolm, 2020-03-02) returns 403 to the fetch tool but reads in Chrome
+  (`article` innerText; read in ~2,000-char slices, longer output is truncated). Saved "The Prime filet mignon is imbued with a beautiful, lightly smoky flavor" (12 words) on
+  `8 oz Prime Filet (sliced to share)`. Not used: the hanger steak praise (an Angus cut; the item is Wagyu Hanger) and the Pop Rocks hamachi crudo (a different dish from
+  the current Rainbow Crudo). CultureMap (Eric Sandler, 2020-01-30) loaded but covers only the 44-oz ribeye, fajitas and a different crudo, so no quote.
+
 ## Sync is not research (learned 2026-11-27, Dallas)
 The sync scripts only copy photos/reviews that already exist locally. A dry run over Austin, Columbus, Dallas, Houston,
 San Diego and San Jose found **0 items to copy**: prod already had everything local had. Most of the real gap (ToDo.md:

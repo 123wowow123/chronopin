@@ -1160,14 +1160,14 @@ export const TOOLS: JobTool[] = [
   {
     name: 'stock_outlook_evidence',
     description:
-      "The stockOutlook task's first call. For the 30 stocks most covered by pins from a week back to a week ahead (company, related and supplier tickers): pin count, mean pin sentiment (-1..1), the newest pin titles with ids, the last close and 5-session change, the up/down streak, distance above the 200-week average and any high-volume days in the last 14 days; plus `current`, the picks now saved. Weigh it with what pins_this_week, pins_changed_since_last_run and your own searches show, then choose ONE bullish and ONE bearish stock for the week.",
+      "The stockOutlook task's first call. For the 30 stocks most covered by pins from a week back to a week ahead (company, related and supplier tickers): pin count, mean pin sentiment (-1..1), the newest pin titles with ids, the last close and 5-session change, the up/down streak, distance above the 200-week average and any high-volume days in the last 14 days; plus `current`, the picks now saved. Read from production when the run writes there (`source`), else the local database with a `warning` that it may be stale: then confirm dates of cited pins with get_pin first. Weigh it with what pins_this_week, pins_changed_since_last_run and your own searches show, then choose ONE bullish and ONE bearish stock for the week.",
     input_schema: obj({}),
     run: () => stockOutlookEvidence(),
   },
   {
     name: 'save_stock_outlook',
     description:
-      "Saves the week's top bullish and bearish stock for the Notable trades page, here and on production when the run writes there; each side is replaced. `picks`: exactly [{ side: 'bullish'|'bearish', symbol, name, weekOf (the Monday of the week, YYYY-MM-DD), rationale (YOUR OWN words, 40-600 characters: the catalysts and price/volume signals, with the dates they land), evidence: [{ pinId, title }] (1-6 pins the reasoning rests on, pins that exist) }]. The two symbols must differ. A projection from public news, never a price target or advice: say what would change the view. Pick from stocks the pins actually name; never invent a catalyst.",
+      "Saves the week's top bullish and bearish stock for the Notable trades page, here and on production when the run writes there; each side is replaced. `picks`: exactly [{ side: 'bullish'|'bearish', symbol, name, weekOf (the Monday of the week, YYYY-MM-DD), rationale (YOUR OWN words, 40-600 characters: the catalysts and price/volume signals, with the dates they land), evidence: [{ pinId, title }] (1-6 pins the reasoning rests on, pins that exist) }]. The two symbols must differ. A projection from public news, never a price target or advice: say what would change the view. Pick from stocks the pins actually name; never invent a catalyst. Every cited pin must exist (its title is replaced by the pin's own) and any date in the reasoning must match the pin's start date and the company's own announcement.",
     input_schema: obj({ picks: { type: 'array', items: { type: 'object' }, description: 'The bullish and bearish pick' } }, ['picks']),
     run: async (input, ctx) => {
       const out = await saveOutlook((Array.isArray(input.picks) ? input.picks : []).slice(0, 2) as never);
