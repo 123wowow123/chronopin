@@ -26,12 +26,43 @@ export function StockOutlookPanel({ className = '' }: { className?: string }) {
   const [picks, setPicks] = useState<WeekPick[] | null>(null);
   useEffect(() => {
     let stale = false;
-    api.get<{ picks: WeekPick[] }>('/api/trades/outlook').then((r) => !stale && setPicks(r.picks), () => {});
+    api.get<{ picks: WeekPick[] }>('/api/trades/outlook').then((r) => !stale && setPicks(r.picks), () => !stale && setPicks([]));
     return () => {
       stale = true;
     };
   }, []);
-  if (!picks?.length) return null;
+  // Same layout as the loaded card, grey bars for the text, so nothing shifts on arrival.
+  if (picks === null) {
+    const bar = (w: string, cls = '') => <div className={`h-3 rounded bg-raised ${cls}`} style={{ width: w }} />;
+    return (
+      <section role="status" className={`surface min-w-0 animate-pulse overflow-hidden ${className}`}>
+        <span className="sr-only">{t('common.loading')}</span>
+        <div className="px-4 pt-3 pb-1">
+          <h2 className="text-xs font-semibold tracking-wide text-ink uppercase">{t('notifications.outlookTitle')}</h2>
+        </div>
+        <div aria-hidden className="grid grid-cols-1 divide-y divide-line md:grid-cols-2 md:divide-x md:divide-y-0 rtl:md:divide-x-reverse">
+          {(['bullish', 'bearish'] as const).map((side) => (
+            <div key={side} className="min-w-0 px-4 py-2.5">
+              <div className="flex items-baseline gap-2">
+                <span className={`text-[11px] font-semibold tracking-wide uppercase ${SIDES[side].tone}`}>{t(SIDES[side].title)}</span>
+                {bar('3rem', 'h-4')}
+                {bar('6rem')}
+                {bar('5rem', 'ms-auto')}
+              </div>
+              <div className="mt-2 space-y-2">
+                {bar('100%')}
+                {bar('92%')}
+                {bar('60%')}
+              </div>
+              <div className="mt-2">{bar('70%')}</div>
+            </div>
+          ))}
+        </div>
+        <div className="border-t border-line px-4 py-2">{bar('55%')}</div>
+      </section>
+    );
+  }
+  if (!picks.length) return null;
   const updated = new Intl.DateTimeFormat(locale, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }).format(new Date(Math.max(...picks.map((p) => Date.parse(p.generatedAt)))));
   // Whole percents, as in 2% / 4%.
   const pct = new Intl.NumberFormat(locale, { style: 'percent', maximumFractionDigits: 0, signDisplay: 'exceptZero' });

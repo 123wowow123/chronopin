@@ -164,7 +164,36 @@ function Panel({ title, hint, tone, stocks, onRetry, conflicts, own, both }: (ty
         ) : null}
       </div>
       {stocks === undefined ? (
-        <div role="status" className={note}>{t('common.loading')}</div>
+        // Same header and row count as the loaded table, with grey bars for the text, so nothing shifts on arrival.
+        <div role="status" className="overflow-x-auto">
+          <span className="sr-only">{t('common.loading')}</span>
+          <table aria-hidden className="w-full animate-pulse text-sm whitespace-nowrap tabular-nums">
+            <thead className="text-[11px] tracking-wide text-subtle uppercase">
+              <tr className="border-b border-line">
+                {(['notifications.highVolumeStock', 'notifications.highVolumeDay', 'notifications.highVolumeChange', 'notifications.highVolumeVolume', 'notifications.highVolumeMoved', 'notifications.highVolumeSince', 'notifications.highVolumeAbove', 'notifications.highVolumeWeek', 'notifications.highVolumeTrend'] as const).map((k, i, all) => (
+                  <th key={k} scope="col" className={`py-1 font-medium ${i === 0 ? 'ps-4 pe-1 text-start' : i === all.length - 1 ? 'ps-1 pe-4 text-center' : 'px-1.5 text-end'}`}>{t(k)}</th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {Array.from({ length: SHOWN }, (_, r) => (
+                <tr key={r}>
+                  {[3, 2.5, 2.5, 2, 2.5, 3, 2, 4, 2].map((w, i, all) => (
+                    <td key={i} className={`py-0.5 ${i === 0 ? 'ps-4 pe-1' : i === all.length - 1 ? 'ps-1 pe-4' : 'px-1.5'}`}>
+                      <div className={`flex h-5 items-center ${i === 0 ? '' : i === all.length - 1 ? 'justify-center' : 'justify-end'}`}>
+                        <div className="h-3 rounded bg-raised" style={{ width: `${w}rem` }} />
+                      </div>
+                    </td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          {/* Stands in for the "show more" button: same border and padding. */}
+          <div className="mt-1 flex justify-center border-t border-line px-4 py-2">
+            <div className="flex h-5 items-center"><div className="h-3 w-20 rounded bg-raised" /></div>
+          </div>
+        </div>
       ) : !stocks ? (
         <div role="alert" className={note}>
           {t('common.somethingWrong')}{' '}
