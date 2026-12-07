@@ -33,7 +33,9 @@ export function StockOutlookPanel({ className = '' }: { className?: string }) {
   }, []);
   // Same layout as the loaded card, grey bars for the text, so nothing shifts on arrival.
   if (picks === null) {
+    // Line boxes sized like the loaded text (text-base 24px, text-sm leading-relaxed ~23px, text-xs 16px).
     const bar = (w: string, cls = '') => <div className={`h-3 rounded bg-raised ${cls}`} style={{ width: w }} />;
+    const line = (h: string, w: string) => <div className={`flex items-center ${h}`}>{bar(w)}</div>;
     return (
       <section role="status" className={`surface min-w-0 animate-pulse overflow-hidden ${className}`}>
         <span className="sr-only">{t('common.loading')}</span>
@@ -43,22 +45,23 @@ export function StockOutlookPanel({ className = '' }: { className?: string }) {
         <div aria-hidden className="grid grid-cols-1 divide-y divide-line md:grid-cols-2 md:divide-x md:divide-y-0 rtl:md:divide-x-reverse">
           {(['bullish', 'bearish'] as const).map((side) => (
             <div key={side} className="min-w-0 px-4 py-2.5">
-              <div className="flex items-baseline gap-2">
+              <div className="flex h-6 items-center gap-2">
                 <span className={`text-[11px] font-semibold tracking-wide uppercase ${SIDES[side].tone}`}>{t(SIDES[side].title)}</span>
                 {bar('3rem', 'h-4')}
                 {bar('6rem')}
                 {bar('5rem', 'ms-auto')}
               </div>
-              <div className="mt-2 space-y-2">
-                {bar('100%')}
-                {bar('92%')}
-                {bar('60%')}
+              {/* The rationale usually runs three lines at this width. */}
+              <div className="mt-1">
+                {line('h-[1.42rem]', '100%')}
+                {line('h-[1.42rem]', '94%')}
+                {line('h-[1.42rem]', '62%')}
               </div>
-              <div className="mt-2">{bar('70%')}</div>
+              <div className="mt-1">{line('h-4', '70%')}</div>
             </div>
           ))}
         </div>
-        <div className="border-t border-line px-4 py-2">{bar('55%')}</div>
+        <div className="border-t border-line px-4 py-2">{line('h-4', '55%')}</div>
       </section>
     );
   }
