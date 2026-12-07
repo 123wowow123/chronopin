@@ -1273,6 +1273,7 @@ export function NotificationsFeed() {
 const HISTORY_WEEKS = [1, 2, 4, 8, 12];
 // The ticker rankings' collapsed height: a wide screen sets each side in two columns.
 const TICKER_ROWS = 25;
+const WIDE_TICKER_ROWS = 18;
 
 const dayDate = (offset: number) => {
   const d = new Date();
@@ -1290,6 +1291,8 @@ export function TradesHistoryFeed({ everyone, wide }: { everyone?: boolean; wide
   const [weeks, setWeeks] = useState(4);
   const [allTickers, setAllTickers] = useState(false);
   const topTickers = wide ? TICKER_ROWS * 2 : TICKER_ROWS;
+  // Rows the buys/sells lists show on a wide screen: about the height of the two high-volume tables beside them.
+  const shownTickers = wide ? WIDE_TICKER_ROWS : TICKER_ROWS;
   const [items, setItems] = useState<Notification[] | null>(null);
   const [failed, setFailed] = useState(false);
   // The reader's own tickers, coloured apart wherever they appear.
@@ -1416,7 +1419,7 @@ export function TradesHistoryFeed({ everyone, wide }: { everyone?: boolean; wide
     <div className="flex flex-col gap-4">
     {/* The week's top bullish and bearish stock sit above the span picker, side by side; only on the page open to everyone. */}
     {everyone ? <StockOutlookPanel /> : null}
-    <div className={wide ? 'flex flex-col gap-4 lg:grid lg:grid-cols-[min(40rem,48%)_minmax(0,1fr)_minmax(0,1fr)] lg:grid-rows-[auto_auto_1fr] lg:items-start' : 'flex flex-col gap-4'}>
+    <div className={wide ? 'flex flex-col gap-4 lg:grid lg:grid-cols-[min(46rem,56%)_minmax(0,1fr)_minmax(0,1fr)] lg:grid-rows-[auto_auto_1fr] lg:items-start' : 'flex flex-col gap-4'}>
       <div role="group" aria-label={t('notifications.tradesToday')} className={`surface flex gap-1 p-1 ${wide ? 'lg:col-span-3' : ''}`}>
         {HISTORY_WEEKS.map((w) => {
           // A dot marks a span in which one of the reader's tickers shows in a panel.
@@ -1440,7 +1443,7 @@ export function TradesHistoryFeed({ everyone, wide }: { everyone?: boolean; wide
           );
         })}
       </div>
-      <div className={`surface grid grid-cols-3 divide-x divide-line rtl:divide-x-reverse ${wide ? 'lg:col-start-1 lg:row-start-2' : ''}`}>
+      <div className={`surface grid grid-cols-3 divide-x divide-line rtl:divide-x-reverse ${wide ? 'lg:col-span-2 lg:col-start-2 lg:row-start-2' : ''}`}>
         {([
           ['tradeBuys', sum(all, (n) => n.tradeBuys)],
           ['tradeSells', sum(all, (n) => n.tradeSells)],
@@ -1456,7 +1459,7 @@ export function TradesHistoryFeed({ everyone, wide }: { everyone?: boolean; wide
         </div>
       </div>
       {/* A ticker on both sides is listed in both columns: grayed, as in the high-volume panels. */}
-      <div className={`surface grid grid-cols-1 divide-y divide-line sm:grid-cols-2 sm:divide-x sm:divide-y-0 rtl:sm:divide-x-reverse ${wide ? 'lg:col-span-2 lg:col-start-2 lg:row-span-2 lg:row-start-2' : ''}`}>
+      <div className={`surface grid grid-cols-1 divide-y divide-line sm:grid-cols-2 sm:divide-x sm:divide-y-0 rtl:sm:divide-x-reverse ${wide ? 'lg:col-span-2 lg:col-start-2 lg:row-start-3' : ''}`}>
         {([
           ['tradeBuys', ranked.buys, assets.buys, 'buy'],
           ['tradeSells', ranked.sells, assets.sells, 'sell'],
@@ -1464,8 +1467,8 @@ export function TradesHistoryFeed({ everyone, wide }: { everyone?: boolean; wide
           <div key={key} className="min-w-0 px-4 py-3">
             <h2 className={`mb-1.5 text-xs font-semibold tracking-wide uppercase ${tone[key].split(' ')[0]}`}>{t(`notifications.${key}`)}</h2>
             {list.length ? (
-              <ol className={`text-sm ${wide ? 'lg:columns-2 lg:gap-x-8' : ''}`}>
-                {(allTickers ? list : topWithOwn(list, topTickers, own)).map(([ticker, st], i) => (
+              <ol className="text-sm">
+                {(allTickers ? list : topWithOwn(list, shownTickers, own)).map(([ticker, st], i) => (
                   // A narrow screen has one column, so the second column's share waits for "Show more".
                   <li key={ticker} className={`mb-1 items-baseline gap-2 break-inside-avoid ${!allTickers && i >= TICKER_ROWS && !own.includes(ticker) ? 'hidden lg:flex' : 'flex'}`}>
                     <span className="w-5 shrink-0 text-end text-xs tabular-nums text-subtle">{st.people.size}</span>
@@ -1491,7 +1494,7 @@ export function TradesHistoryFeed({ everyone, wide }: { everyone?: boolean; wide
             aria-expanded={allTickers}
             onClick={() => setAllTickers((v) => !v)}
             // On a wide screen, nothing to add when both sides already fit.
-            className={`col-span-full border-t border-line px-4 py-2 text-sm font-semibold text-accent hover:bg-raised/50 sm:col-span-2 ${ranked.buys.length > topTickers || ranked.sells.length > topTickers || assets.buys.length || assets.sells.length ? '' : 'lg:hidden'}`}
+            className={`col-span-full border-t border-line px-4 py-2 text-sm font-semibold text-accent hover:bg-raised/50 sm:col-span-2 ${ranked.buys.length > shownTickers || ranked.sells.length > shownTickers || assets.buys.length || assets.sells.length ? '' : 'lg:hidden'}`}
           >
             {allTickers ? t('common.showLess') : t('common.showMore')}
           </button>
@@ -1505,7 +1508,7 @@ export function TradesHistoryFeed({ everyone, wide }: { everyone?: boolean; wide
         own={own}
         days={weeks * 7}
         conflicts={conflicts}
-        className={wide ? 'lg:col-start-1 lg:row-start-3' : ''}
+        className={wide ? 'lg:col-start-1 lg:row-span-2 lg:row-start-2' : ''}
       />
       {days.map((g) => (
         <section key={g.day} className={`surface overflow-hidden ${wide ? 'lg:col-span-3' : ''}`}>
