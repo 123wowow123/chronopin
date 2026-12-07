@@ -229,6 +229,8 @@ const es: Messages = {
     outlookNote: 'Una proyección basada en noticias públicas y datos de precio y volumen, no un consejo de inversión. Actualizado {time}.',
     highVolumeAbove: 'Sobre 200S',
     highVolumeAboveHint: 'Sobre 200S: cuánto está el último cierre por encima (rojo: por debajo) de la media de los últimos 200 cierres semanales; — si hay menos de 200 semanas de precios',
+    highVolumeWeek: 'Semana',
+    highVolumeWeekHint: 'Semana: movimiento previsto de la semana (pasa el cursor para ver el motivo) / el movimiento hasta ahora desde el cierre de la semana pasada; — si no hay',
     highVolumeTrendValue: '{dir} {count}d seguidos',
     whyTrade: 'Sigues las operaciones de {name}',
     whyWatch: 'Un pin que sigues',

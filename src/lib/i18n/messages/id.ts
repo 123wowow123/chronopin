@@ -230,6 +230,8 @@ const id: Messages = {
     outlookNote: 'Proyeksi dari berita publik serta data harga dan volume, bukan saran investasi. Diperbarui {time}.',
     highVolumeAbove: 'Atas 200M',
     highVolumeAboveHint: 'Atas 200M: seberapa jauh penutupan terbaru di atas (merah: di bawah) rata-rata 200 penutupan mingguan terakhir; — jika harga kurang dari 200 minggu',
+    highVolumeWeek: 'Minggu ini',
+    highVolumeWeekHint: 'Minggu ini: pergerakan yang diperkirakan untuk minggu ini (arahkan kursor untuk alasan) / pergerakan sebenarnya sejak penutupan minggu lalu; — jika belum ada',
     highVolumeTrendValue: '{dir} {count}h beruntun',
     whyTrade: 'Anda memantau transaksi {name}',
     whyWatch: 'Pin yang Anda pantau',

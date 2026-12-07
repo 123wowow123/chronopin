@@ -10,7 +10,7 @@ import { ADV_DAYS, HIGH_VOLUME_MULTIPLE, HIGH_VOLUME_SYMBOLS, type HighVolumeDay
 import { term } from '@/lib/searchTerms';
 import { TICKER_BASE, TICKER_LIT, tickerHoverProps, useHoveredTicker } from '@/lib/client/tickerHover';
 
-type Result = { stocks: { symbol: string; days: HighVolumeDay[]; trend: Trend; aboveWeekly: number | null }[] };
+type Result = { stocks: { symbol: string; days: HighVolumeDay[]; trend: Trend; aboveWeekly: number | null; week: { predicted: number | null; actual: number | null; reason: string | null } }[] };
 
 const SHOWN = 8;
 
@@ -129,12 +129,15 @@ function Panel({ title, hint, tone, stocks, onRetry, conflicts, own, both }: (ty
     t('notifications.highVolumeSinceHint'),
     t('notifications.highVolumeTrendHint'),
     t('notifications.highVolumeAboveHint'),
+    t('notifications.highVolumeWeekHint'),
   ];
   // A session's day is a calendar date: formatted in UTC so it never shifts.
   const date = new Intl.DateTimeFormat(locale, { month: 'short', day: 'numeric', timeZone: 'UTC' });
   const percent = new Intl.NumberFormat(locale, { style: 'percent', maximumFractionDigits: 1, signDisplay: 'always' });
   // A move since the day: none yet on the latest day, so zero takes no sign.
   const moved = new Intl.NumberFormat(locale, { style: 'percent', maximumFractionDigits: 1, signDisplay: 'exceptZero' });
+  // Whole percents, as in 2% / 4%.
+  const weekPct = new Intl.NumberFormat(locale, { style: 'percent', maximumFractionDigits: 0, signDisplay: 'exceptZero' });
   const times = new Intl.NumberFormat(locale, { maximumFractionDigits: 1, minimumFractionDigits: 1 });
   const note = 'px-4 py-4 text-center text-sm text-subtle';
   return (
@@ -181,11 +184,12 @@ function Panel({ title, hint, tone, stocks, onRetry, conflicts, own, both }: (ty
                 <th scope="col" className="px-1.5 py-1 text-end font-medium">{t('notifications.highVolumeMoved')}</th>
               <th scope="col" className="px-1.5 py-1 text-end font-medium">{t('notifications.highVolumeSince')}</th>
               <th scope="col" className="px-1.5 py-1 text-end font-medium">{t('notifications.highVolumeAbove')}</th>
+              <th scope="col" className="px-1.5 py-1 text-end font-medium">{t('notifications.highVolumeWeek')}</th>
               <th scope="col" className="ps-1 pe-4 py-1 text-center font-medium">{t('notifications.highVolumeTrend')}</th>
               </tr>
             </thead>
             <tbody>
-              {(all ? stocks : stocks.slice(0, SHOWN)).map(({ symbol, days: hits, trend, aboveWeekly }) => (
+              {(all ? stocks : stocks.slice(0, SHOWN)).map(({ symbol, days: hits, trend, aboveWeekly, week }) => (
                 <tr key={symbol}>
                   <th scope="row" className="ps-4 pe-1 py-0.5 text-start font-semibold">
                     <Link
@@ -221,6 +225,12 @@ function Panel({ title, hint, tone, stocks, onRetry, conflicts, own, both }: (ty
                     <span className="sr-only">{t('notifications.highVolumeSinceValue', { up: hits[0].up, down: hits[0].down })}</span>
                   </td>
                 <td className={`px-1.5 py-0.5 text-end ${aboveWeekly == null ? 'text-subtle' : aboveWeekly > 0 ? 'text-success-soft' : aboveWeekly < 0 ? 'text-danger-soft' : 'text-subtle'}`}>{aboveWeekly == null ? '—' : moved.format(aboveWeekly)}</td>
+                {/* The week's forecast move over the move so far; the reason on hover. */}
+                <td className="px-1.5 py-0.5 text-end">
+                  <span className={week.predicted == null ? 'text-subtle' : 'text-muted'} title={week.reason ?? undefined}>{week.predicted == null ? '—' : weekPct.format(week.predicted / 100)}</span>
+                  <span className="text-subtle"> / </span>
+                  <span className={week.actual == null ? 'text-subtle' : week.actual > 0 ? 'text-success-soft' : week.actual < 0 ? 'text-danger-soft' : 'text-subtle'}>{week.actual == null ? '—' : weekPct.format(week.actual)}</span>
+                </td>
                 {/* An arrow alone, to keep the column narrow; blank when the latest close was unchanged. */}
                 <td
                   className={`ps-1 pe-4 py-0.5 text-center ${trend?.dir === 'down' ? 'text-danger-soft' : 'text-success-soft'} ${trend && trend.days < 3 ? 'opacity-25' : ''}`}

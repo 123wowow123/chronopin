@@ -229,6 +229,8 @@ const de: Messages = {
     outlookNote: 'Eine Prognose aus öffentlichen Nachrichten sowie Kurs- und Volumendaten, keine Anlageberatung. Aktualisiert {time}.',
     highVolumeAbove: 'Über 200W',
     highVolumeAboveHint: 'Über 200W: wie weit der letzte Schluss über (rot: unter) dem Durchschnitt der letzten 200 Wochenschlusskurse liegt; — bei weniger als 200 Wochen Kursen',
+    highVolumeWeek: 'Woche',
+    highVolumeWeekHint: 'Woche: prognostizierte Bewegung der Woche (Mauszeiger darauf: Begründung) / bisherige Bewegung seit dem Schluss der Vorwoche; — wenn keine',
     highVolumeTrendValue: '{dir} seit {count} T',
     whyTrade: 'Du beobachtest die Geschäfte von {name}',
     whyWatch: 'Pin, den du beobachtest',

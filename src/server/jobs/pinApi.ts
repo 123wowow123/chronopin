@@ -393,6 +393,12 @@ export async function stockOutlookRequest(picks: unknown[]) {
   return call<{ saved: number }>('POST', '/api/admin/stock-outlook', { token: await adminToken('stock outlook'), body: { picks } });
 }
 
+// The week's per-ticker forecast moves to production (the stockOutlook task).
+export async function stockWeekForecastRequest(forecasts: unknown[]) {
+  if (!prodBase()) return null;
+  return call<{ saved: number }>('POST', '/api/admin/stock-week-forecast', { token: await adminToken('stock outlook'), body: { forecasts } });
+}
+
 // The stockOutlook evidence as production reads it (its pins are the newest;
 // the local database lags). Null unless the run writes to production.
 export async function stockOutlookEvidenceRequest() {

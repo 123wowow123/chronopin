@@ -7,7 +7,9 @@ import { cleanOutlook, outlookProblem, type CleanOutlook, type OutlookInput } fr
 import * as db from '../db';
 import { getStockOutlook, saveStockOutlook } from '../model/stockOutlook';
 import { fetchDailyBars } from '../stocks';
-import { stockOutlookEvidenceRequest, stockOutlookRequest } from './pinApi';
+import { cleanWeekForecast, type CleanWeekForecast, type WeekForecastInput } from '@/lib/stockWeekForecast';
+import { saveWeekForecasts } from '../model/stockWeekForecast';
+import { stockOutlookEvidenceRequest, stockOutlookRequest, stockWeekForecastRequest } from './pinApi';
 
 const TOP = 30;
 const PIN_TITLES = 6;
@@ -93,4 +95,14 @@ export async function saveOutlook(raw: OutlookInput[]) {
   const production = await stockOutlookRequest(raw).catch((err) => ({ error: (err as Error).message }));
   await saveStockOutlook(picks);
   return { saved: picks.length, production, warning };
+}
+
+// Saves per-ticker forecasts of the week's move here, then on production when the run writes there.
+export async function saveWeekForecastItems(raw: WeekForecastInput[]) {
+  const clean = raw.map(cleanWeekForecast);
+  const bad = clean.find((c): c is { error: string } => 'error' in c);
+  if (bad) throw new Error(bad.error);
+  const production = await stockWeekForecastRequest(raw).catch((err) => ({ error: (err as Error).message }));
+  await saveWeekForecasts(clean as CleanWeekForecast[]);
+  return { saved: clean.length, production };
 }

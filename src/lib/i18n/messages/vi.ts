@@ -229,6 +229,8 @@ const vi: Messages = {
     outlookNote: 'Dự báo dựa trên tin tức công khai và dữ liệu giá, khối lượng, không phải lời khuyên đầu tư. Cập nhật {time}.',
     highVolumeAbove: 'Trên 200T',
     highVolumeAboveHint: 'Trên 200T: giá đóng cửa gần nhất cao hơn (đỏ: thấp hơn) trung bình 200 giá đóng cửa tuần gần nhất bao nhiêu; — nếu có giá chưa đủ 200 tuần',
+    highVolumeWeek: 'Tuần này',
+    highVolumeWeekHint: 'Tuần này: biến động dự báo của tuần (di chuột để xem lý do) / biến động thực tế từ giá đóng cửa tuần trước; — nếu chưa có',
     highVolumeTrendValue: '{dir} {count} phiên liên tiếp',
     whyTrade: 'Bạn đang theo dõi giao dịch của {name}',
     whyWatch: 'Một ghim bạn đang quan sát',

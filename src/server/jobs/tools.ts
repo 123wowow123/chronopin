@@ -67,7 +67,7 @@ import { competitorsProblem, saveCompetitors } from '../model/pinCompetitor';
 import { saveCompetitorPictures } from '../model/competitorPicture';
 import { ACTIONS, INSTRUMENTS, TRADER_SOURCES } from '@/lib/traders';
 import TraderPosition from '../model/traderPosition';
-import { saveOutlook, stockOutlookEvidence } from './stockOutlook';
+import { saveOutlook, saveWeekForecastItems, stockOutlookEvidence } from './stockOutlook';
 import { addPosition } from '../services/traders';
 import { impactCandidates, saveMarketImpact } from '../model/pinMarketImpact';
 import { forecastCandidates, saveForecast } from '../model/pinForecast';
@@ -1172,6 +1172,17 @@ export const TOOLS: JobTool[] = [
     run: async (input, ctx) => {
       const out = await saveOutlook((Array.isArray(input.picks) ? input.picks : []).slice(0, 2) as never);
       await act(ctx, { tool: 'save_stock_outlook', detail: `${out.saved} picks${out.production ? ('error' in out.production ? '; production failed' : '; production saved') : ''}` });
+      return out;
+    },
+  },
+  {
+    name: 'save_stock_week_forecast',
+    description:
+      "Part of the stockOutlook task: saves each high-volume ticker's forecast move for this week, here and on production when the run writes there; the Notable trades panels show it beside the move actually made, and the reason on hover. `forecasts`: [{ symbol, weekOf (this week's Monday, YYYY-MM-DD), predictedPct (percent, 2 = +2%, from -100 to 500), reason (YOUR OWN words, 30-400 characters: the catalyst or price/volume signal and its date) }], up to 60. Always include the two picks saved by save_stock_outlook (their panel shows the same forecast), and cover the tickers in stock_outlook_evidence's stocks and any whose high-volume day is on the panels (high-volume days in the last 14 days). A projection from public news and prices, never a price target or advice; never invent a catalyst. A ticker's forecast for a week is replaced.",
+    input_schema: obj({ forecasts: { type: 'array', items: { type: 'object' }, description: 'One forecast per ticker' } }, ['forecasts']),
+    run: async (input, ctx) => {
+      const out = await saveWeekForecastItems((Array.isArray(input.forecasts) ? input.forecasts : []).slice(0, 60) as never);
+      await act(ctx, { tool: 'save_stock_week_forecast', detail: `${out.saved} forecasts${out.production ? ('error' in out.production ? '; production failed' : '; production saved') : ''}` });
       return out;
     },
   },

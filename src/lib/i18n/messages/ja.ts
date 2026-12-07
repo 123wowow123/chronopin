@@ -229,6 +229,8 @@ const ja: Messages = {
     outlookNote: '公開ニュースと株価・出来高データに基づく予測であり、投資助言ではありません。更新: {time}',
     highVolumeAbove: '200週超',
     highVolumeAboveHint: '200週超：直近の終値が直近200週の週足終値の平均を上回る（赤：下回る）割合。200週分の株価がなければ —',
+    highVolumeWeek: '今週',
+    highVolumeWeekHint: '今週：週の予想変動（カーソルを合わせると理由）／先週終値からの実際の変動。なければ —',
     highVolumeTrendValue: '{dir}{count}日連続',
     whyTrade: '{name}の取引を通知中',
     whyWatch: 'ウォッチ中のピン',

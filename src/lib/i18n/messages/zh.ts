@@ -230,6 +230,8 @@ const zh: Messages = {
     outlookNote: '基于公开新闻及价格、成交量数据的预测，不构成投资建议。更新于 {time}',
     highVolumeAbove: '高于200周',
     highVolumeAboveHint: '高于200周：最新收盘价高于（红色：低于）最近200周周收盘价平均值的百分比；不足200周价格数据则为 —',
+    highVolumeWeek: '本周',
+    highVolumeWeekHint: '本周：本周预测涨跌幅（悬停查看理由）/ 自上周收盘以来的实际涨跌幅；没有则为 —',
     highVolumeTrendValue: '{dir}连续{count}日',
     whyTrade: '你在关注 {name} 的交易',
     whyWatch: '你关注的图钉',

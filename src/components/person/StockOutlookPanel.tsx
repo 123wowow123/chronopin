@@ -9,6 +9,8 @@ import { term } from '@/lib/searchTerms';
 import type { OutlookPick } from '@/lib/stockOutlook';
 import { TICKER_BASE, TICKER_LIT, tickerHoverProps, useHoveredTicker } from '@/lib/client/tickerHover';
 
+type WeekPick = OutlookPick & { week?: { predicted: number | null; actual: number | null; reason: string | null } };
+
 const SIDES = {
   bullish: { title: 'notifications.outlookBullish', tone: 'text-success-soft' },
   bearish: { title: 'notifications.outlookBearish', tone: 'text-danger-soft' },
@@ -21,16 +23,18 @@ export function StockOutlookPanel({ className = '' }: { className?: string }) {
   const t = useT();
   const locale = useIntlLocale();
   const hovered = useHoveredTicker();
-  const [picks, setPicks] = useState<OutlookPick[] | null>(null);
+  const [picks, setPicks] = useState<WeekPick[] | null>(null);
   useEffect(() => {
     let stale = false;
-    api.get<{ picks: OutlookPick[] }>('/api/trades/outlook').then((r) => !stale && setPicks(r.picks), () => {});
+    api.get<{ picks: WeekPick[] }>('/api/trades/outlook').then((r) => !stale && setPicks(r.picks), () => {});
     return () => {
       stale = true;
     };
   }, []);
   if (!picks?.length) return null;
   const updated = new Intl.DateTimeFormat(locale, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }).format(new Date(Math.max(...picks.map((p) => Date.parse(p.generatedAt)))));
+  // Whole percents, as in 2% / 4%.
+  const pct = new Intl.NumberFormat(locale, { style: 'percent', maximumFractionDigits: 0, signDisplay: 'exceptZero' });
   return (
     <section className={`surface min-w-0 overflow-hidden ${className}`}>
       <div className="px-4 pt-3 pb-1">
@@ -52,6 +56,13 @@ export function StockOutlookPanel({ className = '' }: { className?: string }) {
                   {pick.symbol}
                 </Link>
                 {pick.name ? <span className="min-w-0 truncate text-xs text-subtle">{pick.name}</span> : null}
+                {/* The week's forecast move over the move so far; the reason on hover. */}
+                <span className="ms-auto shrink-0 text-xs tabular-nums whitespace-nowrap">
+                  <span className="text-subtle">{t('notifications.highVolumeWeek')} </span>
+                  <span className={pick.week?.predicted == null ? 'text-subtle' : 'text-muted'} title={pick.week?.reason ?? undefined}>{pick.week?.predicted == null ? '—' : pct.format(pick.week.predicted / 100)}</span>
+                  <span className="text-subtle"> / </span>
+                  <span className={pick.week?.actual == null ? 'text-subtle' : pick.week.actual > 0 ? 'text-success-soft' : pick.week.actual < 0 ? 'text-danger-soft' : 'text-subtle'}>{pick.week?.actual == null ? '—' : pct.format(pick.week.actual)}</span>
+                </span>
               </div>
               <p className="mt-1 text-sm leading-relaxed text-muted">{pick.rationale}</p>
               <p className="mt-1 text-xs text-subtle">

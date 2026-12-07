@@ -145,6 +145,15 @@ cost about 9 minutes per venue (Duke's La Jolla, 1,530 photos) for 3 usable phot
   (2012, only a menu listing). Searches for Qu'il fait bon (SoraNews24 tomato tart, a seasonal item not on the Aoyama record), Randy's (only the already-used SoraNews24 Glazed Raised; prod 1423 has it), Gong cha (US/other-market reviews only), Shabu-Yo
   (no Japan review of the duck/black beef buffet) and Toroichi (no English press) gave nothing attachable.
 
+### Dallas + Austin press-first round (2026-12-06): 0 saved
+- Prod before: Dallas specials 56 venues / 355 items / 9 reviewed; Austin 53 venues / 339 items / 19 reviewed (`?region=dallas|austin`).
+- **Structural reason for the low yield:** most Dallas/Austin specials records hold only happy-hour, cocktail and promo lines (Nuri: Raw Oysters, Truffle Popcorn, Cajun Kimbap, Steak Tartare Cigar...), while press reviews
+  cover the regular menu (Nuri: NOLA/Korean Gumbo, Wagyu Filet, Dry-Aged Ribeye). Nuri has no ordinary-menu (content) record either (`/api/admin/restaurant-content?sourceUrl=<opentable url>` -> 0), so a rich press review such as
+  The Infatuation Nuri (Kevin Gray, 2026-11-12, ~12 evaluated dishes) cannot be attached. Check the record's item list BEFORE reading the article.
+- Read and rejected: Infatuation Neighborhood Services (Lovers Ln, 2018, burger only; prod record is Oak Lawn with no burger), Austin Monthly North Italia (undated directory blurb: "try the zucca chips", a recommendation not a verdict),
+  Dallas News 2015 Addison Neighborhood Services (302 to a tollbit paywall host). No press found for Freda's, Swift's Attic (Chronicle/Infatuation cover other dishes), Yardbird (only "deviled eggs ... great for sharing", PaperCity).
+- Sources that fetched in this round: theinfatuation.com, austinmonthly.com. dmagazine.com/dallasobserver.com 403, dallasnews.com 302 to tollbit; read those in Chrome.
+
 ## Sync is not research (learned 2026-11-27, Dallas)
 The sync scripts only copy photos/reviews that already exist locally. A dry run over Austin, Columbus, Dallas, Houston,
 San Diego and San Jose found **0 items to copy**: prod already had everything local had. Most of the real gap (ToDo.md:
@@ -278,3 +287,13 @@ A `nohup ... &` loop dies when its wrapper command exits. Run a long sync/dry-ru
   Tokyo). Added Sarabeth's Classic Eggs Benedict (Time Out Tokyo, 7 rows over 4 branches), Randy's Glazed Raised (SoraNews24),
   Michael's Genuine crispy hominy (Time Out Miami). Read pages via the web-fetch agent for verbatim quotes. Qu'il fait bon, Gong cha,
   Saint Marc found nothing usable (seasonal tarts, no English press). Texas Monthly 403s the fetch.
+
+## Content-record (full menu) route for Dallas/Austin/Houston/San Diego (2026-12-06): 0 saved
+
+Prod `restaurant-content` has 2,210 records, but only 12 San Diego venues (ids 1962-1973: Union Kitchen Gaslamp, Kiko's, Queenstown Public House, Shawarma Guys, Bacari North Park, Knotty Barrel, Piacere Mio, Search Bar EastLake, Mister A's, Wheat & Water, Sycamore Den, Mastiff La Mesa) carry a full menu. Houston (57 venues) and Dallas/Austin (109) have none. So this route cannot help Texas. For the 12 SD records: Mister A's press names Hiramasa crudo (record has Yellowfin Tuna Crudo, no match) and The Infatuation (Helen I. Hwang, 2026-07-07) only mentions octopus escargot / lobster cacio e pepe descriptively; Axios (Bacari) is 403; San Diego Reader Queenstown has no review text. Nothing saved.
+
+## Houston menu build (2026-12-06): 2 content records created on prod
+Texas had no ordinary-menu records, so a subagent transcribed official menus to `{pinSourceUrl, menu}` JSON; I POSTed them to `/api/admin/restaurant-content` (5 s apart, readback checked). Created: Eugene's Gulf Coast Cuisine (id 2211, 113 items, eugeneshouston.com/menus) and Hearsay Market Square (id 2212, 70 items, hearsaygastrolounge.com/locations/market). Capital Grille CityCentre (id 2213, 54 items) was re-verified end to end in Chrome by a second agent, then posted. Blocked by Cloudflare 403 on official sites (not bypassed): Uchi, Chama Gaucha, Coppa Osteria. Next: match press/photos to these new items.
+Follow-up: 1 review saved on Eugene's (id 2211, Extra Large Twice Baked Potato, Houston Food Finder / Phaedra Cook, 2023-11-09). Held: Stuffed Jalapeños (article says Crab-Stuffed, record does not) and gumbo (article never says "seafood"). Hearsay Market Square: no valid press (Houston Press 2012 dishes not on the menu). Houstonia Eugene's page 403.
+Round 2 (2026-12-06): Fleming's Town & Country (id 2214, 66 items, Houston prices via location 5407), Jonathan's The Rub Campbell Place (2215, 92 items), Grotto Westheimer (2216, 76 items, site publishes no prices). Churrascos Sugar Land skipped (sgcaptcha bot challenge, not bypassed). Posted from one transcription pass each, no second independent check.
+Press round on the 4 new Houston menus: 2 reviews saved on Fleming's T&C (2214): Crab Cakes, Fleming's Potatoes, from Houston Press / Katharine Shilcutt, 2009-04-15 opening preview (old; date shown). Filet Mignon quote dropped (size mismatch, 25-word budget per source). None for Jonathan's Campbell Place, Grotto Westheimer, Capital Grille CityCentre (articles cover other branches or only OpenTable/Yelp).

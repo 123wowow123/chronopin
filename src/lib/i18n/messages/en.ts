@@ -230,6 +230,8 @@ const en = {
     outlookNote: 'A projection from public news, price and volume data, not investment advice. Updated {time}.',
     highVolumeAbove: 'Above 200W',
     highVolumeAboveHint: 'Above 200W: how far the latest close is above (red: below) the average of the last 200 weekly closes; — if under 200 weeks of prices',
+    highVolumeWeek: 'This week',
+    highVolumeWeekHint: 'This week: the forecast move for the week (hover it for the reason) / the move made so far since last week\'s close; — when none',
     highVolumeTrendValue: '{dir} {count}d in a row',
     whyTrade: 'You watch {name}’s trades',
     whyWatch: 'A pin you watch',

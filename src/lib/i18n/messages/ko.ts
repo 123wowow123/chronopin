@@ -229,6 +229,8 @@ const ko: Messages = {
     outlookNote: '공개 뉴스와 가격·거래량 데이터를 바탕으로 한 전망이며 투자 조언이 아닙니다. 업데이트: {time}',
     highVolumeAbove: '200주 대비',
     highVolumeAboveHint: '200주 대비: 최근 종가가 최근 200주 주간 종가 평균보다 높은(빨강: 낮은) 비율, 200주 미만의 가격이면 —',
+    highVolumeWeek: '이번 주',
+    highVolumeWeekHint: '이번 주: 주간 예상 변동(마우스를 올리면 이유 표시) / 지난주 종가 이후 실제 변동, 없으면 —',
     highVolumeTrendValue: '{dir} {count}일 연속',
     whyTrade: '{name} 님의 거래를 지켜보는 중',
     whyWatch: '관심 핀',

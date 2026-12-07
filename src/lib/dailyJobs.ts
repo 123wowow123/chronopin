@@ -106,7 +106,7 @@ export const TASKS = {
   stockOutlook: {
     group: 'upkeep',
     label: 'Top bullish and bearish stock of the week',
-    summary: "From the pins and updates scraped, the high-volume days and price moves, pick the week's top bullish and bearish stock with sourced reasoning for the Notable trades page, here and on production.",
+    summary: "From the pins and updates scraped, the high-volume days and price moves, pick the week's top bullish and bearish stock with sourced reasoning for the Notable trades page, and forecast each high-volume ticker's move for the week (with a reason shown on hover), here and on production.",
   },
   traderPositions: {
     group: 'upkeep',
