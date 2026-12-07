@@ -686,6 +686,28 @@ from public news, not a price target or advice. Re-pick each run (a pick carried
 the evidence still holds, but re-save it so the "updated" time is true). Check `current` first so a
 flip between runs has a reason in the new rationale.
 
+**Weekly forecasts (the "This week" column; owner, 2026-12-06).** After the picks, call
+`save_stock_week_forecast` with `forecasts: [{symbol, weekOf (the Monday), predictedPct, reason}]`
+(up to 60; `StockWeekForecast`, 0279; the save also posts to production). `/trades` shows a stock's
+forecast beside the move made so far, with the reason on hover, and a stock with no forecast shows
+"— / —". Cover, every run:
+1. the two picks (their panel shows the same forecast);
+2. every ticker on the Notable trades high-volume panels (a high-volume day in the last 14 days),
+   bullish and bearish tables alike, not only the 30 in the evidence;
+3. every **personal ticker**: readers add their own tickers (`OwnTicker`, `/api/own-tickers`) and
+   the panels show them with the same column, but the evidence call does not list them. Read the
+   distinct symbols from production with
+   `sh scripts/prod-sql.sh <<'SQL'` + `SELECT "symbol", count(*) FROM "OwnTicker" GROUP BY 1;` + `SQL`
+   (the helper takes SQL on stdin or a file, never as an argument) and forecast each one (BW and QQQ
+   on 2026-12-06).
+Each `reason` is 30 to 400 characters in our own words, from a dated catalyst found by search
+(earnings date, trial result, guidance, filing) or, when none turns up, the price and volume signal
+and the words "no dated catalyst found"; never invent a catalyst, and keep the numbers small
+(a projection from public news, not a price target or advice). Re-saving a ticker for the same week
+replaces it. **Trap:** a local "relation StockWeekForecast does not exist" error means migration
+0279 is not applied here: run `npm run create:db` (local only) and save again; the production save
+is separate and was already working.
+
 ### traderPositions
 
 **Reads** `trader_positions_status` (the followed traders: Michael Burry's Cassandra Unchained, HFIR, Shrubstack; positions stored, newest trade date, last 25 positions).
