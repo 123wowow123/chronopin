@@ -165,3 +165,11 @@ revisit mark re-checked) before `--finish`, in the same session, with no status 
 the session is running out of room, hand lanes to background subagents rather than closing early, and
 never write "Not done" for a lane without a named concrete blocker (session limit, unreadable source). If a run
 was closed early, reopen another with `--prepare` and finish the lanes it skipped.
+
+## Chrome follow-up notes (2026-12-08, run 87)
+
+- When Chrome connects after a run has closed, the job tools in `--follow` mode still answer, so `save_trader_positions` and `create_pin` work. Read new pins back on prod.
+- Substack archives: `/api/v1/archive?sort=new&limit=12` and `/api/v1/posts/<slug>` (run from the publication's own tab) return paid post bodies for the owner's session. Scan the text for "I bought/sold/added/am now short" sentences instead of reading every post.
+- Layoffs.fyi: open the embed URL `https://airtable.com/embed/app1PaujS9zxVGUZ4/shroKsHx3SdYYOzeh` directly. It renders as a table you can screenshot, newest rows first.
+- TrueUp passed its own security check after a short wait. Its "Latest layoffs" list links each article (read the hrefs with JS).
+- amazon.com is refused by the Chrome tool's site policy, so the browser backup for ads is not available. When the server reader also answers 503, record that as a blocker.
