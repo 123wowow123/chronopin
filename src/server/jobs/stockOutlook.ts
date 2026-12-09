@@ -10,7 +10,7 @@ import { fetchDailyBars } from '../stocks';
 import { stockSearchInterest, TREND_DAYS } from '../googleTrends';
 import { cleanWeekForecast, type CleanWeekForecast, type WeekForecastInput } from '@/lib/stockWeekForecast';
 import { saveWeekForecasts } from '../model/stockWeekForecast';
-import { stockOutlookEvidenceRequest, stockOutlookRequest, stockWeekForecastRequest } from './pinApi';
+import { stockOutlookEvidenceRequest, stockOutlookRequest, stockSearchInterestRequest, stockWeekForecastRequest } from './pinApi';
 
 const TOP = 30;
 const PIN_TITLES = 6;
@@ -83,8 +83,16 @@ export function summariseInterest(series: number[] | null): SearchInterest {
 
 async function withSearchInterest<T extends { stocks: unknown[] }>(evidence: T) {
   const stocks = [];
-  for (const stock of evidence.stocks as { symbol: string }[]) stocks.push({ ...stock, searchInterest: summariseInterest(await stockSearchInterest(stock.symbol).catch(() => null)) });
-  return { ...evidence, searchInterestDays: TREND_DAYS, stocks };
+  const read: Record<string, number[]> = {};
+  // Serial, and each read is stored here as it is made (googleTrends.ts).
+  for (const stock of evidence.stocks as { symbol: string }[]) {
+    const series = await stockSearchInterest(stock.symbol).catch(() => null);
+    if (series) read[stock.symbol] = series;
+    stocks.push({ ...stock, searchInterest: summariseInterest(series) });
+  }
+  // Production serves its own stored lines: send it these so a page view never calls Google.
+  const production = Object.keys(read).length ? await stockSearchInterestRequest(read).catch((err) => ({ error: (err as Error).message })) : null;
+  return { ...evidence, searchInterestDays: TREND_DAYS, ...(production && 'error' in production ? { searchInterestWarning: `Production did not take the lines (${production.error}).` } : {}), stocks };
 }
 
 // Every cited pin must exist; its title is the pin's own, so a pick never

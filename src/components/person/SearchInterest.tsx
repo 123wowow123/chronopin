@@ -6,8 +6,8 @@ import { api } from '@/lib/client/api';
 // Google search interest per ticker (hourly, 0-100, last 3 days): undefined while
 // being read, null when Google gave nothing.
 export type Interest = Record<string, number[] | null>;
-// Tickers asked at a time; the server reads Google one at a time, so rows fill in.
-const INTEREST_BATCH = 3;
+// Tickers asked at a time; the server reads Google a few at a time, so rows fill in.
+const INTEREST_BATCH = 8;
 const interestCache = new Map<string, number[] | null>();
 
 // The searches column's data for the rows on screen: what is already read, and the rest fetched in small batches.

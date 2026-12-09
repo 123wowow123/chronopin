@@ -12,7 +12,6 @@ export const GET = route(async (request: NextRequest) => {
   if (!symbols.length || symbols.length > HIGH_VOLUME_SYMBOLS) {
     throw new HttpError(400, `symbols takes 1 to ${HIGH_VOLUME_SYMBOLS} tickers`);
   }
-  const series: Record<string, number[] | null> = {};
-  for (const symbol of symbols) series[symbol] = await stockSearchInterest(symbol);
-  return json({ series });
+  const read = await Promise.all(symbols.map((symbol) => stockSearchInterest(symbol)));
+  return json({ series: Object.fromEntries(symbols.map((symbol, i) => [symbol, read[i]])) });
 });

@@ -2,15 +2,18 @@
 // "Searches" column. Google has no public API: this is the same pair of calls
 // trends.google.com makes (explore, for a token, then widgetdata/multiline), keyless,
 // with the cookie its home page sets. It throttles hard (429), so each answer is kept
-// for hours, a failure is remembered briefly, and the reads run one at a time.
+// for hours, a failure is remembered briefly, and the reads run a few at a time.
 
+import { getSearchInterest, saveSearchInterest } from './model/stockSearchInterest';
 import log from './util/log';
 
 const UA = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0 Safari/537.36';
 const BASE = 'https://trends.google.com/trends';
 const TIMEOUT_MS = 10_000;
 const KEEP_MS = 3 * 3_600_000;
-const FAILED_MS = 10 * 60_000;
+// When Google fails or throttles, the line stored by the last good read (page view or news job) is served if younger than this.
+const STORED_HOURS = 36;
+const FAILED_MS = 5 * 60_000;
 const COOKIE_MS = 3_600_000;
 
 export const TREND_DAYS = 3;
@@ -18,7 +21,16 @@ export const TREND_DAYS = 3;
 type Kept = { at: number; series: number[] | null };
 const kept = ((globalThis as any).__chronopinGoogleTrends ??= new Map<string, Kept>()) as Map<string, Kept>;
 let cookie: { at: number; value: string } | null = null;
-let queue: Promise<unknown> = Promise.resolve();
+// One read at a time, never in parallel: 4 then 2 at once made Google answer 429 to most of a
+// table, and a burst locks this IP out for a long while.
+let chain: Promise<unknown> = Promise.resolve();
+const inFlight = new Map<string, Promise<number[] | null>>();
+
+function slot<T>(fn: () => Promise<T>): Promise<T> {
+  const run = chain.then(fn);
+  chain = run.catch(() => undefined);
+  return run;
+}
 
 const strip = (body: string) => JSON.parse(body.replace(/^\)\]\}',?\n/, ''));
 
@@ -54,18 +66,24 @@ export function stockSearchInterest(symbol: string): Promise<number[] | null> {
   const key = `${symbol}:${TREND_DAYS}`;
   const hit = kept.get(key);
   if (hit && Date.now() - hit.at < (hit.series ? KEEP_MS : FAILED_MS)) return Promise.resolve(hit.series);
-  const run = queue.then(async () => {
+  const pending = inFlight.get(key);
+  if (pending) return pending;
+  const run = slot(async () => {
     try {
       const series = await read(`${symbol} stock`);
       kept.set(key, { at: Date.now(), series: series.length ? series : null });
+      if (series.length) await saveSearchInterest([{ symbol, series }], TREND_DAYS).catch((err) => log.warn(`search interest save ${symbol}:`, err instanceof Error ? err.message : err));
       return series.length ? series : null;
     } catch (err) {
       log.warn(`google trends ${symbol}:`, err instanceof Error ? err.message : err);
       cookie = null;
-      kept.set(key, { at: Date.now(), series: null });
-      return null;
+      // The backup: the last line stored for it, if recent enough.
+      const stored = (await getSearchInterest([symbol], TREND_DAYS, STORED_HOURS).catch(() => new Map<string, number[]>())).get(symbol) ?? null;
+      // Tried against Google again after FAILED_MS, not KEEP_MS.
+      kept.set(key, { at: Date.now() - (KEEP_MS - FAILED_MS), series: stored });
+      return stored;
     }
-  });
-  queue = run;
+  }).finally(() => inFlight.delete(key));
+  inFlight.set(key, run);
   return run;
 }

@@ -399,6 +399,13 @@ export async function stockWeekForecastRequest(forecasts: unknown[]) {
   return call<{ saved: number }>('POST', '/api/admin/stock-week-forecast', { token: await adminToken('stock outlook'), body: { forecasts } });
 }
 
+// The Google search-interest lines the run read, to production's StockSearchInterest (the stockOutlook
+// task); the Searches column serves them instead of calling Google. Null unless the run writes there.
+export async function stockSearchInterestRequest(series: Record<string, number[]>) {
+  if (!prodBase()) return null;
+  return call<{ saved: number }>('POST', '/api/admin/stock-search-interest', { token: await adminToken('stock outlook'), body: { series } });
+}
+
 // The stockOutlook evidence as production reads it (its pins are the newest;
 // the local database lags). Null unless the run writes to production.
 export async function stockOutlookEvidenceRequest() {

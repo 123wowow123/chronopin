@@ -5,6 +5,7 @@ import { HttpError, json, route } from '@/server/http';
 import { mondayOf, weekActual } from '@/lib/stockWeekForecast';
 import { weekForecasts } from '@/server/model/stockWeekForecast';
 import { fetchDailyBars } from '@/server/stocks';
+import { stockSearchInterest } from '@/server/googleTrends';
 
 // Nasdaq reads in flight at once, per request.
 const PARALLEL = 8;
@@ -32,6 +33,8 @@ export const GET = route(async (request: NextRequest) => {
         const bars = await fetchDailyBars(symbol).catch(() => []);
         if (!bars.length) return void unchecked.push(symbol);
         const hits = highVolumeDays(bars, since);
+        // A row will show: start Google's read now so the Searches column finds it kept.
+        if (hits.length) void stockSearchInterest(symbol);
         if (hits.length) stocks.push({ symbol, days: hits, trend: recentTrend(bars), aboveWeekly: aboveWeeklyAverage(bars), week: { predicted: forecasts.get(symbol)?.predictedPct ?? null, actual: weekActual(bars, weekOf), reason: forecasts.get(symbol)?.reason ?? null } });
       }),
     );
