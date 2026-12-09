@@ -2283,3 +2283,4 @@ Batch folder (gitignored): `.scrape/prod-batches/cleanview-2026-10-14/`. Source:
 - [x] **Round 31 (no Yelp):** +8 photos at Pho Sedona (content 58, pin 6709) from the branch website; production now **13,921 / 55,103 photographed, 1,123 reviewed** (41,182 photo gaps, 53,980 review gaps). Whole-inventory preservation, quote budgets and native page passed. Held: EggBred Benny Burrito (filename-only), Bluebonnet & Thyme (unlabelled gallery), Soluna (403). Yelp from index 4 still paused on CAPTCHA. Evidence: `us/round31/`.
 - Yelp batches E/F/G done on newly pinned venues (2026-12-09); remaining: Bulla 2228, Swift's Attic 2224, Kendall 2317; six held backing pins need sourced opening dates.
 - Bulla 2228 scanned (batch H, 6 photos); remaining: Swift's Attic 2224, Kendall 2317.
+- All 121 backing pins posted (six with estimated placeholder dates 2026-12-09); replace estimates when a sourced opening date is found.

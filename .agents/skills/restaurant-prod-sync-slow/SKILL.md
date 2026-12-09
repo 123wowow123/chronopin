@@ -491,3 +491,7 @@ Newly pinned venues, Yelp reviewer photos attached with verified readbacks: 2217
 ## Yelp batch H: Bulla Gastrobar (2026-12-09)
 
 Full scan of bulla-gastrobar-coral-gables-4 (1,530 food photos readable, ~17 min at the paced rate, no 403) gave 31 alias matches. After review only 6 photo entries were attached to 2228 (grilled octopus, churros, montaditos, seafood paella, truffle carbonara; verified readback). Rejected: multi-item boards, ambiguous variants (coca, tabla mixta, solomillo, huevos, paella), wrong items (brisket montaditos for braised brisket, spinach salad), a cocoa-text plate, and unclear olive/date shots.
+
+## Held backing pins posted with estimated dates (2026-12-09)
+
+Owner said open dates can be estimates, so the six held pins were posted with `dateConfidence: estimated` and a reasoning that says it is a placeholder: 2304 Sullivan's Charlotte -> 21964 (2003-01-01), 2312 DJ's -> 21965 (2020-01-01), 2216 Grotto Westheimer -> 21966 (2003-01-01), 2277 Silver Fox -> 21967 (2005-01-01), 2306 Guesthouse by Choplin's -> 21968 (2026-05-01, after the Mar 26 2026 "preparing to open" report), 2331 Ruth's Chris Charlotte Uptown -> 21969 (2005-01-01). Years for 2304, 2312, 2277, 2331 and 2216 are low-confidence guesses; replace them when a dated source turns up. All 121 content records now have a backing pin. Covers are operator-site photos.
