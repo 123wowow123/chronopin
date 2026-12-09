@@ -1419,7 +1419,7 @@ export function TradesHistoryFeed({ everyone, wide }: { everyone?: boolean; wide
     <div className="flex flex-col gap-4">
     {/* The week's top bullish and bearish stock sit above the span picker, side by side; only on the page open to everyone. */}
     {everyone ? <StockOutlookPanel /> : null}
-    <div className={wide ? 'flex flex-col gap-4 lg:grid lg:grid-cols-[min(46rem,56%)_minmax(0,1fr)_minmax(0,1fr)] lg:grid-rows-[auto_auto_1fr] lg:items-start' : 'flex flex-col gap-4'}>
+    <div className={wide ? 'flex flex-col gap-4 lg:grid lg:grid-cols-[min(52rem,63%)_minmax(0,1fr)_minmax(0,1fr)] lg:grid-rows-[auto_auto_1fr] lg:items-start' : 'flex flex-col gap-4'}>
       <div role="group" aria-label={t('notifications.tradesToday')} className={`surface flex gap-1 p-1 ${wide ? 'lg:col-span-3' : ''}`}>
         {HISTORY_WEEKS.map((w) => {
           // A dot marks a span in which one of the reader's tickers shows in a panel.
@@ -1470,7 +1470,7 @@ export function TradesHistoryFeed({ everyone, wide }: { everyone?: boolean; wide
               <ol className="text-sm">
                 {(allTickers ? list : topWithOwn(list, shownTickers, own)).map(([ticker, st], i) => (
                   // A narrow screen has one column, so the second column's share waits for "Show more".
-                  <li key={ticker} className={`mb-1 items-baseline gap-2 break-inside-avoid ${!allTickers && i >= TICKER_ROWS && !own.includes(ticker) ? 'hidden lg:flex' : 'flex'}`}>
+                  <li key={ticker} className={`-mx-2 mb-1 items-baseline gap-2 rounded-md px-2 break-inside-avoid hover:bg-raised/50 ${!allTickers && i >= TICKER_ROWS && !own.includes(ticker) ? 'hidden lg:flex' : 'flex'}`}>
                     <span className="w-5 shrink-0 text-end text-xs tabular-nums text-subtle">{st.people.size}</span>
                     <Link href={tickerHref(ticker)} {...tickerHoverProps(ticker)} className={`min-w-0 truncate rounded-sm font-semibold ${TICKER_BASE} hover:underline ${hoveredTicker === ticker ? TICKER_LIT : ''} ${own.includes(ticker) ? (bothSides.has(ticker) ? 'text-own-ticker/55' : 'text-own-ticker') : bothSides.has(ticker) ? 'text-faint/60' : 'text-ink'}`}>{ticker}</Link>
                     {conflicts.has(ticker) ? (

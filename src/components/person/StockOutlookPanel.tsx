@@ -7,6 +7,7 @@ import { useIntlLocale, useT } from '@/lib/client/i18n';
 import { pinPath } from '@/lib/seo';
 import { term } from '@/lib/searchTerms';
 import type { OutlookPick } from '@/lib/stockOutlook';
+import { Sparkline, useSearchInterest } from './SearchInterest';
 import { TICKER_BASE, TICKER_LIT, tickerHoverProps, useHoveredTicker } from '@/lib/client/tickerHover';
 
 type WeekPick = OutlookPick & { week?: { predicted: number | null; actual: number | null; reason: string | null } };
@@ -24,6 +25,7 @@ export function StockOutlookPanel({ className = '' }: { className?: string }) {
   const locale = useIntlLocale();
   const hovered = useHoveredTicker();
   const [picks, setPicks] = useState<WeekPick[] | null>(null);
+  const interest = useSearchInterest((picks ?? []).map((p) => p.symbol));
   useEffect(() => {
     let stale = false;
     api.get<{ picks: WeekPick[] }>('/api/trades/outlook').then((r) => !stale && setPicks(r.picks), () => !stale && setPicks([]));
@@ -90,8 +92,14 @@ export function StockOutlookPanel({ className = '' }: { className?: string }) {
                   {pick.symbol}
                 </Link>
                 {pick.name ? <span className="min-w-0 truncate text-xs text-subtle">{pick.name}</span> : null}
+                {/* Google search interest in the ticker over the last 3 days. */}
+                {interest[pick.symbol] ? (
+                  <span className="ms-auto shrink-0">
+                    <Sparkline symbol={pick.symbol} values={interest[pick.symbol]!} label={t('notifications.highVolumeSearchValue', { symbol: pick.symbol, value: interest[pick.symbol]![interest[pick.symbol]!.length - 1] })} />
+                  </span>
+                ) : null}
                 {/* The week's forecast move over the move so far; the reason on hover. */}
-                <span className="ms-auto shrink-0 text-xs tabular-nums whitespace-nowrap">
+                <span className={`${interest[pick.symbol] ? '' : 'ms-auto '}shrink-0 text-xs tabular-nums whitespace-nowrap`}>
                   <span className="text-subtle">{t('notifications.highVolumeWeek')} </span>
                   <span className={pick.week?.predicted == null ? 'text-subtle' : 'text-muted'} title={pick.week?.reason ?? undefined}>{pick.week?.predicted == null ? '—' : pct.format(pick.week.predicted / 100)}</span>
                   <span className="text-subtle"> / </span>

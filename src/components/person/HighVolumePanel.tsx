@@ -8,6 +8,7 @@ import { useRefreshTick } from '@/lib/client/refreshTick';
 import { useIntlLocale, useT } from '@/lib/client/i18n';
 import { ADV_DAYS, HIGH_VOLUME_MULTIPLE, HIGH_VOLUME_SYMBOLS, type HighVolumeDay, type Trend } from '@/lib/highVolume';
 import { term } from '@/lib/searchTerms';
+import { Sparkline, useSearchInterest } from './SearchInterest';
 import { TICKER_BASE, TICKER_LIT, tickerHoverProps, useHoveredTicker } from '@/lib/client/tickerHover';
 
 type Result = { stocks: { symbol: string; days: HighVolumeDay[]; trend: Trend; aboveWeekly: number | null; week: { predicted: number | null; actual: number | null; reason: string | null } }[] };
@@ -119,6 +120,7 @@ function Panel({ title, hint, tone, stocks, onRetry, conflicts, own, both }: (ty
   const [explaining, setExplaining] = useState(false);
   const aboutId = useId();
   const hovered = useHoveredTicker();
+  const interest = useSearchInterest((stocks ? (all ? stocks : stocks.slice(0, SHOWN)) : []).map((s) => s.symbol));
   // The info text: the rule, then what a row's day count and columns mean.
   const about = [
     t(hint, { multiple: HIGH_VOLUME_MULTIPLE, days: ADV_DAYS }),
@@ -130,6 +132,7 @@ function Panel({ title, hint, tone, stocks, onRetry, conflicts, own, both }: (ty
     t('notifications.highVolumeTrendHint'),
     t('notifications.highVolumeAboveHint'),
     t('notifications.highVolumeWeekHint'),
+    t('notifications.highVolumeSearchHint'),
   ];
   // A session's day is a calendar date: formatted in UTC so it never shifts.
   const date = new Intl.DateTimeFormat(locale, { month: 'short', day: 'numeric', timeZone: 'UTC' });
@@ -170,7 +173,7 @@ function Panel({ title, hint, tone, stocks, onRetry, conflicts, own, both }: (ty
           <table aria-hidden className="w-full animate-pulse text-sm whitespace-nowrap tabular-nums">
             <thead className="text-[11px] tracking-wide text-subtle uppercase">
               <tr className="border-b border-line">
-                {(['notifications.highVolumeStock', 'notifications.highVolumeDay', 'notifications.highVolumeChange', 'notifications.highVolumeVolume', 'notifications.highVolumeMoved', 'notifications.highVolumeSince', 'notifications.highVolumeAbove', 'notifications.highVolumeWeek', 'notifications.highVolumeTrend'] as const).map((k, i, all) => (
+                {(['notifications.highVolumeStock', 'notifications.highVolumeDay', 'notifications.highVolumeChange', 'notifications.highVolumeVolume', 'notifications.highVolumeMoved', 'notifications.highVolumeSince', 'notifications.highVolumeAbove', 'notifications.highVolumeWeek', 'notifications.highVolumeTrend', 'notifications.highVolumeSearch'] as const).map((k, i, all) => (
                   <th key={k} scope="col" className={`py-1 font-medium ${i === 0 ? 'ps-4 pe-1 text-start' : i === all.length - 1 ? 'ps-1 pe-4 text-center' : 'px-1.5 text-end'}`}>{t(k)}</th>
                 ))}
               </tr>
@@ -178,7 +181,7 @@ function Panel({ title, hint, tone, stocks, onRetry, conflicts, own, both }: (ty
             <tbody>
               {Array.from({ length: SHOWN }, (_, r) => (
                 <tr key={r}>
-                  {[3, 2.5, 2.5, 2, 2.5, 3, 2, 4, 2].map((w, i, all) => (
+                  {[3, 2.5, 2.5, 2, 2.5, 3, 2, 4, 2, 3.5].map((w, i, all) => (
                     <td key={i} className={`py-0.5 ${i === 0 ? 'ps-4 pe-1' : i === all.length - 1 ? 'ps-1 pe-4' : 'px-1.5'}`}>
                       <div className={`flex h-5 items-center ${i === 0 ? '' : i === all.length - 1 ? 'justify-center' : 'justify-end'}`}>
                         <div className="h-3 rounded bg-raised" style={{ width: `${w}rem` }} />
@@ -214,12 +217,13 @@ function Panel({ title, hint, tone, stocks, onRetry, conflicts, own, both }: (ty
               <th scope="col" className="px-1.5 py-1 text-end font-medium">{t('notifications.highVolumeSince')}</th>
               <th scope="col" className="px-1.5 py-1 text-end font-medium">{t('notifications.highVolumeAbove')}</th>
               <th scope="col" className="px-1.5 py-1 text-end font-medium">{t('notifications.highVolumeWeek')}</th>
-              <th scope="col" className="ps-1 pe-4 py-1 text-center font-medium">{t('notifications.highVolumeTrend')}</th>
+              <th scope="col" className="px-1.5 py-1 text-center font-medium">{t('notifications.highVolumeTrend')}</th>
+              <th scope="col" className="ps-1 pe-4 py-1 text-center font-medium">{t('notifications.highVolumeSearch')}</th>
               </tr>
             </thead>
             <tbody>
               {(all ? stocks : stocks.slice(0, SHOWN)).map(({ symbol, days: hits, trend, aboveWeekly, week }) => (
-                <tr key={symbol}>
+                <tr key={symbol} className="hover:bg-raised/50">
                   <th scope="row" className="ps-4 pe-1 py-0.5 text-start font-semibold">
                     <Link
                       href={`/search?q=${encodeURIComponent(term('ticker', symbol))}`}
@@ -262,7 +266,7 @@ function Panel({ title, hint, tone, stocks, onRetry, conflicts, own, both }: (ty
                 </td>
                 {/* An arrow alone, to keep the column narrow; blank when the latest close was unchanged. */}
                 <td
-                  className={`ps-1 pe-4 py-0.5 text-center ${trend?.dir === 'down' ? 'text-danger-soft' : 'text-success-soft'} ${trend && trend.days < 3 ? 'opacity-25' : ''}`}
+                  className={`px-1.5 py-0.5 text-center ${trend?.dir === 'down' ? 'text-danger-soft' : 'text-success-soft'} ${trend && trend.days < 3 ? 'opacity-25' : ''}`}
                   title={trend ? t('notifications.highVolumeTrendValue', { dir: t(trend.dir === 'up' ? 'notifications.highVolumeTrendUp' : 'notifications.highVolumeTrendDown'), count: trend.days }) : undefined}
                 >
                   {trend ? (
@@ -271,6 +275,16 @@ function Panel({ title, hint, tone, stocks, onRetry, conflicts, own, both }: (ty
                       <span className="sr-only">{t('notifications.highVolumeTrendValue', { dir: t(trend.dir === 'up' ? 'notifications.highVolumeTrendUp' : 'notifications.highVolumeTrendDown'), count: trend.days })}</span>
                     </>
                   ) : null}
+                </td>
+                {/* Google search interest for "<ticker> stock" over the last 3 days; a grey bar while it is read, a dash when Google had none. */}
+                <td className="ps-1 pe-4 py-0.5 text-center">
+                  {!(symbol in interest) ? (
+                    <div aria-hidden className="mx-auto h-3 w-14 animate-pulse rounded bg-raised" />
+                  ) : interest[symbol] ? (
+                    <Sparkline symbol={symbol} values={interest[symbol]!} label={t('notifications.highVolumeSearchValue', { symbol, value: interest[symbol]![interest[symbol]!.length - 1] })} />
+                  ) : (
+                    <span className="text-subtle">—</span>
+                  )}
                 </td>
                 </tr>
               ))}
