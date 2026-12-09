@@ -431,3 +431,63 @@ Tranche 16 of the photo-gap fill (2026-12-07, Yelp route): Suerte (1800 E 6th St
 Tranche 17 of the photo-gap fill (2026-12-07, Yelp route, final): the last seven bare menus. Capital Grille Houston CityCentre (840 W Sam Houston Pkwy N; `the-capital-grille-houston-4` at 5365 Westheimer is another branch), Capital Grille San Antonio (17446 Fiesta Texas Dr), Capital Grille Jacksonville (5197 Big Island Dr), Swift's Attic (315 Congress Ave, Austin), Artusi (1535 14th Ave, Seattle), ['plas] Food and Drink (21 E 5th Ave, Columbus), Aura Rooftop (124 E Brooklyn Village Ave, Charlotte). 114 candidates, 101 files kept. Correction to the earlier "Capital Grille has no per-dish photos" note: that was true of the chain's own site and menu portal, but Yelp reviewers do caption dishes there (26 to 28 photos per branch). Only the 22 oz bone-in ribeye was kept as a sized steak (caption matched the size). Rejected: table clutter and diners (a mother and baby), 12-oyster trays for "(6)", plates holding a second dish, a logo plate of assorted desserts. After this tranche every one of the 121 menu-content records (ids 2211-2331) has at least one photo; coverage per menu is partial because many items have no caption naming them.
 
 Second pass, batch A (2026-12-07, Yelp route, looser caption matching on items still bare): Toulouse Petit, Nobu Downtown, Takami, Ozumo, O-Ku Charlotte, BlackFly, Roka Akor. 140 candidates, 102 files kept, 143 attachments (Nobu 54 newly attached photos, Ozumo 38, Takami 28, Roka Akor 11, O-Ku 6, Toulouse 5, BlackFly 1). Rejected: nigiri/sashimi/roll mismatches (a roll photo for "Tuna"), people and hands, a story overlay, phone screenshots, a dessert photo under a tofu caption. Two "PROBLEM" lines (O-Ku A5 Wagyu, Roka Akor Bone Marrow) are names repeated within one menu and stay bare. Helper scripts for contact sheets, build and push were in the session scratchpad (tools.py, push.sh). Batch B (Al Biernat's, Dos Rios, The Reel, Eugene's, Pabu, Jonathan's, DJ's) could not run: after about 20 minutes of paging 2,200-photo galleries Yelp returned 403 and a blank bot-check interstitial for the whole Chrome session, including /biz pages. Do not solve or bypass it; wait for it to clear (likely hours), then rerun batches B to E (plan in the scratchpad: Davio's, Zuma, Nineteen & Traditions, Hawksmoor, Bulla, B&B Butchers, Row 34, Fish Market, Fleming's x3, Hearsay, Fearing's, Grotto, Sullivan's, Kendall, Mama's, Veda, Cooper's Hawk, Gage & Tollner, Nuri). Keep gallery scans shorter (stop at about 1,500 photos) to stay under the rate limit.
+
+## Batch B + visible venues (2026-12-08): 131 photo attachments, and the 121 new menus had no backing pin (96 now created)
+- **Trap, check first:** the 121 content records built 2026-12-06/07 (ids 2211-2331) have **no prod Pin whose `sourceUrl` matches their `sourceKey`**,
+  and neither do their specials records. Pin pages read menus by `pin.sourceUrl` and the guide drops venues with no backing pin, so none of the
+  tranche 1-17 photos (or today's batch B) are public yet. Until pins are seeded, spend research time on records that have one. Query (read-only):
+  `scripts/prod-sql.sh` joining `RestaurantContent`/`RestaurantSpecialVenue` to `Pin` on `regexp_replace(regexp_replace("sourceUrl",'^https?://(www\.)?',''),'/$','') = "sourceKey"`.
+  On 2026-12-08: 1,864 visible records, 54,835 items, 16,153 photographed; non-Japan 1,437 records / 34,079 items / 11,265 photos.
+- Batch B (Yelp, second pass with loose aliases: size/portion words stripped plus the last two tokens as a head-noun alias; every match viewed):
+  Eugene's 9, Jonathan's Campbell Place 22, Al Biernat's 14, Pabu 14, DJ's 8, Dos Rios 1, The Reel 5 (73 attachments). Size variants go only to the
+  size the photo shows (a cup of soup to "(Cup)", two crab cakes to "(Two Pieces)", 6 oysters to "1/2 dz."); steak weights and unclear counts stay bare.
+- Visible venues (Yelp): Gunny's 2, Junior's Brooklyn 5, Union Oyster House 2, maranello 15, Famous 4th Street Deli 13, Loveless Cafe 21 (58 attachments),
+  live page checked (Gunny's 6695, Loveless 21211). Russ & Daughters' Yelp listing has no food-photo tab (shop), 0 photos. Names repeated inside one
+  menu (Union Oyster House lunch/dinner in one "Menu" label, Famous 4th potato/macaroni salad) stay bare.
+- **Yelp empty pages:** galleries intermittently return a page without the "Photos and videos for" heading mid-scan, which ends the venue early
+  (Loveless at 30 photos, Junior's at 390). A copy of the matcher that waits 20 s and retries the same page twice fixed it (Loveless 1,530, Famous 4th 1,222).
+  Junior's and Union Oyster House were scanned before the fix (390/360 photos) and can be resumed with an offset.
+- Contact-sheet rejects as before: hands/people, in-photo text overlays (Dos Rios "@ DOS RIOS" shots, a "1/7" carousel badge), anniversary plates,
+  red lighting, table spreads, menus/placemats in shot, a criticising caption, a studio-looking shot, wrong piece counts for nigiri/sashimi.
+- Use a clean venue-slug blob folder (`restaurant-dishes/<name-slug>/`); some older records' folders are URL-encoded or named after research rounds.
+
+### Backing pins created (2026-12-09)
+- 96 of the 121 menu records (content ids 2211-2331) now have a `@FoodDesk` backing pin (pin ids 21848-21943); the native page shows menu, prices and a cover. Pilot: Suerte 21848.
+- Pipeline: researched drafts, `.scrape/prod-batches/restaurant-backing-pins-2026-12-08/pins.py check|geocode|covers|post <id> --apply` (street-level ArcGIS geocode, one operator cover photo uploaded to `restaurant-images/backing-pins-2026-12-08/`, homepage latency gate, 20 s between posts). `ALIAS_OK=<ids>` clears a title-alias duplicate hit after a manual identity check (aliases were unrelated news pins).
+- Plain `curl` of `/pin/<id>` is 403; check the page in Chrome. A 401 means refresh the token with the admin-login-refresh skill.
+- Still unpinned (25): no opening date (2213, 2215, 2216, 2274, 2277, 2304, 2306, 2312, 2319, 2329, 2331); no usable cover (2219 404, 2224, 2228 promo only, 2262, 2275 renderings, 2296, 2297, 2308, 2320 promos, 2324, 2326, 2327, 2328 401); 2260 draft needs the placeholder-date note.
+
+### Yelp batch C on the newly pinned venues (2026-12-09)
+- 60 Yelp reviewer photos attached with verified readbacks: Hearsay Market Square 2212 (16), Fearing's 2218 (13), Zuma 2231 (5), Gage & Tollner 2232 (12), Hawksmoor 2233 (14). Yelp slugs: `hearsay-market-square-houston-2`, `fearings-restaurant-dallas`, `zuma-miami-2`, `gage-and-tollner-brooklyn`, `hawksmoor-new-york-4`.
+- Scan time was about 6-12 minutes per venue (3.5-5 s between pages, no 403). Delete `dl/` before each batch: `tools.py download` skips files that already exist, so stale images from an earlier batch would be reused.
+- Not yet done: Row 34 Kenmore (`row-34-boston-2`, only 72 photos), Davio's Seaport and Nuri (no Yelp slug found by search), Fleming's x3, Kendall, Mama's Cafe, Veda, Cooper's Hawk.
+
+### Yelp batch D + six more backing pins (2026-12-09)
+- Batch D, 54 photos, readbacks verified: Fleming's Houston Town & Country 2214 (14, slug `fleming-s-prime-steakhouse-and-wine-bar-houston-6`, 788 W Sam Houston Pkwy N), Veda 2248 (7), Fleming's San Antonio 2295 (12), Mama's Cafe 2311 (10), Fleming's Charlotte 2330 (11). Rejected: anniversary/birthday plates, people, Snapchat overlays, menus in shot, multi-dish table spreads, children's portions.
+- Pins 21945-21950 posted: Al Biernat's North, Swift's Attic, Wayward, North Italia Charlotte, Argyle (Visit St. Augustine photo, operator site 403s), Cooper's Hawk Mandarin Landing. `pins.py covers` now accepts images served without an image content-type (sniffs magic bytes). 103 of 121 pinned.
+- Still unpinned (18): dated but no cover: 2213, 2274, 2228 (only a hands photo), 2324 (hands, 480 px), 2275, 2296, 2297, 2326, 2327; no honest opening date: 2215, 2216, 2277, 2304, 2306, 2312, 2319, 2329, 2331.
+- Yelp not done: Row 34 (72 photos), Davio's, Nuri, Kendall (no slug found), Cooper's Hawk Mandarin Landing (now pinned, photos not scanned), plus 2213/2274 once pinned.
+
+### Nine covers found via OpenTable galleries (2026-12-09)
+- Operator sites were JS-rendered or 403; a Chrome agent read photo ids from each venue's OpenTable profile (`resizer.otstatic.com/v4/photos/<id>?width=1280&height=720&format=jpg`, GET only, HEAD 404s). Pins 21951-21959 posted: Capital Grille Houston CityCentre, B&B Butchers Fort Worth, Bulla Coral Gables, Nineteen at TPC Sawgrass, Branch & Bird, Seasons 52 San Antonio, Capital Grille San Antonio and Jacksonville, Ruth's Chris Ponte Vedra (brand dish photo, no branch shot found). 112 of 121 pinned; the 9 left have no honest opening date.
+
+### Dates round 3 (2026-12-09)
+- Thai Topaz 21960 (2014-04 estimated, site first listed the branch between 2014-03-21 and 2014-05-10) and Fish Market Fort Mill (2008-08-26, Wayback of a real-estate blog dateline) posted. Wayback availability API worked when CDX was down. 114 of 121 pinned.
+- Left unpinned (7): 2215 Jonathan's The Rub (date 2021-06 estimated drafted, no cover: site 403s), 2306 Guesthouse (opened after 2026-03-26, no month), 2216 Grotto, 2277 Silver Fox, 2304 Sullivan's Charlotte, 2312 DJ's, 2331 Ruth's Chris Uptown (no date source).
+
+### Yelp batch E + Jonathan's pin (2026-12-09)
+- Batch E, 47 photos verified: Capital Grille Houston CityCentre 2213 (7), Al Biernat's North 2219 (13), B&B Butchers Fort Worth 2274 (16), Capital Grille Jacksonville 2326 (11); Swift's Attic 2224 had one candidate (rejected: menu in shot). Slugs: `the-capital-grille-houston-5`, `al-biernats-north-dallas`, `b-and-b-butchers-and-restaurant-fort-worth-fort-worth`, `the-capital-grille-jacksonville-2`, `swifts-attic-austin`. Alias traps: a loose alias such as `lemon mosto` can put a salmon photo on an asparagus item; check the item name on the sheet, not just the caption.
+- Pin 21962 Jonathan's The Rub (June 2021 estimated, OpenTable cover). 115 of 121 pinned. Third dates pass found nothing for Grotto 2216, Silver Fox 2277, Sullivan's Charlotte 2304, Guesthouse 2306 (opened Apr-Aug 2026), DJ's 2312, Ruth's Chris Uptown 2331.
+- Yelp still open: Bulla (2958 photos), Cooper's Hawk Mandarin Landing (`cooper-s-hawk-winery-and-restaurant-jacksonville-2`, 516 photos), Row 34, Davio's, Nuri, Kendall, plus the venues pinned today (Wayward, North Italia, Argyle, Nineteen, Branch & Bird, Seasons 52, Capital Grille San Antonio, Ruth's Chris Ponte Vedra, Thai Topaz, Fish Market).
+
+### Yelp batch F (2026-12-09)
+- 44 manifest entries (39 files), readbacks verified: Branch & Bird 2275 (3), Seasons 52 San Antonio 2296 (13), Capital Grille San Antonio (Fiesta Texas) 2297 (5), Argyle 2320 (1), Cooper's Hawk Mandarin Landing 2328 (7), Fish Market Fort Mill 2329 (15 menu slots). Slugs: `branch-and-bird-fort-worth`, `seasons-52-san-antonio`, `the-capital-grille-san-antonio-4`, `argyle-restaurant-ponte-vedra-beach-2`, `cooper-s-hawk-winery-and-restaurant-jacksonville-2`, `fish-market-fort-mill`. Check the Yelp address against the pin address first (Capital Grille San Antonio has two Yelp listings).
+- Still without a Yelp pass: Wayward, North Italia (slug not found by search), Nineteen, Ruth's Chris Ponte Vedra, Thai Topaz (menu slugs only), Bulla (2,958 photos), Row 34, Swift's Attic (1 candidate, rejected). Davio's, Nuri, Kendall have no Yelp slug found.
+
+## Yelp batch G (2026-12-09)
+
+Newly pinned venues, Yelp reviewer photos attached with verified readbacks: 2217 Nuri 7, 2262 Wayward 1, 2279 Row 34 3, 2281 Davio's Seaport 22, 2308 North Italia Charlotte 2, 2319 Thai Topaz 25, 2324 Nineteen 14, 2327 Ruth's Chris PVB 7 (81 photo entries from 62 accepted candidates). Skipped: duplicate dishes and "Sizzling Crab Cakes" (item name not unique per menu label). Remaining gaps: Bulla Gastrobar 2228 (~2,958 photos, long scan), Swift's Attic 2224, Kendall 2317 (no slug). Six backing pins still held for lack of a sourced opening date: 2216, 2277, 2304, 2306, 2312, 2331.
+
+## Yelp batch H: Bulla Gastrobar (2026-12-09)
+
+Full scan of bulla-gastrobar-coral-gables-4 (1,530 food photos readable, ~17 min at the paced rate, no 403) gave 31 alias matches. After review only 6 photo entries were attached to 2228 (grilled octopus, churros, montaditos, seafood paella, truffle carbonara; verified readback). Rejected: multi-item boards, ambiguous variants (coca, tabla mixta, solomillo, huevos, paella), wrong items (brisket montaditos for braised brisket, spinach salad), a cocoa-text plate, and unclear olive/date shots.
