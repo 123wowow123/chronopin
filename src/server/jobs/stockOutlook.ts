@@ -7,6 +7,7 @@ import { cleanOutlook, outlookProblem, type CleanOutlook, type OutlookInput } fr
 import * as db from '../db';
 import { getStockOutlook, saveStockOutlook } from '../model/stockOutlook';
 import { fetchDailyBars } from '../stocks';
+import { stockSearchInterest, TREND_DAYS } from '../googleTrends';
 import { cleanWeekForecast, type CleanWeekForecast, type WeekForecastInput } from '@/lib/stockWeekForecast';
 import { saveWeekForecasts } from '../model/stockWeekForecast';
 import { stockOutlookEvidenceRequest, stockOutlookRequest, stockWeekForecastRequest } from './pinApi';
@@ -57,11 +58,33 @@ export async function localOutlookEvidence() {
 // `source` says which was read; `warning` appears when production could not be.
 export async function stockOutlookEvidence() {
   const production = await stockOutlookEvidenceRequest().catch((err) => ({ error: (err as Error).message }));
-  if (production && !('error' in production)) return { source: 'production' as const, ...production };
-  const local = await localOutlookEvidence();
+  if (production && !('error' in production)) return { source: 'production' as const, ...(await withSearchInterest(production)) };
+  const local = await withSearchInterest(await localOutlookEvidence());
   return production
     ? { source: 'local' as const, warning: `Production evidence unavailable (${production.error}); this is the local database, which may be stale. Check dates of cited pins with get_pin before relying on them.`, ...local }
     : { source: 'local' as const, ...local };
+}
+
+// Google search interest in each stock over the last TREND_DAYS days (the "Searches"
+// line on /trades), summarised for the run: `now` is the latest hour and `peak` the
+// busiest, both 0-100 against the busiest hour of those days; `lastDay` is the last
+// 24 hours' mean over the days before it as a ratio (above 1: more searched than
+// before). null when Google gave nothing; read one ticker at a time, kept for hours.
+export type SearchInterest = { now: number; peak: number; lastDay: number | null } | null;
+
+export function summariseInterest(series: number[] | null): SearchInterest {
+  if (!series?.length) return null;
+  const mean = (v: number[]) => v.reduce((a, b) => a + b, 0) / v.length;
+  const last = series.slice(-24);
+  const before = series.slice(0, -24);
+  const base = before.length ? mean(before) : 0;
+  return { now: series.at(-1)!, peak: Math.max(...series), lastDay: base ? Math.round((mean(last) / base) * 100) / 100 : null };
+}
+
+async function withSearchInterest<T extends { stocks: unknown[] }>(evidence: T) {
+  const stocks = [];
+  for (const stock of evidence.stocks as { symbol: string }[]) stocks.push({ ...stock, searchInterest: summariseInterest(await stockSearchInterest(stock.symbol).catch(() => null)) });
+  return { ...evidence, searchInterestDays: TREND_DAYS, stocks };
 }
 
 // Every cited pin must exist; its title is the pin's own, so a pick never

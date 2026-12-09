@@ -661,7 +661,9 @@ Nothing else needs review: the figures are computed, never estimated.
 **Reads** `stock_outlook_evidence`: the 30 stocks most covered by pins from a week back to a week
 ahead (company, related and supplier tickers), each with its pin count, mean pin sentiment, newest
 pin titles, last close, 5-session change, up/down streak, distance above the 200-week average and
-high-volume days of the last 14 days, plus `current`, the picks now saved.
+high-volume days of the last 14 days and its Google search interest (`searchInterest`: `now`, `peak`
+and `lastDay` over the last 3 days, read by the job itself from `src/server/googleTrends.ts`, one
+ticker at a time, null when Google throttles), plus `current`, the picks now saved.
 **Does** (owner, 2026-12-06: "given all the pins and updates scraped information project the top
 bullish and bearish stock for the week ... add this for 6am/pm job"): weigh that with
 `pins_this_week`, `pins_changed_since_last_run`, the run's own scraped news and, where it matters,
