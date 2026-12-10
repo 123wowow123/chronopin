@@ -1069,3 +1069,15 @@ Round 15 landing-tab verification notes (Nov 23 — San Antonio Iconic dishes 6 
 - Google Maps' structured `Menu` / `Kiosk Menu` tab on US food trucks (`Pana Food Truck`, `140 S Montgomery St`) can pull DoorDash-inflated prices (+30–40%) with AI-generated descriptions; cross-check against first-party storefronts (`panafoodtruck.com/store/`, `order.incentivio.com` for `Termini Brothers`) or physical truck-window photos.
 - When a Japanese venue's older website menu omits tax treatment (`Hatena Coffee — Fukuoka Tenjin`, `¥700 as printed; confirm tax treatment`), check the owner's latest Google Maps `FOOD MENU` photo and official pricing table (`フード代：500円〜(税込550円〜)`) before applying tax-included (`税込`) amounts and clearing stale `priceLabel` strings with `"priceLabel": null`.
 - On dual-format venues (`Press* Food & Wine`: `$95pp` set menu + à-la-carte sample menu sharing item names in one array), use `items_by_index` with `expected_name` to price only the à-la-carte rows while leaving set-menu component rows unpriced.
+
+## Phoenix tab fill (2026-12-09, local + prod)
+- Phoenix is the only Arizona guide. Added Food courts 5 (`.scrape/phoenix-food-courts-2026-12-09/`, prod pins 21980-21984), 17 opening
+  records (`.scrape/phoenix-openings-2026-12-09/`, prod pins 21985-22001), 5 downtown happy hours (`.scrape/phoenix-specials-2026-12-09/`,
+  prod pins 22002-22006, venues 1555-1559) and marked Salta (pin 6711) opened. Prod after: Specials 11, Coming soon 8, Just opened 14,
+  Top 9, Iconic 6, Trucks 5, Courts 5.
+- **Revisit:** Magdaleña (Dec 4), DiMaggio's (Dec 9), Clare House Social, Dash, B&R Fish Shop and Jefferson House are saved as announced
+  only; flip `openingConfirmed` and the pin date once a post-opening report exists.
+- **Gaps:** court stalls 16 of 43 have a photo (no Yelp that run); court and opening menus are unpriced samples; Mercado de los Cielos
+  (no opening date) and Baan Thai (no photo) held; H Mart counter list partly rests on older visitor accounts.
+- **Access:** Chrome refused yelp.com, postino.com, diningout.com, mouthbysouthwest.com and thechurchillphx.com; phoenixmag.com served a
+  bot check. Phoenix New Times (`/tag/openings-closings/`) was readable and was the main source.
