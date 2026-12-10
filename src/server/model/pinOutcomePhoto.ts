@@ -5,7 +5,7 @@
 // Blob Storage; the row keeps the blob URL and the credit.
 
 import { createHash } from 'node:crypto';
-import sharp from 'sharp';
+import sharp, { type Sharp } from 'sharp';
 import * as db from '../db';
 import { getBlobUrl, uploadThumb } from '../azureBlob';
 
@@ -74,6 +74,21 @@ export function photosProblem(body: unknown): PhotoInput[] | string {
   return rows;
 }
 
+// A tall photo is cut from the top, where the head is: sharp's `attention` pick
+// goes for bright cloth and background and sliced faces in half. A wide photo
+// keeps its full height, so there `attention` only chooses left and right.
+export function cropPerson(input: Sharp, meta: { width?: number; height?: number; orientation?: number }): Promise<Buffer> {
+  // EXIF orientations 5-8 turn the picture on its side.
+  const [width, height] = (meta.orientation ?? 1) >= 5 ? [meta.height!, meta.width!] : [meta.width!, meta.height!];
+  return input
+    .clone()
+    .rotate()
+    .flatten({ background: '#e8ecf1' })
+    .resize(SIZE, SIZE, { fit: 'cover', position: height > width ? 'top' : sharp.strategy.attention })
+    .jpeg({ quality: 86 })
+    .toBuffer();
+}
+
 // Downloads a source picture, crops it square around the likeliest face or
 // subject and stores it. Throws a plain sentence when it is not usable.
 async function storePicture(pinId: number, person: string, source: string, kind: PhotoKind = 'person'): Promise<string> {
@@ -107,11 +122,11 @@ async function storePicture(pinId: number, person: string, source: string, kind:
     throw new Error(`${person}: that URL is not a picture (an AVIF or video saved as .jpg?)`);
   }
   if (!meta.width || !meta.height || Math.min(meta.width, meta.height) < MIN_SIDE) throw new Error(`${person}: the picture is under ${MIN_SIDE}px`);
-  // A person is cropped square around the face; a logo or cover is kept whole,
-  // centred on a plain tile (white for logos, so a transparent crest reads).
+  // A person is cropped square so the head stays whole; a logo or cover is kept
+  // whole, centred on a plain tile (white for logos, so a transparent crest reads).
   const jpeg =
     kind === 'person'
-      ? await input.clone().rotate().flatten({ background: '#e8ecf1' }).resize(SIZE, SIZE, { fit: 'cover', position: sharp.strategy.attention }).jpeg({ quality: 86 }).toBuffer()
+      ? await cropPerson(input, meta)
       : await input.clone().rotate().flatten({ background: kind === 'logo' ? '#ffffff' : '#e8ecf1' }).resize(SIZE, SIZE, { fit: 'contain', background: kind === 'logo' ? '#ffffff' : '#e8ecf1' }).jpeg({ quality: 88 }).toBuffer();
   const hash = createHash('sha256').update(jpeg).digest('hex').slice(0, 12);
   const slug = person.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^\w]+/g, '-').replace(/^-|-$/g, '').toLowerCase() || 'item';
