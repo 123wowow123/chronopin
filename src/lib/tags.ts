@@ -23,6 +23,7 @@
 import { canonicalCategory, isCategory } from './categories';
 import { pinMarketRefs } from './predictionMarkets';
 import { CONFIDENCE_BANDS } from './referenceConfidence';
+import { topicSlug } from './topics';
 
 export type TagKind = 'award' | 'nomination' | 'topic' | 'category' | 'reserved';
 export type TagSource = 'user' | 'auto' | 'award' | 'thread';
@@ -64,6 +65,29 @@ export function tagKind(name: string): TagKind {
   return AWARD_WORD.test(name) ? 'award' : 'topic';
 }
 
+// Other spellings of one tag (lower case), and the one they are saved, searched
+// and linked as. Merged on production 2026-12-10.
+const TAG_ALIASES: Record<string, string> = {
+  'data center': 'Data Centers',
+  'data centers': 'Data Centers',
+  'data centre': 'Data Centers',
+  'data centres': 'Data Centers',
+  datacenter: 'Data Centers',
+  datacenters: 'Data Centers',
+  unitedstates: 'United States',
+};
+
+export const canonicalTag = (name: string): string => TAG_ALIASES[name.toLowerCase()] ?? name;
+
+// The /tag URL word an old spelling's page moved to, or null.
+export function movedTagSlug(slug: string): string | null {
+  for (const [alias, name] of Object.entries(TAG_ALIASES)) {
+    const to = topicSlug(name);
+    if (topicSlug(alias) === slug && slug !== to) return to;
+  }
+  return null;
+}
+
 // A tag as stored: one line, no leading "#", no double quotes (they delimit
 // search terms, see src/lib/searchTerms.ts), at most MAX_TAG_LENGTH long.
 // Null when nothing is left.
@@ -78,7 +102,7 @@ export function cleanTag(raw: unknown): string | null {
     .trim()
     .slice(0, MAX_TAG_LENGTH)
     .trim();
-  return name || null;
+  return name ? canonicalTag(name) : null;
 }
 
 // Tags without repeats, ignoring case; the first spelling wins.

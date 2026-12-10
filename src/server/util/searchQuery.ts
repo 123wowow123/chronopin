@@ -181,6 +181,7 @@ import { DINING_KEYS, type DiningAxis } from '@/lib/pinDining';
 import { HOTEL_KEYS, type HotelAxis } from '@/lib/pinHotel';
 import { isRubricYear } from '@/lib/rubricYear';
 import { type ConfidenceBand, isConfidenceBand } from '@/lib/referenceConfidence';
+import { canonicalTag } from '@/lib/tags';
 
 // One side of a rating: term, compared with the pin's rounded percentage.
 export type RatingBound = { op: '>' | '>=' | '<' | '<=' | '='; value: number };
@@ -577,7 +578,7 @@ function readParts(parts: QueryPart[]): SearchQuery {
       text.push(part.raw);
     } else if (part.negated) {
       // category: is the old name for a category's tag.
-      if ((part.field === 'tag' || part.field === 'category') && part.value) addUnique(query.excludeTags, part.value);
+      if ((part.field === 'tag' || part.field === 'category') && part.value) addUnique(query.excludeTags, canonicalTag(part.value));
     } else if (part.field === 'user') {
       addUserName(query, part.value);
     } else if (part.field === 'ticker') {
@@ -700,7 +701,8 @@ function readParts(parts: QueryPart[]): SearchQuery {
       }
     } else if (part.value) {
       // category: is the old name for a category's tag.
-      addUnique(part.field === 'company' ? query.companies : query.tags, part.value);
+      if (part.field === 'company') addUnique(query.companies, part.value);
+      else addUnique(query.tags, canonicalTag(part.value));
     }
   }
 

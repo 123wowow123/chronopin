@@ -3,6 +3,7 @@ import { identifyBot } from '@/lib/bots';
 import { isLandingPath, isReload, landingReferrerPath, pinIdOfPath, referrerSource } from '@/lib/landing';
 import { isOffered } from '@/lib/multilingual';
 import { DEFAULT_LOCALE, isLocale, LOCALE_COOKIE, localizePath, negotiateLocale, splitLocale, type Locale } from '@/lib/i18n/config';
+import { movedTagSlug } from '@/lib/tags';
 import { pinPath } from '@/lib/seo';
 import { isMonthDay } from '@/lib/onThisDay';
 import { topicSlug } from '@/lib/topics';
@@ -454,6 +455,13 @@ async function checkTopicPath(request: NextRequest, path: string, locale: Locale
     raw = decodeURIComponent(raw);
   } catch {}
   const slug = topicSlug(raw);
+  // A merged tag's old URL goes to the page of the spelling that kept it.
+  const moved = kind === 'tag' ? movedTagSlug(slug) : null;
+  if (moved) {
+    const url = request.nextUrl.clone();
+    url.pathname = localizePath(`/tag/${moved}`, locale);
+    return NextResponse.redirect(url, 308);
+  }
   const known = await topicSlugs().then((slugs) => slugs[kind].has(slug), () => undefined);
   if (known === undefined) {
     // The database is unreachable; let the page handle it.

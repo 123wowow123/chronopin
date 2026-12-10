@@ -1,33 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import {
-  THREAD_TAG,
-  CONSTRUCTION_STATUS_TAGS,
-  RESERVED_TAGS,
-  isStoredSiteTag,
-  autoTags,
-  awardTag,
-  awardTagsInText,
-  cleanTag,
-  marketTags,
-  cloudSteps,
-  cloudTags,
-  nominationTag,
-  parseTags,
-  reservedName,
-  reservedPicked,
-  reservedSuggestions,
-  reservedTag,
-  reservedValues,
-  splitTags,
-  tagKind,
-  tagParent,
-  groupTags,
-  groupSelection,
-  tagGroupPatterns,
-  tagMembers,
-  PREDICTED_TAG,
-  isPredictedPin,
-} from './tags';
+import { THREAD_TAG, CONSTRUCTION_STATUS_TAGS, RESERVED_TAGS, isStoredSiteTag, autoTags, awardTag, awardTagsInText, cleanTag, marketTags, cloudSteps, cloudTags, nominationTag, parseTags, reservedName, reservedPicked, reservedSuggestions, reservedTag, reservedValues, splitTags, tagKind, tagParent, groupTags, groupSelection, tagGroupPatterns, tagMembers, PREDICTED_TAG, isPredictedPin, movedTagSlug, uniqueTags } from './tags';
 
 describe('cleanTag', () => {
   it('trims, drops a leading # and double quotes', () => {
@@ -346,5 +318,20 @@ describe('New and Updated reserved filters', () => {
     expect(reservedPicked({ ...base, postedDays: ['today'] })).toEqual(['New']);
     expect(reservedPicked({ ...base, updatedBounds: [{ op: '>=', day: 'yesterday' }] })).toEqual(['Updated']);
     expect(reservedPicked(base)).toEqual([]);
+  });
+});
+
+describe('merged tag spellings', () => {
+  it('saves an old spelling as the one that was kept', () => {
+    expect(cleanTag('Data Centre')).toBe('Data Centers');
+    expect(uniqueTags(['DataCenter', 'Data Centres', 'UnitedStates'])).toEqual(['Data Centers', 'United States']);
+    expect(cleanTag('AI Data Center Legislation')).toBe('AI Data Center Legislation');
+  });
+
+  it('moves an old tag URL, never the kept one', () => {
+    expect(movedTagSlug('data-center')).toBe('data-centers');
+    expect(movedTagSlug('unitedstates')).toBe('united-states');
+    expect(movedTagSlug('data-centers')).toBeNull();
+    expect(movedTagSlug('anime')).toBeNull();
   });
 });
