@@ -2,6 +2,8 @@ import { SITE_KINDS, SITE_STYLE, routeFacts, type PinSiteShapeJson } from '@/lib
 import type { Translator } from '@/lib/i18n/translate';
 import Anchor from '@/components/ui/Anchor';
 
+const FOLD_BOUNDARIES = 5;
+
 // The key under a pin's map: a swatch and name for each kind of outline
 // drawn on it, how many of each, and who traced them.
 export function SiteShapeKey({ shape, t }: { shape: PinSiteShapeJson; t: Translator }) {
@@ -12,6 +14,18 @@ export function SiteShapeKey({ shape, t }: { shape: PinSiteShapeJson; t: Transla
     .map((f) => [JSON.stringify(f.properties), f.properties] as const);
   // A bare kind is a repeat whose credit the page left out (simplifyForDisplay).
   const boundaries = [...new Map(credited).values()].filter((b, _, all) => Object.keys(b).length > 1 || !all.some((o) => o !== b && o.kind === b.kind && Object.keys(o).length > 1));
+  const boundaryList = boundaries.length ? (
+    <ul className="mt-1.5 space-y-1">
+      {boundaries.map((boundary, i) => (
+        <li key={i}>
+          {boundary.name || t(`pin.siteKey.${boundary.kind}`)}
+          {boundary.observedAt ? <> · <time dateTime={boundary.observedAt}>{boundary.observedAt}</time></> : null}
+          {boundary.vintage ? <> · {boundary.vintage}</> : null}
+          {boundary.source ? <> · {boundary.sourceUrl ? <Anchor href={boundary.sourceUrl} target="_blank" rel="noopener noreferrer">{boundary.source}</Anchor> : boundary.source}</> : null}
+        </li>
+      ))}
+    </ul>
+  ) : null;
   const facts = routeFacts(shape);
   const number = new Intl.NumberFormat(t.locale, { maximumFractionDigits: 2 });
   const profile = facts?.profile;
@@ -33,18 +47,17 @@ export function SiteShapeKey({ shape, t }: { shape: PinSiteShapeJson; t: Transla
           </li>
         ))}
       </ul>
-      {boundaries.length ? (
-        <ul className="mt-1.5 space-y-1">
-          {boundaries.map((boundary, i) => (
-            <li key={i}>
-              {boundary.name || t(`pin.siteKey.${boundary.kind}`)}
-              {boundary.observedAt ? <> · <time dateTime={boundary.observedAt}>{boundary.observedAt}</time></> : null}
-              {boundary.vintage ? <> · {boundary.vintage}</> : null}
-              {boundary.source ? <> · {boundary.sourceUrl ? <Anchor href={boundary.sourceUrl} target="_blank" rel="noopener noreferrer">{boundary.source}</Anchor> : boundary.source}</> : null}
-            </li>
-          ))}
-        </ul>
-      ) : null}
+      {boundaries.length > FOLD_BOUNDARIES ? (
+        // A national map credits every state: dozens of near-identical lines.
+        <details className="mt-1.5">
+          <summary className="cursor-pointer">
+            {t('pin.siteKey.district')} ({boundaries.length})
+          </summary>
+          {boundaryList}
+        </details>
+      ) : (
+        boundaryList
+      )}
       {facts ? (
         <dl className="mt-1.5 flex flex-wrap gap-x-4 gap-y-0.5">
           {[

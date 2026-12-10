@@ -184,6 +184,8 @@ not have chronopin estimates"). Work soonest first until none due by then is lef
 - Keep `longFormSummary` scannable (owner, 2026-12-09, pin 21642 "unreadable"): one plain lead sentence, a table of
   readings (date, even-odds price, contracts), a table of the latest strike odds only, then short settlement bullets.
   A refresh adds one table row and replaces the odds table; never append a paragraph listing every strike.
+  This applies to **every** prediction-market pin, not only oil: `update_pin` refuses a summary that gains a block
+  over 450 characters or grows past 3,000 (`src/lib/wallOfText.ts`). Rewrite it; do not work around the refusal.
 - Add the Polymarket and Polymarket US market for the same commodity and month as a reference whenever one exists
   (owner, 2026-12-09), so the pin shows its table too; check both on every create and refresh. WTI:
   `polymarket.com/event/what-price-will-wti-hit-in-<month>-<year>` (pays on prices touched, not the settlement; say so

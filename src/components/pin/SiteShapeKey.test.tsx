@@ -17,4 +17,14 @@ describe('boundary map key', () => {
     expect(html).toContain('<time dateTime="2025-01">2025-01</time>');
     expect(html).not.toContain('pin.siteKey');
   });
+
+  it('folds a long list of boundary sources behind a summary', () => {
+    const district = (n: number) => boundaryShape(data, { kind: 'district', name: `District ${n}`, vintage: '2026 plan', source: 'Census', sourceUrl: 'https://example.com/d' });
+    const first = district(1);
+    const features = [1, 2, 3, 4, 5, 6].flatMap((n) => district(n).geojson.features);
+    const shape = { ...first, geojson: { ...first.geojson, features } };
+    const html = renderToStaticMarkup(createElement(SiteShapeKey, { shape, t: createTranslator(en, 'en') }));
+    expect(html).toContain('<details');
+    expect(html).toContain('Election district boundary (6)');
+  });
 });

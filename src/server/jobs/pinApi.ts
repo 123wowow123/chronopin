@@ -7,6 +7,8 @@ import type { PinForecastJson } from '@/lib/pinForecast';
 import { curatorId, isCurator } from './curators';
 export { isCurator };
 import { productionWrite } from './productionWrites';
+import { pinMarketRefs } from '@/lib/predictionMarkets';
+import { wallOfText } from '@/lib/wallOfText';
 
 // The daily jobs save through the app's own HTTP API, as a curator, because a
 // save anywhere else skips the live feed, the search index, the duplicate
@@ -135,6 +137,10 @@ export function mergePatch(pin: PinJson, patch: PinPatch): Record<string, unknow
 // The native PUT preserves ownership; use admin when the curator list excludes it.
 export async function updatePin(id: number, patch: PinPatch): Promise<PinJson> {
   const pin = await getPin(id);
+  if (typeof patch.longFormSummary === 'string' && pinMarketRefs({ sourceUrl: pin.sourceUrl, references: pin.references }).length) {
+    const wall = wallOfText(pin.longFormSummary, patch.longFormSummary);
+    if (wall) throw new ApiCallError(400, `Pin ${id}: ${wall}`);
+  }
   const author = pin.user?.userName;
   const token = isCurator(author) ? await tokenFor(author!) : await adminToken('routine pin maintenance');
   await call<PinJson>('PUT', `/api/pins/${id}`, { token, body: mergePatch(pin, patch) });
