@@ -535,3 +535,15 @@ Scanned past the 1,500-photo cap by copying `matcher.retry.js` with `s <= 4500` 
 - Yelp review text is not in fetched HTML: open `/biz/<slug>?q=<dish>` in the tab and read the DOM, about 8 s apart.
 - No branch match: Her Place Supper Club, Restaurant Orsay, The Vig PV, Beatrix River North.
 - The other ~52 zero-photo US venues list almost only drinks, set menus or "bar bites"; do not rescan them for photos by name.
+
+## US venues never Yelp-scanned (2026-12-10): 112 photo slots, 7 reviews
+- Best pool found so far: US content records that have photos but none sourced from Yelp (91 venues, ~1,700 uncovered dishes). 24 famous
+  counters scanned (~65 min, 900-photo cap, no 403) gave 164 candidates, 108 kept. Evidence `.scrape/us-iconic-photos-2026-12-10/`.
+- Not scanned yet: the other ~67 of that pool. Katz's gallery serves only 30 photos; Neptune Oyster, K Vida, Braseros: no caption matches;
+  Brix Barbecue and Old Ebbitt: no branch match. Prince's South local menu lacks 4 items prod has.
+- **Roscoe's closed (marked 2026-12-10, owner approved):** operations suspended "until further notice" in December 2026. Pin 21131 got
+  "(closed)" in the title, a cited closure paragraph, and the guide card (content 1987) a "Closed since" line; no end date, since it is a
+  suspension. Use the same pattern for other closures, and revisit if it reopens. Only the Hollywood branch has a pin.
+- `saveDishReviews.py` keeps one review per `sourceUrl` per item: a second Yelp quote on the same dish replaces the first (3 of 10
+  catalog rows were lost this way). Give each dish one quote per venue page.
+- Large result sets: give the local helper a POST handler and send `localStorage` to a file instead of reading truncated tool output.
