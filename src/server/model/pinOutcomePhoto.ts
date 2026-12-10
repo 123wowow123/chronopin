@@ -14,7 +14,17 @@ export const PHOTO_KINDS: PhotoKind[] = ['person', 'logo', 'cover'];
 
 export type OutcomePhoto = { label: string; person: string; kind: PhotoKind; imageUrl: string; imageSource?: string | null; authorName: string | null; authorUrl: string | null };
 
-export const outcomeKey = (label: string) => label.trim().toLowerCase();
+// Exchanges spell one name differently ("J.D. Vance" and "JD Vance", "Rosalía" and
+// "Rosalia"), so accents, a letter's trailing period and extra spaces are ignored.
+// A decimal's point stays: "2.5" is not "25".
+export const outcomeKey = (label: string) =>
+  label
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/(?<=\p{L})\./gu, '')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .toLowerCase();
 
 export function outcomePhotosForPin(pinId: number): Promise<OutcomePhoto[]> {
   return db.query<OutcomePhoto>(`SELECT "label", "person", "kind", "imageUrl", "imageSource", "authorName", "authorUrl" FROM "PinOutcomePhoto" WHERE "pinId" = $1`, [pinId]);
