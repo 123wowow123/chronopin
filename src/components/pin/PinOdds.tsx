@@ -208,7 +208,7 @@ function CardMarket({ market, source = market?.source }: { market?: MarketOdds; 
       </div>
       <ul ref={listRef} className="flex flex-col gap-1">
         {shown.map((outcome) => (
-          <Outcome key={outcome.label} outcome={outcome} compact />
+          <Outcome key={outcome.label} outcome={outcome} compact closed={market?.closed} />
         ))}
         {/* Rows a market is short of (or all of them, before it arrives). */}
         {Array.from({ length: CARD_OUTCOMES - shown.length }, (_, i) => (
@@ -276,6 +276,7 @@ function Market({ market, pinId, ours }: { market: MarketOdds; pinId: number; ou
             outcome={outcome}
             ours={hasOurs ? (ourChance.get(outcome.label) ?? null) : undefined}
             compact={false}
+            closed={market.closed}
             photo={photos}
             active={outcome.label === active?.label}
             onPick={() => setPicked(outcome.label === active?.label ? null : outcome.label)}
@@ -354,8 +355,11 @@ function Outcome({
   photo = false,
   active = false,
   onPick,
+  closed,
 }: {
   outcome: MarketOutcome;
+  // The market is resolved: its range is no longer growing.
+  closed?: boolean;
   // Chronopin's chance for this row (null = none given), undefined when the market has no such column.
   ours?: number | null;
   compact: boolean;
@@ -480,7 +484,7 @@ function Outcome({
         {percent(shown)}
         {range ? (
           <span className="sr-only">
-            {t('odds.range', {
+            {t(closed ? 'odds.range' : 'odds.rangeOpen', {
               low: percent(range.low),
               high: percent(range.high),
             })}

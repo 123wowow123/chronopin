@@ -1395,6 +1395,7 @@ const id: Messages = {
     showResolved: 'Tampilkan {count} yang selesai',
     hideResolved: 'Sembunyikan yang selesai',
     range: 'Diperdagangkan antara {low} dan {high} sebelum ditutup',
+    rangeOpen: 'Sejauh ini diperdagangkan antara {low} dan {high}',
     rangeLow: 'Rendah',
     rangeHigh: 'Tinggi',
     updated: 'Diperbarui {time}',

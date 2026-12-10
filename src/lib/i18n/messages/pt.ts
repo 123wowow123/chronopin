@@ -1385,6 +1385,7 @@ const pt: Messages = {
     showResolved: 'Mostrar {count} resolvidos',
     hideResolved: 'Ocultar resolvidos',
     range: 'Negociado entre {low} e {high} antes de encerrar',
+    rangeOpen: 'Negociado entre {low} e {high} até agora',
     rangeLow: 'Mín.',
     rangeHigh: 'Máx.',
     updated: 'Atualizado {time}',

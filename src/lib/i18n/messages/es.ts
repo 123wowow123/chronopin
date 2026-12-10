@@ -1394,6 +1394,7 @@ const es: Messages = {
     showResolved: 'Mostrar {count} resueltos',
     hideResolved: 'Ocultar resueltos',
     range: 'Cotizó entre {low} y {high} antes de cerrar',
+    rangeOpen: 'Ha cotizado entre {low} y {high} hasta ahora',
     rangeLow: 'Mín.',
     rangeHigh: 'Máx.',
     updated: 'Actualizado a las {time}',

@@ -1388,6 +1388,7 @@ const ja: Messages = {
     showResolved: '決着済み {count} 件を表示',
     hideResolved: '決着済みを隠す',
     range: '終了前は {low}〜{high} で推移',
+    rangeOpen: 'これまで {low}〜{high} で推移',
     rangeLow: '安値',
     rangeHigh: '高値',
     updated: '{time} 更新',

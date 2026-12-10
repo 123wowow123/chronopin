@@ -1395,6 +1395,7 @@ const ms: Messages = {
     showResolved: 'Tunjukkan {count} yang selesai',
     hideResolved: 'Sembunyikan yang selesai',
     range: 'Didagangkan antara {low} dan {high} sebelum ditutup',
+    rangeOpen: 'Setakat ini didagangkan antara {low} dan {high}',
     rangeLow: 'Rendah',
     rangeHigh: 'Tinggi',
     updated: 'Dikemas kini {time}',

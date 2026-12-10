@@ -2284,3 +2284,5 @@ Batch folder (gitignored): `.scrape/prod-batches/cleanview-2026-10-14/`. Source:
 - Yelp batches E/F/G done on newly pinned venues (2026-12-09); remaining: Bulla 2228, Swift's Attic 2224, Kendall 2317; six held backing pins need sourced opening dates.
 - Bulla 2228 scanned (batch H, 6 photos); remaining: Swift's Attic 2224, Kendall 2317.
 - All 121 backing pins posted (six with estimated placeholder dates 2026-12-09); replace estimates when a sourced opening date is found.
+- Photo-gap large run 2026-12-09: batches I/J/K added about 230 photos; Kendall resolved; Petit Robert 2280 has no Yelp match; ~4.4k items still bare (most have no caption naming them).
+- Deep-gallery pass (offset 1500+) low yield: +10 entries on Toulouse and Roka Akor; Yelp is exhausted for the big venues.

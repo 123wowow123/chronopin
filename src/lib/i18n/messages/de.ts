@@ -1394,6 +1394,7 @@ const de: Messages = {
     showResolved: '{count} abgeschlossene anzeigen',
     hideResolved: 'Abgeschlossene ausblenden',
     range: 'Handelte vor dem Abschluss zwischen {low} und {high}',
+    rangeOpen: 'Handelte bisher zwischen {low} und {high}',
     rangeLow: 'Tief',
     rangeHigh: 'Hoch',
     updated: 'Aktualisiert um {time}',

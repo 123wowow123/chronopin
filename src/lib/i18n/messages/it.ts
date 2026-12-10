@@ -1385,6 +1385,7 @@ const it: Messages = {
     showResolved: 'Mostra {count} risolti',
     hideResolved: 'Nascondi risolti',
     range: 'Scambiato tra {low} e {high} prima della chiusura',
+    rangeOpen: 'Finora scambiato tra {low} e {high}',
     rangeLow: 'Min',
     rangeHigh: 'Max',
     updated: 'Aggiornato {time}',

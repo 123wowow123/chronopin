@@ -178,6 +178,17 @@ not have chronopin estimates"). Work soonest first until none due by then is lef
 - One pin per commodity per month: tag `Predicted`, `dateConfidence: 'estimated'`, dated to the month's
   **settlement date**, quoting the modal strike distribution and dollar volume, under `@EnergyDesk` or `@EconDesk`.
 - Thread to the prior month's pin in that commodity's chain (`parentId`); any author may be in the chain (threads are no longer limited to one author, 2026-11-26).
+- Never put an earlier month's `kalshi.com/markets/...` page in a pin's `sourceUrl`, references or cites: the pin page
+  draws an odds table for every market page it links (2026-12-09, pin 21642 showed November's). Cite the prior
+  settlement with the `api.elections.kalshi.com` event URL instead.
+- Keep `longFormSummary` scannable (owner, 2026-12-09, pin 21642 "unreadable"): one plain lead sentence, a table of
+  readings (date, even-odds price, contracts), a table of the latest strike odds only, then short settlement bullets.
+  A refresh adds one table row and replaces the odds table; never append a paragraph listing every strike.
+- Add the Polymarket and Polymarket US market for the same commodity and month as a reference whenever one exists
+  (owner, 2026-12-09), so the pin shows its table too; check both on every create and refresh. WTI:
+  `polymarket.com/event/what-price-will-wti-hit-in-<month>-<year>` (pays on prices touched, not the settlement; say so
+  in the reference). As of 2026-12-09 there was no December 2026 crude market on either, no Brent price market, and
+  Polymarket US listed only 15-minute, hourly and daily WTI up/down, which do not belong on a monthly pin.
 - After realization: write the final settlement value, set `dateConfidence: 'confirmed'`, and add reasoning on
   why the prediction hit or missed against the drivers (OPEC+ quota compliance, Hormuz/geopolitical risk premia,
   commercial and SPR inventories, global refinery demand).

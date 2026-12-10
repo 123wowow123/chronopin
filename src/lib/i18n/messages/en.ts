@@ -1395,6 +1395,7 @@ const en = {
     showResolved: 'Show {count} resolved',
     hideResolved: 'Hide resolved',
     range: 'Traded between {low} and {high} before it closed',
+    rangeOpen: 'Traded between {low} and {high} so far',
     rangeLow: 'Low',
     rangeHigh: 'High',
     updated: 'Updated {time}',

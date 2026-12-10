@@ -116,4 +116,19 @@ describe('oddsFor: titles and outcomes as shown', () => {
     const odds = await oddsFor({ source: 'Polymarket', kind: 'event', slug: 'vma-voty-2026', url: 'https://polymarket.com/event/vma-voty-2026' });
     expect(odds?.outcomes.map((o) => o.label)).toEqual(['Taylor Swift', 'Madonna']);
   });
+
+  it("dates a Polymarket price level's relistings, and only those", async () => {
+    const market = (label: string, day: string) => ({
+      groupItemTitle: label,
+      question: `Will WTI hit ${label} in October?`,
+      startDate: `2026-10-${day}T16:40:00Z`,
+      outcomes: '["Yes", "No"]',
+      outcomePrices: '["1", "0"]',
+      closed: true,
+    });
+    answer([{ title: 'WTI in October', closed: true, markets: [market('↓ $90', '01'), market('↓ $90', '12'), market('↑ $100', '01')] }]);
+    const { oddsFor } = await load();
+    const odds = await oddsFor({ source: 'Polymarket', kind: 'event', slug: 'wti-october', url: 'https://polymarket.com/event/wti-october' });
+    expect(odds?.outcomes.map((o) => o.label).sort()).toEqual(['↑ $100', '↓ $90 (from Oct 1)', '↓ $90 (from Oct 12)']);
+  });
 });

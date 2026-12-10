@@ -1592,6 +1592,7 @@ const ar: Messages = {
     showResolved: 'عرض {count} أسواق منتهية',
     hideResolved: 'إخفاء المنتهية',
     range: 'جرى التداول بين {low} و{high} قبل الإغلاق',
+    rangeOpen: 'جرى التداول بين {low} و{high} حتى الآن',
     rangeLow: 'الأدنى',
     rangeHigh: 'الأعلى',
     updated: 'حُدّث {time}',

@@ -1426,6 +1426,7 @@ const ru: Messages = {
     showResolved: 'Показать завершённые: {count}',
     hideResolved: 'Скрыть завершённые',
     range: 'До закрытия торговался в диапазоне от {low} до {high}',
+    rangeOpen: 'Пока торгуется в диапазоне от {low} до {high}',
     rangeLow: 'Мин.',
     rangeHigh: 'Макс.',
     updated: 'Обновлено {time}',

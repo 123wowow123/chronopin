@@ -1394,6 +1394,7 @@ const fr: Messages = {
     showResolved: 'Afficher {count} résolus',
     hideResolved: 'Masquer les résolus',
     range: 'Cotait entre {low} et {high} avant la clôture',
+    rangeOpen: 'A coté entre {low} et {high} jusqu’ici',
     rangeLow: 'Bas',
     rangeHigh: 'Haut',
     updated: 'Mis à jour à {time}',

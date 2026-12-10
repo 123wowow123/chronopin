@@ -1401,6 +1401,7 @@ const hi: Messages = {
     showResolved: '{count} समाधानित दिखाएँ',
     hideResolved: 'समाधानित छिपाएँ',
     range: 'बंद होने से पहले {low} से {high} के बीच कारोबार हुआ',
+    rangeOpen: 'अब तक {low} से {high} के बीच कारोबार हुआ',
     rangeLow: 'न्यूनतम',
     rangeHigh: 'अधिकतम',
     updated: '{time} अपडेट किया गया',

@@ -1388,6 +1388,7 @@ const zh: Messages = {
     showResolved: '显示 {count} 个已结算',
     hideResolved: '隐藏已结算',
     range: '收盘前在 {low} 至 {high} 之间波动',
+    rangeOpen: '目前交易区间为 {low} 至 {high}',
     rangeLow: '最低',
     rangeHigh: '最高',
     updated: '{time} 更新',

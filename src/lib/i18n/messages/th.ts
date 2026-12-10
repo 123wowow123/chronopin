@@ -1384,6 +1384,7 @@ const th: Messages = {
     showResolved: 'แสดงที่สิ้นสุดแล้ว {count}',
     hideResolved: 'ซ่อนที่สิ้นสุดแล้ว',
     range: 'ซื้อขายระหว่าง {low} ถึง {high} ก่อนปิด',
+    rangeOpen: 'จนถึงตอนนี้ซื้อขายระหว่าง {low} ถึง {high}',
     rangeLow: 'ต่ำสุด',
     rangeHigh: 'สูงสุด',
     updated: 'อัปเดต {time}',

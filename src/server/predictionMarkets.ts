@@ -200,6 +200,21 @@ function marketImage(m: Json): string | undefined {
   return typeof url === 'string' && url.startsWith('https://') ? url : undefined;
 }
 
+// Polymarket lists a price level again once it has traded away, as a new market
+// that counts only prices from its own start ("↓ $90" five times in a month,
+// not all settled alike). Such repeats are dated so the rows can be told apart.
+function relistingLabels(markets: Json[]): (m: Json) => string {
+  const label = (m: Json): string => m.groupItemTitle || m.question;
+  const key = (m: Json) => `${label(m)}\n${m.question}`;
+  const listings = new Map<string, number>();
+  for (const m of markets) if (m.active !== false) listings.set(key(m), (listings.get(key(m)) ?? 0) + 1);
+  return (m) => {
+    const start = new Date(m.startDate ?? '');
+    if ((listings.get(key(m)) ?? 0) < 2 || Number.isNaN(start.getTime())) return label(m);
+    return `${label(m)} (from ${start.toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' })})`;
+  };
+}
+
 async function polymarket(ref: Extract<MarketRef, { source: 'Polymarket' }>): Promise<MarketOdds | null> {
   const fetchedAt = new Date().toISOString();
   if (ref.kind === 'market') {
@@ -229,6 +244,7 @@ async function polymarket(ref: Extract<MarketRef, { source: 'Polymarket' }>): Pr
   // their Yes side. An open event's settled sub-markets (a candidate who
   // dropped out) are left off, and so are inactive ones: the spare slots an
   // event is created with ("A", "B" ... at 50%, never traded).
+  const labelFor = relistingLabels(markets);
   const outcomes =
     markets.length === 1
       ? polymarketOutcomes(markets[0])
@@ -236,7 +252,7 @@ async function polymarket(ref: Extract<MarketRef, { source: 'Polymarket' }>): Pr
           .filter((m) => m.active !== false && (closed || decided || !m.closed))
           .map((m) => {
             const yes = polymarketOutcomes(m).find((o) => o.label.toLowerCase() === 'yes');
-            return { label: m.groupItemTitle || m.question, probability: yes?.probability ?? null, volume: num(m.volume), history: yes?.history, image: marketImage(m) };
+            return { label: labelFor(m), probability: yes?.probability ?? null, volume: num(m.volume), history: yes?.history, image: marketImage(m) };
           });
   return {
     source: 'Polymarket',
