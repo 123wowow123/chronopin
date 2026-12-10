@@ -2313,6 +2313,7 @@ const en = {
     companiesTitle: 'All companies',
     tagsDescription: 'Every subject on {site} with upcoming release dates, events and deadlines, by how many pins it has.',
     companiesDescription: 'Every company on {site} with upcoming launches, releases, earnings and events, by how many pins it has.',
+    noCompanyMatch: 'No company matches that name.',
   },
   person: {
     title: '{name}: profile, earnings and record',

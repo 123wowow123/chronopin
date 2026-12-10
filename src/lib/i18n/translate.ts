@@ -68,9 +68,17 @@ function pick(message: Message, locale: Locale, values?: Values): string {
 }
 
 // Numbers print in the language's own way ("1,234" / "1.234" / "1 234");
-// {count} too, so "1,234 views" reads right everywhere.
-function show(value: string | number, locale: Locale): string {
+// {count} too, so "1,234 views" reads right everywhere. A {year} is a name,
+// not a quantity: "2026", never "2,026".
+const yearFormats = new Map<Locale, Intl.NumberFormat>();
+
+function show(name: string, value: string | number, locale: Locale): string {
   if (typeof value !== 'number') return value;
+  if (name === 'year') {
+    let format = yearFormats.get(locale);
+    if (!format) yearFormats.set(locale, (format = new Intl.NumberFormat(INTL_LOCALES[locale], { useGrouping: false })));
+    return format.format(value);
+  }
   let format = numberFormats.get(locale);
   if (!format) numberFormats.set(locale, (format = new Intl.NumberFormat(INTL_LOCALES[locale], { maximumFractionDigits: 2 })));
   return format.format(value);
@@ -78,7 +86,7 @@ function show(value: string | number, locale: Locale): string {
 
 function fill(text: string, locale: Locale, values?: Values): string {
   if (!values) return text;
-  return text.replace(/\{(\w+)\}/g, (whole, name: string) => (name in values ? show(values[name], locale) : whole));
+  return text.replace(/\{(\w+)\}/g, (whole, name: string) => (name in values ? show(name, values[name], locale) : whole));
 }
 
 export function createTranslator(messages: Messages, locale: Locale, fallback?: Messages): Translator {

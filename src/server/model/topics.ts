@@ -52,14 +52,45 @@ export default class Topics {
     );
   }
 
+  // A picture for each of a few tags: the thumb of one of its latest shown pins,
+  // a different one per tag.
+  static async tagPictures(names: string[], minConfidence: number | null) {
+    const rows = await db.query<{ name: string; thumbName: string }>(
+      `
+      SELECT "n"."name", "pic"."thumbName"
+      FROM unnest($2::text[]) WITH ORDINALITY AS "n"("name", "at")
+        CROSS JOIN LATERAL (
+          SELECT "m"."thumbName", "p"."utcStartDateTime" AS "start"
+          FROM "PinTagView" AS "tg"
+            JOIN "Pin" AS "p" ON "p"."id" = "tg"."pinId"
+            JOIN "PinMedium" AS "pm" ON "pm"."pinId" = "p"."id" AND "pm"."utcDeletedDateTime" IS NULL
+            JOIN "Medium" AS "m" ON "m"."id" = "pm"."mediumId"
+          WHERE "tg"."name" = "n"."name"::citext AND "m"."thumbName" IS NOT NULL
+            AND "p"."utcStartDateTime" <= now() AND ${SHOWN}
+          ORDER BY "p"."utcStartDateTime" DESC, "p"."id" DESC, "pm"."weight" DESC, "pm"."id"
+          LIMIT 24
+        ) AS "pic"
+      ORDER BY "n"."at", "pic"."start" DESC`,
+      [minConfidence, names],
+    );
+    const picked = new Map<string, string>();
+    const used = new Set<string>();
+    for (const { name, thumbName } of rows) {
+      if (picked.has(name) || used.has(thumbName)) continue;
+      picked.set(name, thumbName);
+      used.add(thumbName);
+    }
+    return picked;
+  }
+
   static companies(minConfidence: number | null) {
     return memo('companies', minConfidence, () => Topics.loadCompanies(minConfidence));
   }
 
   private static loadCompanies(minConfidence: number | null) {
-    return db.query<{ id: number; name: string; pins: number }>(
+    return db.query<{ id: number; name: string; logoUrl: string | null; pins: number }>(
       `
-      SELECT "c"."id", "c"."name"::text AS "name", count(*)::int AS "pins"
+      SELECT "c"."id", "c"."name"::text AS "name", NULLIF("c"."logoUrl", '') AS "logoUrl", count(*)::int AS "pins"
       FROM "Company" AS "c"
         JOIN "Pin" AS "p" ON "p"."companyId" = "c"."id"
       WHERE ${SHOWN}

@@ -2313,6 +2313,7 @@ const id: Messages = {
     companiesTitle: 'Semua perusahaan',
     tagsDescription: 'Setiap subjek di {site} dengan tanggal rilis, acara, dan tenggat yang akan datang, menurut jumlah pinnya.',
     companiesDescription: 'Setiap perusahaan di {site} dengan peluncuran, rilis, laporan keuangan, dan acara yang akan datang, menurut jumlah pinnya.',
+    noCompanyMatch: 'Tidak ada perusahaan yang cocok dengan nama itu.',
   },
   person: {
     title: '{name}: profil, penghasilan, dan rekam jejak',

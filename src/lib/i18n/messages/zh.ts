@@ -2303,6 +2303,7 @@ const zh: Messages = {
     companiesTitle: '全部公司',
     tagsDescription: '{site} 上有即将到来的发布日期、活动和截止日期的所有主题，按 Pin 数量排列。',
     companiesDescription: '{site} 上有即将到来的发布、上市、财报和活动的所有公司，按 Pin 数量排列。',
+    noCompanyMatch: '没有匹配该名称的公司。',
   },
   person: {
     title: '{name}：简介、收入与履历',

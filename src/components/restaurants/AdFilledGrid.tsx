@@ -13,13 +13,14 @@ const AD_CARD_EVERY = 8;
 // with ad cards (the 'card-grid' placement) mixed in after every eighth card
 // and - once the whole list is here (`complete`) - as many more at the end as
 // it takes to leave no row short. The columns are read from the grid itself,
-// so the fill follows the screen: three, two or one to a row.
+// so the fill follows the screen: three, two or one to a row. Ads never
+// outnumber the cards: a list of one gets one ad, even if the row stays short.
 export function AdFilledGrid({ cards, complete = true, className = styles.cardGrid }: { cards: ReactNode[]; complete?: boolean; className?: string }) {
   const loaded = cards.length;
   const adsOn = useRestaurantCardAds();
   const [columns, setColumns] = useState(1);
   const mids = Math.floor((loaded - 1) / AD_CARD_EVERY);
-  const wanted = adsOn && loaded > 0 ? Math.min(SLOT_COUNT['card-grid'], mids + (complete ? columns - 1 : 0)) : 0;
+  const wanted = adsOn && loaded > 0 ? Math.min(SLOT_COUNT['card-grid'], loaded, mids + (complete ? columns - 1 : 0)) : 0;
   const { ref, ads } = useAds('card-grid', undefined, wanted);
   useEffect(() => {
     const grid = ref.current;

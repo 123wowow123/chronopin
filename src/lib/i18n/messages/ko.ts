@@ -2304,6 +2304,7 @@ const ko: Messages = {
     companiesTitle: '모든 기업',
     tagsDescription: '{site}에서 다가오는 출시일, 이벤트, 마감일이 있는 모든 주제(핀 수 순).',
     companiesDescription: '{site}에서 다가오는 공개, 출시, 실적 발표, 이벤트가 있는 모든 기업(핀 수 순).',
+    noCompanyMatch: '해당 이름과 일치하는 기업이 없습니다.',
   },
   person: {
     title: '{name}: 프로필, 수입, 이력',

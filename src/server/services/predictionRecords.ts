@@ -9,6 +9,7 @@
 import { favoriteWon, scoreMarket, settlement, summarize, type AccuracySummary, type OutcomeOdds } from '@/lib/predictionAccuracy';
 import { pinMarketRefs, type MarketOdds, type MarketRef } from '@/lib/predictionMarkets';
 import * as db from '../db';
+import PinView from '../model/pinView';
 import { oddsFor, priceAt } from '../predictionMarkets';
 import log from '../util/log';
 
@@ -233,6 +234,8 @@ export type PredictionEntry = {
   pinDateConfidence: string;
   pinStart: string;
   pinOriginalStart: string | null;
+  // The pin's picture, else its company's logo.
+  picture: { thumbName: string | null; originalUrl: string | null; logo?: boolean } | null;
 };
 
 export type PredictionReport = { live: AccuracySummary; historical: AccuracySummary; open: number; voided: number; entries: PredictionEntry[] };
@@ -270,6 +273,7 @@ export async function predictionReport(source: string | null = null): Promise<Pr
      ORDER BY COALESCE("r"."utcResolvedDateTime", "r"."utcSnapshotDateTime") DESC, "r"."id" DESC`,
     [source],
   );
+  const pictures = await PinView.pictures([...new Set(rows.map((r) => r.pinId))], { companyLogo: true });
   type Scored = { forecasts: ReturnType<typeof scoreMarket>; favoriteWon: boolean | null };
   const scored: Record<'live' | 'historical', Scored[]> = { live: [], historical: [] };
   const entries: PredictionEntry[] = rows.map((r) => {
@@ -296,6 +300,7 @@ export async function predictionReport(source: string | null = null): Promise<Pr
       pinDateConfidence: r.dateConfidence,
       pinStart: r.utcStartDateTime.toISOString(),
       pinOriginalStart: r.originalStartDate,
+      picture: pictures.get(r.pinId) ?? null,
     };
   });
   return {

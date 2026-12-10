@@ -315,18 +315,13 @@ export function TravelView({
 
             {featured && (featuredPic?.thumbName || featuredPic?.originalUrl) ? (
               <LandingMediaGallery name={featured.productName ?? featured.title} href={pinPath(featured)} media={featured.media} className={`${styles.featured} ${styles.landingHero}`}>
-                <div className={styles.featuredShade} />
+                <div className={`${styles.featuredShade} ${styles.deepShade}`} />
                 <span className={styles.featuredBadge}>{t('guides.products.selection', { site: siteName.toUpperCase() })}</span>
                 <div className={styles.featuredCopy}>
                   <p>
                     {featured.destination}{featuredPrice ? ` · ${featuredPrice.isRange ? '' : `${gt('from')} `}${featuredPrice.formatted} ${gt('perNight')}` : ''} · {gt('score', { score: featured.rubricScore.toFixed(1) })}
                   </p>
                   <h2>{featured.productName ?? featured.title}</h2>
-                  {featured.hotel.reviews?.[0]?.quote && (
-                    <p className="mt-1 mb-2 line-clamp-2 text-xs italic text-[#f6f3eb]/90 font-serif">
-                      &ldquo;{featured.hotel.reviews[0].quote}&rdquo;
-                    </p>
-                  )}
                   <span className="flex items-center justify-between">
                     <span>
                       {gt('bestTime', { range: formatMonthRange(featured.bestTimeToGo.recommendedMonths, intl, gt('yearRound')) })}

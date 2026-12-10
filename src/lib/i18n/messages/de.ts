@@ -2309,6 +2309,7 @@ const de: Messages = {
     companiesTitle: 'Alle Unternehmen',
     tagsDescription: 'Alle Themen auf {site} mit anstehenden Veröffentlichungsterminen, Ereignissen und Fristen, nach Anzahl der Pins.',
     companiesDescription: 'Alle Unternehmen auf {site} mit anstehenden Starts, Veröffentlichungen, Quartalszahlen und Ereignissen, nach Anzahl der Pins.',
+    noCompanyMatch: 'Kein Unternehmen passt zu diesem Namen.',
   },
   person: {
     title: '{name}: Profil, Einkünfte und Bilanz',

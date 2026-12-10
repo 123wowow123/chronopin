@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { connection } from 'next/server';
+import { PinThumb } from '@/components/pin/PinThumb';
 import Link from '@/components/ui/Link';
 import { siteName } from '@/lib/appConfig';
 import { compactUsd, dateFormat } from '@/lib/format';
@@ -105,36 +106,65 @@ export default async function PredictionsPage({ searchParams }: { searchParams: 
     return e.pinDateConfidence === 'confirmed' ? t('predictions.pinConfirmed') : t('predictions.pinPredicted');
   }
 
-  function row(e: PredictionEntry) {
-    const result =
-      e.status === 'open' ? t('predictions.open') : e.status === 'void' ? t('predictions.void') : e.favoriteWon ? t('predictions.hit') : t('predictions.miss');
-    const tone =
-      e.status === 'resolved' ? (e.favoriteWon ? 'text-green-700 dark:text-green-400' : 'text-red-700 dark:text-red-400') : 'text-muted';
+  // One of a card's markets: what it asked, the favorite's chance and how it settled.
+  function market(e: PredictionEntry) {
+    const resolved = e.status === 'resolved';
+    const result = e.status === 'void' ? t('predictions.void') : resolved ? t(e.favoriteWon ? 'predictions.hit' : 'predictions.miss') : null;
+    const badge = !resolved ? 'bg-raised-2 text-muted' : e.favoriteWon ? 'bg-success/12 text-success' : 'bg-danger/12 text-danger';
+    const fill = !resolved ? 'bg-accent' : e.favoriteWon ? 'bg-success' : 'bg-danger';
     return (
-      <li key={e.id} className="surface rounded-2xl p-4">
-        <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-1">
-          <Link href={pinPath({ id: e.pinId, title: e.pinTitle })} className="font-semibold hover:underline">{e.pinTitle}</Link>
-          <span className={`text-sm font-semibold ${tone}`}>{result}</span>
+      <li key={e.id} className="py-3 first:pt-0 last:pb-0">
+        <div className="flex items-start justify-between gap-3">
+          <a href={e.marketUrl} target="_blank" rel="noopener noreferrer" className="min-w-0 text-sm font-medium hover:underline">{e.question}</a>
+          {result ? <span className={`shrink-0 rounded-full px-2.5 py-0.5 text-xs font-semibold ${badge}`}>{result}</span> : null}
         </div>
-        <p className="mt-1 text-sm text-muted">
-          <a href={e.marketUrl} target="_blank" rel="noopener noreferrer" className="hover:underline">{e.source}</a>: {e.question}
-        </p>
-        <p className="mt-2 text-sm">
+        {e.favorite ? (
+          <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-raised-2" aria-hidden>
+            <div className={`h-full rounded-full ${fill}`} style={{ width: `${Math.round(e.favorite.probability * 100)}%` }} />
+          </div>
+        ) : null}
+        <p className="mt-1.5 text-sm">
           {e.favorite ? t('predictions.favorite', { label: e.favorite.label, chance: percent.format(e.favorite.probability) }) : null}
-          {e.winner ? <> · {t('predictions.winner', { winner: e.winner })}</> : null}
+          {e.winner ? <> · <span className="font-semibold">{t('predictions.winner', { winner: e.winner })}</span></> : null}
         </p>
-        <p className="mt-2 flex flex-wrap gap-2 text-xs">
-          {[PREDICTION_MARKET_TAG, e.source].map((name) => (
-            <Link key={name} href={tagSearch(name)} prefetch={false} className={`${chip} ${idle}`}>{name}</Link>
-          ))}
-        </p>
-        <p className="mt-2 text-xs text-subtle">
-          {e.basis === 'historical' ? t('predictions.historicalOdds', { days: HISTORICAL_DAYS, date: day(e.snapshotAt) }) : t('predictions.recordedOn', { date: day(e.snapshotAt) })}
-          {e.resolvedAt ? ` · ${t('predictions.settledOn', { date: day(e.resolvedAt) })}` : ''}
-          {e.volume ? ` · ${t('predictions.volume', { amount: usd.format(e.volume) })}` : ''}
-          {` · ${pinDate(e)}`}
+        <p className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-subtle">
+          <Link href={tagSearch(e.source)} prefetch={false} className={`${chip} ${idle} !px-2 !py-0.5`}>{e.source}</Link>
+          <span>
+            {e.basis === 'historical' ? t('predictions.historicalOdds', { days: HISTORICAL_DAYS, date: day(e.snapshotAt) }) : t('predictions.recordedOn', { date: day(e.snapshotAt) })}
+            {e.resolvedAt ? ` · ${t('predictions.settledOn', { date: day(e.resolvedAt) })}` : ''}
+            {e.volume ? ` · ${t('predictions.volume', { amount: usd.format(e.volume) })}` : ''}
+          </span>
         </p>
       </li>
+    );
+  }
+
+  // A pin cites several markets, so each pin gets one card listing them all.
+  function cards(entries: PredictionEntry[], limit = Infinity) {
+    const pins = [...Map.groupBy(entries, (e) => e.pinId).values()].slice(0, limit);
+    return (
+      <ul className="grid gap-4">
+        {pins.map((markets) => {
+          const [pin] = markets;
+          const href = pinPath({ id: pin.pinId, title: pin.pinTitle });
+          return (
+            <li key={pin.pinId} className="surface rounded-2xl p-4 sm:p-5">
+              <div className="mb-3 flex items-start gap-3 border-b border-line pb-3 sm:gap-4">
+                <Link href={href} prefetch={false} tabIndex={-1} aria-hidden className="shrink-0">
+                  <PinThumb {...pin.picture} title={pin.pinTitle} className="h-14 w-20 !rounded-lg sm:h-[81px] sm:w-[120px]" />
+                </Link>
+                <div className="min-w-0">
+                  <h3 className="leading-snug font-semibold sm:text-lg">
+                    <Link href={href} className="hover:underline">{pin.pinTitle}</Link>
+                  </h3>
+                  <p className="mt-1 text-xs text-subtle first-letter:uppercase">{pinDate(pin)}</p>
+                </div>
+              </div>
+              <ul className="divide-y divide-line">{markets.map(market)}</ul>
+            </li>
+          );
+        })}
+      </ul>
     );
   }
 
@@ -168,7 +198,10 @@ export default async function PredictionsPage({ searchParams }: { searchParams: 
       {calibration(report.live)}
       <section className="mb-12">
         {settled('live').length ? (
-          <ul className="grid gap-3">{settled('live').map(row)}</ul>
+          <>
+            <h2 className="mb-4 text-xl font-semibold">{t('predictions.settledTitle')} · {settled('live').length}</h2>
+            {cards(settled('live'))}
+          </>
         ) : (
           <p className="surface rounded-2xl p-5 text-muted">{t('predictions.noneSettled')}</p>
         )}
@@ -177,7 +210,7 @@ export default async function PredictionsPage({ searchParams }: { searchParams: 
       {open.length ? (
         <section className="mb-12">
           <h2 className="mb-4 text-xl font-semibold">{t('predictions.openTitle')} · {open.length}</h2>
-          <ul className="grid gap-3">{open.slice(0, OPEN_SHOWN).map(row)}</ul>
+          {cards(open, OPEN_SHOWN)}
         </section>
       ) : null}
 
@@ -186,7 +219,7 @@ export default async function PredictionsPage({ searchParams }: { searchParams: 
           {scoreboard(t('predictions.historicalTitle'), tiles(report.historical), t('predictions.historicalLead', { days: HISTORICAL_DAYS }))}
           {calibration(report.historical)}
           <section className="mb-12">
-            <ul className="grid gap-3">{settled('historical').slice(0, SETTLED_SHOWN).map(row)}</ul>
+            {cards(settled('historical'), SETTLED_SHOWN)}
           </section>
         </>
       ) : null}

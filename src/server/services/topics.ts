@@ -23,7 +23,7 @@ import { localizePins } from './translations';
 
 export type TopicEntry = { slug: string; name: string; pins: number };
 export type TagEntry = TopicEntry & { kind: string };
-export type CompanyEntry = TopicEntry & { id: number };
+export type CompanyEntry = TopicEntry & { id: number; logoUrl: string | null };
 
 const UPCOMING = 48;
 const PAST = 24;
@@ -41,6 +41,14 @@ export async function topicIndex(): Promise<{ tags: TagEntry[]; companies: Compa
     tags: bySlug(tags.map((t) => ({ ...t, slug: topicSlug(t.name) }))),
     companies: bySlug(companies.map((c) => ({ ...c, slug: topicSlug(c.name) }))),
   };
+}
+
+// The pictures on /tags' category tiles.
+export async function categoryPictures(names: string[]): Promise<Record<string, string>> {
+  'use cache';
+  cacheLife('hours');
+  cacheTag(TAGS.sitemap);
+  return Object.fromEntries(await Topics.tagPictures(names, await timelineMinConfidence()));
 }
 
 function bySlug<T extends TopicEntry>(entries: T[]): T[] {

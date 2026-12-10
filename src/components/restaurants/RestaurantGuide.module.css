@@ -174,6 +174,8 @@
 .landingHero { aspect-ratio:auto; height:405px; min-height:405px; }
 .landingHero .featuredShade,.landingHero .featuredBadge,.landingHero .featuredCopy { pointer-events:none; }
 .landingHero .featuredCopy { bottom:56px; }
+/* For a hero over busy architecture, where the usual shade leaves the text hard to read. */
+.landingHero .deepShade { background:linear-gradient(180deg,rgba(0,0,0,.25) 5%,transparent 25%,rgba(0,0,0,.65) 55%,rgba(0,0,0,.9)); }
 .photoGallery>.imageNote,.photoGallery>.featuredNote { pointer-events:none; }
 .landingHero .landingSlide>.imageNote { top:0; bottom:auto; padding:6px 12px; background:linear-gradient(#0008,transparent); }
 @media(max-width:760px) { .landingHero { height:340px; min-height:340px; } }

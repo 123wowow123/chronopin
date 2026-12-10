@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import { connection } from 'next/server';
 import { Suspense } from 'react';
-import { TopicLinks } from '@/components/topic/TopicView';
+import { CompanyDirectory } from '@/components/topic/CompanyDirectory';
 import { siteName } from '@/lib/appConfig';
 import { alternates, getT } from '@/lib/i18n/server';
 import { companyPath, MIN_INDEXED_PINS } from '@/lib/topics';
@@ -44,7 +44,7 @@ async function Companies() {
     <>
       <h1 className="mb-3 text-3xl font-semibold tracking-tight">{t('topic.companiesTitle')}</h1>
       <p className="mb-10 max-w-3xl text-base text-muted">{t('topic.companiesDescription', { site: siteName })}</p>
-      <TopicLinks heading={t('topic.companies')} links={shown.map((c) => ({ href: companyPath(c.name), label: c.name, pins: c.pins }))} />
+      <CompanyDirectory companies={shown.map((c) => ({ href: companyPath(c.name), name: c.name, logoUrl: c.logoUrl, pins: c.pins }))} />
     </>
   );
 }

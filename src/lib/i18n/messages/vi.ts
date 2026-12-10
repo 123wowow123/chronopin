@@ -2312,6 +2312,7 @@ const vi: Messages = {
     companiesTitle: 'Tất cả công ty',
     tagsDescription: 'Mọi chủ đề trên {site} có ngày phát hành, sự kiện và hạn chót sắp tới, theo số ghim.',
     companiesDescription: 'Mọi công ty trên {site} có sự kiện ra mắt, phát hành, báo cáo kết quả sắp tới, theo số ghim.',
+    noCompanyMatch: 'Không có công ty nào khớp với tên này.',
   },
   person: {
     title: '{name}: hồ sơ cá nhân, thu nhập và thành tích',

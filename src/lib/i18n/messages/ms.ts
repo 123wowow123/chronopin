@@ -2313,6 +2313,7 @@ const ms: Messages = {
     companiesTitle: 'Semua syarikat',
     tagsDescription: 'Setiap subjek di {site} dengan tarikh keluaran, acara dan tarikh akhir akan datang, mengikut bilangan pin.',
     companiesDescription: 'Setiap syarikat di {site} dengan pelancaran, keluaran, keputusan kewangan dan acara akan datang, mengikut bilangan pin.',
+    noCompanyMatch: 'Tiada syarikat yang sepadan dengan nama itu.',
   },
   person: {
     title: '{name}: profil, pendapatan dan rekod',

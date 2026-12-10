@@ -108,6 +108,11 @@ describe('languageAlternates', () => {
 });
 
 describe('createTranslator', () => {
+  it('prints a year without a thousands separator', () => {
+    expect(createTranslator(en, 'en')('onThisDay.headline', { year: 2017 })).toBe('In 2017:');
+    expect(createTranslator(de, 'de')('onThisDay.headline', { year: 2017 })).toContain('2017');
+  });
+
   it('fills slots and formats numbers in the language', () => {
     expect(createTranslator(en, 'en')('pin.views', { count: 1234 })).toBe('1,234 views');
     expect(createTranslator(de, 'de')('pin.views', { count: 1234 })).toBe('1.234 Aufrufe');

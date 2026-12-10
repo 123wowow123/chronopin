@@ -2300,6 +2300,7 @@ const it: Messages = {
     companiesTitle: 'Tutte le aziende',
     tagsDescription: 'Tutti gli argomenti su {site} con date di uscita, eventi e scadenze in arrivo, per numero di pin.',
     companiesDescription: 'Tutte le aziende su {site} con lanci, uscite, risultati ed eventi in arrivo, per numero di pin.',
+    noCompanyMatch: 'Nessuna azienda corrisponde a questo nome.',
   },
   person: {
     title: '{name}: profilo, guadagni e percorso',

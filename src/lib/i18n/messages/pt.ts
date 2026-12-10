@@ -2300,6 +2300,7 @@ const pt: Messages = {
     companiesTitle: 'Todas as empresas',
     tagsDescription: 'Todos os assuntos no {site} com próximas datas de lançamento, eventos e prazos, por número de pins.',
     companiesDescription: 'Todas as empresas no {site} com próximos lançamentos, estreias, resultados e eventos, por número de pins.',
+    noCompanyMatch: 'Nenhuma empresa corresponde a esse nome.',
   },
   person: {
     title: '{name}: perfil, ganhos e histórico',

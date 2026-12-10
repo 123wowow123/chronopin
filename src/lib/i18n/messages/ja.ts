@@ -2303,6 +2303,7 @@ const ja: Messages = {
     companiesTitle: 'すべての企業',
     tagsDescription: '{site}で今後の発売日、イベント、締め切りがあるすべてのテーマ（ピンの数順）。',
     companiesDescription: '{site}で今後の発表、発売、決算、イベントがあるすべての企業（ピンの数順）。',
+    noCompanyMatch: 'その名前に一致する企業はありません。',
   },
   person: {
     title: '{name}：プロフィール、収入、実績',
