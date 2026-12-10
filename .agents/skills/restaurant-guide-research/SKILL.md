@@ -1092,3 +1092,7 @@ Round 15 landing-tab verification notes (Nov 23 — San Antonio Iconic dishes 6 
   operator pages. mercadodistrict.com returned 403.
 - **Gaps:** only two food courts (American Eat Co. status unverified, Mercado San Agustín tenants unread); Penelope Pizza downtown, BRAVA and
   Core held (no post-opening evidence); most menus unpriced; no ratings. Revisit Lucky Penny BBQ, which missed its mid-October target.
+
+## Venue photos must be in Azure (2026-12-09)
+
+Never save a hotlinked `resizer.otstatic.com` URL as a venue `photo.src`: `next.config.ts` does not allow that host, so the card shows a broken image. Upload with `scripts/restaurants/uploadDishPhotos.ts` and keep the OpenTable URL only in `originalUrl`. Phoenix was repaired with `.scrape/phoenix-photofix-2026-12-09/fix.py` (45 venues); other cities were still affected on this date.
