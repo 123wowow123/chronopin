@@ -509,3 +509,29 @@ Audit first: the 121 content records (2211-2331) held 7,655 items, 4,692 still w
 ## Deep-gallery pass, Yelp batch L (2026-12-09)
 
 Scanned past the 1,500-photo cap by copying `matcher.retry.js` with `s <= 4500` and giving each venue a start offset of 1500 (Yelp serves pages beyond 1500). Toulouse (8,046 photos) gave 3,030 more photos and 46 alias matches, Roka Akor 431 and 12, Esquire Tavern 0. After the auto-filter and contact sheet only 8 photos were kept (10 entries; Toulouse 5, Roka Akor 5, verified): deep galleries are mostly old, uncaptioned or multi-dish shots, so yield is low (about 0.3 percent of photos scanned). Remaining item gaps need a different source (operator sites, OpenTable), not more Yelp depth.
+
+## Phoenix + Tucson new records 2332-2377 (2026-12-09): 14 photos, 6 reviews
+- Prod and local saved with verified readbacks; evidence in `.scrape/phx-tus-menu-media-2026-12-09/`.
+- **Start with each record's own source article** (plain fetch, 8 s apart, all 46 loaded). Phoenix New Times figcaptions name dishes; Tucson
+  Foodie photos sit behind `/_next/image?url=` (decode `url`). Only tasting write-ups give review quotes; opening announcements do not.
+- `checkedAt` on a review must be `YYYY-MM-DD` (a timestamp returns 400 `Invalid dish review evidence`).
+- Yelp (10 venues, 4-5 s per page, no 403) added 7 photos. No match: Zaki, Gibson matcha soft serve, Red chile con carne, Vampiros, Lamb
+  shawarma wrap, Pan con pollo, Salvadoran tamales. No Yelp branch match by street number: Los Plebes, The Vig PV. Not scanned: MSA Annex
+  buta katsu sando, Postino Queen Creek.
+
+## US venues with zero dish photos, first 22 (2026-12-09): 38 photos, 11 Yelp reviews
+- 100 US venues (392 food items) had no photo at all; 22 with ordinary dish names scanned. Evidence `.scrape/us-zero-photo-2026-12-09/`.
+- Yelp throttles page timers in a background tab to about 1 page a minute: use a Worker timer (as `matcher.browser.js` does). ~45 min for 22 venues, no 403.
+- A gallery can end after page 1 by mistake (Senia: 30 of 750 photos): retry once when a scan ends below offset 60.
+- No branch match: Zinqué West Hollywood, Il Cielo, Zenita, The Vig Fillmore. Zero hits: Eataly Terra, Il Moro, Carolyn's.
+- Yelp review list items carry no per-review permalink, so the 25-word budget applies per venue page (2-3 short quotes).
+- Remaining ~78 zero-photo US venues (many are drink lists or tasting courses) are the next batch.
+
+## US zero-photo venues, second 26 (2026-12-10): 16 photo slots, 10 Yelp reviews
+- 26 of the remaining 78 had matchable dish names. Evidence `.scrape/us-zero-photo-2026-12-10/`. ~35 min at 4-8 s per page, no 403.
+- Compare each candidate with the item's `note` before saving: all 3 Mixtli hits were another season's versions (menu says scallop aguachile
+  and lobster al pastor). A caption sharing two ingredients with a tasting course (Bastion) is usually a different dish.
+- Two items differing only in capitals (La Mer `Chariot de Fromages` / `de fromages`) collide on one upload filename; check before applying.
+- Yelp review text is not in fetched HTML: open `/biz/<slug>?q=<dish>` in the tab and read the DOM, about 8 s apart.
+- No branch match: Her Place Supper Club, Restaurant Orsay, The Vig PV, Beatrix River North.
+- The other ~52 zero-photo US venues list almost only drinks, set menus or "bar bites"; do not rescan them for photos by name.

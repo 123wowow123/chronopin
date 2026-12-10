@@ -14,7 +14,7 @@ import { useScrollLock } from '@/lib/client/scrollLock';
 import { refineQuery, removeFields, removeTerm, term } from '@/lib/searchTerms';
 import { DRAG_QUERY_EVENT, isPinList, pinnedQueries, queryLabel, queryNamedBy, recentQueries, recordQuery, recordRecentQuery, saveQueryName, sharedQueries, suggestQueryName, syncQueryNames, togglePinnedQuery, useQueryNames } from '@/lib/savedQueries';
 import { isCategory } from '@/lib/categories';
-import { cloudTags, groupSelection, groupTags, isReserved, isStoredSiteTag, reservedPicked, reservedTag, reservedValues, RESERVED_TAGS, type TagCount, type TagGroup } from '@/lib/tags';
+import { cloudTags, groupSelection, groupTags, isReserved, isStoredSiteTag, MARKET_TAGS, reservedPicked, reservedTag, reservedValues, RESERVED_TAGS, type TagCount, type TagGroup } from '@/lib/tags';
 import { parseSearchQuery } from '@/server/util/searchQuery';
 import { leaveDrawerForCloud, onOpenTagCloud } from '@/lib/client/controlsDrawer';
 import { mergedSection, useInDrawerPanel, useMergedPanel } from './FloatingControls';
@@ -335,6 +335,59 @@ export function TagCloud({
           onClose={closeCloud}
         />
       ) : null}
+    </div>
+  );
+}
+
+// The prediction market tags in a row of their own: grouped by category, the
+// cloud would not show them. Picked like any tag (off, picked, left out); one
+// with no pins here is dropped unless it is picked or left out.
+function MarketFilters({
+  counts,
+  selected,
+  excluded,
+  needle,
+  onToggle,
+  className = '',
+}: {
+  counts: TagCount[];
+  selected: string[];
+  excluded: string[];
+  needle: string;
+  onToggle: (name: string) => void;
+  className?: string;
+}) {
+  const t = useT();
+  const has = (list: string[], name: string) => list.some((s) => s.toLowerCase() === name.toLowerCase());
+  const shown = MARKET_TAGS.map((name) => ({ name, count: counts.find((c) => c.name.toLowerCase() === name.toLowerCase())?.count ?? 0 }))
+    .filter(({ name, count }) => count > 0 || has(selected, name) || has(excluded, name))
+    .filter(({ name }) => !needle || name.toLowerCase().includes(needle));
+  if (!shown.length) return null;
+  return (
+    <div className={`flex items-center gap-2 overflow-x-auto [scrollbar-width:thin] ${className}`}>
+      {shown.map(({ name, count }) => (
+        <button
+          key={name}
+          type="button"
+          aria-pressed={has(selected, name) ? true : has(excluded, name) ? 'mixed' : false}
+          onClick={() => onToggle(name)}
+          draggable
+          onDragStart={(event) => {
+            const text = term('tag', name);
+            event.dataTransfer.setData('application/x-chronopin-term', text);
+            event.dataTransfer.setData('text/plain', text);
+            event.dataTransfer.effectAllowed = 'copy';
+          }}
+          title={t('tagCloud.pins', { count })}
+          className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-3 py-1 text-sm transition-colors ${
+            has(selected, name) ? 'border-accent/60 bg-accent/15 text-link' : has(excluded, name) ? 'border-line text-faint line-through' : 'border-line text-muted hover:border-tint/40 hover:text-ink'
+          }`}
+        >
+          <Icon name="tag" className="size-4 shrink-0" />
+          {name}
+          {count > 0 && <span className="text-subtle tabular-nums">{count}</span>}
+        </button>
+      ))}
     </div>
   );
 }
@@ -974,6 +1027,9 @@ function TagCloudView({
         </div>
         {mapView ? null : (
           <ReservedFilters counts={counts ?? []} selected={reserved} needle={needle} showAll={showAllReserved} onToggle={onToggleReserved} large className="border-b border-line px-5 py-2.5 max-sm:px-3" />
+        )}
+        {mapView ? null : (
+          <MarketFilters counts={counts ?? []} selected={selected} excluded={excluded} needle={needle} onToggle={onToggle} className="border-b border-line px-5 py-2.5 max-sm:px-3" />
         )}
         <SavedQueries current={currentQuery} onOpen={onOpenQuery} placesOnly={mapView} className="border-b border-line px-5 py-2.5 max-sm:px-3" />
         <div aria-busy={busy || undefined} className="relative min-h-60 flex-1 overflow-hidden">

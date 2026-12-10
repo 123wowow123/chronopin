@@ -257,7 +257,8 @@ type RecordRow = {
   originalStartDate: string | null;
 };
 
-export async function predictionReport(): Promise<PredictionReport> {
+// source: one exchange's records alone, or every one's.
+export async function predictionReport(source: string | null = null): Promise<PredictionReport> {
   const rows = await db.query<RecordRow>(
     `SELECT "r"."id", "r"."pinId", "p"."title" AS "pinTitle", "r"."marketUrl", "r"."source", "r"."question",
             "r"."outcomes", "r"."finalOutcomes", "r"."volume", "r"."closeTime", "r"."status", "r"."basis",
@@ -265,7 +266,9 @@ export async function predictionReport(): Promise<PredictionReport> {
             "p"."dateConfidence", "p"."utcStartDateTime", to_char("p"."originalStartDate", 'YYYY-MM-DD') AS "originalStartDate"
      FROM "PredictionRecord" AS "r"
        INNER JOIN "Pin" AS "p" ON "p"."id" = "r"."pinId" AND "p"."utcDeletedDateTime" IS NULL
+     WHERE $1::text IS NULL OR "r"."source" = $1
      ORDER BY COALESCE("r"."utcResolvedDateTime", "r"."utcSnapshotDateTime") DESC, "r"."id" DESC`,
+    [source],
   );
   type Scored = { forecasts: ReturnType<typeof scoreMarket>; favoriteWon: boolean | null };
   const scored: Record<'live' | 'historical', Scored[]> = { live: [], historical: [] };

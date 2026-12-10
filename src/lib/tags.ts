@@ -447,7 +447,10 @@ export function tagParent(name: string, kind: TagKind = tagKind(name)): string |
   return MARKET_EXCHANGES.has(name.toLowerCase()) ? PREDICTION_MARKET_TAG : null;
 }
 
-const MARKET_EXCHANGES = new Set(['kalshi', 'polymarket', 'polymarket us']);
+// "Prediction Market" and the exchanges under it, as the tag cloud and /predictions list them.
+export const MARKET_TAGS = [PREDICTION_MARKET_TAG, 'Kalshi', 'Polymarket', 'Polymarket US'] as const;
+
+const MARKET_EXCHANGES = new Set(MARKET_TAGS.slice(1).map((name) => name.toLowerCase()));
 
 // The counts with tags sharing a parent folded into one entry that keeps them
 // as `members` (busiest first). Only a parent of two or more is made; a group

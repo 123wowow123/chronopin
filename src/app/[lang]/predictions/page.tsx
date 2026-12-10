@@ -4,7 +4,9 @@ import Link from '@/components/ui/Link';
 import { siteName } from '@/lib/appConfig';
 import { compactUsd, dateFormat } from '@/lib/format';
 import { alternates, getLocale, getT } from '@/lib/i18n/server';
+import { term } from '@/lib/searchTerms';
 import { pinPath } from '@/lib/seo';
+import { MARKET_TAGS, PREDICTION_MARKET_TAG } from '@/lib/tags';
 import type { AccuracySummary } from '@/lib/predictionAccuracy';
 import { HISTORICAL_DAYS, predictionReport, type PredictionEntry } from '@/server/services/predictionRecords';
 
@@ -19,9 +21,16 @@ export async function generateMetadata(): Promise<Metadata> {
 const OPEN_SHOWN = 60;
 const SETTLED_SHOWN = 60;
 
-export default async function PredictionsPage() {
+const tagSearch = (name: string) => `/search?q=${encodeURIComponent(term('tag', name))}`;
+const chip = 'rounded-full border px-3 py-1 transition-colors';
+const idle = 'border-line text-muted hover:border-tint/40 hover:text-ink';
+
+export default async function PredictionsPage({ searchParams }: { searchParams: Promise<{ exchange?: string | string[] }> }) {
   await connection();
-  const [t, locale, report] = await Promise.all([getT(), getLocale(), predictionReport()]);
+  // "Prediction Market" is all of them: the page unfiltered.
+  const { exchange: asked } = await searchParams;
+  const exchange = MARKET_TAGS.find((name) => name !== PREDICTION_MARKET_TAG && name === asked) ?? null;
+  const [t, locale, report] = await Promise.all([getT(), getLocale(), predictionReport(exchange)]);
   const percent = new Intl.NumberFormat(locale, { style: 'percent', maximumFractionDigits: 0 });
   const decimal = new Intl.NumberFormat(locale, { minimumFractionDigits: 3, maximumFractionDigits: 3 });
   const usd = compactUsd(locale);
@@ -114,7 +123,12 @@ export default async function PredictionsPage() {
           {e.favorite ? t('predictions.favorite', { label: e.favorite.label, chance: percent.format(e.favorite.probability) }) : null}
           {e.winner ? <> · {t('predictions.winner', { winner: e.winner })}</> : null}
         </p>
-        <p className="mt-1 text-xs text-subtle">
+        <p className="mt-2 flex flex-wrap gap-2 text-xs">
+          {[PREDICTION_MARKET_TAG, e.source].map((name) => (
+            <Link key={name} href={tagSearch(name)} prefetch={false} className={`${chip} ${idle}`}>{name}</Link>
+          ))}
+        </p>
+        <p className="mt-2 text-xs text-subtle">
           {e.basis === 'historical' ? t('predictions.historicalOdds', { days: HISTORICAL_DAYS, date: day(e.snapshotAt) }) : t('predictions.recordedOn', { date: day(e.snapshotAt) })}
           {e.resolvedAt ? ` · ${t('predictions.settledOn', { date: day(e.resolvedAt) })}` : ''}
           {e.volume ? ` · ${t('predictions.volume', { amount: usd.format(e.volume) })}` : ''}
@@ -131,6 +145,23 @@ export default async function PredictionsPage() {
         <h1 className="font-display text-4xl font-semibold tracking-tight sm:text-5xl">{t('predictions.heading')}</h1>
         <p className="mx-auto mt-4 max-w-2xl text-lg text-muted">{t('predictions.lead')}</p>
       </section>
+
+      <nav aria-label={t('tagCloud.title')} className="mb-10 flex flex-wrap justify-center gap-2 text-sm">
+        {MARKET_TAGS.map((name) => {
+          const value = name === PREDICTION_MARKET_TAG ? null : name;
+          return (
+            <Link
+              key={name}
+              href={value ? `/predictions?exchange=${encodeURIComponent(value)}` : '/predictions'}
+              prefetch={false}
+              aria-current={value === exchange ? 'page' : undefined}
+              className={`${chip} ${value === exchange ? 'border-accent/60 bg-accent/15 text-link' : idle}`}
+            >
+              {name}
+            </Link>
+          );
+        })}
+      </nav>
 
       {scoreboard(t('predictions.liveTitle'), tiles(report.live, report.open))}
       <p className="-mt-6 mb-10 text-center text-xs text-subtle">{t('predictions.brierNote')}</p>
