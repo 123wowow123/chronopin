@@ -16,6 +16,7 @@ export const RESTAURANT_REGIONS = [
   { slug: 'calgary', name: 'Calgary', country: 'Canada', state: 'Alberta', timeZone: 'America/Edmonton', latitude: 51.0447, longitude: -114.0719 },
   { slug: 'edmonton', name: 'Edmonton', country: 'Canada', state: 'Alberta', timeZone: 'America/Edmonton', latitude: 53.5461, longitude: -113.4938 },
   { slug: 'phoenix', name: 'Phoenix', country: 'United States', state: 'Arizona', timeZone: 'America/Phoenix', latitude: 33.4484, longitude: -112.074 },
+  { slug: 'tucson', name: 'Tucson', country: 'United States', state: 'Arizona', timeZone: 'America/Phoenix', latitude: 32.2226, longitude: -110.9747 },
   { slug: 'saskatoon', name: 'Saskatoon', country: 'Canada', state: 'Saskatchewan', timeZone: 'America/Regina', latitude: 52.1332, longitude: -106.67 },
   { slug: 'guadalajara', name: 'Guadalajara', country: 'Mexico', state: 'Jalisco', timeZone: 'America/Mexico_City', latitude: 20.6597, longitude: -103.3496 },
   { slug: 'monterrey', name: 'Monterrey', country: 'Mexico', state: 'Nuevo León', timeZone: 'America/Monterrey', latitude: 25.6866, longitude: -100.3161 },

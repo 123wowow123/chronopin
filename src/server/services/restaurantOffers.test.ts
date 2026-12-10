@@ -21,7 +21,8 @@ const venue: Restaurant = {
 
 // Fort Lauderdale's only researched venue (Daniel's) has no OpenTable rating yet, and Honolulu's (Hy's)
 // publishes prices without a stated discount, and so does Palm Springs' (The Tropicale), so none qualify as discounts yet.
-const NO_SPECIALS_YET = ['fort-lauderdale', 'honolulu', 'palm-springs'];
+// Tucson's content was added through the admin API only, so it has no seeded offers.
+const NO_SPECIALS_YET = ['fort-lauderdale', 'honolulu', 'palm-springs', 'tucson'];
 
 describe('regional restaurant offers', () => {
   it('shows Puesto Mission Valley once with Happy hour and Taco Tuesday tabs', () => {

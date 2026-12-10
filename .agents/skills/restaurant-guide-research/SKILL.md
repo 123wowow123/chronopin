@@ -1081,3 +1081,14 @@ Round 15 landing-tab verification notes (Nov 23 — San Antonio Iconic dishes 6 
   (no opening date) and Baan Thai (no photo) held; H Mart counter list partly rests on older visitor accounts.
 - **Access:** Chrome refused yelp.com, postino.com, diningout.com, mouthbysouthwest.com and thechurchillphx.com; phoenixmag.com served a
   bot check. Phoenix New Times (`/tag/openings-closings/`) was readable and was the main source.
+
+## Tucson guide (2026-12-09, local only until the region is deployed)
+- New region `tucson` in `src/lib/restaurants.ts`; content is admin-API only (no seed JSON). Build: `.scrape/tucson-guide-2026-12-09/`
+  (`data.py` + `build.py --local|--prod`, reruns look records up first). 28 local pins in 21492-21520 (not 21508), specials venues 1560-1564.
+- Local counts: Specials 5, Coming soon 2, Just opened 5, Top 9, Iconic 6, Trucks 6, Courts 2.
+- **Production:** the content APIs reject `tucson` until the code is deployed; after that run `build.py --prod --only el-charro-cafe-downtown`,
+  check the native page, then `build.py --prod`.
+- **Sources:** Tucson Foodie (its `sitemap.xml` plus each page's `datePublished` finds recent news; sitemap `lastmod` is unreliable) and
+  operator pages. mercadodistrict.com returned 403.
+- **Gaps:** only two food courts (American Eat Co. status unverified, Mercado San Agustín tenants unread); Penelope Pizza downtown, BRAVA and
+  Core held (no post-opening evidence); most menus unpriced; no ratings. Revisit Lucky Penny BBQ, which missed its mid-October target.
