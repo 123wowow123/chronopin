@@ -1095,4 +1095,4 @@ Round 15 landing-tab verification notes (Nov 23 — San Antonio Iconic dishes 6 
 
 ## Venue photos must be in Azure (2026-12-09)
 
-Never save a hotlinked `resizer.otstatic.com` URL as a venue `photo.src`: `next.config.ts` does not allow that host, so the card shows a broken image. Upload with `scripts/restaurants/uploadDishPhotos.ts` and keep the OpenTable URL only in `originalUrl`. Phoenix was repaired with `.scrape/phoenix-photofix-2026-12-09/fix.py` (45 venues); other cities were still affected on this date.
+Never save a hotlinked `resizer.otstatic.com` URL as a venue `photo.src`: `next.config.ts` does not allow that host, so the card shows a broken image. Upload with `scripts/restaurants/uploadDishPhotos.ts` and keep the OpenTable URL only in `originalUrl`. All cities were repaired on production the same day (680 photos; rerunnable `.scrape/opentable-photofix-2026-12-09/fix.py`, `--local` for the dev database, where only Phoenix is done).
