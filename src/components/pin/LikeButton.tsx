@@ -262,7 +262,7 @@ export function LikeButton({
                 key={r.name}
                 data-reaction={r.name}
                 style={{ zIndex: shown.length - i }}
-                className="relative -ms-1.5 flex size-5 items-center justify-center rounded-full bg-panel text-[13px] leading-none ring-1 ring-line first:ms-0"
+                className="relative -ms-1 text-[15px] leading-5 first:ms-0"
               >
                 {r.emoji}
               </span>
