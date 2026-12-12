@@ -3,6 +3,7 @@
 import { useRouter } from '@/lib/client/navigation';
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { useHoverTip } from '@/components/ui/HoverTip';
 import { Icon } from '@/components/ui/Icon';
 import { ReactionPicker } from '@/components/ui/ReactionPicker';
 import { api } from '@/lib/client/api';
@@ -18,8 +19,6 @@ import type { PinJson } from '@/lib/types';
 
 // How long a press is held before the bar of reactions opens.
 const HOLD_MS = 400;
-// How long a mouse rests on the button before its tooltip shows.
-const TIP_MS = 300;
 
 type Reactions = NonNullable<PinJson['reactions']>;
 
@@ -67,19 +66,7 @@ export function LikeButton({
   const [at, setAt] = useState<{ top: number; left: number } | null>(null);
   const pickerId = useId();
   const hold = useRef<ReturnType<typeof setTimeout>>(undefined);
-  // The rounded tooltip over the button under a mouse, or null while unshown.
-  const [tip, setTip] = useState<{ bottom: number; right: number } | null>(null);
-  const tipTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
-  const hideTip = useCallback(() => {
-    clearTimeout(tipTimer.current);
-    setTip(null);
-  }, []);
-  useEffect(() => () => clearTimeout(tipTimer.current), []);
-  useEffect(() => {
-    if (!tip) return;
-    window.addEventListener('scroll', hideTip, true);
-    return () => window.removeEventListener('scroll', hideTip, true);
-  }, [tip, hideTip]);
+  const { onPointerEnter, onPointerLeave, hide: hideTip, tip } = useHoverTip();
   // The press now ending opened the bar, so its click is not a like.
   const held = useRef(false);
 
@@ -241,14 +228,7 @@ export function LikeButton({
         ref={buttonRef}
         type="button"
         onClick={toggle}
-        onPointerEnter={(event) => {
-          if (event.pointerType !== 'mouse') return;
-          const button = event.currentTarget;
-          tipTimer.current = setTimeout(() => {
-            const rect = button.getBoundingClientRect();
-            setTip({ bottom: window.innerHeight - rect.top + 6, right: Math.max(8, window.innerWidth - rect.right) });
-          }, TIP_MS);
-        }}
+        onPointerEnter={onPointerEnter}
         onPointerDown={(event) => {
           held.current = false;
           endHold();
@@ -261,7 +241,7 @@ export function LikeButton({
         onPointerUp={endHold}
         onPointerLeave={() => {
           endHold();
-          hideTip();
+          onPointerLeave();
         }}
         onPointerCancel={endHold}
         onContextMenu={(event) => {
@@ -303,22 +283,7 @@ export function LikeButton({
           </span>
         )}
       </button>
-      {tip && !at && given.length
-        ? createPortal(
-            // Drawn on the body like the bar; the button's aria-label says it
-            // to screen readers.
-            <span
-              aria-hidden
-              dir="ltr"
-              data-like-tip
-              style={tip}
-              className="pointer-events-none fixed z-50 rounded-full border border-line bg-popover px-3 py-1.5 text-sm whitespace-pre text-ink tabular-nums shadow-lg shadow-shade/40"
-            >
-              {given.map((r) => `${r.emoji} ${reactions[r.name] ?? 1}`).join('   ')}
-            </span>,
-            document.body,
-          )
-        : null}
+      {!at && given.length ? tip(given.map((r) => `${r.emoji} ${reactions[r.name] ?? 1}`).join('   ')) : null}
       {at
         ? createPortal(
             // A portal's events still bubble to the card in React's tree.

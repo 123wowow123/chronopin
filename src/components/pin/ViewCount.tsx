@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect } from 'react';
+import { useHoverTip } from '@/components/ui/HoverTip';
 import { Icon } from '@/components/ui/Icon';
 import { useCountBump } from '@/lib/client/countBump';
 import { updateViewCount, useViewCount } from '@/lib/client/viewCounts';
@@ -50,13 +51,15 @@ export function ViewCount({ pinId, initial, track = false }: { pinId: number; in
     };
   }, [pinId, track, locale]);
 
+  const { onPointerEnter, onPointerLeave, tip } = useHoverTip();
   const label = t('pin.views', { count });
   return (
-    <span className="inline-flex items-center gap-1.5 px-2 py-1 text-sm text-subtle tabular-nums" title={label} aria-label={label}>
+    <span className="inline-flex items-center gap-1.5 px-2 py-1 text-sm text-subtle tabular-nums" aria-label={label} onPointerEnter={onPointerEnter} onPointerLeave={onPointerLeave}>
       <Icon name="views" className="size-4" />
       <span ref={countRef} aria-hidden className="inline-block">
         {compactCount(count)}
       </span>
+      {tip(label)}
     </span>
   );
 }
