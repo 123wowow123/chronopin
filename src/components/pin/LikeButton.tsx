@@ -303,7 +303,7 @@ export function LikeButton({
           </span>
         )}
       </button>
-      {tip && !at
+      {tip && !at && given.length
         ? createPortal(
             // Drawn on the body like the bar; the button's aria-label says it
             // to screen readers.
@@ -314,7 +314,7 @@ export function LikeButton({
               style={tip}
               className="pointer-events-none fixed z-50 rounded-full border border-line bg-popover px-3 py-1.5 text-sm whitespace-pre text-ink tabular-nums shadow-lg shadow-shade/40"
             >
-              {given.length ? given.map((r) => `${r.emoji} ${reactions[r.name] ?? 1}`).join('   ') : mine ? t('like.stop') : t('like.start')}
+              {given.map((r) => `${r.emoji} ${reactions[r.name] ?? 1}`).join('   ')}
             </span>,
             document.body,
           )
