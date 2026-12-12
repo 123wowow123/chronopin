@@ -1,10 +1,14 @@
 import * as db from '../db';
 import type { Row } from '../db';
 import PinUserLink from './pinUserLink';
+import type { CommentReactionName } from '@/lib/commentReactions';
 
-const prop = ['id', 'like', 'utcCreatedDateTime', 'utcUpdatedDateTime'];
+const prop = ['id', 'like', 'reaction', 'utcCreatedDateTime', 'utcUpdatedDateTime'];
 
 export default class Like extends PinUserLink {
+  declare like: boolean | undefined;
+  declare reaction: CommentReactionName | undefined;
+
   protected get props() {
     return prop;
   }
@@ -44,18 +48,17 @@ export default class Like extends PinUserLink {
     return { like: rows.length ? new Like(rows[0]) : undefined };
   }
 
-  // Which of these pins this user likes, for a page of cards cached with no
-  // viewer in it.
-  static async likedAmong(userId: number, pinIds: number[]): Promise<number[]> {
+  // This user's reactions to any of these pins, for a page of cards cached
+  // with no viewer in it.
+  static async likedAmong(userId: number, pinIds: number[]): Promise<{ pinId: number; reaction: CommentReactionName }[]> {
     if (!pinIds.length) {
       return [];
     }
-    const rows = await db.query<{ pinId: number }>(
-      `SELECT "pinId" FROM "Like"
+    return db.query<{ pinId: number; reaction: CommentReactionName }>(
+      `SELECT "pinId", "reaction" FROM "Like"
        WHERE "userId" = $1 AND "pinId" = ANY($2::integer[]) AND "utcDeletedDateTime" IS NULL`,
       [userId, pinIds],
     );
-    return rows.map((row) => row.pinId);
   }
 }
 
@@ -64,6 +67,7 @@ export default class Like extends PinUserLink {
 async function upsert(like: Like) {
   const values = [
     like.like,
+    like.reaction || 'love',
     like.userId,
     like.pinId,
     like.utcCreatedDateTime || new Date(),
@@ -72,10 +76,11 @@ async function upsert(like: Like) {
   ].map((value) => (value === undefined ? null : value));
   const rows = await db.query(
     `
-    INSERT INTO "Like" ("like", "userId", "pinId", "utcCreatedDateTime", "utcUpdatedDateTime", "utcDeletedDateTime")
-    VALUES ($1, $2, $3, $4, $5, $6)
+    INSERT INTO "Like" ("like", "reaction", "userId", "pinId", "utcCreatedDateTime", "utcUpdatedDateTime", "utcDeletedDateTime")
+    VALUES ($1, $2, $3, $4, $5, $6, $7)
     ON CONFLICT ("userId", "pinId") DO UPDATE SET
         "like" = EXCLUDED."like",
+        "reaction" = EXCLUDED."reaction",
         "utcUpdatedDateTime" = now(),
         "utcDeletedDateTime" = NULL
     RETURNING "id"`,

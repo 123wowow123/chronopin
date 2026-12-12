@@ -189,7 +189,7 @@ export async function newPins(locale: Locale = DEFAULT_LOCALE): Promise<NewPin[]
 // timeline").
 export type TimelineCursor = { fromDateTime?: string | null; lastPinId?: number; around?: { dateTime: string; pinId: number } | null; initialSize?: number };
 
-// hasFavorite and hasLike are the only per-viewer fields a pin carries, and
+// hasFavorite, hasLike and myReaction are the only per-viewer fields a pin carries, and
 // they are the reason a cached page used to be keyed by reader: every signed
 // in person got a private copy of every cursor, to be told about the handful
 // of pins they watch. The cached pages below are built with no viewer and
@@ -201,6 +201,7 @@ function withoutViewerState<T extends { pins: PinJson[] }>(page: T): T {
   page.pins.forEach((pin) => {
     delete pin.hasFavorite;
     delete pin.hasLike;
+    delete pin.myReaction;
   });
   return page;
 }

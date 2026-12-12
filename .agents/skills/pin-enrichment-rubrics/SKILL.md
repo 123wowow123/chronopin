@@ -57,6 +57,12 @@ If a figure or review is unavailable, record a specific research gap instead of 
 ## AI model rubrics, graphs and media (owner instruction 2026-10-28)
 Automatically enrich **every** AI language/video model release or announcement pin with its sourced six-axis
 rubric, published specification/benchmark graphs and tables, and relevant credited media.
+- **The maker's launch page is the pin's `sourceUrl`** (owner, 2026-12-11, GPT-6.3 Astra pin 22084:
+  `openai.com/index/introducing-gpt-6-3-astra/`). Look for it before creating the pin and cite it for the maker's
+  facts, figures and claims; press, docs and pricing pages are added as `references`. When a release pin already
+  sits on a press article, switch `sourceUrl` to the launch page and keep the article as a reference. openai.com
+  refuses plain fetches, but the chronopin `read_page` tool opened it (2026-12-11). Use another source only when
+  the maker has no page for the release or it cannot be opened, and record that.
 - Do it at creation/research time **and** repair existing gaps in every 06:00/18:00 news run, including pins
   that already have a rubric and pins whose authors are outside the curator allowlist.
 - Open the exact model's launch announcement, docs, independent benchmarks and official galleries. Never

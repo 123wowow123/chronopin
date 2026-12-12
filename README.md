@@ -513,5 +513,3 @@ add to restaurant tab food courts like the one in san diego to all supported cit
 
 get Missing restaurant menu pictures and reviews on prod slowly so rate limits of site does not trigger
 
-
-give pins real like and heart emoji

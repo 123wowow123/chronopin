@@ -23,6 +23,7 @@ import { rubricYearClause } from '../util/rubricSearch';
 import { expandTagGroups } from '../util/tagNames';
 import { restaurantTimelineClause } from '../util/restaurantTimeline';
 import type { CarPerfTerm, DayBound, DiningTerm, DelayBound, HotelTerm, PersonAxisBound, RatingBound, TasteTerm } from '../util/searchQuery';
+import { PIN_REACTIONS, myPinReaction } from './pinReactionSql';
 
 // A pin "p"'s categories (its category tags, 0043), the main one first, and
 // the main one alone.
@@ -277,7 +278,7 @@ export default class Pins extends BasePins<Pin> {
     }
     const rows = await db.query(
       `
-      SELECT "Pin".*
+      SELECT "Pin".*, ${PIN_REACTIONS}
       FROM "PinBaseCache" AS "Pin"
       WHERE "Pin"."id" = ANY($1::integer[])
         AND "Pin"."utcDeletedDateTime" IS NULL
@@ -915,6 +916,8 @@ const PAGE_COLUMNS = `
           WHERE "f"."userId" = $1 AND "f"."pinId" = "Pin"."id" AND "f"."utcDeletedDateTime" IS NULL) AS "hasFavorite",
   EXISTS (SELECT 1 FROM "Like" AS "l"
           WHERE "l"."userId" = $1 AND "l"."pinId" = "Pin"."id" AND "l"."utcDeletedDateTime" IS NULL) AS "hasLike",
+  ${PIN_REACTIONS},
+  ${myPinReaction('$1')},
   "Pin"."Media.id",
   "Pin"."Media.thumbName",
   "Pin"."Media.thumbWidth",
@@ -1051,7 +1054,7 @@ function queryPinByIds(ids: number[]): Promise<PageResult> {
   return db
     .query(
       `
-    SELECT "Pin".*
+    SELECT "Pin".*, ${PIN_REACTIONS}
     FROM "PinBaseCache" AS "Pin"
     WHERE "Pin"."id" = ANY($1::integer[])
       AND "Pin"."utcDeletedDateTime" IS NULL

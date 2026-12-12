@@ -547,3 +547,14 @@ Scanned past the 1,500-photo cap by copying `matcher.retry.js` with `s <= 4500` 
 - `saveDishReviews.py` keeps one review per `sourceUrl` per item: a second Yelp quote on the same dish replaces the first (3 of 10
   catalog rows were lost this way). Give each dish one quote per venue page.
 - Large result sets: give the local helper a POST handler and send `localStorage` to a file instead of reading truncated tool output.
+
+## US venues never Yelp-scanned, the rest of the pool (2026-12-10/11): 286 photo slots, 27 reviews
+- Two rounds covered the remaining 140 venues (35, then 105) at 5-7 s per page, 600-photo cap, no 403. 392 candidates, 283 photos kept
+  (286 menu slots). Evidence `.scrape/us-never-scanned-photos-2026-12-11/`. This pool is used up; do not rescan it by caption.
+- About 105 venues take ~3 hours to scan. A copied scan script kept POSTing to the first round's `/dump`, overwriting that file and leaving
+  the waiter on `/dump2` hung all night. Change the POST path and localStorage key together, and check the output file exists after the
+  first venue.
+- The same item name on lunch and dinner menus can be two dishes (Asado Life "Fresh Catch" sandwich is lunch only): check each slot.
+- Common rejects: size variants (6"/12", 1/2 lb/1 lb), mixed taco plates captioned with one filling, "cheese" versions of a plain steak.
+- Review pass over names of newly photographed dishes is low yield (53 searches, 10 usable quotes). Its "six pages with no reviews" stop
+  can fire on quiet venues; open one by hand to tell that apart from a block.

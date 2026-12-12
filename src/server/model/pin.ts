@@ -9,8 +9,9 @@ import PinReference from './pinReference';
 import PinTag from './pinTag';
 import type User from './user';
 import { createPin, locationSql, mapSubObjectFromQuery, normalizeAllDayDates, normalizeEpisodes, productNameOf } from './pinShared';
+import { PIN_REACTIONS, myPinReaction } from './pinReactionSql';
 
-const prop = BasePinProp.concat(['favoriteCount', 'likeCount', 'viewCount', 'impressionCount', 'utcLastUpdateDateTime', 'curated', 'companyMarketCap', 'marketImpact', 'marketImpactReason', 'marketImpactAssets', 'duplicateGroup', 'hasFavorite', 'hasLike', 'reverseOrder', 'threadLevel', 'subthread']);
+const prop = BasePinProp.concat(['favoriteCount', 'likeCount', 'viewCount', 'impressionCount', 'utcLastUpdateDateTime', 'curated', 'companyMarketCap', 'marketImpact', 'marketImpactReason', 'marketImpactAssets', 'duplicateGroup', 'hasFavorite', 'hasLike', 'reactions', 'myReaction', 'reverseOrder', 'threadLevel', 'subthread']);
 
 export default class Pin extends BasePin {
   constructor(pin?: Row | null, user?: User | null) {
@@ -223,12 +224,13 @@ async function queryPinById(pinId: number, userId: number | null) {
       EXISTS (SELECT 1 FROM "Favorite" AS "f"
               WHERE "f"."userId" = $2 AND "f"."pinId" = "Pin"."id" AND "f"."utcDeletedDateTime" IS NULL) AS "hasFavorite",
       EXISTS (SELECT 1 FROM "Like" AS "l"
-              WHERE "l"."userId" = $2 AND "l"."pinId" = "Pin"."id" AND "l"."utcDeletedDateTime" IS NULL) AS "hasLike"`
+              WHERE "l"."userId" = $2 AND "l"."pinId" = "Pin"."id" AND "l"."utcDeletedDateTime" IS NULL) AS "hasLike",
+      ${myPinReaction('$2')}`
     : '';
   try {
     const rows = await db.query(
       `
-    SELECT "Pin".*${viewerColumns}
+    SELECT "Pin".*, ${PIN_REACTIONS}${viewerColumns}
     FROM "PinBaseCache" AS "Pin"
     WHERE "Pin"."id" = $1 AND "Pin"."utcDeletedDateTime" IS NULL
     ORDER BY "Pin"."Media.id", "Pin"."Merchant.id"`,

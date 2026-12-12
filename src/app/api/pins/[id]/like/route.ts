@@ -1,4 +1,5 @@
 import { after, type NextRequest } from 'next/server';
+import { isCommentReaction } from '@/lib/commentReactions';
 import { requireUser } from '@/server/auth';
 import { emitPinEvent } from '@/server/events';
 import { HttpError, intParam, json, readJson, route } from '@/server/http';
@@ -19,12 +20,19 @@ async function existingPin(ctx: Ctx) {
   return pinId;
 }
 
-// Both answer with the pin as the user now sees it (likeCount, hasLike).
+// POST gives the viewer's reaction ({ reaction: 'love' | 'like' | 'haha' | ...},
+// the heart when none is named) in place of any given before; DELETE takes it
+// back. Both answer with the pin as the user now sees it (likeCount,
+// reactions, myReaction).
 export const POST = route(async (request: NextRequest, ctx: Ctx) => {
   const user = await requireUser(request);
   const pinId = await existingPin(ctx);
   const body = await readJson(request);
-  const likeBody = typeof body.like === 'boolean' ? body : { like: true };
+  const reaction = body.reaction ?? 'love';
+  if (!isCommentReaction(reaction)) {
+    throw new HttpError(400, 'reaction must be like, love, haha, wow, sad or angry');
+  }
+  const likeBody = { like: typeof body.like === 'boolean' ? body.like : true, reaction };
 
   await new Like(likeBody, user, new Pin({ id: pinId })).save();
   const { pin } = await Pin.queryById(pinId, user.id);

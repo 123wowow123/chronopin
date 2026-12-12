@@ -131,7 +131,7 @@ export class FullPins extends BasePins<FullPin> {
          WHERE "utcDeletedDateTime" IS NULL ORDER BY "id"`,
       ),
       db.query(
-        `SELECT "userId", "pinId", "like", "utcCreatedDateTime", "utcUpdatedDateTime" FROM "Like"
+        `SELECT "userId", "pinId", "like", "reaction", "utcCreatedDateTime", "utcUpdatedDateTime" FROM "Like"
          WHERE "utcDeletedDateTime" IS NULL ORDER BY "id"`,
       ),
     ]);

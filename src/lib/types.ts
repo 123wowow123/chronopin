@@ -204,6 +204,10 @@ export type PinJson = {
   duplicateGroup?: number[];
   hasFavorite?: boolean;
   hasLike?: boolean;
+  // Likes by kind (Like.reaction, 0281), null when there are none; likeCount is
+  // their total. myReaction is the viewer's own.
+  reactions?: Partial<Record<CommentReactionName, number>> | null;
+  myReaction?: CommentReactionName | null;
   searchScore?: number;
   reverseOrder?: number;
   // Only on a thread's pins: how far in the row is nested. A thread steps in

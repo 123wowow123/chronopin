@@ -1,16 +1,18 @@
 'use client';
 
-// Which pins the viewer likes, for cards that came off a page cached for
+// The viewer's reaction to each pin, for cards that came off a page cached for
 // everyone. Same reasoning as session.ts: the server HTML never depends on
 // who is reading, so the browser asks once it knows. Every id wanted in the
 // same tick goes in one request, so a page of cards costs one call rather
 // than one per card.
 
 import { useCallback, useSyncExternalStore } from 'react';
+import type { CommentReactionName } from '@/lib/commentReactions';
 import { api } from './api';
 import { useSession } from './session';
 
-const liked = new Map<number, boolean>();
+// null: no reaction. Not in the map: not known yet.
+const liked = new Map<number, CommentReactionName | null>();
 const listeners = new Set<() => void>();
 let wanted = new Set<number>();
 let scheduled = false;
@@ -27,10 +29,9 @@ function flush() {
     return;
   }
   api
-    .get<{ liked: number[] }>(`/api/pins/liked?ids=${ids.join(',')}`)
-    .then(({ liked: mine }) => {
-      const has = new Set(mine);
-      ids.forEach((id) => liked.set(id, has.has(id)));
+    .get<{ reactions: Record<number, CommentReactionName> }>(`/api/pins/liked?ids=${ids.join(',')}`)
+    .then(({ reactions }) => {
+      ids.forEach((id) => liked.set(id, reactions[id] ?? null));
       announce();
     })
     // Left unknown rather than answered wrongly: the button keeps showing the
@@ -51,10 +52,10 @@ function want(id: number) {
   }
 }
 
-const changeListeners = new Set<(pinId: number, value: boolean) => void>();
+const changeListeners = new Set<(pinId: number, value: CommentReactionName | null) => void>();
 
-// After the viewer likes or unlikes a pin, so its other cards agree.
-export function setLiked(pinId: number, value: boolean) {
+// After the viewer reacts to a pin or takes it back, so its other cards agree.
+export function setLiked(pinId: number, value: CommentReactionName | null) {
   liked.set(pinId, value);
   announce();
   changeListeners.forEach((listener) => listener(pinId, value));
@@ -62,17 +63,17 @@ export function setLiked(pinId: number, value: boolean) {
 
 // Each setLiked, for a button that keeps its own state (one that looked
 // itself up) but should still follow a like made elsewhere on the page.
-export function onLikedChange(listener: (pinId: number, value: boolean) => void) {
+export function onLikedChange(listener: (pinId: number, value: CommentReactionName | null) => void) {
   changeListeners.add(listener);
   return () => {
     changeListeners.delete(listener);
   };
 }
 
-// Whether this viewer likes the pin: undefined until it is known, and
-// false for a signed-out reader, who likes nothing. Pass undefined for a
+// This viewer's reaction to the pin: undefined until it is known, and
+// null for a signed-out reader, who has given none. Pass undefined for a
 // pin that already carries its own state and needs no lookup.
-export function useLiked(pinId: number | undefined): boolean | undefined {
+export function useLiked(pinId: number | undefined): CommentReactionName | null | undefined {
   const { isLoggedIn } = useSession();
   const subscribe = useCallback(
     (listener: () => void) => {
@@ -94,5 +95,5 @@ export function useLiked(pinId: number | undefined): boolean | undefined {
   if (pinId === undefined) {
     return undefined;
   }
-  return isLoggedIn ? known : false;
+  return isLoggedIn ? known : null;
 }
