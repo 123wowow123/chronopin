@@ -49,14 +49,21 @@ export function ReactionPicker({
           key={r.name}
           type="button"
           aria-label={t(r.label)}
-          title={t(r.label)}
           aria-pressed={r.name === mine}
           onClick={() => onPick(r.name)}
-          className={`flex size-10 origin-bottom items-center justify-center rounded-full text-[26px] leading-none transition-transform duration-150 outline-none hover:scale-125 focus-visible:scale-125 motion-reduce:transition-none sm:size-12 sm:text-4xl ${
+          className={`group/reaction relative flex size-10 items-center justify-center rounded-full text-[26px] leading-none outline-none sm:size-12 sm:text-4xl ${
             r.name === mine ? 'bg-ink/10' : ''
           }`}
         >
-          <span aria-hidden>{r.emoji}</span>
+          <span aria-hidden className="origin-bottom transition-transform duration-150 group-hover/reaction:scale-125 group-focus-visible/reaction:scale-125 motion-reduce:transition-none">
+            {r.emoji}
+          </span>
+          <span
+            aria-hidden
+            className="pointer-events-none absolute bottom-full mb-3 hidden rounded-full border border-line bg-popover px-2.5 py-1 text-xs leading-snug font-medium whitespace-nowrap text-ink shadow-lg shadow-shade/40 group-hover/reaction:block group-focus-visible/reaction:block"
+          >
+            {t(r.label)}
+          </span>
         </button>
       ))}
     </div>

@@ -18,6 +18,8 @@ import type { PinJson } from '@/lib/types';
 
 // How long a press is held before the bar of reactions opens.
 const HOLD_MS = 400;
+// How long a mouse rests on the button before its tooltip shows.
+const TIP_MS = 300;
 
 type Reactions = NonNullable<PinJson['reactions']>;
 
@@ -65,6 +67,19 @@ export function LikeButton({
   const [at, setAt] = useState<{ top: number; left: number } | null>(null);
   const pickerId = useId();
   const hold = useRef<ReturnType<typeof setTimeout>>(undefined);
+  // The rounded tooltip over the button under a mouse, or null while unshown.
+  const [tip, setTip] = useState<{ bottom: number; right: number } | null>(null);
+  const tipTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const hideTip = useCallback(() => {
+    clearTimeout(tipTimer.current);
+    setTip(null);
+  }, []);
+  useEffect(() => () => clearTimeout(tipTimer.current), []);
+  useEffect(() => {
+    if (!tip) return;
+    window.addEventListener('scroll', hideTip, true);
+    return () => window.removeEventListener('scroll', hideTip, true);
+  }, [tip, hideTip]);
   // The press now ending opened the bar, so its click is not a like.
   const held = useRef(false);
 
@@ -226,16 +241,28 @@ export function LikeButton({
         ref={buttonRef}
         type="button"
         onClick={toggle}
+        onPointerEnter={(event) => {
+          if (event.pointerType !== 'mouse') return;
+          const button = event.currentTarget;
+          tipTimer.current = setTimeout(() => {
+            const rect = button.getBoundingClientRect();
+            setTip({ bottom: window.innerHeight - rect.top + 6, right: Math.max(8, window.innerWidth - rect.right) });
+          }, TIP_MS);
+        }}
         onPointerDown={(event) => {
           held.current = false;
           endHold();
+          hideTip();
           if (event.button !== 0 || at) return;
           hold.current = setTimeout(() => {
             held.current = open();
           }, HOLD_MS);
         }}
         onPointerUp={endHold}
-        onPointerLeave={endHold}
+        onPointerLeave={() => {
+          endHold();
+          hideTip();
+        }}
         onPointerCancel={endHold}
         onContextMenu={(event) => {
           if (!isLoggedIn) return;
@@ -252,7 +279,6 @@ export function LikeButton({
         aria-expanded={!!at}
         aria-controls={at ? pickerId : undefined}
         aria-label={`${mine ? t('like.stop') : t('like.start')} (${t('like.count', { count: count ?? 0 })})`}
-        title={given.length ? given.map((r) => `${r.emoji} ${reactions[r.name] ?? 1}`).join('  ') : mine ? t('like.stop') : t('like.start')}
         className={`inline-flex touch-manipulation items-center gap-1.5 rounded-md px-2 py-1 text-sm tabular-nums cursor-pointer select-none [-webkit-touch-callout:none] transition duration-150 active:scale-95 motion-reduce:transition-none motion-reduce:active:scale-100 ${mine === 'love' ? 'bg-red-500/15 text-danger-soft hover:bg-red-500/25 active:bg-red-500/35' : mine ? 'bg-ink/10 text-ink hover:bg-ink/15 active:bg-ink/20' : 'text-subtle hover:bg-ink/10 hover:text-ink active:bg-ink/20'}`}
       >
         {shown.length ? (
@@ -277,6 +303,22 @@ export function LikeButton({
           </span>
         )}
       </button>
+      {tip && !at
+        ? createPortal(
+            // Drawn on the body like the bar; the button's aria-label says it
+            // to screen readers.
+            <span
+              aria-hidden
+              dir="ltr"
+              data-like-tip
+              style={tip}
+              className="pointer-events-none fixed z-50 rounded-full border border-line bg-popover px-3 py-1.5 text-sm whitespace-pre text-ink tabular-nums shadow-lg shadow-shade/40"
+            >
+              {given.length ? given.map((r) => `${r.emoji} ${reactions[r.name] ?? 1}`).join('   ') : mine ? t('like.stop') : t('like.start')}
+            </span>,
+            document.body,
+          )
+        : null}
       {at
         ? createPortal(
             // A portal's events still bubble to the card in React's tree.
