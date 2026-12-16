@@ -1,6 +1,6 @@
-import { Jimp } from 'jimp';
 import { describe, expect, it } from 'vitest';
 import { hashDistance, imageHash, isNearDuplicate, NEAR_DUPLICATE_DISTANCE, sameImageKey } from './imageHash';
+import { decodeImage, Jimp } from './jimp';
 
 // A picture with something in it: flat colour would hash to nothing but zeroes
 // and make any two pictures look alike. This is a deterministic pattern of
@@ -25,7 +25,7 @@ describe('imageHash', () => {
     const poster = pattern(11);
     const hash = imageHash(poster);
     // What a second source hands over: the same poster, smaller and as JPEG.
-    const smaller = await Jimp.fromBuffer(await poster.clone().resize({ w: 120 }).getBuffer('image/jpeg', { quality: 70 }));
+    const smaller = await decodeImage(await poster.clone().resize({ w: 120 }).getBuffer('image/jpeg', { quality: 70 }));
     expect(hashDistance(hash, imageHash(smaller))).toBeLessThanOrEqual(NEAR_DUPLICATE_DISTANCE);
     expect(isNearDuplicate(hash, imageHash(smaller))).toBe(true);
   });

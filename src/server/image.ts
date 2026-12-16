@@ -1,6 +1,6 @@
 // Image downloads, resizing and storage for pin media and profile pictures.
 
-import { Jimp } from 'jimp';
+import { coverSquare, decodeImage, resizeImage } from './jimp';
 import sharp from 'sharp';
 import { cardThumbName, smallThumbName } from '@/lib/appConfig';
 import { createCardThumb } from './cardThumb';
@@ -124,10 +124,6 @@ async function decodableByJimp(input: Buffer): Promise<Buffer> {
   return hasAlpha ? picture.png().toBuffer() : picture.jpeg({ quality: 90 }).toBuffer();
 }
 
-// fromBuffer, not read: Jimp.read drops its options on the Buffer branch
-// (it forwards them only when it fetched a URL itself), so the ceilings above
-// would be silently ignored.
-//
 // The ceiling is raised, not removed, and it cannot be: jpeg-js decodes the
 // whole picture before anything can scale it down, so the memory it wants
 // grows with the original's pixels however small the thumbnail will be. 2GB
@@ -138,7 +134,7 @@ async function decodableByJimp(input: Buffer): Promise<Buffer> {
 // ask the host for a smaller rendition (Wikimedia's API takes iiurlwidth).
 async function readImage(input: Buffer) {
   try {
-    return await Jimp.fromBuffer(trimPng(await decodableByJimp(input)), DECODE_OPTIONS);
+    return await decodeImage(trimPng(await decodableByJimp(input)), DECODE_OPTIONS);
   } catch (err) {
     const message = (err as Error).message ?? '';
     if (/maxMemoryUsageInMB|maxResolutionInMP/.test(message)) {
@@ -158,7 +154,7 @@ export async function shrinkImage(input: Buffer, options: typeof THUMB_OPTIONS) 
   const mime = image.mime ?? 'image/png';
 
   if (originalWidth > options.uploadImageWidth) {
-    image.resize({ w: options.uploadImageWidth });
+    resizeImage(image, options.uploadImageWidth);
   }
 
   const buffer = await image.getBuffer(mime as 'image/png');
@@ -181,7 +177,7 @@ export async function shrinkImage(input: Buffer, options: typeof THUMB_OPTIONS) 
 export async function squareImage(input: Buffer, size: number) {
   const image = await readImage(input);
   const type = image.mime === 'image/png' || image.mime === 'image/gif' ? 'image/png' : 'image/jpeg';
-  image.cover({ w: size, h: size });
+  coverSquare(image, size);
   const buffer =
     type === 'image/jpeg' ? await image.getBuffer('image/jpeg', { quality: 85 }) : await image.getBuffer('image/png');
   return { buffer, type };

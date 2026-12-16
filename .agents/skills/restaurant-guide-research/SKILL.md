@@ -1171,9 +1171,10 @@ Round 15 landing-tab verification notes (Nov 23 — San Antonio Iconic dishes 6 
 
 ## Flagstaff guide (2026-12-15, local only until the region is deployed)
 - New region `flagstaff` in `src/lib/restaurants.ts` (west-to-east between `phoenix` and `tucson`); content is admin-API only (no seed JSON).
-  Build: `.scrape/flagstaff-guide-2026-12-15/` (`data.py` + `build.py --local|--prod`, reruns look records up first). 15 local pins (`21928`–`21942`),
-  13 content records (`2664`–`2676`), 3 specials venues (`1565`–`1567`).
-- Local counts: Specials 3, Just opened 2 (Pompette Dec 15, 2026; Brandy's Proper Café Sep 17, 2026), Top 11, Iconic 6.
+  Build: `.scrape/flagstaff-guide-2026-12-15/` (`data.py` + `build.py --local|--prod`, reruns look records up first). 17 local pins (`21928`–`21944`),
+  15 content records (`2664`–`2678`), 4 specials venues (`1565`–`1568`).
+- Local counts: Specials 4, Just opened 2 (Pompette Dec 15, 2026; Brandy's Proper Café Sep 17, 2026), Top 13, Iconic 6.
+- Verified phone numbers and opening hours added across Flagstaff venues, plus verbatim *Sedona Monthly* dish reviews on Shift Kitchen & Bar and Fat Bagels.
 - **Production:** the content APIs reject `flagstaff` until the code is deployed; after deploy run `build.py --prod --only atria`, check the native
   page, then `build.py --prod`.
 - **Gaps:** no fixed-address permanent food truck park or food court (Wil's Grill is event/catering-only and held); Coming soon empty (Caleb Schiff's

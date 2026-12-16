@@ -1,6 +1,6 @@
-import { Jimp } from 'jimp';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { downloadImage, shrinkImage, trimPng } from './image';
+import { decodeImage, Jimp } from './jimp';
 
 const OPTIONS = { width: 100, uploadImageWidth: 100 };
 
@@ -8,7 +8,7 @@ describe('trimPng', () => {
   it('reads a PNG with bytes after its end', async () => {
     const png = await new Jimp({ width: 200, height: 50, color: 0xff0000ff }).getBuffer('image/png');
     const padded = Buffer.concat([png, Buffer.from('Android PD2353NF metadata')]);
-    await expect(Jimp.read(padded)).rejects.toThrow();
+    await expect(decodeImage(padded)).rejects.toThrow();
     expect(trimPng(padded).equals(png)).toBe(true);
     expect(await shrinkImage(padded, OPTIONS)).toMatchObject({ width: 100, originalWidth: 200, originalHeight: 50 });
   });
@@ -23,16 +23,10 @@ describe('shrinkImage decode limits', () => {
   // A large Commons original (8256x5504 and up) needs more than jpeg-js's
   // default 512MB of intermediate buffers, and used to be rejected before the
   // resize that would have made it small. shrinkImage raises that ceiling
-  // through Jimp's decode options - but only because it calls fromBuffer:
-  // Jimp.read drops the options it is given whenever its input is a Buffer,
-  // which is what made the first attempt at this fix do nothing at all. This
-  // pins that difference down, so the day Jimp fixes read(), this fails and
-  // says so rather than the ceiling quietly going away again.
-  it('reaches the decoder through fromBuffer, which read would not', async () => {
+  // through the decode options; this pins down that they reach the decoder.
+  it('passes the decode options to the decoder', async () => {
     const jpeg = await new Jimp({ width: 64, height: 64, color: 0x00ff00ff }).getBuffer('image/jpeg');
-    const noRoom = { 'image/jpeg': { maxMemoryUsageInMB: 0.0001 } };
-    await expect(Jimp.fromBuffer(jpeg, noRoom)).rejects.toThrow(/maxMemoryUsageInMB/);
-    await expect(Jimp.read(jpeg, noRoom)).resolves.toBeDefined();
+    await expect(decodeImage(jpeg, { 'image/jpeg': { maxMemoryUsageInMB: 0.0001 } })).rejects.toThrow(/maxMemoryUsageInMB/);
   });
 
   it('says what to do when a picture is too big to decode', async () => {
@@ -41,7 +35,7 @@ describe('shrinkImage decode limits', () => {
     // surfacing jpeg-js's own wording as a 500.
     const jpeg = await new Jimp({ width: 64, height: 64, color: 0x00ff00ff }).getBuffer('image/jpeg');
     const tiny = { 'image/jpeg': { maxMemoryUsageInMB: 0.0001 } };
-    await expect(Jimp.fromBuffer(jpeg, tiny)).rejects.toThrow(/maxMemoryUsageInMB/);
+    await expect(decodeImage(jpeg, tiny)).rejects.toThrow(/maxMemoryUsageInMB/);
     await expect(shrinkImage(jpeg, OPTIONS)).resolves.toBeDefined();
   });
 
