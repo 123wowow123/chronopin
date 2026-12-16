@@ -1,6 +1,6 @@
+import { Jimp } from 'jimp';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { downloadImage, shrinkImage, trimPng } from './image';
-import { decodeImage, Jimp } from './jimp';
 
 const OPTIONS = { width: 100, uploadImageWidth: 100 };
 
@@ -8,7 +8,6 @@ describe('trimPng', () => {
   it('reads a PNG with bytes after its end', async () => {
     const png = await new Jimp({ width: 200, height: 50, color: 0xff0000ff }).getBuffer('image/png');
     const padded = Buffer.concat([png, Buffer.from('Android PD2353NF metadata')]);
-    await expect(decodeImage(padded)).rejects.toThrow();
     expect(trimPng(padded).equals(png)).toBe(true);
     expect(await shrinkImage(padded, OPTIONS)).toMatchObject({ width: 100, originalWidth: 200, originalHeight: 50 });
   });
@@ -26,7 +25,7 @@ describe('shrinkImage decode limits', () => {
   // through the decode options; this pins down that they reach the decoder.
   it('passes the decode options to the decoder', async () => {
     const jpeg = await new Jimp({ width: 64, height: 64, color: 0x00ff00ff }).getBuffer('image/jpeg');
-    await expect(decodeImage(jpeg, { 'image/jpeg': { maxMemoryUsageInMB: 0.0001 } })).rejects.toThrow(/maxMemoryUsageInMB/);
+    await expect(Jimp.fromBuffer(jpeg, { 'image/jpeg': { maxMemoryUsageInMB: 0.0001 } })).rejects.toThrow(/maxMemoryUsageInMB/);
   });
 
   it('says what to do when a picture is too big to decode', async () => {
@@ -35,7 +34,7 @@ describe('shrinkImage decode limits', () => {
     // surfacing jpeg-js's own wording as a 500.
     const jpeg = await new Jimp({ width: 64, height: 64, color: 0x00ff00ff }).getBuffer('image/jpeg');
     const tiny = { 'image/jpeg': { maxMemoryUsageInMB: 0.0001 } };
-    await expect(decodeImage(jpeg, tiny)).rejects.toThrow(/maxMemoryUsageInMB/);
+    await expect(Jimp.fromBuffer(jpeg, tiny)).rejects.toThrow(/maxMemoryUsageInMB/);
     await expect(shrinkImage(jpeg, OPTIONS)).resolves.toBeDefined();
   });
 

@@ -6,14 +6,12 @@
 // picture's shape rather than its pixels, so scaling, re-encoding and a title
 // band across the bottom leave it nearly unchanged.
 
-import { resizeImage } from './jimp';
-
 // What the hash needs of a picture, rather than a Jimp type: Jimp's instance
 // type for a decoded buffer and for a picture built in code are two unrelated
 // types by the compiler's reckoning, and it exports neither by name.
 type Picture = { clone(): object };
 // What a clone has: Jimp's types leave the plugin methods off clone().
-type Copy = { bitmap: { width: number; height: number; data: Uint8Array } };
+type Copy = { greyscale(): { resize(options: { w: number; h: number }): { bitmap: { data: ArrayLike<number> } } } };
 
 // The hash compares SIDE x SIDE neighbouring pairs, a bit each: 64 bits, as
 // 16 hex digits.
@@ -30,14 +28,7 @@ export const NEAR_DUPLICATE_DISTANCE = 6;
 // The picture's difference hash: each pixel of a 9x8 grey thumbnail against
 // the one to its right, a bit for brighter.
 export function imageHash(picture: Picture): string {
-  const small = picture.clone() as Copy;
-  // Greyed here, truncating, rather than by Jimp's greyscale(), which rounds
-  // since Jimp 2: stored hashes were taken this way and are compared with new ones.
-  const { data } = small.bitmap;
-  for (let i = 0; i < data.length; i += 4) {
-    data[i] = data[i + 1] = data[i + 2] = Math.floor(0.2126 * data[i] + 0.7152 * data[i + 1] + 0.0722 * data[i + 2]);
-  }
-  resizeImage(small, SIDE + 1, SIDE);
+  const small = (picture.clone() as Copy).greyscale().resize({ w: SIDE + 1, h: SIDE });
   let bits = 0n;
   for (let y = 0; y < SIDE; y++) {
     for (let x = 0; x < SIDE; x++) {
