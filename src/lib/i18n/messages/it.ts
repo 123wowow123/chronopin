@@ -232,6 +232,7 @@ const it: Messages = {
     outlookBearish: 'Più ribassista',
     outlookNote: 'Una proiezione basata su notizie pubbliche e dati di prezzo e volume, non una consulenza di investimento. Aggiornato {time}.',
     outlookPredictedOn: 'Previsto {date}',
+    outlookUpdatedPrediction: 'Previsione aggiornata ({date}): {pct}',
     highVolumeAbove: 'Sopra 200S',
     highVolumeAboveHint: 'Sopra 200S: di quanto l\'ultima chiusura è sopra (rosso: sotto) la media delle ultime 200 chiusure settimanali; — se i prezzi coprono meno di 200 settimane',
     highVolumeWeek: 'Settimana',

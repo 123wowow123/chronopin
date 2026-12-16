@@ -231,6 +231,7 @@ const de: Messages = {
     outlookBearish: 'Am bärischsten',
     outlookNote: 'Eine Prognose aus öffentlichen Nachrichten sowie Kurs- und Volumendaten, keine Anlageberatung. Aktualisiert {time}.',
     outlookPredictedOn: 'Prognose {date}',
+    outlookUpdatedPrediction: 'Aktualisierte Prognose ({date}): {pct}',
     highVolumeAbove: 'Über 200W',
     highVolumeAboveHint: 'Über 200W: wie weit der letzte Schluss über (rot: unter) dem Durchschnitt der letzten 200 Wochenschlusskurse liegt; — bei weniger als 200 Wochen Kursen',
     highVolumeWeek: 'Woche',

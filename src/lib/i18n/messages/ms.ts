@@ -232,6 +232,7 @@ const ms: Messages = {
     outlookBearish: 'Paling menurun',
     outlookNote: 'Unjuran berdasarkan berita awam serta data harga dan volum, bukan nasihat pelaburan. Dikemas kini {time}.',
     outlookPredictedOn: 'Ramalan {date}',
+    outlookUpdatedPrediction: 'Ramalan dikemas kini ({date}): {pct}',
     highVolumeAbove: 'Atas 200M',
     highVolumeAboveHint: 'Atas 200M: berapa jauh penutupan terkini di atas (merah: di bawah) purata 200 penutupan mingguan terakhir; — jika harga kurang daripada 200 minggu',
     highVolumeWeek: 'Minggu ini',

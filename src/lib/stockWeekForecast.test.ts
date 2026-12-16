@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cleanWeekForecast, mondayOf, weekActual } from './stockWeekForecast';
+import { cleanWeekForecast, mondayOf, weekActual, weekForecastTooltip } from './stockWeekForecast';
 
 const bars = [
   { day: '2026-12-04', close: 100, volume: 1 },
@@ -22,5 +22,11 @@ describe('stockWeekForecast', () => {
     expect(cleanWeekForecast({ symbol: 'nvda', weekOf: '2026-12-07', predictedPct: 2.456, reason })).toEqual({ symbol: 'NVDA', weekOf: '2026-12-07', predictedPct: 2.46, reason });
     expect('error' in cleanWeekForecast({ symbol: 'NVDA', weekOf: '2026-12-08', predictedPct: 2, reason })).toBe(true);
     expect('error' in cleanWeekForecast({ symbol: 'NVDA', weekOf: '2026-12-07', predictedPct: 2, reason: 'short' })).toBe(true);
+  });
+  it('builds a tooltip with optional updated prediction and reason', () => {
+    expect(weekForecastTooltip(null, null)).toBeUndefined();
+    expect(weekForecastTooltip(null, 'Strong Q2 earnings.')).toBe('Strong Q2 earnings.');
+    expect(weekForecastTooltip('Updated prediction (Dec 16): +11%', 'Strong Q2 earnings.')).toBe('Updated prediction (Dec 16): +11%\nStrong Q2 earnings.');
+    expect(weekForecastTooltip('Updated prediction (Dec 16): +11%', null)).toBe('Updated prediction (Dec 16): +11%');
   });
 });

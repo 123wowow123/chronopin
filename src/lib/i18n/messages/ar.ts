@@ -253,6 +253,7 @@ const ar: Messages = {
     outlookBearish: 'الأكثر هبوطًا',
     outlookNote: 'توقع مبني على الأخبار العامة وبيانات السعر والحجم، وليس نصيحة استثمارية. آخر تحديث {time}',
     outlookPredictedOn: 'توقع {date}',
+    outlookUpdatedPrediction: 'التوقع المحدّث ({date}): {pct}',
     highVolumeAbove: 'فوق 200 أسبوع',
     highVolumeAboveHint: 'فوق 200 أسبوع: مقدار ارتفاع آخر إغلاق عن متوسط آخر 200 إغلاق أسبوعي (أحمر: أقل منه)؛ — إذا توفرت أسعار لأقل من 200 أسبوع',
     highVolumeWeek: 'هذا الأسبوع',

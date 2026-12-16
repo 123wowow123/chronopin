@@ -231,6 +231,7 @@ const ko: Messages = {
     outlookBearish: '가장 약세',
     outlookNote: '공개 뉴스와 가격·거래량 데이터를 바탕으로 한 전망이며 투자 조언이 아닙니다. 업데이트: {time}',
     outlookPredictedOn: '{date} 예측',
+    outlookUpdatedPrediction: '업데이트된 예측 ({date}): {pct}',
     highVolumeAbove: '200주 대비',
     highVolumeAboveHint: '200주 대비: 최근 종가가 최근 200주 주간 종가 평균보다 높은(빨강: 낮은) 비율, 200주 미만의 가격이면 —',
     highVolumeWeek: '이번 주',

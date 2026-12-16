@@ -232,6 +232,7 @@ const zh: Messages = {
     outlookBearish: '最看跌',
     outlookNote: '基于公开新闻及价格、成交量数据的预测，不构成投资建议。更新于 {time}',
     outlookPredictedOn: '{date} 预测',
+    outlookUpdatedPrediction: '更新预测（{date}）：{pct}',
     highVolumeAbove: '高于200周',
     highVolumeAboveHint: '高于200周：最新收盘价高于（红色：低于）最近200周周收盘价平均值的百分比；不足200周价格数据则为 —',
     highVolumeWeek: '本周',

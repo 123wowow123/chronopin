@@ -231,6 +231,7 @@ const th: Messages = {
     outlookBearish: 'ขาลงสุด',
     outlookNote: 'การคาดการณ์จากข่าวสาธารณะและข้อมูลราคาและปริมาณซื้อขาย ไม่ใช่คำแนะนำการลงทุน อัปเดต {time}',
     outlookPredictedOn: 'คาดการณ์ {date}',
+    outlookUpdatedPrediction: 'คาดการณ์ล่าสุด ({date}): {pct}',
     highVolumeAbove: 'เหนือ 200 สัปดาห์',
     highVolumeAboveHint: 'เหนือ 200 สัปดาห์: ราคาปิดล่าสุดสูงกว่า (สีแดง: ต่ำกว่า) ค่าเฉลี่ยราคาปิดรายสัปดาห์ 200 สัปดาห์ล่าสุดเท่าใด; — หากมีราคาไม่ถึง 200 สัปดาห์',
     highVolumeWeek: 'สัปดาห์นี้',

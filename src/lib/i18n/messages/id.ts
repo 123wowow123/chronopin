@@ -232,6 +232,7 @@ const id: Messages = {
     outlookBearish: 'Paling bearish',
     outlookNote: 'Proyeksi dari berita publik serta data harga dan volume, bukan saran investasi. Diperbarui {time}.',
     outlookPredictedOn: 'Prediksi {date}',
+    outlookUpdatedPrediction: 'Prediksi terbaru ({date}): {pct}',
     highVolumeAbove: 'Atas 200M',
     highVolumeAboveHint: 'Atas 200M: seberapa jauh penutupan terbaru di atas (merah: di bawah) rata-rata 200 penutupan mingguan terakhir; — jika harga kurang dari 200 minggu',
     highVolumeWeek: 'Minggu ini',

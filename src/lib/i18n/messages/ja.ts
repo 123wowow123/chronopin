@@ -231,6 +231,7 @@ const ja: Messages = {
     outlookBearish: '最も弱気',
     outlookNote: '公開ニュースと株価・出来高データに基づく予測であり、投資助言ではありません。更新: {time}',
     outlookPredictedOn: '{date} 予測',
+    outlookUpdatedPrediction: '最新予測（{date}）: {pct}',
     highVolumeAbove: '200週超',
     highVolumeAboveHint: '200週超：直近の終値が直近200週の週足終値の平均を上回る（赤：下回る）割合。200週分の株価がなければ —',
     highVolumeWeek: '今週',

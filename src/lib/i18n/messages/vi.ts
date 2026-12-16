@@ -231,6 +231,7 @@ const vi: Messages = {
     outlookBearish: 'Giảm giá nhất',
     outlookNote: 'Dự báo dựa trên tin tức công khai và dữ liệu giá, khối lượng, không phải lời khuyên đầu tư. Cập nhật {time}.',
     outlookPredictedOn: 'Dự báo {date}',
+    outlookUpdatedPrediction: 'Dự báo cập nhật ({date}): {pct}',
     highVolumeAbove: 'Trên 200T',
     highVolumeAboveHint: 'Trên 200T: giá đóng cửa gần nhất cao hơn (đỏ: thấp hơn) trung bình 200 giá đóng cửa tuần gần nhất bao nhiêu; — nếu có giá chưa đủ 200 tuần',
     highVolumeWeek: 'Tuần này',

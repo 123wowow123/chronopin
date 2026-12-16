@@ -232,6 +232,7 @@ const en = {
     outlookBearish: 'Top bearish',
     outlookNote: 'A projection from public news, price and volume data, not investment advice. Updated {time}.',
     outlookPredictedOn: 'Predicted {date}',
+    outlookUpdatedPrediction: 'Updated prediction ({date}): {pct}',
     highVolumeAbove: 'Above 200W',
     highVolumeAboveHint: 'Above 200W: how far the latest close is above (red: below) the average of the last 200 weekly closes; — if under 200 weeks of prices',
     highVolumeWeek: 'This week',

@@ -23,7 +23,7 @@ export const GET = route(async (request: NextRequest) => {
   }
   const days = Math.min(Math.max(parseInt(params.get('days') ?? '', 10) || 14, 1), 84);
   const since = highVolumeSince(days);
-  const stocks: { symbol: string; days: ReturnType<typeof highVolumeDays>; trend: Trend; aboveWeekly: number | null; week: { predicted: number | null; actual: number | null; reason: string | null } }[] = [];
+  const stocks: { symbol: string; days: ReturnType<typeof highVolumeDays>; trend: Trend; aboveWeekly: number | null; week: { predicted: number | null; latestPredicted: number | null; actual: number | null; reason: string | null; predictedAt: string | null; updatedAt: string | null } }[] = [];
   const weekOf = mondayOf(new Date().toISOString().slice(0, 10));
   const forecasts = new Map((await weekForecasts(weekOf, symbols).catch(() => [])).map((f) => [f.symbol, f]));
   const unchecked: string[] = [];
@@ -35,7 +35,8 @@ export const GET = route(async (request: NextRequest) => {
         const hits = highVolumeDays(bars, since);
         // A row will show: start Google's read now so the Searches column finds it kept.
         if (hits.length) void stockSearchInterest(symbol);
-        if (hits.length) stocks.push({ symbol, days: hits, trend: recentTrend(bars), aboveWeekly: aboveWeeklyAverage(bars), week: { predicted: forecasts.get(symbol)?.predictedPct ?? null, actual: weekActual(bars, weekOf), reason: forecasts.get(symbol)?.reason ?? null } });
+        const f = forecasts.get(symbol);
+        if (hits.length) stocks.push({ symbol, days: hits, trend: recentTrend(bars), aboveWeekly: aboveWeeklyAverage(bars), week: { predicted: f?.predictedPct ?? null, latestPredicted: f?.latestPredictedPct ?? null, actual: weekActual(bars, weekOf), reason: f?.reason ?? null, predictedAt: f?.createdAt ?? null, updatedAt: f?.updatedAt ?? null } });
       }),
     );
   }

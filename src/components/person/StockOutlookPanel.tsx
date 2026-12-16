@@ -7,10 +7,20 @@ import { useIntlLocale, useT } from '@/lib/client/i18n';
 import { pinPath } from '@/lib/seo';
 import { term } from '@/lib/searchTerms';
 import type { OutlookPick } from '@/lib/stockOutlook';
+import { weekForecastTooltip } from '@/lib/stockWeekForecast';
 import { Sparkline, useSearchInterest } from './SearchInterest';
 import { TICKER_BASE, TICKER_LIT, tickerHoverProps, useHoveredTicker } from '@/lib/client/tickerHover';
 
-type WeekPick = OutlookPick & { week?: { predicted: number | null; actual: number | null; reason: string | null; predictedAt?: string | null } };
+type WeekPick = OutlookPick & {
+  week?: {
+    predicted: number | null;
+    latestPredicted?: number | null;
+    actual: number | null;
+    reason: string | null;
+    predictedAt?: string | null;
+    updatedAt?: string | null;
+  };
+};
 
 const SIDES = {
   bullish: { title: 'notifications.outlookBullish', tone: 'text-success-soft' },
@@ -89,6 +99,13 @@ export function StockOutlookPanel({ className = '' }: { className?: string }) {
       </time>
     );
   };
+  const predictedTooltip = (week?: WeekPick['week']) => {
+    const updatedLine =
+      week?.latestPredicted != null && week.updatedAt
+        ? t('notifications.outlookUpdatedPrediction', { date: dateFmt.format(new Date(week.updatedAt)), pct: pct.format(week.latestPredicted / 100) })
+        : null;
+    return weekForecastTooltip(updatedLine, week?.reason);
+  };
   return (
     <section className={`surface min-w-0 overflow-hidden ${className}`}>
       <div className="grid grid-cols-1 md:grid-cols-2">
@@ -118,10 +135,10 @@ export function StockOutlookPanel({ className = '' }: { className?: string }) {
                   <Sparkline symbol={pick.symbol} values={interest[pick.symbol]!} label={t('notifications.highVolumeSearchValue', { symbol: pick.symbol, value: interest[pick.symbol]![interest[pick.symbol]!.length - 1] })} />
                 </span>
               ) : null}
-              {/* The week's forecast move over the move so far; the reason on hover. */}
+              {/* The week's locked forecast move over the move so far; updated prediction and reason on hover. */}
               <span className={`${interest[pick.symbol] ? '' : 'ms-auto '}shrink-0 text-xs tabular-nums whitespace-nowrap`}>
                 <span className="text-subtle">{t('notifications.highVolumeWeek')} </span>
-                <span className={pick.week?.predicted == null ? 'text-subtle' : 'text-muted'} title={pick.week?.reason ?? undefined}>{pick.week?.predicted == null ? '—' : pct.format(pick.week.predicted / 100)}</span>
+                <span className={pick.week?.predicted == null ? 'text-subtle' : 'text-muted'} title={predictedTooltip(pick.week)}>{pick.week?.predicted == null ? '—' : pct.format(pick.week.predicted / 100)}</span>
                 <span className="text-subtle"> / </span>
                 <span className={pick.week?.actual == null ? 'text-subtle' : pick.week.actual > 0 ? 'text-success-soft' : pick.week.actual < 0 ? 'text-danger-soft' : 'text-subtle'}>{pick.week?.actual == null ? '—' : pct.format(pick.week.actual)}</span>
               </span>

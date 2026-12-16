@@ -238,6 +238,7 @@ const ru: Messages = {
     outlookBearish: 'Самая падающая',
     outlookNote: 'Прогноз на основе открытых новостей и данных о цене и объёме, не инвестиционный совет. Обновлено {time}',
     outlookPredictedOn: 'Прогноз {date}',
+    outlookUpdatedPrediction: 'Обновлённый прогноз ({date}): {pct}',
     highVolumeAbove: 'Выше 200Н',
     highVolumeAboveHint: 'Выше 200Н: насколько последнее закрытие выше (красный: ниже) среднего последних 200 недельных закрытий; — если цен меньше чем за 200 недель',
     highVolumeWeek: 'Неделя',

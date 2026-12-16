@@ -8,10 +8,26 @@ import { useRefreshTick } from '@/lib/client/refreshTick';
 import { useIntlLocale, useT } from '@/lib/client/i18n';
 import { ADV_DAYS, HIGH_VOLUME_MULTIPLE, HIGH_VOLUME_SYMBOLS, type HighVolumeDay, type Trend } from '@/lib/highVolume';
 import { term } from '@/lib/searchTerms';
+import { weekForecastTooltip } from '@/lib/stockWeekForecast';
 import { Sparkline, useSearchInterest } from './SearchInterest';
 import { TICKER_BASE, TICKER_LIT, tickerHoverProps, useHoveredTicker } from '@/lib/client/tickerHover';
 
-type Result = { stocks: { symbol: string; days: HighVolumeDay[]; trend: Trend; aboveWeekly: number | null; week: { predicted: number | null; actual: number | null; reason: string | null } }[] };
+type Result = {
+  stocks: {
+    symbol: string;
+    days: HighVolumeDay[];
+    trend: Trend;
+    aboveWeekly: number | null;
+    week: {
+      predicted: number | null;
+      latestPredicted?: number | null;
+      actual: number | null;
+      reason: string | null;
+      predictedAt?: string | null;
+      updatedAt?: string | null;
+    };
+  }[];
+};
 
 const SHOWN = 8;
 
@@ -136,6 +152,7 @@ function Panel({ title, hint, tone, stocks, onRetry, conflicts, own, both }: (ty
   ];
   // A session's day is a calendar date: formatted in UTC so it never shifts.
   const date = new Intl.DateTimeFormat(locale, { month: 'short', day: 'numeric', timeZone: 'UTC' });
+  const localDate = new Intl.DateTimeFormat(locale, { month: 'short', day: 'numeric' });
   const percent = new Intl.NumberFormat(locale, { style: 'percent', maximumFractionDigits: 1, signDisplay: 'always' });
   // A move since the day: none yet on the latest day, so zero takes no sign.
   const moved = new Intl.NumberFormat(locale, { style: 'percent', maximumFractionDigits: 1, signDisplay: 'exceptZero' });
@@ -258,9 +275,19 @@ function Panel({ title, hint, tone, stocks, onRetry, conflicts, own, both }: (ty
                     <span className="sr-only">{t('notifications.highVolumeSinceValue', { up: hits[0].up, down: hits[0].down })}</span>
                   </td>
                 <td className={`px-1.5 py-0.5 text-end ${aboveWeekly == null ? 'text-subtle' : aboveWeekly > 0 ? 'text-success-soft' : aboveWeekly < 0 ? 'text-danger-soft' : 'text-subtle'}`}>{aboveWeekly == null ? '—' : moved.format(aboveWeekly)}</td>
-                {/* The week's forecast move over the move so far; the reason on hover. */}
+                {/* The week's locked forecast move over the move so far; updated prediction and reason on hover. */}
                 <td className="px-1.5 py-0.5 text-end">
-                  <span className={week.predicted == null ? 'text-subtle' : 'text-muted'} title={week.reason ?? undefined}>{week.predicted == null ? '—' : weekPct.format(week.predicted / 100)}</span>
+                  <span
+                    className={week.predicted == null ? 'text-subtle' : 'text-muted'}
+                    title={weekForecastTooltip(
+                      week.latestPredicted != null && week.updatedAt
+                        ? t('notifications.outlookUpdatedPrediction', { date: localDate.format(new Date(week.updatedAt)), pct: weekPct.format(week.latestPredicted / 100) })
+                        : null,
+                      week.reason,
+                    )}
+                  >
+                    {week.predicted == null ? '—' : weekPct.format(week.predicted / 100)}
+                  </span>
                   <span className="text-subtle"> / </span>
                   <span className={week.actual == null ? 'text-subtle' : week.actual > 0 ? 'text-success-soft' : week.actual < 0 ? 'text-danger-soft' : 'text-subtle'}>{week.actual == null ? '—' : weekPct.format(week.actual)}</span>
                 </td>

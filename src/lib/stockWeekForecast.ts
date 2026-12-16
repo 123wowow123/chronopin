@@ -38,3 +38,11 @@ export function weekActual(bars: DailyBar[], weekOf: string): number | null {
   if (!before || !last || last.day < weekOf || before.close <= 0) return null;
   return last.close / before.close - 1;
 }
+
+// Builds the hover tooltip for a locked weekly forecast percentage: includes
+// the latest updated prediction line (when a later run updated it) followed by
+// the reasoning.
+export function weekForecastTooltip(updatedLine: string | null, reason: string | null | undefined): string | undefined {
+  const parts = [updatedLine, reason].filter((s): s is string => Boolean(s));
+  return parts.length ? parts.join('\n') : undefined;
+}

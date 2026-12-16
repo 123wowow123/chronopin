@@ -232,6 +232,7 @@ const hi: Messages = {
     outlookBearish: 'सबसे मंदी वाला',
     outlookNote: 'सार्वजनिक समाचार, कीमत और वॉल्यूम डेटा पर आधारित अनुमान, निवेश सलाह नहीं। अपडेट: {time}',
     outlookPredictedOn: 'अनुमान {date}',
+    outlookUpdatedPrediction: 'अपडेटेड अनुमान ({date}): {pct}',
     highVolumeAbove: '200 सप्ताह से ऊपर',
     highVolumeAboveHint: '200 सप्ताह से ऊपर: आख़िरी बंद भाव पिछले 200 साप्ताहिक बंद भावों के औसत से कितना ऊपर (लाल: नीचे) है; 200 सप्ताह से कम के भाव हों तो —',
     highVolumeWeek: 'इस सप्ताह',
