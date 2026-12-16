@@ -50,6 +50,8 @@ export type UnscoredModel = {
 export type UnpricedModel = { key: string; name: string; elo: number; organization: string | null };
 
 export type ModelChartData = {
+  // 'text' (default): LLM text Elo vs $/M tokens. 'video': text-to-video Elo vs $/second.
+  kind?: 'text' | 'video';
   // Every model with both a score and a price, newest year first in `years`.
   points: ModelPoint[];
   years: number[];
@@ -75,7 +77,7 @@ export type ModelChartData = {
 // expired: a new data field (the same-thread flag) showed nothing for an hour
 // after the deploy. Bump this with any change to what the route sends, and the
 // URL - and so the cache entry - is new.
-export const CHART_VERSION = 9;
+export const CHART_VERSION = 10;
 
 export async function loadModelChart(pinId: number): Promise<ModelChartData | null> {
   try {

@@ -7,7 +7,14 @@
 // judgement of flavour and has no year, so it is not one.
 
 // The tables of the engineering rubrics, each with "pinId" and "rubricYear".
-export const RUBRIC_TABLES = ['PinCarPerf'] as const;
+export const RUBRIC_TABLES = [
+  'PinCarPerf',
+  'PinGasCarPerf',
+  'PinAircraftPerf',
+  'PinVideoPerf',
+  'PinLlmPerf',
+  'PinGamePerf',
+] as const;
 
 // A pin having a rubric of any of these years: an EXISTS per rubric table, or
 // them together. `years` is the SQL placeholder (or expression) of an integer

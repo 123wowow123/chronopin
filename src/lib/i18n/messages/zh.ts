@@ -823,6 +823,11 @@ const zh: Messages = {
       note: '越高越好，越靠左越便宜。灰线：每个价位能买到的最高分。',
       sourceElo: 'LMArena 评分',
       sourcePrice: 'OpenRouter 价格',
+      altVideo: '{year}年发布的AI视频模型：{count}个模型，每秒视频价格对比竞技场Elo。当前图钉：{model}。',
+      awaitingVideo: '{model} · {price}/秒 · 竞技场尚未评分',
+      priceVideo: '每秒视频美元价格（720p标准档，对数坐标）',
+      eloVideo: 'Arena Elo（文生视频）',
+      sourcePriceVideo: '官方公开 API 价格',
       threadNames: '名称',
     },
     carPerf: {

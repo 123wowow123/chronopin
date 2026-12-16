@@ -83,6 +83,20 @@ const PATTERNS: Pattern[] = [
   { re: new RegExp(String.raw`\bgpt[- ]image[- ]${VERSION}(?![\d.])`), read: (m) => ({ family: 'gpt-image', version: m[1] }) },
   // Media models: Veo 3.1, Imagen 4, Lyria 3.5, Sora 2
   { re: new RegExp(String.raw`\b(veo|imagen|lyria|sora)[- ]?${VERSION}(?![\d.])`), read: (m) => ({ family: m[1], version: m[2] }) },
+  // Video generation model lines: Wan 2.1..4.0 / HappyWan, Kling 1.0..4.0, Seedance 1.0..2.5,
+  // Grok Imagine Video 1.5, Gemini Omni 1.2 Flash, Hailuo, Runway Gen-4.5, Luma Ray3, PixVerse, SkyReels, HappyHorse
+  { re: new RegExp(String.raw`\bwan[- ]?${VERSION}(?![\d.])`), read: (m) => ({ family: 'wan', version: m[1] }) },
+  { re: /\bhappy[- ]?wan\b/, read: () => ({ family: 'wan', version: '4.0' }) },
+  { re: new RegExp(String.raw`\bkling[- ]?${VERSION}(?![\d.])`), read: (m) => ({ family: 'kling', version: m[1] }) },
+  { re: new RegExp(String.raw`\bseedance[- ]?${VERSION}(?![\d.])`), read: (m) => ({ family: 'seedance', version: m[1] }) },
+  { re: new RegExp(String.raw`\bgrok[- ]imagine(?:[- ]video)?[- ]?v?${VERSION}(?![\d.])`), read: (m) => ({ family: 'grok imagine', version: m[1] }) },
+  { re: new RegExp(String.raw`\bgemini[- ]omni[- ]?${VERSION}(?![\d.])`), read: (m) => ({ family: 'gemini omni', version: m[1] }) },
+  { re: new RegExp(String.raw`\bhailuo[- ]?${VERSION}(?![\d.])`), read: (m) => ({ family: 'hailuo', version: m[1] }) },
+  { re: new RegExp(String.raw`\brunway[- ]gen[- ]?${VERSION}(?![\d.])`), read: (m) => ({ family: 'runway gen', version: m[1] }) },
+  { re: new RegExp(String.raw`\bluma[- ]ray[- ]?${VERSION}(?![\d.])`), read: (m) => ({ family: 'luma ray', version: m[1] }) },
+  { re: new RegExp(String.raw`\bpixverse[- ]?v?${VERSION}(?![\d.])`), read: (m) => ({ family: 'pixverse', version: m[1] }) },
+  { re: new RegExp(String.raw`\bskyreels[- ]?v?${VERSION}(?![\d.])`), read: (m) => ({ family: 'skyreels', version: m[1] }) },
+  { re: new RegExp(String.raw`\bhappyhorse[- ]?${VERSION}(?![\d.])`), read: (m) => ({ family: 'happyhorse', version: m[1] }) },
   // NVIDIA Nemotron 3, Falcon 3 / Falcon-H1, OLMo 2 / Olmo 3, ERNIE 4.5, Hunyuan, Nova 2
   { re: new RegExp(String.raw`\bnemotron[- ]?${VERSION}(?![\d.])`), read: (m) => ({ family: 'nemotron', version: m[1] }) },
   { re: new RegExp(String.raw`\bfalcon[- ]?${VERSION}(?![\d.])`), read: (m) => ({ family: 'falcon', version: m[1] }) },
@@ -129,4 +143,12 @@ export function compareVersions(a: number[], b: number[]): number {
     if (diff) return diff;
   }
   return 0;
+}
+
+const VIDEO_LINES = new Set(['veo', 'sora', 'wan', 'kling', 'seedance', 'grok imagine', 'gemini omni', 'hailuo', 'runway gen', 'luma ray', 'pixverse', 'skyreels', 'happyhorse']);
+
+export function isVideoModelTitle(title: string | null | undefined): boolean {
+  const rel = modelRelease(title);
+  if (rel && VIDEO_LINES.has(rel.line)) return true;
+  return /\b(?:sora|veo|happywan|grok imagine)\b/i.test(title ?? '');
 }

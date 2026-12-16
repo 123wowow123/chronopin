@@ -827,6 +827,11 @@ const ms: Messages = {
       note: 'Lebih tinggi lebih baik, lebih ke kiri lebih murah. Garis kelabu: skor terbaik yang dibeli oleh setiap harga.',
       sourceElo: 'Skor LMArena',
       sourcePrice: 'Harga OpenRouter',
+      altVideo: 'Model video AI yang dikeluarkan pada {year}: {count} model, harga sesaat video berbanding Elo arena. Pin ini: {model}.',
+      awaitingVideo: '{model} · {price}/s · belum dinilai oleh arena',
+      priceVideo: '$ sesaat video (720p standard, skala log)',
+      eloVideo: 'Arena Elo (teks ke video)',
+      sourcePriceVideo: 'Harga API diterbitkan',
       threadNames: 'Nama',
     },
     carPerf: {

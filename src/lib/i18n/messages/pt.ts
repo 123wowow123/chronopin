@@ -820,6 +820,11 @@ const pt: Messages = {
       note: 'Mais alto é melhor, mais à esquerda é mais barato. Linha cinza: a melhor pontuação que cada preço compra.',
       sourceElo: 'Pontuações da LMArena',
       sourcePrice: 'Preços da OpenRouter',
+      altVideo: 'Modelos de vídeo de IA lançados em {year}: {count} modelos, preço por segundo de vídeo contra o Elo da arena. Este pin: {model}.',
+      awaitingVideo: '{model} · {price}/s · ainda sem pontuação na arena',
+      priceVideo: '$ por segundo de vídeo (720p padrão, escala logarítmica)',
+      eloVideo: 'Elo Arena (texto para vídeo)',
+      sourcePriceVideo: 'Preços de API publicados',
       threadNames: 'Nomes',
     },
     carPerf: {

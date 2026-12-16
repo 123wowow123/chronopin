@@ -819,6 +819,11 @@ const th: Messages = {
       note: 'ยิ่งสูงยิ่งดี ยิ่งซ้ายยิ่งถูก เส้นสีเทา: คะแนนสูงสุดที่แต่ละราคาซื้อได้',
       sourceElo: 'คะแนน LMArena',
       sourcePrice: 'ราคา OpenRouter',
+      altVideo: 'โมเดลวิดีโอ AI ที่เปิดตัวในปี {year}: {count} โมเดล ราคาต่อวินาทีของวิดีโอเทียบกับคะแนน Elo ปักหมุดนี้: {model}',
+      awaitingVideo: '{model} · {price}/วิ · ยังไม่มีคะแนนจากอารีนา',
+      priceVideo: 'ดอลลาร์ต่อวินาทีของวิดีโอ (720p มาตรฐาน, สเกลล็อก)',
+      eloVideo: 'Arena Elo (ข้อความเป็นวิดีโอ)',
+      sourcePriceVideo: 'ราคา API ที่เผยแพร่',
       threadNames: 'ชื่อ',
     },
     carPerf: {

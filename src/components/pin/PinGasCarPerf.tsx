@@ -3,6 +3,7 @@ import type { Evidence } from '@/lib/referenceConfidence';
 import { GAS_CAR_PERF_AXES, GAS_CAR_PERF_KEYS, GAS_CAR_PERF_MAX, hasGasCarPerf, type PinGasCarPerfJson } from '@/lib/pinGasCarPerf';
 import { Cite } from './PinTaste';
 import { ReviewList } from './ReviewList';
+import { RubricYearPill } from './RubricYearPill';
 import { TasteRadar } from './TasteRadar';
 
 // A gasoline car pin's performance rubric as a radar (PinGasCarPerf, 0173),
@@ -17,7 +18,7 @@ export function PinGasCarPerf({ perf, t, locale, evidence, className = '' }: { p
     <section className={`text-sm ${className}`} aria-label="Car performance rubric">
       <h2 className="mb-1 flex flex-wrap items-center gap-x-2 text-xs font-semibold tracking-wide text-muted uppercase">
         Car performance rubric
-        <span className="rounded-full bg-raised px-2 py-0.5 text-[10px] normal-case">{perf.rubricYear} criteria</span>
+        <RubricYearPill year={perf.rubricYear} label={`${perf.rubricYear} criteria`} title={t('pin.carPerf.rubricYearSearch', { year: String(perf.rubricYear) })} />
       </h2>
       <div className="surface rounded-lg px-3 py-2">
         <TasteRadar scores={perf} labels={labels} summary={`Car performance rubric: ${summary}`} showJa={false} axes={GAS_CAR_PERF_AXES} max={GAS_CAR_PERF_MAX} naLabel="n/a" height={312} linkLabels={false} />

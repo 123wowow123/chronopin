@@ -825,6 +825,11 @@ const hi: Messages = {
       note: 'ऊपर बेहतर है, बाईं ओर सस्ता है। धूसर रेखा: हर कीमत पर मिलने वाला सर्वश्रेष्ठ स्कोर।',
       sourceElo: 'LMArena स्कोर',
       sourcePrice: 'OpenRouter कीमतें',
+      altVideo: '{year} में जारी एआई वीडियो मॉडल: {count} मॉडल, प्रति सेकंड वीडियो कीमत बनाम एरीना एलो। यह पिन: {model}।',
+      awaitingVideo: '{model} · {price}/से · अभी एरीना स्कोर नहीं मिला',
+      priceVideo: '$ प्रति सेकंड वीडियो (720p मानक, लॉग स्केल)',
+      eloVideo: 'एरीना एलो (टेक्स्ट-टू-वीडियो)',
+      sourcePriceVideo: 'प्रकाशित API मूल्य',
       threadNames: 'नाम',
     },
     carPerf: {

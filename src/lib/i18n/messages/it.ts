@@ -820,6 +820,11 @@ const it: Messages = {
       note: 'Più in alto è meglio, più a sinistra costa meno. Linea grigia: il miglior punteggio che ogni prezzo compra.',
       sourceElo: 'Punteggi LMArena',
       sourcePrice: 'Prezzi OpenRouter',
+      altVideo: 'Modelli video IA rilasciati nel {year}: {count} modelli, prezzo al secondo di video rispetto all’Elo Arena. Questo pin: {model}.',
+      awaitingVideo: '{model} · {price}/s · non ancora valutato dall’arena',
+      priceVideo: '$ al secondo di video (720p standard, scala logaritmica)',
+      eloVideo: 'Elo Arena (testo-a-video)',
+      sourcePriceVideo: 'Prezzi API pubblicati',
       threadNames: 'Nomi',
     },
     carPerf: {

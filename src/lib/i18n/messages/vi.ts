@@ -826,6 +826,11 @@ const vi: Messages = {
       note: 'Càng cao càng tốt, càng về bên trái càng rẻ. Đường xám: điểm số tốt nhất mà mỗi mức giá mua được.',
       sourceElo: 'Điểm LMArena',
       sourcePrice: 'Giá OpenRouter',
+      altVideo: 'Các mô hình video AI ra mắt năm {year}: {count} mô hình, giá mỗi giây video so với Elo đấu trường. Ghim này: {model}.',
+      awaitingVideo: '{model} · {price}/giây · chưa có điểm đấu trường',
+      priceVideo: '$ mỗi giây video (720p tiêu chuẩn, thang log)',
+      eloVideo: 'Arena Elo (văn bản thành video)',
+      sourcePriceVideo: 'Giá API công bố',
       threadNames: 'Tên',
     },
     carPerf: {

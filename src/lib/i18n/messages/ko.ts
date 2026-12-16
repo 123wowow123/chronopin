@@ -822,6 +822,11 @@ const ko: Messages = {
       note: '위쪽일수록 우수하고 왼쪽일수록 저렴합니다. 회색 선: 가격대별 최고 점수.',
       sourceElo: 'LMArena 점수',
       sourcePrice: 'OpenRouter 가격',
+      altVideo: '{year}년 출시 AI 영상 모델: {count}개 모델, 영상 초당 가격 대비 Arena Elo. 이 핀: {model}.',
+      awaitingVideo: '{model} · {price}/초 · 아직 아레나 점수 없음',
+      priceVideo: '영상 초당 달러(720p 표준, 로그 스케일)',
+      eloVideo: 'Arena Elo(텍스트→영상)',
+      sourcePriceVideo: '공개 API 가격',
       threadNames: '이름',
     },
     carPerf: {

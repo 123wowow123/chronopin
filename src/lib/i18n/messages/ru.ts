@@ -831,6 +831,11 @@ const ru: Messages = {
       note: 'Выше — лучше, левее — дешевле. Серая линия: лучший результат, который даёт каждая цена.',
       sourceElo: 'Оценки LMArena',
       sourcePrice: 'Цены OpenRouter',
+      altVideo: 'Видеомодели ИИ {year} года: {count} моделей, цена за секунду видео против Elo арены. Этот пин: {model}.',
+      awaitingVideo: '{model} · {price}/с · ещё не оценена на арене',
+      priceVideo: '$ за секунду видео (720p стандарт, лог. шкала)',
+      eloVideo: 'Arena Elo (текст в видео)',
+      sourcePriceVideo: 'Опубликованные цены API',
       threadNames: 'Названия',
     },
     carPerf: {

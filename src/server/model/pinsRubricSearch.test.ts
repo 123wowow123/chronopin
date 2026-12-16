@@ -17,7 +17,7 @@ describe('rubricYearClause', () => {
   });
 
   it('is a bare EXISTS for one rubric table and an OR of them for several', () => {
-    expect(rubricYearClause('$1', '"p"."id"')).toMatch(/^EXISTS \(SELECT 1 FROM "PinCarPerf" AS "r" WHERE "r"\."pinId" = "p"\."id"/);
+    expect(rubricYearClause('$1', '"p"."id"', ['PinCarPerf'])).toMatch(/^EXISTS \(SELECT 1 FROM "PinCarPerf" AS "r" WHERE "r"\."pinId" = "p"\."id"/);
     const both = rubricYearClause('$1', '"Pin"."id"', ['PinCarPerf', 'PinShipPerf']);
     expect(both).toMatch(/^\(EXISTS \(SELECT 1 FROM "PinCarPerf".*\) OR EXISTS \(SELECT 1 FROM "PinShipPerf".*\)\)$/);
   });

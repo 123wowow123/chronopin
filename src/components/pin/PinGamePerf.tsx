@@ -1,7 +1,9 @@
 import type { Translator } from '@/lib/i18n/translate';
 import type { Evidence } from '@/lib/referenceConfidence';
 import { GAME_PERF_AXES, GAME_PERF_KEYS, GAME_PERF_MAX, hasGamePerf, type PinGamePerfJson } from '@/lib/pinGamePerf';
+import { isRubricYear } from '@/lib/rubricYear';
 import { Cite } from './PinTaste';
+import { RubricYearPill } from './RubricYearPill';
 import { TasteRadar } from './TasteRadar';
 
 // A video game pin's rubric as a radar (PinGamePerf, 0229), drawn by the taste
@@ -16,7 +18,11 @@ export function PinGamePerf({ perf, t, evidence, className = '' }: { perf: PinGa
     <section className={`text-sm ${className}`} aria-label="Game rubric">
       <h2 className="mb-1 flex flex-wrap items-center gap-x-2 text-xs font-semibold tracking-wide text-muted uppercase">
         Game rubric
-        <span className="rounded-full bg-raised px-2 py-0.5 text-[10px] normal-case">{perf.rubricYear} standards</span>
+        {isRubricYear(perf.rubricYear) ? (
+          <RubricYearPill year={perf.rubricYear} label={`${perf.rubricYear} standards`} title={t('pin.carPerf.rubricYearSearch', { year: String(perf.rubricYear) })} />
+        ) : (
+          <span className="rounded-full bg-raised px-2 py-0.5 text-[10px] normal-case">{perf.rubricYear} standards</span>
+        )}
       </h2>
       <div className="surface rounded-lg px-3 py-2">
         <TasteRadar scores={perf} labels={labels} summary={`Game rubric: ${summary}`} showJa={false} axes={GAME_PERF_AXES} max={GAME_PERF_MAX} naLabel="n/a" height={312} linkLabels={false} />

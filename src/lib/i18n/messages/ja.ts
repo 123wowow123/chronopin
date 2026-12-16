@@ -822,6 +822,11 @@ const ja: Messages = {
       note: '上ほど高品質、左ほど低価格。灰色の線は、各価格で得られる最高スコアです。',
       sourceElo: 'LMArenaのスコア',
       sourcePrice: 'OpenRouterの価格',
+      altVideo: '{year}年公開のAI動画モデル：{count}モデル、動画1秒あたりの価格とArena Elo。このピン：{model}。',
+      awaitingVideo: '{model} · {price}/秒 · アリーナ未採点',
+      priceVideo: '動画1秒あたりのドル（720p標準、対数軸）',
+      eloVideo: 'Arena Elo（テキストから動画）',
+      sourcePriceVideo: '公開API価格',
       threadNames: '名前',
     },
     carPerf: {

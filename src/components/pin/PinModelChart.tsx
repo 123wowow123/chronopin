@@ -104,10 +104,12 @@ function Chart({ data, pinId, className }: { data: ModelChartData; pinId: number
   const alsoPoints = useMemo(() => data.points.filter((p) => data.also?.includes(p.key) && p.key !== data.pinned), [data]);
   const field = useMemo(() => data.points.filter((p) => p.year === year && p.key !== data.pinned && !alsoPoints.includes(p)), [data, year, alsoPoints]);
   const shown = useMemo(() => (pinned ? [...field, ...alsoPoints, pinned] : [...field, ...alsoPoints]), [field, alsoPoints, pinned]);
+  const isVideo = data.kind === 'video';
+  const unitSuffix = isVideo ? '/s' : '/M';
   const unscored = data.unscored ?? null;
   const unpriced = data.unpriced ?? null;
   const performanceUnpublished = Boolean(unscored || data.performanceUnpublished);
-  const awaiting = unscored ? t('pin.modelChart.awaiting', { model: unscored.name, price: showPrice(unscored.price) }) : null;
+  const awaiting = unscored ? t(isVideo ? 'pin.modelChart.awaitingVideo' : 'pin.modelChart.awaiting', { model: unscored.name, price: showPrice(unscored.price) }) : null;
 
   const awaitingParts = useMemo(() => {
     const cut = awaiting ? awaiting.lastIndexOf(' · ') : -1;
@@ -247,7 +249,7 @@ function Chart({ data, pinId, className }: { data: ModelChartData; pinId: number
           viewBox={`0 0 ${VIEW.w} ${VIEW.h}`}
           className={`h-auto w-full touch-pan-y ${expanded ? 'max-h-[calc(100dvh-14rem)]' : ''}`}
           role="img"
-          aria-label={t('pin.modelChart.alt', {
+          aria-label={t(isVideo ? 'pin.modelChart.altVideo' : 'pin.modelChart.alt', {
             year,
             count: shown.length,
             model: pinned ? `${pinned.name}: ${pinned.elo}, ${showPrice(pinned.price)}` : (unpriced ? `${unpriced.name}: ${unpriced.elo} Elo. ${t('pin.modelChart.notPriced')}` : awaiting ?? t(performanceUnpublished ? 'pin.modelChart.performanceUnpublished' : 'pin.modelChart.notPriced')),
@@ -280,10 +282,10 @@ function Chart({ data, pinId, className }: { data: ModelChartData; pinId: number
             </g>
           ))}
           <text x={PAD.left + PLOT.w / 2} y={VIEW.h - 6} textAnchor="middle" className="fill-current text-[11px] text-subtle">
-            {t('pin.modelChart.price')}
+            {t(isVideo ? 'pin.modelChart.priceVideo' : 'pin.modelChart.price')}
           </text>
           <text transform={`translate(12 ${PAD.top + PLOT.h / 2}) rotate(-90)`} textAnchor="middle" className="fill-current text-[11px] text-subtle">
-            {t('pin.modelChart.elo')}
+            {t(isVideo ? 'pin.modelChart.eloVideo' : 'pin.modelChart.elo')}
           </text>
 
           {step ? <path d={step} className="stroke-subtle" strokeWidth="1.5" fill="none" strokeLinejoin="round" /> : null}
@@ -385,7 +387,7 @@ function Chart({ data, pinId, className }: { data: ModelChartData; pinId: number
               ) : (
                 label.name
               )}{' '}
-              <span className="text-muted">{label.elo} Elo · {showPrice(label.price)}/M · {label.year}</span>
+              <span className="text-muted">{label.elo} Elo · {showPrice(label.price)}{unitSuffix} · {label.year}</span>
             </span>
           ) : unpriced ? (
             <span className="text-ink tabular-nums">
@@ -410,13 +412,17 @@ function Chart({ data, pinId, className }: { data: ModelChartData; pinId: number
 
         <p className="mt-2 text-xs text-subtle">
           {t('pin.modelChart.note')}{' '}
-          <Anchor href="https://arena.ai/leaderboard" target="_blank" rel="noopener noreferrer" className="text-link hover:underline">
+          <Anchor href={isVideo ? 'https://arena.ai/leaderboard/text-to-video' : 'https://arena.ai/leaderboard'} target="_blank" rel="noopener noreferrer" className="text-link hover:underline">
             {t('pin.modelChart.sourceElo')}
           </Anchor>
           {' · '}
-          <Anchor href="https://openrouter.ai/models" target="_blank" rel="noopener noreferrer" className="text-link hover:underline">
-            {t('pin.modelChart.sourcePrice')}
-          </Anchor>
+          {isVideo ? (
+            <span>{t('pin.modelChart.sourcePriceVideo')}</span>
+          ) : (
+            <Anchor href="https://openrouter.ai/models" target="_blank" rel="noopener noreferrer" className="text-link hover:underline">
+              {t('pin.modelChart.sourcePrice')}
+            </Anchor>
+          )}
         </p>
       </div>
       </section>

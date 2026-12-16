@@ -822,6 +822,11 @@ const de: Messages = {
       note: 'Höher ist besser, weiter links ist günstiger. Graue Linie: die beste Wertung, die ein Preis erkauft.',
       sourceElo: 'LMArena-Werte',
       sourcePrice: 'OpenRouter-Preise',
+      altVideo: 'KI-Videomodelle aus {year}: {count} Modelle, Preis pro Videosekunde gegen Arena-Elo. Dieser Pin: {model}.',
+      awaitingVideo: '{model} · {price}/s · noch nicht in der Arena bewertet',
+      priceVideo: '$ pro Videosekunde (720p Standard, logarithmisch)',
+      eloVideo: 'Arena-Elo (Text-zu-Video)',
+      sourcePriceVideo: 'Veröffentlichte API-Preise',
       threadNames: 'Namen',
     },
     carPerf: {

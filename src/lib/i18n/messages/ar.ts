@@ -896,6 +896,11 @@ const ar: Messages = {
       note: 'الأعلى أفضل، والأقرب إلى اليسار أرخص. الخط الرمادي: أفضل نتيجة يشتريها كل سعر.',
       sourceElo: 'نتائج LMArena',
       sourcePrice: 'أسعار OpenRouter',
+      altVideo: 'نماذج الفيديو بالذكاء الاصطناعي الصادرة في {year}: {count} نموذجًا، السعر لكل ثانية فيديو مقابل تصنيف Elo. هذا الدبوس: {model}.',
+      awaitingVideo: '{model} · {price}/ث · لم يُقيَّم في الساحة بعد',
+      priceVideo: 'دولار لكل ثانية فيديو (720p قياسي، مقياس لوغاريتمي)',
+      eloVideo: 'تصنيف Arena Elo (نص إلى فيديو)',
+      sourcePriceVideo: 'أسعار API المنشورة',
       threadNames: 'الأسماء',
     },
     carPerf: {

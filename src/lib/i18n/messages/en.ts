@@ -827,6 +827,11 @@ const en = {
       note: 'Higher is better, further left is cheaper. Grey line: the best score each price buys.',
       sourceElo: 'LMArena scores',
       sourcePrice: 'OpenRouter prices',
+      altVideo: 'AI video models released in {year}: {count} models, price per second of video against arena Elo. This pin: {model}.',
+      awaitingVideo: '{model} · {price}/s · not scored by the arena yet',
+      priceVideo: '$ per second of video (720p standard tier, log scale)',
+      eloVideo: 'Arena Elo (text-to-video)',
+      sourcePriceVideo: 'Published API prices',
       threadNames: 'Names',
     },
     carPerf: {

@@ -822,6 +822,11 @@ const fr: Messages = {
       note: 'Plus haut, c’est mieux ; plus à gauche, c’est moins cher. Ligne grise : le meilleur score que chaque prix permet.',
       sourceElo: 'Scores LMArena',
       sourcePrice: 'Prix OpenRouter',
+      altVideo: 'Modèles vidéo IA sortis en {year} : {count} modèles, prix par seconde de vidéo par rapport à l’Elo Arena. Cette épingle : {model}.',
+      awaitingVideo: '{model} · {price}/s · pas encore noté par l’arène',
+      priceVideo: '$ par seconde de vidéo (720p standard, échelle log)',
+      eloVideo: 'Elo Arena (texte vers vidéo)',
+      sourcePriceVideo: 'Tarifs API publiés',
       threadNames: 'Noms',
     },
     carPerf: {
