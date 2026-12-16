@@ -1,0 +1,122 @@
+{
+  "checkedAt": "2026-10-26",
+  "entries": [
+    {
+      "table": "PinGasCarPerf",
+      "pinId": 19953,
+      "pinSourceUrl": "https://www.autoguide.com/auto-news/2021/06/2022-honda-civic-sedan-starts-from-22695-arrives-at-dealers-today.html",
+      "url": "https://www.caranddriver.com/honda/civic-2022",
+      "expectedReview": {
+        "url": "https://www.caranddriver.com/honda/civic-2022",
+        "quote": "At our test track, our turbocharged Touring sedan needed 7.5 seconds to reach 60 mph",
+        "title": "2022 Honda Civic Review, Pricing, and Specs",
+        "publishedDate": null
+      },
+      "reason": "Replace evolving undated overview with opened dated original test from same publisher. Replacement must be added and verified before removal. Tested Touring sedan 180hp 1.5T CVT shares the scored EX powertrain. Extract is explicitly the measured test-car acceleration already identified as Touring in rubric basis; not a claimed measurement of the lighter EX. Original visible and structured publication Jun16 2021 agree."
+    },
+    {
+      "table": "PinGasCarPerf",
+      "pinId": 19960,
+      "pinSourceUrl": "https://www.thedrive.com/article/10621/2018-honda-odyssey-available-to-order-thursday-starts-at-29990",
+      "url": "https://www.caranddriver.com/honda/odyssey-2018",
+      "expectedReview": {
+        "url": "https://www.caranddriver.com/honda/odyssey-2018",
+        "quote": "With its crisp steering and nimble handling, the Odyssey is the best-driving minivan available.",
+        "title": "2018 Honda Odyssey Review, Pricing, and Specs",
+        "publishedDate": null
+      },
+      "reason": "Replace evolving undated overview with opened dated original test from same publisher. Replacement must be added and verified before removal. Tested EX-L 280hp V6/ZF nine-speed; article expressly says this powertrain equips LX/EX/EX-L. Scored pin is LX, so quote concerns shared nine-speed behaviour only, not EX-L equipment, weight, or Elite ten-speed. Visible and structured original Dec22 2017 agree."
+    },
+    {
+      "table": "PinGasCarPerf",
+      "pinId": 19955,
+      "pinSourceUrl": "https://www.motor1.com/news/619058/civic-type-r-price-starts-at/",
+      "url": "https://www.caranddriver.com/honda/civic-type-r-2023",
+      "expectedReview": {
+        "url": "https://www.caranddriver.com/honda/civic-type-r-2023",
+        "quote": "At our test track, the Civic Type-R bolted to 60 mph in 4.9 seconds and eclipsed the quarter-mile marker in 13.5 seconds at 106 mph. More impressively, it circled our skidpad at 1.02 g's.",
+        "title": "2023 Honda Civic Type R Review, Pricing, and Specs",
+        "publishedDate": null
+      },
+      "reason": "Replace evolving undated overview with opened dated original test from same publisher. Replacement must be added and verified before removal. Exact US FL5 315hp six-speed test. Original JSON-LD datePublished Nov15 2022; visible Nov29 is explicitly update adding test results. Quote is qualitative driving dynamics, not the later instrumented results. Retain original article day, record revision separately."
+    },
+    {
+      "table": "PinGasCarPerf",
+      "pinId": 19956,
+      "pinSourceUrl": "https://www.foxnews.com/auto/2023-honda-cr-v-price-hike",
+      "url": "https://www.caranddriver.com/honda/cr-v-2023",
+      "expectedReview": {
+        "url": "https://www.caranddriver.com/honda/cr-v-2023",
+        "quote": "At our test track, the nonhybrid EX-L needed 8.1 seconds to get to 60 mph, making it a bit sluggish for its class",
+        "title": "2023 Honda CR-V Review, Pricing, and Specs",
+        "publishedDate": null
+      },
+      "reason": "Replace evolving undated overview with dated underlying test from same publisher after adding/verifying replacement. Tested EX-L AWD uses scored EX FWD shared 190hp 1.5T/CVT. Quote concerns engine lag in the tested AWD, not measured FWD acceleration, ride or fuel economy. Original visible and structured Jun14 2023 agree."
+    },
+    {
+      "table": "PinGasCarPerf",
+      "pinId": 19961,
+      "pinSourceUrl": "https://tflcar.com/?p=141166",
+      "url": "https://www.caranddriver.com/honda/pilot-2023",
+      "expectedReview": {
+        "url": "https://www.caranddriver.com/honda/pilot-2023",
+        "quote": "On-road refinement is improved over the 2022 model as well, with more confidence-inspiring steering and braking.",
+        "title": "2023 Honda Pilot Review, Pricing, and Specs",
+        "publishedDate": null
+      },
+      "reason": "Replace evolving undated overview with dated underlying test from same publisher after adding/verifying replacement. Tested Elite AWD has the same 285hp 3.5 V6/ten-speed as scored Sport FWD. Quote concerns shared gearbox response in tested Elite, not FWD acceleration, tyres, steering, AWD agility or economy. Original visible and structured Aug9 2023 agree."
+    },
+    {
+      "table": "PinGasCarPerf",
+      "pinId": 19958,
+      "pinSourceUrl": "https://www.autoguide.com/auto-news/2022/06/2023-honda-hr-v-pricing-and-fuel-economy-revealed-on-sale-this-month.html",
+      "url": "https://www.caranddriver.com/honda/hr-v-2023",
+      "expectedReview": {
+        "url": "https://www.caranddriver.com/honda/hr-v-2023",
+        "quote": "The HR-V managed a 9.4-second launch to 60 mph during our acceleration testing.",
+        "title": "2023 Honda HR-V Review, Pricing, and Specs",
+        "publishedDate": null
+      },
+      "reason": "Replace evolving undated overview with dated underlying test from same publisher after adding/verifying replacement. Tested EX-L AWD versus scored LX FWD; both share 158hp 2.0/CVT, expressly unchanged by trim. Quote is critical powertrain impression from AWD test, not measured FWD acceleration, economy or ride. Original JSON-LD Jun21 2022; Aug24 2022 is update adding instrumented results. No axes change."
+    },
+    {
+      "table": "PinGasCarPerf",
+      "pinId": 15244,
+      "pinSourceUrl": "https://www.autoguide.com/auto/auto-news/kia-prices-2027-telluride-from-40-735-44628949",
+      "url": "https://www.caranddriver.com/kia/telluride",
+      "expectedReview": {
+        "url": "https://www.caranddriver.com/kia/telluride",
+        "quote": "Spacious seating in all three rows, quiet and comfortable ride, well-sorted powertrain.",
+        "title": "2027 Kia Telluride Review, Pricing, and Specs",
+        "publishedDate": null
+      },
+      "reason": "Exact scored US X-Line SX-Prestige AWD 274hp 2.5T eight-speed instrumented test. Original visible Published and JSON-LD datePublished agree. Replace undated evolving overview with the underlying dated test; one publisher, not two. All rubric axes preserved. Replacement saved and verified before removal."
+    },
+    {
+      "table": "PinGasCarPerf",
+      "pinId": 15243,
+      "pinSourceUrl": "https://www.carscoops.com/2026/06/2027-kia-seltos-pricing/",
+      "url": "https://www.caranddriver.com/kia/seltos",
+      "expectedReview": {
+        "url": "https://www.caranddriver.com/kia/seltos",
+        "quote": "Lackluster acceleration even with the optional turbo engine, handling could be sharper.",
+        "title": "2027 Kia Seltos Review, Pricing, and Specs",
+        "publishedDate": null
+      },
+      "reason": "Exact scored US X-Line SX AWD 190hp 1.6T eight-speed instrumented test. Original visible Published and JSON-LD datePublished agree. Replace undated evolving overview with the underlying dated test; one publisher, not two. All rubric axes preserved. Replacement saved and verified before removal."
+    },
+    {
+      "table": "PinGasCarPerf",
+      "pinId": 20040,
+      "pinSourceUrl": "https://media.subaru.com/newsrelease.do?id=2013",
+      "url": "https://www.autoexpress.co.uk/subaru/crosstrek",
+      "expectedReview": {
+        "url": "https://www.autoexpress.co.uk/subaru/crosstrek",
+        "quote": "The steering is accurate and decently weighted, while there\u2019s more than enough grip, and surprisingly little body roll when pushing on.",
+        "title": "Subaru Crosstrek review (Auto Express, UK-market 2.0i e-Boxer)",
+        "publishedDate": null
+      },
+      "reason": "Opened source explicitly scores UK134bhp2.0i e-Boxer mild hybrid, whereas pin scores US152hp nonhybrid2.0. Replace with opened exact US Premium152hp test before removal; preserve other reviews. No guessed cross-market calibration."
+    }
+  ]
+}

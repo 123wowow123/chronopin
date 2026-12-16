@@ -1,0 +1,3313 @@
+{
+  "batch": 111,
+  "checkedAt": "2026-10-20",
+  "entries": [
+    {
+      "pin": {
+        "userName": "FoodDesk",
+        "title": "Olive no Oka — Sapporo Hiraoka Opens 2026-12-10",
+        "description": "An upcoming Italian family restaurant in Hiraoka, scheduled to open December 10. Planned weekday hours 10:00–24:00; weekends and holidays 07:00–24:00, with breakfast only 07:00–10:00. Browse the linked operator menu preview; launch stock and final branch prices need confirmation.",
+        "sourceUrl": "https://maps.olivenooka.jp/jp/detail/6642.html",
+        "address": "1-1-10 Hiraoka 8-jo, Kiyota-ku, Sapporo, Hokkaido 004-0878",
+        "productName": "Olive no Oka — Sapporo Hiraoka",
+        "utcStartDateTime": "2026-12-10T00:00:00Z",
+        "allDay": true,
+        "allDayStated": true,
+        "dateConfidence": "confirmed",
+        "dateConfidenceReasoning": "Exact operator Hiraoka page and October 16 operator news feed both announce December 10,2026 grand opening. This is the physical branch opening; recruitment/interview dates, company founding and construction-photo date are not used. Current operator plan is confirmed as announced; check for delays before travel.",
+        "categories": [
+          "Food"
+        ],
+        "tags": [
+          "Restaurant",
+          "Restaurant Opening",
+          "Sapporo",
+          "Japan",
+          "Hiraoka / Kiyota-ku",
+          "Italian / Family Restaurant"
+        ],
+        "longFormSummary": "<p>An upcoming Italian family restaurant in Hiraoka, scheduled to open December 10. Planned weekday hours 10:00–24:00; weekends and holidays 07:00–24:00, with breakfast only 07:00–10:00. Browse the linked operator menu preview; launch stock and final branch prices need confirmation.<cite data-ref=\"https://maps.olivenooka.jp/jp/detail/6642.html\"></cite></p><p>Exact operator Hiraoka page and October 16 operator news feed both announce December 10,2026 grand opening. This is the physical branch opening; recruitment/interview dates, company founding and construction-photo date are not used. Current operator plan is confirmed as announced; check for delays before travel.</p>",
+        "references": [
+          {
+            "url": "https://maps.olivenooka.jp/jp/detail/6642.html",
+            "title": "Olive no Oka — Sapporo Hiraoka — branch website",
+            "confidence": 90,
+            "reasoning": "Olive no Oka — Sapporo Hiraoka — branch website"
+          },
+          {
+            "url": "https://www.olivenooka.jp/data/news.csv",
+            "title": "Operator dated opening announcement",
+            "confidence": 90,
+            "reasoning": "Operator dated opening announcement"
+          },
+          {
+            "url": "https://work.olivenooka.jp/brand-jobfind/job/All/35532",
+            "title": "Official Hiraoka employer opening corroboration",
+            "confidence": 90,
+            "reasoning": "Official Hiraoka employer opening corroboration"
+          },
+          {
+            "url": "https://www.olivenooka.jp/menu/index.html",
+            "title": "Operator reference menu linked by Hiraoka",
+            "confidence": 90,
+            "reasoning": "Operator reference menu linked by Hiraoka"
+          },
+          {
+            "url": "https://kiyotakumap.com/custom/olivenooka/",
+            "title": "Credited actual Hiraoka construction-site photographs",
+            "confidence": 90,
+            "reasoning": "Credited actual Hiraoka construction-site photographs"
+          },
+          {
+            "url": "https://www.instagram.com/olivenooka_jp/",
+            "title": "Operator gallery account checked",
+            "confidence": 90,
+            "reasoning": "Operator gallery account checked"
+          }
+        ],
+        "latitude": 43.01516978,
+        "longitude": 141.4521491,
+        "parentId": null
+      },
+      "content": {
+        "profile": {
+          "pinSourceUrl": "https://maps.olivenooka.jp/jp/detail/6642.html",
+          "menu": {
+            "pinSourceUrl": "https://maps.olivenooka.jp/jp/detail/6642.html",
+            "name": "Olive no Oka — Sapporo Hiraoka",
+            "checkedAt": "2026-10-20",
+            "menus": [
+              {
+                "label": "Operator menu preview — appetizer",
+                "url": "https://www.olivenooka.jp/menu/appetizer.html",
+                "currency": "JPY",
+                "coverage": "published",
+                "items": [
+                  {
+                    "name": "カクテルえびバジル",
+                    "price": 319,
+                    "note": "Current operator reference menu linked by the exact Hiraoka branch, checked October 20, 2026. Hiraoka opens December 10; launch stock and final branch prices remain subject to confirmation. Operator warns prices can vary by store. Not a sibling branch menu or a guaranteed opening-day selection. Tax-inclusive operator reference price."
+                  },
+                  {
+                    "name": "鴨のマリネ　オレンジ＆バルサミコソース",
+                    "price": 429,
+                    "note": "Current operator reference menu linked by the exact Hiraoka branch, checked October 20, 2026. Hiraoka opens December 10; launch stock and final branch prices remain subject to confirmation. Operator warns prices can vary by store. Not a sibling branch menu or a guaranteed opening-day selection. Tax-inclusive operator reference price."
+                  },
+                  {
+                    "name": "サーモンのカルパッチョ",
+                    "price": 429,
+                    "note": "Current operator reference menu linked by the exact Hiraoka branch, checked October 20, 2026. Hiraoka opens December 10; launch stock and final branch prices remain subject to confirmation. Operator warns prices can vary by store. Not a sibling branch menu or a guaranteed opening-day selection. Tax-inclusive operator reference price."
+                  },
+                  {
+                    "name": "銚子産真いわしのマリネ",
+                    "price": 319,
+                    "note": "Current operator reference menu linked by the exact Hiraoka branch, checked October 20, 2026. Hiraoka opens December 10; launch stock and final branch prices remain subject to confirmation. Operator warns prices can vary by store. Not a sibling branch menu or a guaranteed opening-day selection. Tax-inclusive operator reference price."
+                  },
+                  {
+                    "name": "キャロットラぺ　オレンジ",
+                    "price": 319,
+                    "note": "Current operator reference menu linked by the exact Hiraoka branch, checked October 20, 2026. Hiraoka opens December 10; launch stock and final branch prices remain subject to confirmation. Operator warns prices can vary by store. Not a sibling branch menu or a guaranteed opening-day selection. Tax-inclusive operator reference price."
+                  },
+                  {
+                    "name": "まぐろのブルスケッタ",
+                    "price": 319,
+                    "note": "Current operator reference menu linked by the exact Hiraoka branch, checked October 20, 2026. Hiraoka opens December 10; launch stock and final branch prices remain subject to confirmation. Operator warns prices can vary by store. Not a sibling branch menu or a guaranteed opening-day selection. Tax-inclusive operator reference price."
+                  },
+                  {
+                    "name": "しらすと葱のブルスケッタ",
+                    "price": 319,
+                    "note": "Current operator reference menu linked by the exact Hiraoka branch, checked October 20, 2026. Hiraoka opens December 10; launch stock and final branch prices remain subject to confirmation. Operator warns prices can vary by store. Not a sibling branch menu or a guaranteed opening-day selection. Tax-inclusive operator reference price."
+                  },
+                  {
+                    "name": "レバーパテのブルスケッタ",
+                    "price": 319,
+                    "note": "Current operator reference menu linked by the exact Hiraoka branch, checked October 20, 2026. Hiraoka opens December 10; launch stock and final branch prices remain subject to confirmation. Operator warns prices can vary by store. Not a sibling branch menu or a guaranteed opening-day selection. Tax-inclusive operator reference price."
+                  },
+                  {
+                    "name": "ライスコロッケ（アランチーニ）",
+                    "price": 319,
+                    "note": "Current operator reference menu linked by the exact Hiraoka branch, checked October 20, 2026. Hiraoka opens December 10; launch stock and final branch prices remain subject to confirmation. Operator warns prices can vary by store. Not a sibling branch menu or a guaranteed opening-day selection. Operator marks takeaway eligible; Hiraoka launch takeaway service requires confirmation. Tax-inclusive operator reference price."
+                  },
+                  {
+                    "name": "チキンフリット",
+                    "price": 319,
+                    "note": "Current operator reference menu linked by the exact Hiraoka branch, checked October 20, 2026. Hiraoka opens December 10; launch stock and final branch prices remain subject to confirmation. Operator warns prices can vary by store. Not a sibling branch menu or a guaranteed opening-day selection. Operator marks takeaway eligible; Hiraoka launch takeaway service requires confirmation. Tax-inclusive operator reference price."
+                  },
+                  {
+                    "name": "モッツァレラフリット",
+                    "price": 319,
+                    "note": "Current operator reference menu linked by the exact Hiraoka branch, checked October 20, 2026. Hiraoka opens December 10; launch stock and final branch prices remain subject to confirmation. Operator warns prices can vary by store. Not a sibling branch menu or a guaranteed opening-day selection. Tax-inclusive operator reference price."
+                  },
+                  {
+                    "name": "チーズゼッポリーネ",
+                    "price": 319,
+                    "note": "Current operator reference menu linked by the exact Hiraoka branch, checked October 20, 2026. Hiraoka opens December 10; launch stock and final branch prices remain subject to confirmation. Operator warns prices can vary by store. Not a sibling branch menu or a guaranteed opening-day selection. Operator marks takeaway eligible; Hiraoka launch takeaway service requires confirmation. Tax-inclusive operator reference price."
+                  },
+                  {
+                    "name": "きのこフリット",
+                    "price": 319,
+                    "note": "Current operator reference menu linked by the exact Hiraoka branch, checked October 20, 2026. Hiraoka opens December 10; launch stock and final branch prices remain subject to confirmation. Operator warns prices can vary by store. Not a sibling branch menu or a guaranteed opening-day selection. Tax-inclusive operator reference price."
+                  },
+                  {
+                    "name": "イカフリット（カラマリフリット）",
+                    "price": 429,
+                    "note": "Current operator reference menu linked by the exact Hiraoka branch, checked October 20, 2026. Hiraoka opens December 10; launch stock and final branch prices remain subject to confirmation. Operator warns prices can vary by store. Not a sibling branch menu or a guaranteed opening-day selection. Tax-inclusive operator reference price."
+                  },
+                  {
+                    "name": "フレンチフライ（ケチャップ）",
+                    "price": 429,
+                    "note": "Current operator reference menu linked by the exact Hiraoka branch, checked October 20, 2026. Hiraoka opens December 10; launch stock and final branch prices remain subject to confirmation. Operator warns prices can vary by store. Not a sibling branch menu or a guaranteed opening-day selection. Operator marks takeaway eligible; Hiraoka launch takeaway service requires confirmation. Tax-inclusive operator reference price."
+                  },
+                  {
+                    "name": "～トリュフ香る～フレンチフライ",
+                    "price": 539,
+                    "note": "Current operator reference menu linked by the exact Hiraoka branch, checked October 20, 2026. Hiraoka opens December 10; launch stock and final branch prices remain subject to confirmation. Operator warns prices can vary by store. Not a sibling branch menu or a guaranteed opening-day selection. Tax-inclusive operator reference price."
+                  },
+                  {
+                    "name": "えびとブロッコリーのアヒージョ(バケット3コ付)",
+                    "price": 539,
+                    "note": "Current operator reference menu linked by the exact Hiraoka branch, checked October 20, 2026. Hiraoka opens December 10; launch stock and final branch prices remain subject to confirmation. Operator warns prices can vary by store. Not a sibling branch menu or a guaranteed opening-day selection. Tax-inclusive operator reference price."
+                  },
+                  {
+                    "name": "チキンときのこのペッパーアヒージョ（バケット3コ付）",
+                    "price": 539,
+                    "note": "Current operator reference menu linked by the exact Hiraoka branch, checked October 20, 2026. Hiraoka opens December 10; launch stock and final branch prices remain subject to confirmation. Operator warns prices can vary by store. Not a sibling branch menu or a guaranteed opening-day selection. Tax-inclusive operator reference price."
+                  },
+                  {
+                    "name": "ボローニャ風ラザニア",
+                    "price": 319,
+                    "note": "Current operator reference menu linked by the exact Hiraoka branch, checked October 20, 2026. Hiraoka opens December 10; launch stock and final branch prices remain subject to confirmation. Operator warns prices can vary by store. Not a sibling branch menu or a guaranteed opening-day selection. Tax-inclusive operator reference price."
+                  },
+                  {
+                    "name": "フリコのオーブン焼き～モッツァレラチーズとマッシュポテト～",
+                    "price": 429,
+                    "note": "Current operator reference menu linked by the exact Hiraoka branch, checked October 20, 2026. Hiraoka opens December 10; launch stock and final branch prices remain subject to confirmation. Operator warns prices can vary by store. Not a sibling branch menu or a guaranteed opening-day selection. Tax-inclusive operator reference price."
+                  },
+                  {
+                    "name": "ソーセージのオーブン焼き",
+                    "price": 429,
+                    "note": "Current operator reference menu linked by the exact Hiraoka branch, checked October 20, 2026. Hiraoka opens December 10; launch stock and final branch prices remain subject to confirmation. Operator warns prices can vary by store. Not a sibling branch menu or a guaranteed opening-day selection. Tax-inclusive operator reference price."
+                  },
+                  {
+                    "name": "ほうれん草のガーリックバターソテー",
+                    "price": 319,
+                    "note": "Current operator reference menu linked by the exact Hiraoka branch, checked October 20, 2026. Hiraoka opens December 10; launch stock and final branch prices remain subject to confirmation. Operator warns prices can vary by store. Not a sibling branch menu or a guaranteed opening-day selection. Operator marks takeaway eligible; Hiraoka launch takeaway service requires confirmation. Tax-inclusive operator reference price."
+                  },
+                  {
+                    "name": "ブロッコリーのガーリックソテー",
+                    "price": 319,
+                    "note": "Current operator reference menu linked by the exact Hiraoka branch, checked October 20, 2026. Hiraoka opens December 10; launch stock and final branch prices remain subject to confirmation. Operator warns prices can vary by store. Not a sibling branch menu or a guaranteed opening-day selection. Operator marks takeaway eligible; Hiraoka launch takeaway service requires confirmation. Tax-inclusive operator reference price."
+                  },
+                  {
+                    "name": "あさりの白ワイン蒸し",
+                    "price": 319,
+                    "note": "Current operator reference menu linked by the exact Hiraoka branch, checked October 20, 2026. Hiraoka opens December 10; launch stock and final branch prices remain subject to confirmation. Operator warns prices can vary by store. Not a sibling branch menu or a guaranteed opening-day selection. Operator marks takeaway eligible; Hiraoka launch takeaway service requires confirmation. Tax-inclusive operator reference price."
+                  },
+                  {
+                    "name": "ムール貝の白ワイン蒸し",
+                    "price": 539,
+                    "note": "Current operator reference menu linked by the exact Hiraoka branch, checked October 20, 2026. Hiraoka opens December 10; launch stock and final branch prices remain subject to confirmation. Operator warns prices can vary by store. Not a sibling branch menu or a guaranteed opening-day selection. Operator marks takeaway eligible; Hiraoka launch takeaway service requires confirmation. Tax-inclusive operator reference price."
+                  },
+                  {
+                    "name": "ブルスケッタ",
+                    "price": 209,
+                    "note": "Current operator reference menu linked by the exact Hiraoka branch, checked October 20, 2026. Hiraoka opens December 10; launch stock and final branch prices remain subject to confirmation. Operator warns prices can vary by store. Not a sibling branch menu or a guaranteed opening-day selection. Tax-inclusive operator reference price."
+                  },
+                  {
+                    "name": "ガーリックトースト",
+                    "price": 319,
+                    "note": "Current operator reference menu linked by the exact Hiraoka branch, checked October 20, 2026. Hiraoka opens December 10; launch stock and final branch prices remain subject to confirmation. Operator warns prices can vary by store. Not a sibling branch menu or a guaranteed opening-day selection. Operator marks takeaway eligible; Hiraoka launch takeaway service requires confirmation. Tax-inclusive operator reference price."
+                  }
+                ],
+                "note": "Current operator reference menu linked by the exact Hiraoka branch, checked October 20, 2026. Hiraoka opens December 10; launch stock and final branch prices remain subject to confirmation. Operator warns prices can vary by store. Not a sibling branch menu or a guaranteed opening-day selection. Menu data: https://www.olivenooka.jp/menu/data/menu_appetizer.csv"
+              },
+              {
+                "label": "Operator menu preview — soup",
+                "url": "https://www.olivenooka.jp/menu/soup.html",
+                "currency": "JPY",
+                "coverage": "published",
+                "items": [
+                  {
+                    "name": "コーンポタージュ",
+                    "price": 275,
+                    "note": "Current operator reference menu linked by the exact Hiraoka branch, checked October 20, 2026. Hiraoka opens December 10; launch stock and final branch prices remain subject to confirmation. Operator warns prices can vary by store. Not a sibling branch menu or a guaranteed opening-day selection. Tax-inclusive operator reference price."
+                  },
+                  {
+                    "name": "クラムチャウダー",
+                    "price": 429,
+                    "note": "Current operator reference menu linked by the exact Hiraoka branch, checked October 20, 2026. Hiraoka opens December 10; launch stock and final branch prices remain subject to confirmation. Operator warns prices can vary by store. Not a sibling branch menu or a guaranteed opening-day selection. Tax-inclusive operator reference price."
+                  },
+                  {
+                    "name": "オニオングラタンスープ",
+                    "price": 429,
+                    "note": "Current operator reference menu linked by the exact Hiraoka branch, checked October 20, 2026. Hiraoka opens December 10; launch stock and final branch prices remain subject to confirmation. Operator warns prices can vary by store. Not a sibling branch menu or a guaranteed opening-day selection. Tax-inclusive operator reference price."
+                  }
+                ],
+                "note": "Current operator reference menu linked by the exact Hiraoka branch, checked October 20, 2026. Hiraoka opens December 10; launch stock and final branch prices remain subject to confirmation. Operator warns prices can vary by store. Not a sibling branch menu or a guaranteed opening-day selection. Menu data: https://www.olivenooka.jp/menu/data/menu_soup.csv"
+              },
+              {
+                "label": "Operator menu preview — salad",
+                "url": "https://www.olivenooka.jp/menu/salad.html",
+                "currency": "JPY",
+                "coverage": "published",
+                "items": [
+                  {
+                    "name": "グリーンサラダ",
+                    "price": 319,
+                    "note": "Current operator reference menu linked by the exact Hiraoka branch, checked October 20, 2026. Hiraoka opens December 10; launch stock and final branch prices remain subject to confirmation. Operator warns prices can vary by store. Not a sibling branch menu or a guaranteed opening-day selection. Tax-inclusive operator reference price."
+                  },
+                  {
+                    "name": "シーザーサラダ",
+                    "price": 429,
+                    "note": "Current operator reference menu linked by the exact Hiraoka branch, checked October 20, 2026. Hiraoka opens December 10; launch stock and final branch prices remain subject to confirmation. Operator warns prices can vary by store. Not a sibling branch menu or a guaranteed opening-day selection. Tax-inclusive operator reference price."
+                  },
+                  {
+                    "name": "えびとたまごのアイオリサラダ",
+                    "price": 495,
+                    "note": "Current operator reference menu linked by the exact Hiraoka branch, checked October 20, 2026. Hiraoka opens December 10; launch stock and final branch prices remain subject to confirmation. Operator warns prices can vary by store. Not a sibling branch menu or a guaranteed opening-day selection. Tax-inclusive operator reference price."
+                  },
+                  {
+                    "name": "鴨マリネとキャロットラぺのサラダ",
+                    "price": 649,
+                    "note": "Current operator reference menu linked by the exact Hiraoka branch, checked October 20, 2026. Hiraoka opens December 10; launch stock and final branch prices remain subject to confirmation. Operator warns prices can vary by store. Not a sibling branch menu or a guaranteed opening-day selection. Tax-inclusive operator reference price."
+                  },
+                  {
+                    "name": "【シェアサイズ】シーザーサラダ（大）",
+                    "price": 649,
+                    "note": "Current operator reference menu linked by the exact Hiraoka branch, checked October 20, 2026. Hiraoka opens December 10; launch stock and final branch prices remain subject to confirmation. Operator warns prices can vary by store. Not a sibling branch menu or a guaranteed opening-day selection. Tax-inclusive operator reference price."
+                  },
+                  {
+                    "name": "【シェアサイズ】えびとたまごのアイオリサラダ（大）",
+                    "price": 715,
+                    "note": "Current operator reference menu linked by the exact Hiraoka branch, checked October 20, 2026. Hiraoka opens December 10; launch stock and final branch prices remain subject to confirmation. Operator warns prices can vary by store. Not a sibling branch menu or a guaranteed opening-day selection. Tax-inclusive operator reference price."
+                  },
+                  {
+                    "name": "【シェアサイズ】鴨マリネとキャロットラぺのサラダ（大）",
+                    "price": 869,
+                    "note": "Current operator reference menu linked by the exact Hiraoka branch, checked October 20, 2026. Hiraoka opens December 10; launch stock and final branch prices remain subject to confirmation. Operator warns prices can vary by store. Not a sibling branch menu or a guaranteed opening-day selection. Tax-inclusive operator reference price."
+                  }
+                ],
+                "note": "Current operator reference menu linked by the exact Hiraoka branch, checked October 20, 2026. Hiraoka opens December 10; launch stock and final branch prices remain subject to confirmation. Operator warns prices can vary by store. Not a sibling branch menu or a guaranteed opening-day selection. Menu data: https://www.olivenooka.jp/menu/data/menu_salad.csv"
+              },
+              {
+                "label": "Operator menu preview — rice-dishes",
+                "url": "https://www.olivenooka.jp/menu/rice-dishes.html",
+                "currency": "JPY",
+                "coverage": "published",
+                "items": [
+                  {
+                    "name": "リゾットフォルマッジ",
+                    "price": 605,
+                    "note": "Current operator reference menu linked by the exact Hiraoka branch, checked October 20, 2026. Hiraoka opens December 10; launch stock and final branch prices remain subject to confirmation. Operator warns prices can vary by store. Not a sibling branch menu or a guaranteed opening-day selection. Tax-inclusive operator reference price."
+                  },
+                  {
+                    "name": "えびとブロッコリーのビスククリームリゾット",
+                    "price": 715,
+                    "note": "Current operator reference menu linked by the exact Hiraoka branch, checked October 20, 2026. Hiraoka opens December 10; launch stock and final branch prices remain subject to confirmation. Operator warns prices can vary by store. Not a sibling branch menu or a guaranteed opening-day selection. Tax-inclusive operator reference price."
+                  },
+                  {
+                    "name": "ボローニャドリア",
+                    "price": 539,
+                    "note": "Current operator reference menu linked by the exact Hiraoka branch, checked October 20, 2026. Hiraoka opens December 10; launch stock and final branch prices remain subject to confirmation. Operator warns prices can vary by store. Not a sibling branch menu or a guaranteed opening-day selection. Tax-inclusive operator reference price."
+                  },
+                  {
+                    "name": "カルボナーラドリア",
+                    "price": 649,
+                    "note": "Current operator reference menu linked by the exact Hiraoka branch, checked October 20, 2026. Hiraoka opens December 10; launch stock and final branch prices remain subject to confirmation. Operator warns prices can vary by store. Not a sibling branch menu or a guaranteed opening-day selection. Tax-inclusive operator reference price."
+                  },
+                  {
+                    "name": "えびのビスククリームドリア",
+                    "price": 715,
+                    "note": "Current operator reference menu linked by the exact Hiraoka branch, checked October 20, 2026. Hiraoka opens December 10; launch stock and final branch prices remain subject to confirmation. Operator warns prices can vary by store. Not a sibling branch menu or a guaranteed opening-day selection. Tax-inclusive operator reference price."
+                  },
+                  {
+                    "name": "チキンときのこのドリア",
+                    "price": 649,
+                    "note": "Current operator reference menu linked by the exact Hiraoka branch, checked October 20, 2026. Hiraoka opens December 10; launch stock and final branch prices remain subject to confirmation. Operator warns prices can vary by store. Not a sibling branch menu or a guaranteed opening-day selection. Tax-inclusive operator reference price."
+                  },
+                  {
+                    "name": "ライス",
+                    "price": 242,
+                    "note": "Current operator reference menu linked by the exact Hiraoka branch, checked October 20, 2026. Hiraoka opens December 10; launch stock and final branch prices remain subject to confirmation. Operator warns prices can vary by store. Not a sibling branch menu or a guaranteed opening-day selection. Tax-inclusive operator reference price."
+                  },
+                  {
+                    "name": "ライス(小)",
+                    "price": 220,
+                    "note": "Current operator reference menu linked by the exact Hiraoka branch, checked October 20, 2026. Hiraoka opens December 10; launch stock and final branch prices remain subject to confirmation. Operator warns prices can vary by store. Not a sibling branch menu or a guaranteed opening-day selection. Tax-inclusive operator reference price."
+                  },
+                  {
+                    "name": "ライス（大）",
+                    "price": 330,
+                    "note": "Current operator reference menu linked by the exact Hiraoka branch, checked October 20, 2026. Hiraoka opens December 10; launch stock and final branch prices remain subject to confirmation. Operator warns prices can vary by store. Not a sibling branch menu or a guaranteed opening-day selection. Tax-inclusive operator reference price."
+                  }
+                ],
+                "note": "Current operator reference menu linked by the exact Hiraoka branch, checked October 20, 2026. Hiraoka opens December 10; launch stock and final branch prices remain subject to confirmation. Operator warns prices can vary by store. Not a sibling branch menu or a guaranteed opening-day selection. Menu data: https://www.olivenooka.jp/menu/data/menu_rice.csv"
+              },
+              {
+                "label": "Operator menu preview — pizza",
+                "url": "https://www.olivenooka.jp/menu/pizza.html",
+                "currency": "JPY",
+                "coverage": "published",
+                "items": [
+                  {
+                    "name": "ピッツァ・マルゲリータ",
+                    "price": 649,
+                    "note": "Current operator reference menu linked by the exact Hiraoka branch, checked October 20, 2026. Hiraoka opens December 10; launch stock and final branch prices remain subject to confirmation. Operator warns prices can vary by store. Not a sibling branch menu or a guaranteed opening-day selection. Operator marks takeaway eligible; Hiraoka launch takeaway service requires confirmation. Tax-inclusive operator reference price."
+                  },
+                  {
+                    "name": "ピッツァ・ガーリックベーコン",
+                    "price": 649,
+                    "note": "Current operator reference menu linked by the exact Hiraoka branch, checked October 20, 2026. Hiraoka opens December 10; launch stock and final branch prices remain subject to confirmation. Operator warns prices can vary by store. Not a sibling branch menu or a guaranteed opening-day selection. Operator marks takeaway eligible; Hiraoka launch takeaway service requires confirmation. Tax-inclusive operator reference price."
+                  },
+                  {
+                    "name": "ピッツァ・たっぷりコーンマヨ",
+                    "price": 649,
+                    "note": "Current operator reference menu linked by the exact Hiraoka branch, checked October 20, 2026. Hiraoka opens December 10; launch stock and final branch prices remain subject to confirmation. Operator warns prices can vary by store. Not a sibling branch menu or a guaranteed opening-day selection. Operator marks takeaway eligible; Hiraoka launch takeaway service requires confirmation. Tax-inclusive operator reference price."
+                  },
+                  {
+                    "name": "ピッツァ・サーモンマヨ",
+                    "price": 759,
+                    "note": "Current operator reference menu linked by the exact Hiraoka branch, checked October 20, 2026. Hiraoka opens December 10; launch stock and final branch prices remain subject to confirmation. Operator warns prices can vary by store. Not a sibling branch menu or a guaranteed opening-day selection. Operator marks takeaway eligible; Hiraoka launch takeaway service requires confirmation. Tax-inclusive operator reference price."
+                  },
+                  {
+                    "name": "ピッツァ・えびマヨガーリック",
+                    "price": 759,
+                    "note": "Current operator reference menu linked by the exact Hiraoka branch, checked October 20, 2026. Hiraoka opens December 10; launch stock and final branch prices remain subject to confirmation. Operator warns prices can vary by store. Not a sibling branch menu or a guaranteed opening-day selection. Operator marks takeaway eligible; Hiraoka launch takeaway service requires confirmation. Tax-inclusive operator reference price."
+                  },
+                  {
+                    "name": "ピッツァ・クワトロフォルマッジ",
+                    "price": 759,
+                    "note": "Current operator reference menu linked by the exact Hiraoka branch, checked October 20, 2026. Hiraoka opens December 10; launch stock and final branch prices remain subject to confirmation. Operator warns prices can vary by store. Not a sibling branch menu or a guaranteed opening-day selection. Operator marks takeaway eligible; Hiraoka launch takeaway service requires confirmation. Tax-inclusive operator reference price."
+                  },
+                  {
+                    "name": "ピッツァ・チキンときのこのバジルクリーム",
+                    "price": 869,
+                    "note": "Current operator reference menu linked by the exact Hiraoka branch, checked October 20, 2026. Hiraoka opens December 10; launch stock and final branch prices remain subject to confirmation. Operator warns prices can vary by store. Not a sibling branch menu or a guaranteed opening-day selection. Operator marks takeaway eligible; Hiraoka launch takeaway service requires confirmation. Tax-inclusive operator reference price."
+                  },
+                  {
+                    "name": "ピッツァ・チチニエッリポモドーロ",
+                    "price": 869,
+                    "note": "Current operator reference menu linked by the exact Hiraoka branch, checked October 20, 2026. Hiraoka opens December 10; launch stock and final branch prices remain subject to confirmation. Operator warns prices can vary by store. Not a sibling branch menu or a guaranteed opening-day selection. Tax-inclusive operator reference price."
+                  },
+                  {
+                    "name": "ミニピッツァ・マルゲリータ",
+                    "price": 429,
+                    "note": "Current operator reference menu linked by the exact Hiraoka branch, checked October 20, 2026. Hiraoka opens December 10; launch stock and final branch prices remain subject to confirmation. Operator warns prices can vary by store. Not a sibling branch menu or a guaranteed opening-day selection. Tax-inclusive operator reference price."
+                  },
+                  {
+                    "name": "ミニピッツァ・ガーリックベーコン",
+                    "price": 495,
+                    "note": "Current operator reference menu linked by the exact Hiraoka branch, checked October 20, 2026. Hiraoka opens December 10; launch stock and final branch prices remain subject to confirmation. Operator warns prices can vary by store. Not a sibling branch menu or a guaranteed opening-day selection. Tax-inclusive operator reference price."
+                  },
+                  {
+                    "name": "ミニピッツァ・たっぷりコーンマヨ",
+                    "price": 495,
+                    "note": "Current operator reference menu linked by the exact Hiraoka branch, checked October 20, 2026. Hiraoka opens December 10; launch stock and final branch prices remain subject to confirmation. Operator warns prices can vary by store. Not a sibling branch menu or a guaranteed opening-day selection. Tax-inclusive operator reference price."
+                  }
+                ],
+                "note": "Current operator reference menu linked by the exact Hiraoka branch, checked October 20, 2026. Hiraoka opens December 10; launch stock and final branch prices remain subject to confirmation. Operator warns prices can vary by store. Not a sibling branch menu or a guaranteed opening-day selection. Menu data: https://www.olivenooka.jp/menu/data/menu_pizza.csv"
+              },
+              {
+                "label": "Operator menu preview — pasta",
+                "url": "https://www.olivenooka.jp/menu/pasta.html",
+                "currency": "JPY",
+                "coverage": "published",
+                "items": [
+                  {
+                    "name": "アーリオオーリオ・ペペロンチーノ",
+                    "price": 429,
+                    "note": "Current operator reference menu linked by the exact Hiraoka branch, checked October 20, 2026. Hiraoka opens December 10; launch stock and final branch prices remain subject to confirmation. Operator warns prices can vary by store. Not a sibling branch menu or a guaranteed opening-day selection. Tax-inclusive operator reference price."
+                  },
+                  {
+                    "name": "えびとほうれん草のトマトペペロンチーノ",
+                    "price": 649,
+                    "note": "Current operator reference menu linked by the exact Hiraoka branch, checked October 20, 2026. Hiraoka opens December 10; launch stock and final branch prices remain subject to confirmation. Operator warns prices can vary by store. Not a sibling branch menu or a guaranteed opening-day selection. Operator marks takeaway eligible; Hiraoka launch takeaway service requires confirmation. Tax-inclusive operator reference price."
+                  },
+                  {
+                    "name": "ボンゴレビアンコ",
+                    "price": 649,
+                    "note": "Current operator reference menu linked by the exact Hiraoka branch, checked October 20, 2026. Hiraoka opens December 10; launch stock and final branch prices remain subject to confirmation. Operator warns prices can vary by store. Not a sibling branch menu or a guaranteed opening-day selection. Operator marks takeaway eligible; Hiraoka launch takeaway service requires confirmation. Tax-inclusive operator reference price."
+                  },
+                  {
+                    "name": "ごろごろチキンと葱の黒胡椒醤油",
+                    "price": 649,
+                    "note": "Current operator reference menu linked by the exact Hiraoka branch, checked October 20, 2026. Hiraoka opens December 10; launch stock and final branch prices remain subject to confirmation. Operator warns prices can vary by store. Not a sibling branch menu or a guaranteed opening-day selection. Tax-inclusive operator reference price."
+                  },
+                  {
+                    "name": "あさりとほうれん草のバター醤油",
+                    "price": 429,
+                    "note": "Current operator reference menu linked by the exact Hiraoka branch, checked October 20, 2026. Hiraoka opens December 10; launch stock and final branch prices remain subject to confirmation. Operator warns prices can vary by store. Not a sibling branch menu or a guaranteed opening-day selection. Tax-inclusive operator reference price."
+                  },
+                  {
+                    "name": "焼き茄子とベーコンの醤油ソース",
+                    "price": 539,
+                    "note": "Current operator reference menu linked by the exact Hiraoka branch, checked October 20, 2026. Hiraoka opens December 10; launch stock and final branch prices remain subject to confirmation. Operator warns prices can vary by store. Not a sibling branch menu or a guaranteed opening-day selection. Tax-inclusive operator reference price."
+                  },
+                  {
+                    "name": "モッツァトマト",
+                    "price": 649,
+                    "note": "Current operator reference menu linked by the exact Hiraoka branch, checked October 20, 2026. Hiraoka opens December 10; launch stock and final branch prices remain subject to confirmation. Operator warns prices can vary by store. Not a sibling branch menu or a guaranteed opening-day selection. Operator marks takeaway eligible; Hiraoka launch takeaway service requires confirmation. Tax-inclusive operator reference price."
+                  },
+                  {
+                    "name": "アラビアータ",
+                    "price": 539,
+                    "note": "Current operator reference menu linked by the exact Hiraoka branch, checked October 20, 2026. Hiraoka opens December 10; launch stock and final branch prices remain subject to confirmation. Operator warns prices can vary by store. Not a sibling branch menu or a guaranteed opening-day selection. Tax-inclusive operator reference price."
+                  },
+                  {
+                    "name": "ペスカトーレ",
+                    "price": 715,
+                    "note": "Current operator reference menu linked by the exact Hiraoka branch, checked October 20, 2026. Hiraoka opens December 10; launch stock and final branch prices remain subject to confirmation. Operator warns prices can vary by store. Not a sibling branch menu or a guaranteed opening-day selection. Operator marks takeaway eligible; Hiraoka launch takeaway service requires confirmation. Tax-inclusive operator reference price."
+                  },
+                  {
+                    "name": "彩り野菜とベーコンのトマトソース",
+                    "price": 649,
+                    "note": "Current operator reference menu linked by the exact Hiraoka branch, checked October 20, 2026. Hiraoka opens December 10; launch stock and final branch prices remain subject to confirmation. Operator warns prices can vary by store. Not a sibling branch menu or a guaranteed opening-day selection. Operator marks takeaway eligible; Hiraoka launch takeaway service requires confirmation. Tax-inclusive operator reference price."
+                  },
+                  {
+                    "name": "焼き茄子とベーコンのトマトソース",
+                    "price": 605,
+                    "note": "Current operator reference menu linked by the exact Hiraoka branch, checked October 20, 2026. Hiraoka opens December 10; launch stock and final branch prices remain subject to confirmation. Operator warns prices can vary by store. Not a sibling branch menu or a guaranteed opening-day selection. Operator marks takeaway eligible; Hiraoka launch takeaway service requires confirmation. Tax-inclusive operator reference price."
+                  },
+                  {
+                    "name": "ダブルモッツァトマト",
+                    "price": 715,
+                    "note": "Current operator reference menu linked by the exact Hiraoka branch, checked October 20, 2026. Hiraoka opens December 10; launch stock and final branch prices remain subject to confirmation. Operator warns prices can vary by store. Not a sibling branch menu or a guaranteed opening-day selection. Operator marks takeaway eligible; Hiraoka launch takeaway service requires confirmation. Tax-inclusive operator reference price."
+                  },
+                  {
+                    "name": "ボロネーゼ",
+                    "price": 539,
+                    "note": "Current operator reference menu linked by the exact Hiraoka branch, checked October 20, 2026. Hiraoka opens December 10; launch stock and final branch prices remain subject to confirmation. Operator warns prices can vary by store. Not a sibling branch menu or a guaranteed opening-day selection. Tax-inclusive operator reference price."
+                  },
+                  {
+                    "name": "モッツァレラとベーコンのボロネーゼ",
+                    "price": 649,
+                    "note": "Current operator reference menu linked by the exact Hiraoka branch, checked October 20, 2026. Hiraoka opens December 10; launch stock and final branch prices remain subject to confirmation. Operator warns prices can vary by store. Not a sibling branch menu or a guaranteed opening-day selection. Operator marks takeaway eligible; Hiraoka launch takeaway service requires confirmation. Tax-inclusive operator reference price."
+                  },
+                  {
+                    "name": "しらすと葱のジンジャーカルボ",
+                    "price": 649,
+                    "note": "Current operator reference menu linked by the exact Hiraoka branch, checked October 20, 2026. Hiraoka opens December 10; launch stock and final branch prices remain subject to confirmation. Operator warns prices can vary by store. Not a sibling branch menu or a guaranteed opening-day selection. Tax-inclusive operator reference price."
+                  },
+                  {
+                    "name": "カルボナーラ",
+                    "price": 605,
+                    "note": "Current operator reference menu linked by the exact Hiraoka branch, checked October 20, 2026. Hiraoka opens December 10; launch stock and final branch prices remain subject to confirmation. Operator warns prices can vary by store. Not a sibling branch menu or a guaranteed opening-day selection. Tax-inclusive operator reference price."
+                  },
+                  {
+                    "name": "海の幸明太子",
+                    "price": 539,
+                    "note": "Current operator reference menu linked by the exact Hiraoka branch, checked October 20, 2026. Hiraoka opens December 10; launch stock and final branch prices remain subject to confirmation. Operator warns prices can vary by store. Not a sibling branch menu or a guaranteed opening-day selection. Tax-inclusive operator reference price."
+                  },
+                  {
+                    "name": "サーモンとほうれん草のクリームソース",
+                    "price": 649,
+                    "note": "Current operator reference menu linked by the exact Hiraoka branch, checked October 20, 2026. Hiraoka opens December 10; launch stock and final branch prices remain subject to confirmation. Operator warns prices can vary by store. Not a sibling branch menu or a guaranteed opening-day selection. Operator marks takeaway eligible; Hiraoka launch takeaway service requires confirmation. Tax-inclusive operator reference price."
+                  },
+                  {
+                    "name": "明太子クリーム",
+                    "price": 649,
+                    "note": "Current operator reference menu linked by the exact Hiraoka branch, checked October 20, 2026. Hiraoka opens December 10; launch stock and final branch prices remain subject to confirmation. Operator warns prices can vary by store. Not a sibling branch menu or a guaranteed opening-day selection. Tax-inclusive operator reference price."
+                  },
+                  {
+                    "name": "明太子",
+                    "price": 429,
+                    "note": "Current operator reference menu linked by the exact Hiraoka branch, checked October 20, 2026. Hiraoka opens December 10; launch stock and final branch prices remain subject to confirmation. Operator warns prices can vary by store. Not a sibling branch menu or a guaranteed opening-day selection. Tax-inclusive operator reference price."
+                  },
+                  {
+                    "name": "イカ墨（ネーロ）",
+                    "price": 715,
+                    "note": "Current operator reference menu linked by the exact Hiraoka branch, checked October 20, 2026. Hiraoka opens December 10; launch stock and final branch prices remain subject to confirmation. Operator warns prices can vary by store. Not a sibling branch menu or a guaranteed opening-day selection. Operator marks takeaway eligible; Hiraoka launch takeaway service requires confirmation. Tax-inclusive operator reference price."
+                  },
+                  {
+                    "name": "ジェノベーゼ",
+                    "price": 715,
+                    "note": "Current operator reference menu linked by the exact Hiraoka branch, checked October 20, 2026. Hiraoka opens December 10; launch stock and final branch prices remain subject to confirmation. Operator warns prices can vary by store. Not a sibling branch menu or a guaranteed opening-day selection. Tax-inclusive operator reference price."
+                  },
+                  {
+                    "name": "ペンネ　アラビアータ",
+                    "price": 649,
+                    "note": "Current operator reference menu linked by the exact Hiraoka branch, checked October 20, 2026. Hiraoka opens December 10; launch stock and final branch prices remain subject to confirmation. Operator warns prices can vary by store. Not a sibling branch menu or a guaranteed opening-day selection. Operator marks takeaway eligible; Hiraoka launch takeaway service requires confirmation. Tax-inclusive operator reference price."
+                  },
+                  {
+                    "name": "ペンネ　ボロネーゼ",
+                    "price": 649,
+                    "note": "Current operator reference menu linked by the exact Hiraoka branch, checked October 20, 2026. Hiraoka opens December 10; launch stock and final branch prices remain subject to confirmation. Operator warns prices can vary by store. Not a sibling branch menu or a guaranteed opening-day selection. Tax-inclusive operator reference price."
+                  },
+                  {
+                    "name": "ペンネ　ゴルゴンゾーラクリーム",
+                    "price": 759,
+                    "note": "Current operator reference menu linked by the exact Hiraoka branch, checked October 20, 2026. Hiraoka opens December 10; launch stock and final branch prices remain subject to confirmation. Operator warns prices can vary by store. Not a sibling branch menu or a guaranteed opening-day selection. Operator marks takeaway eligible; Hiraoka launch takeaway service requires confirmation. Tax-inclusive operator reference price."
+                  }
+                ],
+                "note": "Current operator reference menu linked by the exact Hiraoka branch, checked October 20, 2026. Hiraoka opens December 10; launch stock and final branch prices remain subject to confirmation. Operator warns prices can vary by store. Not a sibling branch menu or a guaranteed opening-day selection. Menu data: https://www.olivenooka.jp/menu/data/menu_pasta.csv"
+              },
+              {
+                "label": "Operator menu preview — meat-dishes",
+                "url": "https://www.olivenooka.jp/menu/meat-dishes.html",
+                "currency": "JPY",
+                "coverage": "published",
+                "items": [
+                  {
+                    "name": "デミグラスハンバーグ",
+                    "price": 539,
+                    "note": "Current operator reference menu linked by the exact Hiraoka branch, checked October 20, 2026. Hiraoka opens December 10; launch stock and final branch prices remain subject to confirmation. Operator warns prices can vary by store. Not a sibling branch menu or a guaranteed opening-day selection. Tax-inclusive operator reference price."
+                  },
+                  {
+                    "name": "チーズトマトハンバーグ",
+                    "price": 649,
+                    "note": "Current operator reference menu linked by the exact Hiraoka branch, checked October 20, 2026. Hiraoka opens December 10; launch stock and final branch prices remain subject to confirmation. Operator warns prices can vary by store. Not a sibling branch menu or a guaranteed opening-day selection. Tax-inclusive operator reference price."
+                  },
+                  {
+                    "name": "チキンのオーブン焼き",
+                    "price": 594,
+                    "note": "Current operator reference menu linked by the exact Hiraoka branch, checked October 20, 2026. Hiraoka opens December 10; launch stock and final branch prices remain subject to confirmation. Operator warns prices can vary by store. Not a sibling branch menu or a guaranteed opening-day selection. Tax-inclusive operator reference price."
+                  },
+                  {
+                    "name": "チキンのオーブン焼き～シャキシャキ野菜ソース～",
+                    "price": 715,
+                    "note": "Current operator reference menu linked by the exact Hiraoka branch, checked October 20, 2026. Hiraoka opens December 10; launch stock and final branch prices remain subject to confirmation. Operator warns prices can vary by store. Not a sibling branch menu or a guaranteed opening-day selection. Tax-inclusive operator reference price."
+                  },
+                  {
+                    "name": "ハーブ香る豚のポルケッタ ～チーズトマトソース～",
+                    "price": 869,
+                    "note": "Current operator reference menu linked by the exact Hiraoka branch, checked October 20, 2026. Hiraoka opens December 10; launch stock and final branch prices remain subject to confirmation. Operator warns prices can vary by store. Not a sibling branch menu or a guaranteed opening-day selection. Tax-inclusive operator reference price."
+                  },
+                  {
+                    "name": "ハーブ香る豚のポルケッタ ～ペッパー＆バルサミコソース～",
+                    "price": 869,
+                    "note": "Current operator reference menu linked by the exact Hiraoka branch, checked October 20, 2026. Hiraoka opens December 10; launch stock and final branch prices remain subject to confirmation. Operator warns prices can vary by store. Not a sibling branch menu or a guaranteed opening-day selection. Operator marks takeaway eligible; Hiraoka launch takeaway service requires confirmation. Tax-inclusive operator reference price."
+                  },
+                  {
+                    "name": "鴨のロティ～ペッパー＆デミグラスソース～",
+                    "price": 979,
+                    "note": "Current operator reference menu linked by the exact Hiraoka branch, checked October 20, 2026. Hiraoka opens December 10; launch stock and final branch prices remain subject to confirmation. Operator warns prices can vary by store. Not a sibling branch menu or a guaranteed opening-day selection. Tax-inclusive operator reference price."
+                  }
+                ],
+                "note": "Current operator reference menu linked by the exact Hiraoka branch, checked October 20, 2026. Hiraoka opens December 10; launch stock and final branch prices remain subject to confirmation. Operator warns prices can vary by store. Not a sibling branch menu or a guaranteed opening-day selection. Menu data: https://www.olivenooka.jp/menu/data/menu_meat.csv"
+              },
+              {
+                "label": "Operator menu preview — dessert",
+                "url": "https://www.olivenooka.jp/menu/dessert.html",
+                "currency": "JPY",
+                "coverage": "published",
+                "items": [
+                  {
+                    "name": "ジェラート　バニラ",
+                    "price": 275,
+                    "note": "Current operator reference menu linked by the exact Hiraoka branch, checked October 20, 2026. Hiraoka opens December 10; launch stock and final branch prices remain subject to confirmation. Operator warns prices can vary by store. Not a sibling branch menu or a guaranteed opening-day selection. Tax-inclusive operator reference price."
+                  },
+                  {
+                    "name": "ジェラート　チョコ",
+                    "price": 275,
+                    "note": "Current operator reference menu linked by the exact Hiraoka branch, checked October 20, 2026. Hiraoka opens December 10; launch stock and final branch prices remain subject to confirmation. Operator warns prices can vary by store. Not a sibling branch menu or a guaranteed opening-day selection. Tax-inclusive operator reference price."
+                  },
+                  {
+                    "name": "ジェラート　いちご",
+                    "price": 275,
+                    "note": "Current operator reference menu linked by the exact Hiraoka branch, checked October 20, 2026. Hiraoka opens December 10; launch stock and final branch prices remain subject to confirmation. Operator warns prices can vary by store. Not a sibling branch menu or a guaranteed opening-day selection. Tax-inclusive operator reference price."
+                  },
+                  {
+                    "name": "2種ジェラート～バニラ＆チョコレート～",
+                    "price": 275,
+                    "note": "Current operator reference menu linked by the exact Hiraoka branch, checked October 20, 2026. Hiraoka opens December 10; launch stock and final branch prices remain subject to confirmation. Operator warns prices can vary by store. Not a sibling branch menu or a guaranteed opening-day selection. Tax-inclusive operator reference price."
+                  },
+                  {
+                    "name": "2種ジェラート～バニラ＆いちご～",
+                    "price": 275,
+                    "note": "Current operator reference menu linked by the exact Hiraoka branch, checked October 20, 2026. Hiraoka opens December 10; launch stock and final branch prices remain subject to confirmation. Operator warns prices can vary by store. Not a sibling branch menu or a guaranteed opening-day selection. Tax-inclusive operator reference price."
+                  },
+                  {
+                    "name": "2種ジェラート～チョコレート＆いちご～",
+                    "price": 275,
+                    "note": "Current operator reference menu linked by the exact Hiraoka branch, checked October 20, 2026. Hiraoka opens December 10; launch stock and final branch prices remain subject to confirmation. Operator warns prices can vary by store. Not a sibling branch menu or a guaranteed opening-day selection. Tax-inclusive operator reference price."
+                  },
+                  {
+                    "name": "オリーブの丘プリン",
+                    "price": 319,
+                    "note": "Current operator reference menu linked by the exact Hiraoka branch, checked October 20, 2026. Hiraoka opens December 10; launch stock and final branch prices remain subject to confirmation. Operator warns prices can vary by store. Not a sibling branch menu or a guaranteed opening-day selection. Tax-inclusive operator reference price."
+                  },
+                  {
+                    "name": "ロイヤルミルクティーグラニータ＆パンナコッタ",
+                    "price": 319,
+                    "note": "Current operator reference menu linked by the exact Hiraoka branch, checked October 20, 2026. Hiraoka opens December 10; launch stock and final branch prices remain subject to confirmation. Operator warns prices can vary by store. Not a sibling branch menu or a guaranteed opening-day selection. Tax-inclusive operator reference price."
+                  },
+                  {
+                    "name": "オリーブの丘ティラミス",
+                    "price": 429,
+                    "note": "Current operator reference menu linked by the exact Hiraoka branch, checked October 20, 2026. Hiraoka opens December 10; launch stock and final branch prices remain subject to confirmation. Operator warns prices can vary by store. Not a sibling branch menu or a guaranteed opening-day selection. Tax-inclusive operator reference price."
+                  },
+                  {
+                    "name": "ショコラケーキ ～カラメルナッツ～",
+                    "price": 429,
+                    "note": "Current operator reference menu linked by the exact Hiraoka branch, checked October 20, 2026. Hiraoka opens December 10; launch stock and final branch prices remain subject to confirmation. Operator warns prices can vary by store. Not a sibling branch menu or a guaranteed opening-day selection. Tax-inclusive operator reference price."
+                  },
+                  {
+                    "name": "バスクチーズケーキ ～オレンジコンフィと苺ソ―ス～",
+                    "price": 539,
+                    "note": "Current operator reference menu linked by the exact Hiraoka branch, checked October 20, 2026. Hiraoka opens December 10; launch stock and final branch prices remain subject to confirmation. Operator warns prices can vary by store. Not a sibling branch menu or a guaranteed opening-day selection. Tax-inclusive operator reference price."
+                  },
+                  {
+                    "name": "窯焼きパン・プディング～バニラジェラートのせ～",
+                    "price": 539,
+                    "note": "Current operator reference menu linked by the exact Hiraoka branch, checked October 20, 2026. Hiraoka opens December 10; launch stock and final branch prices remain subject to confirmation. Operator warns prices can vary by store. Not a sibling branch menu or a guaranteed opening-day selection. Tax-inclusive operator reference price."
+                  },
+                  {
+                    "name": "しぼりたて　オリーブの丘モンブラン",
+                    "price": 605,
+                    "note": "Current operator reference menu linked by the exact Hiraoka branch, checked October 20, 2026. Hiraoka opens December 10; launch stock and final branch prices remain subject to confirmation. Operator warns prices can vary by store. Not a sibling branch menu or a guaranteed opening-day selection. Tax-inclusive operator reference price."
+                  },
+                  {
+                    "name": "自家製オレンジコンフィチュール",
+                    "price": 110,
+                    "note": "Current operator reference menu linked by the exact Hiraoka branch, checked October 20, 2026. Hiraoka opens December 10; launch stock and final branch prices remain subject to confirmation. Operator warns prices can vary by store. Not a sibling branch menu or a guaranteed opening-day selection. Tax-inclusive operator reference price."
+                  },
+                  {
+                    "name": "蜂蜜ナッツ（付け合わせ）",
+                    "price": 110,
+                    "note": "Current operator reference menu linked by the exact Hiraoka branch, checked October 20, 2026. Hiraoka opens December 10; launch stock and final branch prices remain subject to confirmation. Operator warns prices can vary by store. Not a sibling branch menu or a guaranteed opening-day selection. Tax-inclusive operator reference price."
+                  }
+                ],
+                "note": "Current operator reference menu linked by the exact Hiraoka branch, checked October 20, 2026. Hiraoka opens December 10; launch stock and final branch prices remain subject to confirmation. Operator warns prices can vary by store. Not a sibling branch menu or a guaranteed opening-day selection. Menu data: https://www.olivenooka.jp/menu/data/menu_desert.csv"
+              },
+              {
+                "label": "Operator menu preview — alcohol-and-drink",
+                "url": "https://www.olivenooka.jp/menu/alcohol-and-drink.html",
+                "currency": "JPY",
+                "coverage": "published",
+                "items": [
+                  {
+                    "name": "生ビール　キリン一番搾り",
+                    "price": 572,
+                    "note": "Current operator reference menu linked by the exact Hiraoka branch, checked October 20, 2026. Hiraoka opens December 10; launch stock and final branch prices remain subject to confirmation. Operator warns prices can vary by store. Not a sibling branch menu or a guaranteed opening-day selection. Tax-inclusive operator reference price."
+                  },
+                  {
+                    "name": "ペローニ　ナストロアズーロ（イタリアンプレミアムビール）330ml",
+                    "price": 605,
+                    "note": "Current operator reference menu linked by the exact Hiraoka branch, checked October 20, 2026. Hiraoka opens December 10; launch stock and final branch prices remain subject to confirmation. Operator warns prices can vary by store. Not a sibling branch menu or a guaranteed opening-day selection. Tax-inclusive operator reference price."
+                  },
+                  {
+                    "name": "ハウスワイン白　110ml",
+                    "price": 209,
+                    "note": "Current operator reference menu linked by the exact Hiraoka branch, checked October 20, 2026. Hiraoka opens December 10; launch stock and final branch prices remain subject to confirmation. Operator warns prices can vary by store. Not a sibling branch menu or a guaranteed opening-day selection. Tax-inclusive operator reference price."
+                  },
+                  {
+                    "name": "ハウスワイン　デキャンタ白　440ml",
+                    "price": 759,
+                    "note": "Current operator reference menu linked by the exact Hiraoka branch, checked October 20, 2026. Hiraoka opens December 10; launch stock and final branch prices remain subject to confirmation. Operator warns prices can vary by store. Not a sibling branch menu or a guaranteed opening-day selection. Tax-inclusive operator reference price."
+                  },
+                  {
+                    "name": "ハウスワイン赤　110ml",
+                    "price": 209,
+                    "note": "Current operator reference menu linked by the exact Hiraoka branch, checked October 20, 2026. Hiraoka opens December 10; launch stock and final branch prices remain subject to confirmation. Operator warns prices can vary by store. Not a sibling branch menu or a guaranteed opening-day selection. Tax-inclusive operator reference price."
+                  },
+                  {
+                    "name": "ハウスワイン　デキャンタ赤　440ml",
+                    "price": 759,
+                    "note": "Current operator reference menu linked by the exact Hiraoka branch, checked October 20, 2026. Hiraoka opens December 10; launch stock and final branch prices remain subject to confirmation. Operator warns prices can vary by store. Not a sibling branch menu or a guaranteed opening-day selection. Tax-inclusive operator reference price."
+                  },
+                  {
+                    "name": "マルティーニ　ブリュット　ハーフ(白)　375ml",
+                    "price": 1089,
+                    "note": "Current operator reference menu linked by the exact Hiraoka branch, checked October 20, 2026. Hiraoka opens December 10; launch stock and final branch prices remain subject to confirmation. Operator warns prices can vary by store. Not a sibling branch menu or a guaranteed opening-day selection. Tax-inclusive operator reference price."
+                  },
+                  {
+                    "name": "カーヨ　グランキュヴェ　エクストラドライ(白)750ml",
+                    "price": 1529,
+                    "note": "Current operator reference menu linked by the exact Hiraoka branch, checked October 20, 2026. Hiraoka opens December 10; launch stock and final branch prices remain subject to confirmation. Operator warns prices can vary by store. Not a sibling branch menu or a guaranteed opening-day selection. Tax-inclusive operator reference price."
+                  },
+                  {
+                    "name": "パスクアランブルスコ　デッレミリア(赤)750ml",
+                    "price": 1089,
+                    "note": "Current operator reference menu linked by the exact Hiraoka branch, checked October 20, 2026. Hiraoka opens December 10; launch stock and final branch prices remain subject to confirmation. Operator warns prices can vary by store. Not a sibling branch menu or a guaranteed opening-day selection. Tax-inclusive operator reference price."
+                  },
+                  {
+                    "name": "パスクアロッソヴェネト（赤）750ml",
+                    "price": 1089,
+                    "note": "Current operator reference menu linked by the exact Hiraoka branch, checked October 20, 2026. Hiraoka opens December 10; launch stock and final branch prices remain subject to confirmation. Operator warns prices can vary by store. Not a sibling branch menu or a guaranteed opening-day selection. Tax-inclusive operator reference price."
+                  },
+                  {
+                    "name": "パスクアビアンコヴェネト（白）750ml",
+                    "price": 1089,
+                    "note": "Current operator reference menu linked by the exact Hiraoka branch, checked October 20, 2026. Hiraoka opens December 10; launch stock and final branch prices remain subject to confirmation. Operator warns prices can vary by store. Not a sibling branch menu or a guaranteed opening-day selection. Tax-inclusive operator reference price."
+                  },
+                  {
+                    "name": "アンジェロ・ネロダヴォラ（赤）750ml",
+                    "price": 1529,
+                    "note": "Current operator reference menu linked by the exact Hiraoka branch, checked October 20, 2026. Hiraoka opens December 10; launch stock and final branch prices remain subject to confirmation. Operator warns prices can vary by store. Not a sibling branch menu or a guaranteed opening-day selection. Tax-inclusive operator reference price."
+                  },
+                  {
+                    "name": "マンナラ・ピノグリージョ(白)750ml",
+                    "price": 1529,
+                    "note": "Current operator reference menu linked by the exact Hiraoka branch, checked October 20, 2026. Hiraoka opens December 10; launch stock and final branch prices remain subject to confirmation. Operator warns prices can vary by store. Not a sibling branch menu or a guaranteed opening-day selection. Tax-inclusive operator reference price."
+                  },
+                  {
+                    "name": "サントリー　角ハイボール",
+                    "price": 429,
+                    "note": "Current operator reference menu linked by the exact Hiraoka branch, checked October 20, 2026. Hiraoka opens December 10; launch stock and final branch prices remain subject to confirmation. Operator warns prices can vary by store. Not a sibling branch menu or a guaranteed opening-day selection. Tax-inclusive operator reference price."
+                  },
+                  {
+                    "name": "グレープフルーツサワー",
+                    "price": 429,
+                    "note": "Current operator reference menu linked by the exact Hiraoka branch, checked October 20, 2026. Hiraoka opens December 10; launch stock and final branch prices remain subject to confirmation. Operator warns prices can vary by store. Not a sibling branch menu or a guaranteed opening-day selection. Tax-inclusive operator reference price."
+                  },
+                  {
+                    "name": "レモンサワー",
+                    "price": 429,
+                    "note": "Current operator reference menu linked by the exact Hiraoka branch, checked October 20, 2026. Hiraoka opens December 10; launch stock and final branch prices remain subject to confirmation. Operator warns prices can vary by store. Not a sibling branch menu or a guaranteed opening-day selection. Tax-inclusive operator reference price."
+                  },
+                  {
+                    "name": "サントリーオールフリー",
+                    "price": 429,
+                    "note": "Current operator reference menu linked by the exact Hiraoka branch, checked October 20, 2026. Hiraoka opens December 10; launch stock and final branch prices remain subject to confirmation. Operator warns prices can vary by store. Not a sibling branch menu or a guaranteed opening-day selection. Tax-inclusive operator reference price."
+                  },
+                  {
+                    "name": "ドリンクバー単品",
+                    "price": 396,
+                    "note": "Current operator reference menu linked by the exact Hiraoka branch, checked October 20, 2026. Hiraoka opens December 10; launch stock and final branch prices remain subject to confirmation. Operator warns prices can vary by store. Not a sibling branch menu or a guaranteed opening-day selection. Tax-inclusive operator reference price. Drink-bar age/set eligibility must be confirmed; under-three entry only states operator child entitlement."
+                  },
+                  {
+                    "name": "セットドリンクバー",
+                    "price": 286,
+                    "note": "Current operator reference menu linked by the exact Hiraoka branch, checked October 20, 2026. Hiraoka opens December 10; launch stock and final branch prices remain subject to confirmation. Operator warns prices can vary by store. Not a sibling branch menu or a guaranteed opening-day selection. Tax-inclusive operator reference price. Drink-bar age/set eligibility must be confirmed; under-three entry only states operator child entitlement."
+                  },
+                  {
+                    "name": "ジュニアドリンクバー",
+                    "price": 132,
+                    "note": "Current operator reference menu linked by the exact Hiraoka branch, checked October 20, 2026. Hiraoka opens December 10; launch stock and final branch prices remain subject to confirmation. Operator warns prices can vary by store. Not a sibling branch menu or a guaranteed opening-day selection. Tax-inclusive operator reference price. Drink-bar age/set eligibility must be confirmed; under-three entry only states operator child entitlement."
+                  },
+                  {
+                    "name": "3歳以下のお子様ドリンクバー無料",
+                    "price": 0,
+                    "note": "Current operator reference menu linked by the exact Hiraoka branch, checked October 20, 2026. Hiraoka opens December 10; launch stock and final branch prices remain subject to confirmation. Operator warns prices can vary by store. Not a sibling branch menu or a guaranteed opening-day selection. Tax-inclusive operator reference price. Drink-bar age/set eligibility must be confirmed; under-three entry only states operator child entitlement."
+                  }
+                ],
+                "note": "Current operator reference menu linked by the exact Hiraoka branch, checked October 20, 2026. Hiraoka opens December 10; launch stock and final branch prices remain subject to confirmation. Operator warns prices can vary by store. Not a sibling branch menu or a guaranteed opening-day selection. Menu data: https://www.olivenooka.jp/menu/data/menu_drink.csv"
+              },
+              {
+                "label": "Operator menu preview — kids-menu",
+                "url": "https://www.olivenooka.jp/menu/kids-menu.html",
+                "currency": "JPY",
+                "coverage": "published",
+                "items": [
+                  {
+                    "name": "キッズプレート",
+                    "price": 539,
+                    "note": "Current operator reference menu linked by the exact Hiraoka branch, checked October 20, 2026. Hiraoka opens December 10; launch stock and final branch prices remain subject to confirmation. Operator warns prices can vary by store. Not a sibling branch menu or a guaranteed opening-day selection. Tax-inclusive operator reference price."
+                  },
+                  {
+                    "name": "キッズカレー",
+                    "price": 539,
+                    "note": "Current operator reference menu linked by the exact Hiraoka branch, checked October 20, 2026. Hiraoka opens December 10; launch stock and final branch prices remain subject to confirmation. Operator warns prices can vary by store. Not a sibling branch menu or a guaranteed opening-day selection. Tax-inclusive operator reference price."
+                  },
+                  {
+                    "name": "キッズカルボナーラ",
+                    "price": 605,
+                    "note": "Current operator reference menu linked by the exact Hiraoka branch, checked October 20, 2026. Hiraoka opens December 10; launch stock and final branch prices remain subject to confirmation. Operator warns prices can vary by store. Not a sibling branch menu or a guaranteed opening-day selection. Tax-inclusive operator reference price."
+                  },
+                  {
+                    "name": "キッズモッツァトマト",
+                    "price": 649,
+                    "note": "Current operator reference menu linked by the exact Hiraoka branch, checked October 20, 2026. Hiraoka opens December 10; launch stock and final branch prices remain subject to confirmation. Operator warns prices can vary by store. Not a sibling branch menu or a guaranteed opening-day selection. Tax-inclusive operator reference price."
+                  },
+                  {
+                    "name": "キッズボロネーゼ",
+                    "price": 539,
+                    "note": "Current operator reference menu linked by the exact Hiraoka branch, checked October 20, 2026. Hiraoka opens December 10; launch stock and final branch prices remain subject to confirmation. Operator warns prices can vary by store. Not a sibling branch menu or a guaranteed opening-day selection. Tax-inclusive operator reference price."
+                  },
+                  {
+                    "name": "キッズ明太子",
+                    "price": 429,
+                    "note": "Current operator reference menu linked by the exact Hiraoka branch, checked October 20, 2026. Hiraoka opens December 10; launch stock and final branch prices remain subject to confirmation. Operator warns prices can vary by store. Not a sibling branch menu or a guaranteed opening-day selection. Tax-inclusive operator reference price."
+                  }
+                ],
+                "note": "Current operator reference menu linked by the exact Hiraoka branch, checked October 20, 2026. Hiraoka opens December 10; launch stock and final branch prices remain subject to confirmation. Operator warns prices can vary by store. Not a sibling branch menu or a guaranteed opening-day selection. Menu data: https://www.olivenooka.jp/menu/data/menu_kids.csv"
+              },
+              {
+                "label": "Current category-page toppings preview",
+                "url": "https://www.olivenooka.jp/menu/pasta.html",
+                "currency": "JPY",
+                "coverage": "published",
+                "items": [
+                  {
+                    "name": "トッピング 半熟卵",
+                    "price": 110,
+                    "note": "Current operator reference menu linked by the exact Hiraoka branch, checked October 20, 2026. Hiraoka opens December 10; launch stock and final branch prices remain subject to confirmation. Operator warns prices can vary by store. Not a sibling branch menu or a guaranteed opening-day selection. Current pasta category page publishes ¥100 before tax / ¥110 inclusive. The older separate topping page lists ¥90/¥99 and is not used for current reference price."
+                  },
+                  {
+                    "name": "トッピング オリーブの丘特製アイオリソース",
+                    "price": 110,
+                    "note": "Current operator reference menu linked by the exact Hiraoka branch, checked October 20, 2026. Hiraoka opens December 10; launch stock and final branch prices remain subject to confirmation. Operator warns prices can vary by store. Not a sibling branch menu or a guaranteed opening-day selection. Current pasta category page publishes ¥100 before tax / ¥110 inclusive. The older separate topping page lists ¥90/¥99 and is not used for current reference price."
+                  },
+                  {
+                    "name": "トッピング シャキシャキ野菜ソース",
+                    "price": 110,
+                    "note": "Current operator reference menu linked by the exact Hiraoka branch, checked October 20, 2026. Hiraoka opens December 10; launch stock and final branch prices remain subject to confirmation. Operator warns prices can vary by store. Not a sibling branch menu or a guaranteed opening-day selection. Current pasta category page publishes ¥100 before tax / ¥110 inclusive. The older separate topping page lists ¥90/¥99 and is not used for current reference price."
+                  }
+                ],
+                "note": "Current operator reference menu linked by the exact Hiraoka branch, checked October 20, 2026. Hiraoka opens December 10; launch stock and final branch prices remain subject to confirmation. Operator warns prices can vary by store. Not a sibling branch menu or a guaranteed opening-day selection."
+              },
+              {
+                "label": "Published breakfast preview — weekend/holiday service",
+                "url": "https://www.olivenooka.jp/menu/olivenooka_morning.pdf",
+                "currency": "JPY",
+                "coverage": "published",
+                "items": [
+                  {
+                    "name": "カスクートサンド ～バジルチキンマヨ～ セット",
+                    "price": 649,
+                    "note": "Current operator reference menu linked by the exact Hiraoka branch, checked October 20, 2026. Hiraoka opens December 10; launch stock and final branch prices remain subject to confirmation. Operator warns prices can vary by store. Not a sibling branch menu or a guaranteed opening-day selection. Operator breakfast set includes drink bar and salad. PDF window 07:00–10:00; exact Hiraoka planned hours support this only on weekends/holidays. Weekdays open at10:00, so no weekday breakfast promised. Salad may vary; no lunch soup assumed."
+                  },
+                  {
+                    "name": "カスクートサンド ～コーン＆マヨ～ セット",
+                    "price": 539,
+                    "note": "Current operator reference menu linked by the exact Hiraoka branch, checked October 20, 2026. Hiraoka opens December 10; launch stock and final branch prices remain subject to confirmation. Operator warns prices can vary by store. Not a sibling branch menu or a guaranteed opening-day selection. Operator breakfast set includes drink bar and salad. PDF window 07:00–10:00; exact Hiraoka planned hours support this only on weekends/holidays. Weekdays open at10:00, so no weekday breakfast promised. Salad may vary; no lunch soup assumed."
+                  },
+                  {
+                    "name": "パニーニ ～スピナッチ～ セット",
+                    "price": 715,
+                    "note": "Current operator reference menu linked by the exact Hiraoka branch, checked October 20, 2026. Hiraoka opens December 10; launch stock and final branch prices remain subject to confirmation. Operator warns prices can vary by store. Not a sibling branch menu or a guaranteed opening-day selection. Operator breakfast set includes drink bar and salad. PDF window 07:00–10:00; exact Hiraoka planned hours support this only on weekends/holidays. Weekdays open at10:00, so no weekday breakfast promised. Salad may vary; no lunch soup assumed."
+                  },
+                  {
+                    "name": "モーニングピッツァ ～ビスマルク風～ セット",
+                    "price": 539,
+                    "note": "Current operator reference menu linked by the exact Hiraoka branch, checked October 20, 2026. Hiraoka opens December 10; launch stock and final branch prices remain subject to confirmation. Operator warns prices can vary by store. Not a sibling branch menu or a guaranteed opening-day selection. Operator breakfast set includes drink bar and salad. PDF window 07:00–10:00; exact Hiraoka planned hours support this only on weekends/holidays. Weekdays open at10:00, so no weekday breakfast promised. Salad may vary; no lunch soup assumed."
+                  },
+                  {
+                    "name": "モーニングピッツァ ～3種チーズ～ セット",
+                    "price": 539,
+                    "note": "Current operator reference menu linked by the exact Hiraoka branch, checked October 20, 2026. Hiraoka opens December 10; launch stock and final branch prices remain subject to confirmation. Operator warns prices can vary by store. Not a sibling branch menu or a guaranteed opening-day selection. Operator breakfast set includes drink bar and salad. PDF window 07:00–10:00; exact Hiraoka planned hours support this only on weekends/holidays. Weekdays open at10:00, so no weekday breakfast promised. Salad may vary; no lunch soup assumed."
+                  },
+                  {
+                    "name": "窯焼きパン・プディング ～バニラジェラートのせ～ セット",
+                    "price": 649,
+                    "note": "Current operator reference menu linked by the exact Hiraoka branch, checked October 20, 2026. Hiraoka opens December 10; launch stock and final branch prices remain subject to confirmation. Operator warns prices can vary by store. Not a sibling branch menu or a guaranteed opening-day selection. Operator breakfast set includes drink bar and salad. PDF window 07:00–10:00; exact Hiraoka planned hours support this only on weekends/holidays. Weekdays open at10:00, so no weekday breakfast promised. Salad may vary; no lunch soup assumed."
+                  },
+                  {
+                    "name": "モーニングリゾット ～ベーコンとチーズ～ セット",
+                    "price": 649,
+                    "note": "Current operator reference menu linked by the exact Hiraoka branch, checked October 20, 2026. Hiraoka opens December 10; launch stock and final branch prices remain subject to confirmation. Operator warns prices can vary by store. Not a sibling branch menu or a guaranteed opening-day selection. Operator breakfast set includes drink bar and salad. PDF window 07:00–10:00; exact Hiraoka planned hours support this only on weekends/holidays. Weekdays open at10:00, so no weekday breakfast promised. Salad may vary; no lunch soup assumed."
+                  },
+                  {
+                    "name": "モーニングリゾット ～えびのビスクトマト～ セット",
+                    "price": 649,
+                    "note": "Current operator reference menu linked by the exact Hiraoka branch, checked October 20, 2026. Hiraoka opens December 10; launch stock and final branch prices remain subject to confirmation. Operator warns prices can vary by store. Not a sibling branch menu or a guaranteed opening-day selection. Operator breakfast set includes drink bar and salad. PDF window 07:00–10:00; exact Hiraoka planned hours support this only on weekends/holidays. Weekdays open at10:00, so no weekday breakfast promised. Salad may vary; no lunch soup assumed."
+                  },
+                  {
+                    "name": "モーニングミニドリア ～チーズミート～ セット",
+                    "price": 649,
+                    "note": "Current operator reference menu linked by the exact Hiraoka branch, checked October 20, 2026. Hiraoka opens December 10; launch stock and final branch prices remain subject to confirmation. Operator warns prices can vary by store. Not a sibling branch menu or a guaranteed opening-day selection. Operator breakfast set includes drink bar and salad. PDF window 07:00–10:00; exact Hiraoka planned hours support this only on weekends/holidays. Weekdays open at10:00, so no weekday breakfast promised. Salad may vary; no lunch soup assumed."
+                  },
+                  {
+                    "name": "半熟卵 — モーニング追加",
+                    "price": 99,
+                    "note": "Current operator reference menu linked by the exact Hiraoka branch, checked October 20, 2026. Hiraoka opens December 10; launch stock and final branch prices remain subject to confirmation. Operator warns prices can vary by store. Not a sibling branch menu or a guaranteed opening-day selection. Breakfast add-on, tax inclusive; ordering/launch availability requires confirmation."
+                  },
+                  {
+                    "name": "削りグラナパダーノ — モーニング追加",
+                    "price": 99,
+                    "note": "Current operator reference menu linked by the exact Hiraoka branch, checked October 20, 2026. Hiraoka opens December 10; launch stock and final branch prices remain subject to confirmation. Operator warns prices can vary by store. Not a sibling branch menu or a guaranteed opening-day selection. Breakfast add-on, tax inclusive; ordering/launch availability requires confirmation."
+                  },
+                  {
+                    "name": "ブルスケッタ（2枚）— モーニング追加",
+                    "price": 99,
+                    "note": "Current operator reference menu linked by the exact Hiraoka branch, checked October 20, 2026. Hiraoka opens December 10; launch stock and final branch prices remain subject to confirmation. Operator warns prices can vary by store. Not a sibling branch menu or a guaranteed opening-day selection. Breakfast add-on, tax inclusive; ordering/launch availability requires confirmation."
+                  },
+                  {
+                    "name": "オリーブの丘プリン — モーニングデザート",
+                    "price": 319,
+                    "note": "Current operator reference menu linked by the exact Hiraoka branch, checked October 20, 2026. Hiraoka opens December 10; launch stock and final branch prices remain subject to confirmation. Operator warns prices can vary by store. Not a sibling branch menu or a guaranteed opening-day selection. Tax-inclusive published breakfast price; standalone/dessert items exclude drink bar unless separately ordered. Takeaway-specific prices kept distinct. Hiraoka weekend/holiday breakfast service only; confirm launch stock."
+                  },
+                  {
+                    "name": "トルタパラディーゾ — モーニングデザート",
+                    "price": 165,
+                    "note": "Current operator reference menu linked by the exact Hiraoka branch, checked October 20, 2026. Hiraoka opens December 10; launch stock and final branch prices remain subject to confirmation. Operator warns prices can vary by store. Not a sibling branch menu or a guaranteed opening-day selection. Tax-inclusive published breakfast price; standalone/dessert items exclude drink bar unless separately ordered. Takeaway-specific prices kept distinct. Hiraoka weekend/holiday breakfast service only; confirm launch stock."
+                  },
+                  {
+                    "name": "モーニングピッツァ ～ビスマルク風～ 単品",
+                    "price": 429,
+                    "note": "Current operator reference menu linked by the exact Hiraoka branch, checked October 20, 2026. Hiraoka opens December 10; launch stock and final branch prices remain subject to confirmation. Operator warns prices can vary by store. Not a sibling branch menu or a guaranteed opening-day selection. Tax-inclusive published breakfast price; standalone/dessert items exclude drink bar unless separately ordered. Takeaway-specific prices kept distinct. Hiraoka weekend/holiday breakfast service only; confirm launch stock."
+                  },
+                  {
+                    "name": "モーニングピッツァ ～3種チーズ～ 単品",
+                    "price": 429,
+                    "note": "Current operator reference menu linked by the exact Hiraoka branch, checked October 20, 2026. Hiraoka opens December 10; launch stock and final branch prices remain subject to confirmation. Operator warns prices can vary by store. Not a sibling branch menu or a guaranteed opening-day selection. Tax-inclusive published breakfast price; standalone/dessert items exclude drink bar unless separately ordered. Takeaway-specific prices kept distinct. Hiraoka weekend/holiday breakfast service only; confirm launch stock."
+                  },
+                  {
+                    "name": "カスクートサンド ～コーン＆マヨ～ 単品",
+                    "price": 429,
+                    "note": "Current operator reference menu linked by the exact Hiraoka branch, checked October 20, 2026. Hiraoka opens December 10; launch stock and final branch prices remain subject to confirmation. Operator warns prices can vary by store. Not a sibling branch menu or a guaranteed opening-day selection. Tax-inclusive published breakfast price; standalone/dessert items exclude drink bar unless separately ordered. Takeaway-specific prices kept distinct. Hiraoka weekend/holiday breakfast service only; confirm launch stock."
+                  },
+                  {
+                    "name": "カスクートサンド ～バジルチキンマヨ～ 単品",
+                    "price": 539,
+                    "note": "Current operator reference menu linked by the exact Hiraoka branch, checked October 20, 2026. Hiraoka opens December 10; launch stock and final branch prices remain subject to confirmation. Operator warns prices can vary by store. Not a sibling branch menu or a guaranteed opening-day selection. Tax-inclusive published breakfast price; standalone/dessert items exclude drink bar unless separately ordered. Takeaway-specific prices kept distinct. Hiraoka weekend/holiday breakfast service only; confirm launch stock."
+                  },
+                  {
+                    "name": "カスクートサンド ～コーン＆マヨ～ 持ち帰り",
+                    "price": 421,
+                    "note": "Current operator reference menu linked by the exact Hiraoka branch, checked October 20, 2026. Hiraoka opens December 10; launch stock and final branch prices remain subject to confirmation. Operator warns prices can vary by store. Not a sibling branch menu or a guaranteed opening-day selection. Tax-inclusive published breakfast price; standalone/dessert items exclude drink bar unless separately ordered. Takeaway-specific prices kept distinct. Hiraoka weekend/holiday breakfast service only; confirm launch stock."
+                  },
+                  {
+                    "name": "カスクートサンド ～バジルチキンマヨ～ 持ち帰り",
+                    "price": 529,
+                    "note": "Current operator reference menu linked by the exact Hiraoka branch, checked October 20, 2026. Hiraoka opens December 10; launch stock and final branch prices remain subject to confirmation. Operator warns prices can vary by store. Not a sibling branch menu or a guaranteed opening-day selection. Tax-inclusive published breakfast price; standalone/dessert items exclude drink bar unless separately ordered. Takeaway-specific prices kept distinct. Hiraoka weekend/holiday breakfast service only; confirm launch stock."
+                  },
+                  {
+                    "name": "パニーニ ～スピナッチ～ 単品",
+                    "price": 605,
+                    "note": "Current operator reference menu linked by the exact Hiraoka branch, checked October 20, 2026. Hiraoka opens December 10; launch stock and final branch prices remain subject to confirmation. Operator warns prices can vary by store. Not a sibling branch menu or a guaranteed opening-day selection. Tax-inclusive published breakfast price; standalone/dessert items exclude drink bar unless separately ordered. Takeaway-specific prices kept distinct. Hiraoka weekend/holiday breakfast service only; confirm launch stock."
+                  },
+                  {
+                    "name": "パニーニ ～スピナッチ～ 持ち帰り",
+                    "price": 594,
+                    "note": "Current operator reference menu linked by the exact Hiraoka branch, checked October 20, 2026. Hiraoka opens December 10; launch stock and final branch prices remain subject to confirmation. Operator warns prices can vary by store. Not a sibling branch menu or a guaranteed opening-day selection. Tax-inclusive published breakfast price; standalone/dessert items exclude drink bar unless separately ordered. Takeaway-specific prices kept distinct. Hiraoka weekend/holiday breakfast service only; confirm launch stock."
+                  },
+                  {
+                    "name": "窯焼きパン・プディング ～バニラジェラートのせ～ 単品",
+                    "price": 539,
+                    "note": "Current operator reference menu linked by the exact Hiraoka branch, checked October 20, 2026. Hiraoka opens December 10; launch stock and final branch prices remain subject to confirmation. Operator warns prices can vary by store. Not a sibling branch menu or a guaranteed opening-day selection. Tax-inclusive published breakfast price; standalone/dessert items exclude drink bar unless separately ordered. Takeaway-specific prices kept distinct. Hiraoka weekend/holiday breakfast service only; confirm launch stock."
+                  },
+                  {
+                    "name": "モーニングリゾット ～ベーコンとチーズ～ 単品",
+                    "price": 539,
+                    "note": "Current operator reference menu linked by the exact Hiraoka branch, checked October 20, 2026. Hiraoka opens December 10; launch stock and final branch prices remain subject to confirmation. Operator warns prices can vary by store. Not a sibling branch menu or a guaranteed opening-day selection. Tax-inclusive published breakfast price; standalone/dessert items exclude drink bar unless separately ordered. Takeaway-specific prices kept distinct. Hiraoka weekend/holiday breakfast service only; confirm launch stock."
+                  },
+                  {
+                    "name": "モーニングリゾット ～えびのビスクトマト～ 単品",
+                    "price": 539,
+                    "note": "Current operator reference menu linked by the exact Hiraoka branch, checked October 20, 2026. Hiraoka opens December 10; launch stock and final branch prices remain subject to confirmation. Operator warns prices can vary by store. Not a sibling branch menu or a guaranteed opening-day selection. Tax-inclusive published breakfast price; standalone/dessert items exclude drink bar unless separately ordered. Takeaway-specific prices kept distinct. Hiraoka weekend/holiday breakfast service only; confirm launch stock."
+                  },
+                  {
+                    "name": "モーニングミニドリア ～チーズミート～ 単品",
+                    "price": 539,
+                    "note": "Current operator reference menu linked by the exact Hiraoka branch, checked October 20, 2026. Hiraoka opens December 10; launch stock and final branch prices remain subject to confirmation. Operator warns prices can vary by store. Not a sibling branch menu or a guaranteed opening-day selection. Tax-inclusive published breakfast price; standalone/dessert items exclude drink bar unless separately ordered. Takeaway-specific prices kept distinct. Hiraoka weekend/holiday breakfast service only; confirm launch stock."
+                  },
+                  {
+                    "name": "ドリンクバー単品 — モーニング",
+                    "price": 396,
+                    "note": "Current operator reference menu linked by the exact Hiraoka branch, checked October 20, 2026. Hiraoka opens December 10; launch stock and final branch prices remain subject to confirmation. Operator warns prices can vary by store. Not a sibling branch menu or a guaranteed opening-day selection. Tax-inclusive published breakfast price; standalone/dessert items exclude drink bar unless separately ordered. Takeaway-specific prices kept distinct. Hiraoka weekend/holiday breakfast service only; confirm launch stock."
+                  }
+                ],
+                "note": "Current operator reference menu linked by the exact Hiraoka branch, checked October 20, 2026. Hiraoka opens December 10; launch stock and final branch prices remain subject to confirmation. Operator warns prices can vary by store. Not a sibling branch menu or a guaranteed opening-day selection. Visually inspected PDF. Exact Hiraoka hours restrict breakfast to weekends/public holidays07:00–10:00. No weekday breakfast, staff meal discount or new public offer inferred."
+              },
+              {
+                "label": "Published lunch options — branch version pending",
+                "url": "https://www.olivenooka.jp/menu/olivenooka_lunch_b.pdf?v=20260525",
+                "currency": "JPY",
+                "coverage": "published",
+                "items": [
+                  {
+                    "name": "海の幸のマスカルポーネトマトソースセット",
+                    "priceLabel": "B ¥979 / C ¥1089; Hiraoka version unconfirmed",
+                    "note": "Exact branch links operator menu with both B and C lunch documents. Tax-inclusive published reference: B ¥979; C ¥1089. Hiraoka version not identified, so neither price is asserted as the Hiraoka price. B weekday10:00–17:00 with soup bar; C weekday09:00–15:00 with different sides/drinks. Hiraoka weekday opening is10:00; do not apply the C09:00start. Confirm version, ordering hours, sides and final launch stock."
+                  },
+                  {
+                    "name": "えびとブロッコリーのバジルクリームセット",
+                    "priceLabel": "B ¥979 / C ¥1089; Hiraoka version unconfirmed",
+                    "note": "Exact branch links operator menu with both B and C lunch documents. Tax-inclusive published reference: B ¥979; C ¥1089. Hiraoka version not identified, so neither price is asserted as the Hiraoka price. B weekday10:00–17:00 with soup bar; C weekday09:00–15:00 with different sides/drinks. Hiraoka weekday opening is10:00; do not apply the C09:00start. Confirm version, ordering hours, sides and final launch stock."
+                  },
+                  {
+                    "name": "焼き茄子とベーコンのモッツァトマトセット",
+                    "priceLabel": "B ¥869 / C ¥979; Hiraoka version unconfirmed",
+                    "note": "Exact branch links operator menu with both B and C lunch documents. Tax-inclusive published reference: B ¥869; C ¥979. Hiraoka version not identified, so neither price is asserted as the Hiraoka price. B weekday10:00–17:00 with soup bar; C weekday09:00–15:00 with different sides/drinks. Hiraoka weekday opening is10:00; do not apply the C09:00start. Confirm version, ordering hours, sides and final launch stock."
+                  },
+                  {
+                    "name": "ごろごろチキンのボロネーゼセット",
+                    "priceLabel": "B ¥869 / C ¥979; Hiraoka version unconfirmed",
+                    "note": "Exact branch links operator menu with both B and C lunch documents. Tax-inclusive published reference: B ¥869; C ¥979. Hiraoka version not identified, so neither price is asserted as the Hiraoka price. B weekday10:00–17:00 with soup bar; C weekday09:00–15:00 with different sides/drinks. Hiraoka weekday opening is10:00; do not apply the C09:00start. Confirm version, ordering hours, sides and final launch stock."
+                  },
+                  {
+                    "name": "とろたま明太子セット",
+                    "priceLabel": "B ¥759 / C ¥869; Hiraoka version unconfirmed",
+                    "note": "Exact branch links operator menu with both B and C lunch documents. Tax-inclusive published reference: B ¥759; C ¥869. Hiraoka version not identified, so neither price is asserted as the Hiraoka price. B weekday10:00–17:00 with soup bar; C weekday09:00–15:00 with different sides/drinks. Hiraoka weekday opening is10:00; do not apply the C09:00start. Confirm version, ordering hours, sides and final launch stock."
+                  },
+                  {
+                    "name": "しらすとほうれん草のペペロンチーノセット",
+                    "priceLabel": "B ¥759 / C ¥869; Hiraoka version unconfirmed",
+                    "note": "Exact branch links operator menu with both B and C lunch documents. Tax-inclusive published reference: B ¥759; C ¥869. Hiraoka version not identified, so neither price is asserted as the Hiraoka price. B weekday10:00–17:00 with soup bar; C weekday09:00–15:00 with different sides/drinks. Hiraoka weekday opening is10:00; do not apply the C09:00start. Confirm version, ordering hours, sides and final launch stock."
+                  },
+                  {
+                    "name": "チキンのオーブン焼き ～グリル茄子トマトソース～セット",
+                    "priceLabel": "B ¥979 / C ¥1155; Hiraoka version unconfirmed",
+                    "note": "Exact branch links operator menu with both B and C lunch documents. Tax-inclusive published reference: B ¥979; C ¥1155. Hiraoka version not identified, so neither price is asserted as the Hiraoka price. B weekday10:00–17:00 with soup bar; C weekday09:00–15:00 with different sides/drinks. Hiraoka weekday opening is10:00; do not apply the C09:00start. Confirm version, ordering hours, sides and final launch stock."
+                  },
+                  {
+                    "name": "チキンのオーブン焼き ～シャキシャキ野菜ソース～セット",
+                    "priceLabel": "B ¥869 / C ¥1045; Hiraoka version unconfirmed",
+                    "note": "Exact branch links operator menu with both B and C lunch documents. Tax-inclusive published reference: B ¥869; C ¥1045. Hiraoka version not identified, so neither price is asserted as the Hiraoka price. B weekday10:00–17:00 with soup bar; C weekday09:00–15:00 with different sides/drinks. Hiraoka weekday opening is10:00; do not apply the C09:00start. Confirm version, ordering hours, sides and final launch stock."
+                  },
+                  {
+                    "name": "チキンのオーブン焼きセット",
+                    "priceLabel": "B ¥759 / C ¥935; Hiraoka version unconfirmed",
+                    "note": "Exact branch links operator menu with both B and C lunch documents. Tax-inclusive published reference: B ¥759; C ¥935. Hiraoka version not identified, so neither price is asserted as the Hiraoka price. B weekday10:00–17:00 with soup bar; C weekday09:00–15:00 with different sides/drinks. Hiraoka weekday opening is10:00; do not apply the C09:00start. Confirm version, ordering hours, sides and final launch stock."
+                  },
+                  {
+                    "name": "チーズトマトハンバーグセット",
+                    "priceLabel": "B ¥869 / C ¥1045; Hiraoka version unconfirmed",
+                    "note": "Exact branch links operator menu with both B and C lunch documents. Tax-inclusive published reference: B ¥869; C ¥1045. Hiraoka version not identified, so neither price is asserted as the Hiraoka price. B weekday10:00–17:00 with soup bar; C weekday09:00–15:00 with different sides/drinks. Hiraoka weekday opening is10:00; do not apply the C09:00start. Confirm version, ordering hours, sides and final launch stock."
+                  },
+                  {
+                    "name": "デミたまハンバーグセット",
+                    "priceLabel": "B ¥759 / C ¥935; Hiraoka version unconfirmed",
+                    "note": "Exact branch links operator menu with both B and C lunch documents. Tax-inclusive published reference: B ¥759; C ¥935. Hiraoka version not identified, so neither price is asserted as the Hiraoka price. B weekday10:00–17:00 with soup bar; C weekday09:00–15:00 with different sides/drinks. Hiraoka weekday opening is10:00; do not apply the C09:00start. Confirm version, ordering hours, sides and final launch stock."
+                  }
+                ],
+                "note": "Current operator reference menu linked by the exact Hiraoka branch, checked October 20, 2026. Hiraoka opens December 10; launch stock and final branch prices remain subject to confirmation. Operator warns prices can vary by store. Not a sibling branch menu or a guaranteed opening-day selection. Alternative operator documents have different prices, hours and inclusions. No branch-specific lunch schedule or discount created. C: https://www.olivenooka.jp/menu/olivenooka_lunch_c.pdf?v=20260525"
+              }
+            ],
+            "specials": []
+          },
+          "details": {
+            "pinSourceUrl": "https://maps.olivenooka.jp/jp/detail/6642.html",
+            "name": "Olive no Oka — Sapporo Hiraoka",
+            "checkedAt": "2026-10-20",
+            "websiteUrl": "https://maps.olivenooka.jp/jp/detail/6642.html",
+            "phone": null,
+            "openingHours": [
+              {
+                "days": "Monday–Friday",
+                "hours": "10:00–24:00"
+              },
+              {
+                "days": "Saturday, Sunday and public holidays",
+                "hours": "07:00–24:00;07:00–10:00 morning menu only"
+              }
+            ],
+            "detailsSourceUrl": "https://maps.olivenooka.jp/jp/detail/6642.html",
+            "additionalSources": [
+              {
+                "label": "Operator dated opening announcement",
+                "url": "https://www.olivenooka.jp/data/news.csv"
+              },
+              {
+                "label": "Official Hiraoka employer opening corroboration",
+                "url": "https://work.olivenooka.jp/brand-jobfind/job/All/35532"
+              },
+              {
+                "label": "Operator reference menu linked by Hiraoka",
+                "url": "https://www.olivenooka.jp/menu/index.html"
+              },
+              {
+                "label": "Credited actual Hiraoka construction-site photographs",
+                "url": "https://kiyotakumap.com/custom/olivenooka/"
+              },
+              {
+                "label": "Operator gallery account checked",
+                "url": "https://www.instagram.com/olivenooka_jp/"
+              }
+            ],
+            "hoursNote": "Planned hours from exact operator branch page; last-order times and launch-day exceptions not published. No seat reservations accepted. Parking, non-smoking premises, baby-changing facilities and accessible toilet listed. Cards, cashless payments andV/Rakuten/dpoints supported; verify individual payment acceptance. No customer phone published; recruiter 0120 number is not used. Published menu is an operator reference directly linked by this branch; prices can vary and December stock is not guaranteed. Two linked lunch versions differ in prices, hours and inclusions; Hiraoka allocation unconfirmed. Breakfast supported only weekends/holidays 07:00–10:00; no weekday breakfast. Staff 50%meal benefit is not a public Special. Construction image is labelled under scaffolding, not completed frontage/interior."
+          },
+          "tile": {
+            "regionSlug": "sapporo",
+            "kind": "opening",
+            "slug": "japan111-hiraoka",
+            "name": "Olive no Oka — Sapporo Hiraoka",
+            "neighborhood": "Hiraoka / Kiyota-ku",
+            "cuisine": "Italian / Family Restaurant",
+            "description": "An upcoming Italian family restaurant in Hiraoka, scheduled to open December 10. Planned weekday hours 10:00–24:00; weekends and holidays 07:00–24:00, with breakfast only 07:00–10:00. Browse the linked operator menu preview; launch stock and final branch prices need confirmation.",
+            "address": "1-1-10 Hiraoka 8-jo, Kiyota-ku, Sapporo, Hokkaido 004-0878",
+            "websiteUrl": "https://maps.olivenooka.jp/jp/detail/6642.html",
+            "checkedAt": "2026-10-20",
+            "recognition": "Operator-announced December 10,2026 grand opening; no published dining award or rating asserted.",
+            "priceRange": "",
+            "image": "https://chronopin.blob.core.windows.net/thumb/restaurant-images/japan-2026-10-20/batch111-hiraoka-0-4719e970950c970c.webp",
+            "imageCredit": "Kiyota-ku Map (清田区マップ)",
+            "imageSourceUrl": "https://kiyotakumap.com/custom/olivenooka/",
+            "imageNote": "Hiraoka development site under scaffolding; local publisher labels the photograph September 3, 2026. Construction progress photo, not a completed restaurant interior.",
+            "openingConfirmed": true,
+            "day": "2026-12-10"
+          }
+        },
+        "enabled": true
+      },
+      "photos": [
+        {
+          "originalUrl": "https://kiyotakumap.com/wp-content/uploads/2026/01/IMG_7523.jpeg",
+          "sourcePage": "https://kiyotakumap.com/custom/olivenooka/",
+          "credit": "Kiyota-ku Map (清田区マップ)",
+          "note": "Hiraoka development site under scaffolding; local publisher labels the photograph September 3, 2026. Construction progress photo, not a completed restaurant interior.",
+          "url": "https://chronopin.blob.core.windows.net/thumb/restaurant-images/japan-2026-10-20/batch111-hiraoka-0-4719e970950c970c.webp",
+          "sha256": "4719e970950c970c50828fbc1f2d7478fb25f593e9070bb4f14ca8fe137e020e",
+          "width": 640,
+          "height": 480
+        },
+        {
+          "originalUrl": "https://www.olivenooka.jp/menu/images/menu/e01.png",
+          "sourcePage": "https://www.olivenooka.jp/menu/pizza.html",
+          "credit": "Olive no Oka",
+          "note": "Operator menu illustration: ピッツァ・マルゲリータ. Published operator menu linked by the Hiraoka branch; not photographed at Hiraoka and not confirmation of December launch stock.",
+          "url": "https://chronopin.blob.core.windows.net/thumb/restaurant-images/japan-2026-10-20/batch111-hiraoka-1-2c6c0694900492b7.webp",
+          "sha256": "2c6c0694900492b743a7d60cc40f3e77d6a8c5f9719849927e2918e536b3fa9a",
+          "width": 480,
+          "height": 420
+        },
+        {
+          "originalUrl": "https://www.olivenooka.jp/menu/images/menu/f01.png",
+          "sourcePage": "https://www.olivenooka.jp/menu/pasta.html",
+          "credit": "Olive no Oka",
+          "note": "Operator menu illustration: アーリオオーリオ・ペペロンチーノ. Published operator menu linked by the Hiraoka branch; not photographed at Hiraoka and not confirmation of December launch stock.",
+          "url": "https://chronopin.blob.core.windows.net/thumb/restaurant-images/japan-2026-10-20/batch111-hiraoka-2-381e8cc45ed2204f.webp",
+          "sha256": "381e8cc45ed2204fe6eddfd7cf7ad489e6772bcc5611aebbb3f6966953c8bdd4",
+          "width": 480,
+          "height": 420
+        }
+      ]
+    }
+  ],
+  "counts": {
+    "venues": 1,
+    "newPins": 1,
+    "ordinaryMenuItems": 172,
+    "offers": 0,
+    "offerMenuItems": 0,
+    "photos": 3,
+    "newOrdinaryMenuItems": 172,
+    "preservedOrdinaryMenuItems": 0,
+    "newMemberships": 1,
+    "shortfallReduction": 1
+  },
+  "researchNotes": [
+    "Other-cities-first continuation: published one Sapporo Coming soon branch; no Osaka/Fukuoka venue added. Exact branch operator opening date and coordinates verified.",
+    "Exact Hiraoka page links the common operator menu, not a sibling branch booking page. All published menu prices are clearly current operator reference prices; no claim that December launch stock or final branch prices are fixed. October seasonal page excluded from launch coverage.",
+    "126rawoperatorCSVrows split rice into3sizes and drinkbar into4eligibility variants; sourceHTMLbreaks removed from names. Threecurrentcategorytoppings¥110used; legacyseparatetoppingpage¥99conflict recorded and notmixed.",
+    "All3linkedbreakfast/lunchPDFs rendered and visually read. Breakfast standalone/takeaway/set prices and inclusions separated; onlyweekend/holiday07:00–10:00supported by actualbranchhours. Two alternative lunch PDFs differ in prices, hours and sides; named11options retained with both references and branchversionunconfirmed, no Hiraoka price or schedule invented.",
+    "Exact operator gallery/Instagram checked; no reviewed completed Hiraoka room photograph found. Kiyota-kuMapprovided two actualsite photos; scaffolding photo selected, administrativeconstructionnotice excluded from visitor gallery. PublishercaptionSeptember3retained rather than inferring capture date from uploadpath.",
+    "Two actualoperator dish illustrations visually verified and explicitly labelled brand menu illustration, not photographed at Hiraoka or launchstock proof. Representative card uses actualconstructionphoto; all3uploadedAzureverifiedhash/decode.",
+    "No staff50%meal discount, regular lunch set, inferredopeningreward or seasonalOctoberfood assigned to Specials. Existing Sapporo34Specials remain intact. No PinDining or standalonefoodproductPincreated.",
+    "Retain Ore noSora own-menu/gallery gap, NagoyaLACHICselector/date/photos, KyotoRipassoNovember/Decemberconflict and HokutoDecemberprovisionallead from audit2."
+  ],
+  "held": [
+    {
+      "name": "Hiraoka final branch menu and lunch version",
+      "sourceUrl": "https://maps.olivenooka.jp/jp/detail/6642.html",
+      "reason": "Operator reference menu linked by exact branch; final Decemberprices/stock and B/C lunch allocation not published. Preview qualifications kept visible."
+    },
+    {
+      "name": "Hiraoka completed room gallery",
+      "sourceUrl": "https://www.instagram.com/olivenooka_jp/",
+      "reason": "No visually verified completedbranchroomphoto; actualconstructionphoto and explicitlylabelledoperatorfoodillustrations retained."
+    }
+  ],
+  "photoReview": {
+    "downloadedCandidates": 4,
+    "selectedPhotos": 3,
+    "method": "Visually reviewed construction site, construction notice and two operator dishes. Construction notice excluded. Three credited Azure photos verified by public hash and image decoding."
+  },
+  "verification": {
+    "local": {
+      "profiles": [
+        {
+          "pinId": 18806,
+          "sourceUrl": "https://maps.olivenooka.jp/jp/detail/6642.html",
+          "name": "Olive no Oka — Sapporo Hiraoka",
+          "contentId": 1958,
+          "contentRevision": 2,
+          "verifiedGalleryLinks": 3,
+          "publicPinStatus": 200,
+          "apiBase": "http://localhost:3000",
+          "publicBase": "http://localhost:3000"
+        }
+      ],
+      "guides": [
+        {
+          "pinId": 18806,
+          "region": "sapporo",
+          "view": "upcoming",
+          "neighborhood": "Hiraoka / Kiyota-ku",
+          "nativeTitleAndImage": true,
+          "hrefs": [
+            "/pin/18806/olive-no-oka-sapporo-hiraoka-opens-2026-12-10"
+          ],
+          "browserFiltered": false,
+          "publicBase": "http://localhost:3000",
+          "guideStatus": 200,
+          "offers": []
+        }
+      ]
+    },
+    "production": {
+      "profiles": [
+        {
+          "pinId": 18810,
+          "sourceUrl": "https://maps.olivenooka.jp/jp/detail/6642.html",
+          "name": "Olive no Oka — Sapporo Hiraoka",
+          "contentId": 1958,
+          "contentRevision": 1,
+          "verifiedGalleryLinks": 3,
+          "publicPinStatus": 200,
+          "apiBase": "https://www.chronopin.com",
+          "publicBase": "https://www.chronopin.com"
+        }
+      ],
+      "guides": [
+        {
+          "pinId": 18810,
+          "region": "sapporo",
+          "view": "upcoming",
+          "neighborhood": "Hiraoka / Kiyota-ku",
+          "nativeTitleAndImage": true,
+          "hrefs": [
+            "/pin/18810/olive-no-oka-sapporo-hiraoka-opens-2026-12-10"
+          ],
+          "browserFiltered": false,
+          "publicBase": "https://www.chronopin.com",
+          "guideStatus": 200,
+          "offers": []
+        }
+      ]
+    }
+  },
+  "publicationStatus": {
+    "local": "saved and publicly verified",
+    "production": "saved and publicly verified",
+    "publicHttpsVerified": true
+  },
+  "verifiedGuideCounts": {
+    "local": [
+      {
+        "environment": "local",
+        "city": "fukuoka",
+        "view": "upcoming",
+        "verificationBase": "http://localhost:3000",
+        "count": 10,
+        "ids": [
+          "15398",
+          "15410",
+          "15411",
+          "15415",
+          "15424",
+          "15425",
+          "15426",
+          "15914",
+          "15924",
+          "18421"
+        ],
+        "verifiedAt": "2026-10-20T23:06:48.762710+00:00"
+      },
+      {
+        "environment": "local",
+        "city": "fukuoka",
+        "view": "new",
+        "verificationBase": "http://localhost:3000",
+        "count": 24,
+        "ids": [
+          "15399",
+          "15400",
+          "15401",
+          "15409",
+          "15412",
+          "15414",
+          "15421",
+          "15422",
+          "15423",
+          "15427",
+          "15428",
+          "15969",
+          "16026",
+          "16027",
+          "16078",
+          "16290",
+          "16291",
+          "16292",
+          "16326",
+          "17625",
+          "18418",
+          "18506",
+          "18536",
+          "18537"
+        ],
+        "verifiedAt": "2026-10-20T23:06:48.771584+00:00"
+      },
+      {
+        "environment": "local",
+        "city": "fukuoka",
+        "view": "top",
+        "verificationBase": "http://localhost:3000",
+        "count": 30,
+        "ids": [
+          "15402",
+          "15403",
+          "15404",
+          "15405",
+          "15406",
+          "15407",
+          "15408",
+          "15413",
+          "15416",
+          "15417",
+          "15418",
+          "15419",
+          "15420",
+          "15429",
+          "18132",
+          "18133",
+          "18134",
+          "18147",
+          "18148",
+          "18149",
+          "18150",
+          "18176",
+          "18279",
+          "18280",
+          "18281",
+          "18289",
+          "18291",
+          "18293",
+          "18295",
+          "18296"
+        ],
+        "verifiedAt": "2026-10-20T23:06:48.779930+00:00"
+      },
+      {
+        "environment": "local",
+        "city": "fukuoka",
+        "view": "discounts",
+        "verificationBase": "http://localhost:3000",
+        "count": 36,
+        "ids": [
+          "http://raisindor.jp/",
+          "https://010bld.com/gohgan/",
+          "https://333sanmitomatoramen.com/store/%e5%a4%a9%e7%a5%9e%e5%a4%a7%e5%90%8d%e6%9c%ac%e5%ba%97/",
+          "https://and-gallery.com/#hukuoka",
+          "https://cene.tokyo/collections/fukuoka-open",
+          "https://fukuoka-orientalhotel.com/restaurant/linksquare/",
+          "https://fukuokaseahawk.hiltonjapan.co.jp/restaurants/clouds",
+          "https://fukuokaseahawk.hiltonjapan.co.jp/restaurants/seala",
+          "https://kanzan.net/imuri/",
+          "https://kusiyatubame.owst.jp/",
+          "https://le-bistro-aki.com/",
+          "https://onefukuoka-building.jp/shop/55",
+          "https://prtimes.jp/main/html/rd/p/000000060.000179076.html",
+          "https://prtimes.jp/main/html/rd/p/000000064.000152670.html",
+          "https://prtimes.jp/main/html/rd/p/000000170.000101757.html",
+          "https://pukutoco.com/sumomo-bakery-1007open/",
+          "https://pukutoco.com/sumomobakery-akasaka1019open/",
+          "https://tabelog.com/en/fukuoka/A4001/A400102/40074846/",
+          "https://toeihotel-fukuoka.com/restaurant/bistro_atrie/",
+          "https://www.eggsnthingsjapan.com/hakata/",
+          "https://www.f-sunpalace.com/restaurant/lagoon/",
+          "https://www.fuk.hotelokura.co.jp/restaurant/lechampdor/",
+          "https://www.gate-hotel.jp/fukuoka/rb/agfukuoka.html",
+          "https://www.ginzalion.jp/shop/brand/yebisubar/onefukuokabldg.html",
+          "https://www.hiramatsurestaurant.jp/hiramatsu-hakata/",
+          "https://www.hiramatsurestaurant.jp/kubotsu/",
+          "https://www.hotelnikko-fukuoka.com/restaurant/celebrites/",
+          "https://www.hotelnikko-fukuoka.com/restaurant/serena/",
+          "https://www.hotpepper.jp/strJ001276550/",
+          "https://www.kys-newotani.co.jp/hakata/restaurant/castillian-bar/",
+          "https://www.orec.co.jp/greenlab-fukuoka/",
+          "https://www.pochi-ito.com/",
+          "https://www.princehotels.co.jp/momochihama/restaurant/yocaterrace/",
+          "https://www.quil-fait-bon.com/pages/fukuoka",
+          "https://www.recent-hotel.com/restaurant/",
+          "https://www.tenchika.com/shop/h_b_antique/"
+        ],
+        "verifiedAt": "2026-10-20T23:06:48.805744+00:00"
+      },
+      {
+        "environment": "local",
+        "city": "osaka",
+        "view": "upcoming",
+        "verificationBase": "http://localhost:3000",
+        "count": 12,
+        "ids": [
+          "15432",
+          "15445",
+          "15447",
+          "15448",
+          "15449",
+          "15458",
+          "15913",
+          "15925",
+          "15975",
+          "16023",
+          "16079",
+          "17168"
+        ],
+        "verifiedAt": "2026-10-20T23:06:49.775008+00:00"
+      },
+      {
+        "environment": "local",
+        "city": "osaka",
+        "view": "new",
+        "verificationBase": "http://localhost:3000",
+        "count": 30,
+        "ids": [
+          "15431",
+          "15435",
+          "15436",
+          "15437",
+          "15438",
+          "15439",
+          "15446",
+          "15451",
+          "15452",
+          "15453",
+          "15454",
+          "15455",
+          "15456",
+          "15457",
+          "17108",
+          "17109",
+          "17110",
+          "17111",
+          "17112",
+          "17622",
+          "17623",
+          "17626",
+          "18303",
+          "18304",
+          "18420",
+          "18424",
+          "18505",
+          "18511",
+          "18550",
+          "18551"
+        ],
+        "verifiedAt": "2026-10-20T23:06:49.784442+00:00"
+      },
+      {
+        "environment": "local",
+        "city": "osaka",
+        "view": "top",
+        "verificationBase": "http://localhost:3000",
+        "count": 30,
+        "ids": [
+          "15430",
+          "15433",
+          "15434",
+          "15440",
+          "15441",
+          "15442",
+          "15443",
+          "15444",
+          "15450",
+          "15971",
+          "18135",
+          "18136",
+          "18137",
+          "18151",
+          "18152",
+          "18153",
+          "18154",
+          "18166",
+          "18168",
+          "18224",
+          "18228",
+          "18271",
+          "18272",
+          "18273",
+          "18274",
+          "18275",
+          "18276",
+          "18277",
+          "18278",
+          "18287"
+        ],
+        "verifiedAt": "2026-10-20T23:06:49.793985+00:00"
+      },
+      {
+        "environment": "local",
+        "city": "osaka",
+        "view": "discounts",
+        "verificationBase": "http://localhost:3000",
+        "count": 31,
+        "ids": [
+          "https://and-gallery.com/#nanba",
+          "https://big-step.co.jp/shop/detail/63",
+          "https://conrad-osaka.hiltonjapan.co.jp/restaurants/40skybar",
+          "https://conrad-osaka.hiltonjapan.co.jp/restaurants/atmos",
+          "https://cross-osaka.orixhotelsandresorts.com/#restaurant",
+          "https://csm-cafe.ltr-online.com/lp/csm-cafe-s022",
+          "https://doubletree-osaka-castle.hiltonjapan.co.jp/restaurants/lounge-bar-sen",
+          "https://doubletree-osaka-castle.hiltonjapan.co.jp/restaurants/restaurant-sen",
+          "https://gabuchiki.com/news/view/308",
+          "https://icosaka.com/offer/pierre_autumnmenu/",
+          "https://jblm2024.wixsite.com/fujiyama-tokyo/%E8%A4%87%E8%A3%BD-namba-osaka",
+          "https://k-coeur.com/restaurant/",
+          "https://labaie.ritzcarltonosaka.com/",
+          "https://osaka.ekimaru.com/shopguide/detail/103",
+          "https://osaka.hiltonjapan.co.jp/plans/restaurants/other/myplace-happyhour",
+          "https://patinahotels.com/osaka/drink-and-dine/p72",
+          "https://prtimes.jp/main/html/rd/p/000000001.000192433.html/",
+          "https://prtimes.jp/main/html/rd/p/000000033.000027700.html",
+          "https://splendido.ritzcarltonosaka.com/",
+          "https://takemon-fukahire.com/",
+          "https://www.agneldor.com/",
+          "https://www.daimaru.co.jp/shinsaibashi/restaurant/cucina-bella.html",
+          "https://www.gate-hotel.jp/osaka/rb/aosaka.html",
+          "https://www.gate-hotel.jp/osaka/rb/peaks.html",
+          "https://www.hiramatsurestaurant.jp/hiramatsu-lafete/",
+          "https://www.hiramatsurestaurant.jp/hiramatsu-lemidi/",
+          "https://www.hotpepper.jp/strJ004661366/",
+          "https://www.labecasse1990.com/",
+          "https://www.quil-fait-bon.com/pages/grand-front-osaka",
+          "https://www.regine.stregisosaka.com/",
+          "https://www.y-unico.jp/"
+        ],
+        "verifiedAt": "2026-10-20T23:06:49.815858+00:00"
+      },
+      {
+        "environment": "local",
+        "city": "kyoto",
+        "view": "upcoming",
+        "verificationBase": "http://localhost:3000",
+        "count": 12,
+        "ids": [
+          "15483",
+          "15499",
+          "15500",
+          "15909",
+          "15910",
+          "15911",
+          "15912",
+          "15922",
+          "15931",
+          "16323",
+          "17169",
+          "18510"
+        ],
+        "verifiedAt": "2026-10-20T23:06:50.181508+00:00"
+      },
+      {
+        "environment": "local",
+        "city": "kyoto",
+        "view": "new",
+        "verificationBase": "http://localhost:3000",
+        "count": 33,
+        "ids": [
+          "15460",
+          "15461",
+          "15462",
+          "15463",
+          "15464",
+          "15465",
+          "15466",
+          "15467",
+          "15468",
+          "15469",
+          "15470",
+          "15471",
+          "15472",
+          "15473",
+          "15474",
+          "15475",
+          "15476",
+          "15477",
+          "15478",
+          "15479",
+          "15480",
+          "15481",
+          "15482",
+          "15489",
+          "15490",
+          "15491",
+          "15492",
+          "15493",
+          "15494",
+          "15495",
+          "15498",
+          "18025",
+          "18026"
+        ],
+        "verifiedAt": "2026-10-20T23:06:50.190215+00:00"
+      },
+      {
+        "environment": "local",
+        "city": "kyoto",
+        "view": "top",
+        "verificationBase": "http://localhost:3000",
+        "count": 30,
+        "ids": [
+          "15459",
+          "15484",
+          "15485",
+          "15486",
+          "15487",
+          "15488",
+          "15496",
+          "15497",
+          "15501",
+          "15973",
+          "18052",
+          "18060",
+          "18061",
+          "18098",
+          "18099",
+          "18117",
+          "18119",
+          "18155",
+          "18156",
+          "18170",
+          "18171",
+          "18173",
+          "18191",
+          "18193",
+          "18194",
+          "18209",
+          "18210",
+          "18211",
+          "18212",
+          "18213"
+        ],
+        "verifiedAt": "2026-10-20T23:06:50.198677+00:00"
+      },
+      {
+        "environment": "local",
+        "city": "kyoto",
+        "view": "discounts",
+        "verificationBase": "http://localhost:3000",
+        "count": 35,
+        "ids": [
+          "https://cenci-kyoto.com/",
+          "https://droit-kyoto.jp/",
+          "https://hotelfauchonkyoto.com/ja/gourmet/fauchon-salon-de-the-kyoto/",
+          "https://kyoto.hiltonjapan.co.jp/restaurants/teori",
+          "https://www.hiramatsurestaurant.jp/hiramatsu-kodaiji/",
+          "https://www.hiramatsurestaurant.jp/la-luce/",
+          "https://www.instagram.com/jbowl_ritsumeikan_mae/",
+          "https://www.keihanhotels-resorts.co.jp/kyoto-centuryhotel/topics/happyhour-2/",
+          "https://www.kyoto-station-building.co.jp/restaurant_cafe/011/",
+          "https://www.kyoto-station-building.co.jp/restaurant_cafe/012/",
+          "https://www.kyoto-station-building.co.jp/restaurant_cafe/013/",
+          "https://www.kyoto-station-building.co.jp/restaurant_cafe/014/",
+          "https://www.kyoto-station-building.co.jp/restaurant_cafe/015/",
+          "https://www.kyoto-station-building.co.jp/restaurant_cafe/016/",
+          "https://www.kyoto-station-building.co.jp/restaurant_cafe/017/",
+          "https://www.kyoto-station-building.co.jp/restaurant_cafe/018/",
+          "https://www.kyoto-station-building.co.jp/restaurant_cafe/019/",
+          "https://www.kyoto-station-building.co.jp/restaurant_cafe/020/",
+          "https://www.kyoto-station-building.co.jp/restaurant_cafe/022/",
+          "https://www.kyoto-station-building.co.jp/restaurant_cafe/023/",
+          "https://www.kyoto-station-building.co.jp/restaurant_cafe/026/",
+          "https://www.kyoto-station-building.co.jp/restaurant_cafe/028/",
+          "https://www.kyoto-station-building.co.jp/restaurant_cafe/031/",
+          "https://www.kyoto-station-building.co.jp/restaurant_cafe/033/",
+          "https://www.kyoto-station-building.co.jp/restaurant_cafe/039/",
+          "https://www.kyoto-station-building.co.jp/restaurant_cafe/040/",
+          "https://www.kyoto-station-building.co.jp/restaurant_cafe/042/",
+          "https://www.kyoto-station-building.co.jp/restaurant_cafe/043/",
+          "https://www.next-hero-kyoto.com/%E3%81%9F%E3%81%93%EF%BC%98%E5%BA%97%E8%88%97%E6%83%85%E5%A0%B1/",
+          "https://www.princess-kyoto.co.jp/restaurant/ambercourt/",
+          "https://www.princess-kyoto.co.jp/restaurant/darley/",
+          "https://www.princess-kyoto.co.jp/restaurant/hisuien/",
+          "https://www.princess-kyoto.co.jp/restaurant/hoen/",
+          "https://www.princess-kyoto.co.jp/restaurant/sagano/",
+          "https://www.quil-fait-bon.com/pages/kyoto"
+        ],
+        "verifiedAt": "2026-10-20T23:06:50.216919+00:00"
+      },
+      {
+        "environment": "local",
+        "city": "nagoya",
+        "view": "upcoming",
+        "verificationBase": "http://localhost:3000",
+        "count": 11,
+        "ids": [
+          "15510",
+          "15512",
+          "15517",
+          "15518",
+          "15521",
+          "15522",
+          "15900",
+          "15901",
+          "15902",
+          "16075",
+          "16080"
+        ],
+        "verifiedAt": "2026-10-20T23:06:50.562268+00:00"
+      },
+      {
+        "environment": "local",
+        "city": "nagoya",
+        "view": "new",
+        "verificationBase": "http://localhost:3000",
+        "count": 31,
+        "ids": [
+          "15509",
+          "15511",
+          "15515",
+          "15516",
+          "15519",
+          "15520",
+          "15898",
+          "15899",
+          "15915",
+          "15916",
+          "15917",
+          "15918",
+          "15919",
+          "15920",
+          "15921",
+          "15932",
+          "15964",
+          "15965",
+          "16020",
+          "16021",
+          "16022",
+          "16076",
+          "16294",
+          "16295",
+          "16767",
+          "16771",
+          "16800",
+          "17107",
+          "17166",
+          "17167",
+          "18045"
+        ],
+        "verifiedAt": "2026-10-20T23:06:50.571643+00:00"
+      },
+      {
+        "environment": "local",
+        "city": "nagoya",
+        "view": "top",
+        "verificationBase": "http://localhost:3000",
+        "count": 30,
+        "ids": [
+          "15502",
+          "15503",
+          "15504",
+          "15505",
+          "15506",
+          "15507",
+          "15508",
+          "15513",
+          "15514",
+          "15523",
+          "15524",
+          "15972",
+          "16024",
+          "18044",
+          "18100",
+          "18101",
+          "18121",
+          "18138",
+          "18192",
+          "18195",
+          "18196",
+          "18214",
+          "18215",
+          "18216",
+          "18217",
+          "18218",
+          "18219",
+          "18220",
+          "18221",
+          "18223"
+        ],
+        "verifiedAt": "2026-10-20T23:06:50.581121+00:00"
+      },
+      {
+        "environment": "local",
+        "city": "nagoya",
+        "view": "discounts",
+        "verificationBase": "http://localhost:3000",
+        "count": 32,
+        "ids": [
+          "https://and-gallery.com/#nagoya",
+          "https://csm-cafe.ltr-online.com/lp/csm-cafe-s017",
+          "https://french-kitamura.jp/",
+          "https://kinzan.nagoya/archives/news/2853/",
+          "https://kobekangroup.com/shop/obanzai_kabtoya/",
+          "https://lebeurrenoisettetokyo.com/nagoya/",
+          "https://nagoya.hiltonjapan.co.jp/restaurants/hideaway3-3",
+          "https://nagoya.hiltonjapan.co.jp/restaurants/inplace3-3",
+          "https://nagoya.hiltonjapan.co.jp/restaurants/ouchou",
+          "https://nagoya.parco.jp/shop/detail/?cd=009191",
+          "https://prtimes.jp/main/html/rd/p/000000004.000116722.html",
+          "https://prtimes.jp/main/html/rd/p/000004440.000018505.html",
+          "https://reconnaissance-nagoya.com/",
+          "https://tabelog.com/en/aichi/A2301/A230110/23089382/",
+          "https://thetowerhotel.jp/restaurant/",
+          "https://www.anacrowneplaza-nagoya.jp/pages/restaurant_gardencourt",
+          "https://www.anacrowneplaza-nagoya.jp/pages/restaurant_karin",
+          "https://www.anacrowneplaza-nagoya.jp/pages/restaurant_stargate",
+          "https://www.anacrowneplaza-nagoya.jp/pages/restaurant_winglounge",
+          "https://www.associa.com/nma/restaurant/pergola/",
+          "https://www.centralpark.co.jp/shop/sharecafe/",
+          "https://www.espacionagoya.com/restaurant-bar/the-bar-castle/",
+          "https://www.hiramatsurestaurant.jp/aubergedelill-nagoya/",
+          "https://www.hotpepper.jp/strJ004698778/",
+          "https://www.hotpepper.jp/strJ004699003/",
+          "https://www.kochuten.jp/",
+          "https://www.komeda.co.jp/shop/detail.html?id=1215",
+          "https://www.lafloraison-t.jp/",
+          "https://www.livingroom-skybar.com/",
+          "https://www.princehotels.co.jp/nagoya/restaurant/skydining/",
+          "https://www.quil-fait-bon.com/pages/nagoya-sakae",
+          "https://www.thekawabunnagoya.com/thekawabunnagoya/restaurant/"
+        ],
+        "verifiedAt": "2026-10-20T23:06:50.605112+00:00"
+      },
+      {
+        "environment": "local",
+        "city": "tokyo",
+        "view": "upcoming",
+        "verificationBase": "http://localhost:3000",
+        "count": 15,
+        "ids": [
+          "15526",
+          "15538",
+          "15541",
+          "15544",
+          "15546",
+          "15555",
+          "15556",
+          "15557",
+          "15923",
+          "15929",
+          "15930",
+          "17106",
+          "17621",
+          "18422",
+          "18720"
+        ],
+        "verifiedAt": "2026-10-20T23:06:50.964696+00:00"
+      },
+      {
+        "environment": "local",
+        "city": "tokyo",
+        "view": "new",
+        "verificationBase": "http://localhost:3000",
+        "count": 31,
+        "ids": [
+          "15527",
+          "15539",
+          "15540",
+          "15551",
+          "15552",
+          "15553",
+          "15554",
+          "15558",
+          "15966",
+          "15967",
+          "15968",
+          "16289",
+          "16325",
+          "17170",
+          "17171",
+          "17172",
+          "17173",
+          "17628",
+          "18027",
+          "18043",
+          "18051",
+          "18058",
+          "18102",
+          "18103",
+          "18300",
+          "18301",
+          "18302",
+          "18444",
+          "18507",
+          "18508",
+          "18509"
+        ],
+        "verifiedAt": "2026-10-20T23:06:50.974214+00:00"
+      },
+      {
+        "environment": "local",
+        "city": "tokyo",
+        "view": "top",
+        "verificationBase": "http://localhost:3000",
+        "count": 30,
+        "ids": [
+          "15525",
+          "15528",
+          "15529",
+          "15530",
+          "15531",
+          "15532",
+          "15533",
+          "15534",
+          "15535",
+          "15536",
+          "15537",
+          "15542",
+          "15543",
+          "15545",
+          "15547",
+          "15548",
+          "15549",
+          "15550",
+          "15559",
+          "15560",
+          "15561",
+          "15562",
+          "15903",
+          "15974",
+          "18122",
+          "18123",
+          "18140",
+          "18141",
+          "18157",
+          "18158"
+        ],
+        "verifiedAt": "2026-10-20T23:06:50.983477+00:00"
+      },
+      {
+        "environment": "local",
+        "city": "tokyo",
+        "view": "discounts",
+        "verificationBase": "http://localhost:3000",
+        "count": 40,
+        "ids": [
+          "https://and-gallery.com/#ikebukuro",
+          "https://and-gallery.com/#yurakucho",
+          "https://cocco.eastone.co.jp/shop/gotanda",
+          "https://cocco.eastone.co.jp/shop/kameido",
+          "https://conrad-tokyo.hiltonjapan.co.jp/restaurants/cerise",
+          "https://conrad-tokyo.hiltonjapan.co.jp/restaurants/chinablue",
+          "https://conrad-tokyo.hiltonjapan.co.jp/restaurants/twentyeight",
+          "https://csm-cafe.ltr-online.com/lp/csm-cafe-s012",
+          "https://gourmetpress.net/1488798/",
+          "https://miabocca.eastone.co.jp/shop/Ikebukuro",
+          "https://miabocca.eastone.co.jp/shop/Shakujii-park",
+          "https://miabocca.eastone.co.jp/shop/Shinjuku-takasimaya",
+          "https://mimimi-jiyugaoka.com/#floor1",
+          "https://onodera-group.com/kaitensushi-ikebukuro/",
+          "https://prtimes.jp/main/html/rd/p/000000009.000161200.html",
+          "https://prtimes.jp/main/html/rd/p/000000048.000152772.html",
+          "https://prtimes.jp/main/html/rd/p/000000196.000049183.html",
+          "https://prtimes.jp/main/html/rd/p/000000356.000048489.html",
+          "https://prtimes.jp/main/html/rd/p/000000592.000071323.html",
+          "https://prtimes.jp/main/html/rd/p/000004178.000003860.html",
+          "https://salvatore.jp/restaurant/asagaya/",
+          "https://sarabethsrestaurants.jp/location/omotesando/",
+          "https://sarabethsrestaurants.jp/location/shinagawa/",
+          "https://sarabethsrestaurants.jp/location/shinjuku/",
+          "https://sarabethsrestaurants.jp/location/tokyo/",
+          "https://shibakoen.bar-shinkai.com/",
+          "https://store-info.skylark.co.jp/syabuyo/map/198490/",
+          "https://tabelog.com/en/tokyo/A1303/A130301/13198692/",
+          "https://tokyo.hiltonjapan.co.jp/restaurants/st_georges_bar",
+          "https://www.andaztokyo.jp/restaurants/jp/thetavern-grill-lounge",
+          "https://www.herofield.com/bbq/tokyoprince/",
+          "https://www.hiramatsurestaurant.jp/jardindessens-tokyo/",
+          "https://www.mesm.jp/en/eat-drink/chefs-theatre.html",
+          "https://www.newotani.co.jp/tokyo/restaurant/gardenlounge/",
+          "https://www.quil-fait-bon.com/pages/aoyama",
+          "https://www.quil-fait-bon.com/pages/grand-maison-ginza",
+          "https://www.quil-fait-bon.com/pages/shinjuku",
+          "https://www.quil-fait-bon.com/pages/tokyo-dome-city",
+          "https://www.quil-fait-bon.com/pages/tokyo-skytree-town-solamachi",
+          "https://www.sunamo.jp/floor/shop_detail.html?UC=1_028"
+        ],
+        "verifiedAt": "2026-10-20T23:06:51.004366+00:00"
+      },
+      {
+        "environment": "local",
+        "city": "sapporo",
+        "view": "upcoming",
+        "verificationBase": "http://localhost:3000",
+        "count": 12,
+        "ids": [
+          "15568",
+          "15569",
+          "15570",
+          "15571",
+          "15597",
+          "15926",
+          "15970",
+          "17103",
+          "18047",
+          "18048",
+          "18054",
+          "18806"
+        ],
+        "verifiedAt": "2026-10-20T23:06:51.346251+00:00"
+      },
+      {
+        "environment": "local",
+        "city": "sapporo",
+        "view": "new",
+        "verificationBase": "http://localhost:3000",
+        "count": 30,
+        "ids": [
+          "15580",
+          "15586",
+          "15587",
+          "15588",
+          "15589",
+          "15590",
+          "15591",
+          "15592",
+          "15595",
+          "15596",
+          "16293",
+          "16296",
+          "17104",
+          "17105",
+          "17624",
+          "17627",
+          "18028",
+          "18029",
+          "18030",
+          "18031",
+          "18049",
+          "18055",
+          "18056",
+          "18057",
+          "18104",
+          "18105",
+          "18124",
+          "18125",
+          "18305",
+          "18306"
+        ],
+        "verifiedAt": "2026-10-20T23:06:51.357099+00:00"
+      },
+      {
+        "environment": "local",
+        "city": "sapporo",
+        "view": "top",
+        "verificationBase": "http://localhost:3000",
+        "count": 30,
+        "ids": [
+          "15563",
+          "15564",
+          "15565",
+          "15566",
+          "15567",
+          "15572",
+          "15573",
+          "15574",
+          "15575",
+          "15576",
+          "15577",
+          "15578",
+          "15579",
+          "15581",
+          "15582",
+          "15583",
+          "15584",
+          "15585",
+          "15593",
+          "15594",
+          "15598",
+          "15599",
+          "15600",
+          "15601",
+          "15602",
+          "15603",
+          "15604",
+          "15605",
+          "15606",
+          "15607"
+        ],
+        "verifiedAt": "2026-10-20T23:06:51.366238+00:00"
+      },
+      {
+        "environment": "local",
+        "city": "sapporo",
+        "view": "discounts",
+        "verificationBase": "http://localhost:3000",
+        "count": 34,
+        "ids": [
+          "https://anan.fuji-tatsu.co.jp/shop/sapporo-sinoro/",
+          "https://chocottosushi-kiwami.owst.jp/",
+          "https://cocco.eastone.co.jp/shop/kitahachijo",
+          "https://cocco.eastone.co.jp/shop/kitaichijo",
+          "https://cocco.eastone.co.jp/shop/kotoniekimae",
+          "https://cocco.eastone.co.jp/shop/miyanosawa",
+          "https://cocco.eastone.co.jp/shop/shindohigashi",
+          "https://cocco.eastone.co.jp/shop/souen",
+          "https://grand1934.com/restaurant/garden-dining-waraku/",
+          "https://grand1934.com/restaurant/kokaku/",
+          "https://grand1934.com/restaurant/lobby-lounge-mizar/",
+          "https://grand1934.com/restaurant/northern-terrace-diner/",
+          "https://grand1934.com/restaurant/old-saloon1934/",
+          "https://miabocca.eastone.co.jp/shop/Kita2jo",
+          "https://miabocca.eastone.co.jp/shop/Kotoni-station",
+          "https://miabocca.eastone.co.jp/shop/Sapporo-station",
+          "https://miabocca.eastone.co.jp/shop/atsubetsuminami",
+          "https://miabocca.eastone.co.jp/shop/sapporoduo",
+          "https://michiru.dkdining.com/sapporo/",
+          "https://prtimes.jp/main/html/rd/p/000000010.000134951.html",
+          "https://store-info.skylark.co.jp/syabuyo/map/198489/",
+          "https://www.anahisapporosusukino.com/restaurants/verde/",
+          "https://www.hyatt.com/hyatt-centric/ja-JP/ctsct-hyatt-centric-sapporo/dining",
+          "https://www.jrhotels.co.jp/tower/restaurant/skyj/",
+          "https://www.keioplaza-sapporo.co.jp/restaurants/akizu/",
+          "https://www.keioplaza-sapporo.co.jp/restaurants/crossvault/",
+          "https://www.keioplaza-sapporo.co.jp/restaurants/glass/",
+          "https://www.keioplaza-sapporo.co.jp/restaurants/miyama/",
+          "https://www.keioplaza-sapporo.co.jp/restaurants/yamanami/",
+          "https://www.princehotels.co.jp/sapporo/restaurant/alldaydininggrandeur",
+          "https://www.princehotels.co.jp/sapporo/restaurant/fuyojo",
+          "https://www.princehotels.co.jp/sapporo/restaurant/katsura",
+          "https://www.princehotels.co.jp/sapporo/restaurant/top_prince",
+          "https://www.tokyuhotels.co.jp/sapporostream/restaurant/splish/plan/angel_devil/index.html"
+        ],
+        "verifiedAt": "2026-10-20T23:06:51.391815+00:00"
+      }
+    ],
+    "production": [
+      {
+        "environment": "production",
+        "city": "fukuoka",
+        "view": "upcoming",
+        "verificationBase": "https://www.chronopin.com",
+        "count": 10,
+        "ids": [
+          "15398",
+          "15410",
+          "15411",
+          "15415",
+          "15424",
+          "15425",
+          "15426",
+          "15914",
+          "15924",
+          "18421"
+        ],
+        "verifiedAt": "2026-10-20T23:07:21.934492+00:00"
+      },
+      {
+        "environment": "production",
+        "city": "fukuoka",
+        "view": "new",
+        "verificationBase": "https://www.chronopin.com",
+        "count": 24,
+        "ids": [
+          "15399",
+          "15400",
+          "15401",
+          "15409",
+          "15412",
+          "15414",
+          "15421",
+          "15422",
+          "15423",
+          "15427",
+          "15428",
+          "15969",
+          "16026",
+          "16027",
+          "16078",
+          "16290",
+          "16291",
+          "16292",
+          "16326",
+          "17625",
+          "18418",
+          "18506",
+          "18534",
+          "18536"
+        ],
+        "verifiedAt": "2026-10-20T23:07:22.122624+00:00"
+      },
+      {
+        "environment": "production",
+        "city": "fukuoka",
+        "view": "top",
+        "verificationBase": "https://www.chronopin.com",
+        "count": 30,
+        "ids": [
+          "15402",
+          "15403",
+          "15404",
+          "15405",
+          "15406",
+          "15407",
+          "15408",
+          "15413",
+          "15416",
+          "15417",
+          "15418",
+          "15419",
+          "15420",
+          "15429",
+          "18132",
+          "18133",
+          "18134",
+          "18147",
+          "18148",
+          "18149",
+          "18150",
+          "18176",
+          "18279",
+          "18280",
+          "18281",
+          "18289",
+          "18291",
+          "18293",
+          "18295",
+          "18296"
+        ],
+        "verifiedAt": "2026-10-20T23:07:22.304982+00:00"
+      },
+      {
+        "environment": "production",
+        "city": "fukuoka",
+        "view": "discounts",
+        "verificationBase": "https://www.chronopin.com",
+        "count": 36,
+        "ids": [
+          "http://raisindor.jp/",
+          "https://010bld.com/gohgan/",
+          "https://333sanmitomatoramen.com/store/%e5%a4%a9%e7%a5%9e%e5%a4%a7%e5%90%8d%e6%9c%ac%e5%ba%97/",
+          "https://and-gallery.com/#hukuoka",
+          "https://cene.tokyo/collections/fukuoka-open",
+          "https://fukuoka-orientalhotel.com/restaurant/linksquare/",
+          "https://fukuokaseahawk.hiltonjapan.co.jp/restaurants/clouds",
+          "https://fukuokaseahawk.hiltonjapan.co.jp/restaurants/seala",
+          "https://kanzan.net/imuri/",
+          "https://kusiyatubame.owst.jp/",
+          "https://le-bistro-aki.com/",
+          "https://onefukuoka-building.jp/shop/55",
+          "https://prtimes.jp/main/html/rd/p/000000060.000179076.html",
+          "https://prtimes.jp/main/html/rd/p/000000064.000152670.html",
+          "https://prtimes.jp/main/html/rd/p/000000170.000101757.html",
+          "https://pukutoco.com/sumomo-bakery-1007open/",
+          "https://pukutoco.com/sumomobakery-akasaka1019open/",
+          "https://tabelog.com/en/fukuoka/A4001/A400102/40074846/",
+          "https://toeihotel-fukuoka.com/restaurant/bistro_atrie/",
+          "https://www.eggsnthingsjapan.com/hakata/",
+          "https://www.f-sunpalace.com/restaurant/lagoon/",
+          "https://www.fuk.hotelokura.co.jp/restaurant/lechampdor/",
+          "https://www.gate-hotel.jp/fukuoka/rb/agfukuoka.html",
+          "https://www.ginzalion.jp/shop/brand/yebisubar/onefukuokabldg.html",
+          "https://www.hiramatsurestaurant.jp/hiramatsu-hakata/",
+          "https://www.hiramatsurestaurant.jp/kubotsu/",
+          "https://www.hotelnikko-fukuoka.com/restaurant/celebrites/",
+          "https://www.hotelnikko-fukuoka.com/restaurant/serena/",
+          "https://www.hotpepper.jp/strJ001276550/",
+          "https://www.kys-newotani.co.jp/hakata/restaurant/castillian-bar/",
+          "https://www.orec.co.jp/greenlab-fukuoka/",
+          "https://www.pochi-ito.com/",
+          "https://www.princehotels.co.jp/momochihama/restaurant/yocaterrace/",
+          "https://www.quil-fait-bon.com/pages/fukuoka",
+          "https://www.recent-hotel.com/restaurant/",
+          "https://www.tenchika.com/shop/h_b_antique/"
+        ],
+        "verifiedAt": "2026-10-20T23:07:22.720766+00:00"
+      },
+      {
+        "environment": "production",
+        "city": "osaka",
+        "view": "upcoming",
+        "verificationBase": "https://www.chronopin.com",
+        "count": 12,
+        "ids": [
+          "15432",
+          "15445",
+          "15447",
+          "15448",
+          "15449",
+          "15458",
+          "15913",
+          "15925",
+          "15975",
+          "16023",
+          "16079",
+          "17168"
+        ],
+        "verifiedAt": "2026-10-20T23:07:23.694307+00:00"
+      },
+      {
+        "environment": "production",
+        "city": "osaka",
+        "view": "new",
+        "verificationBase": "https://www.chronopin.com",
+        "count": 30,
+        "ids": [
+          "15431",
+          "15435",
+          "15436",
+          "15437",
+          "15438",
+          "15439",
+          "15446",
+          "15451",
+          "15452",
+          "15453",
+          "15454",
+          "15455",
+          "15456",
+          "15457",
+          "17108",
+          "17109",
+          "17110",
+          "17111",
+          "17112",
+          "17622",
+          "17623",
+          "17626",
+          "18303",
+          "18304",
+          "18420",
+          "18424",
+          "18449",
+          "18504",
+          "18554",
+          "18555"
+        ],
+        "verifiedAt": "2026-10-20T23:07:23.883788+00:00"
+      },
+      {
+        "environment": "production",
+        "city": "osaka",
+        "view": "top",
+        "verificationBase": "https://www.chronopin.com",
+        "count": 30,
+        "ids": [
+          "15430",
+          "15433",
+          "15434",
+          "15440",
+          "15441",
+          "15442",
+          "15443",
+          "15444",
+          "15450",
+          "15971",
+          "18135",
+          "18136",
+          "18137",
+          "18151",
+          "18152",
+          "18153",
+          "18154",
+          "18166",
+          "18168",
+          "18224",
+          "18228",
+          "18271",
+          "18272",
+          "18273",
+          "18274",
+          "18275",
+          "18276",
+          "18277",
+          "18278",
+          "18287"
+        ],
+        "verifiedAt": "2026-10-20T23:07:24.125916+00:00"
+      },
+      {
+        "environment": "production",
+        "city": "osaka",
+        "view": "discounts",
+        "verificationBase": "https://www.chronopin.com",
+        "count": 31,
+        "ids": [
+          "https://and-gallery.com/#nanba",
+          "https://big-step.co.jp/shop/detail/63",
+          "https://conrad-osaka.hiltonjapan.co.jp/restaurants/40skybar",
+          "https://conrad-osaka.hiltonjapan.co.jp/restaurants/atmos",
+          "https://cross-osaka.orixhotelsandresorts.com/#restaurant",
+          "https://csm-cafe.ltr-online.com/lp/csm-cafe-s022",
+          "https://doubletree-osaka-castle.hiltonjapan.co.jp/restaurants/lounge-bar-sen",
+          "https://doubletree-osaka-castle.hiltonjapan.co.jp/restaurants/restaurant-sen",
+          "https://gabuchiki.com/news/view/308",
+          "https://icosaka.com/offer/pierre_autumnmenu/",
+          "https://jblm2024.wixsite.com/fujiyama-tokyo/%E8%A4%87%E8%A3%BD-namba-osaka",
+          "https://k-coeur.com/restaurant/",
+          "https://labaie.ritzcarltonosaka.com/",
+          "https://osaka.ekimaru.com/shopguide/detail/103",
+          "https://osaka.hiltonjapan.co.jp/plans/restaurants/other/myplace-happyhour",
+          "https://patinahotels.com/osaka/drink-and-dine/p72",
+          "https://prtimes.jp/main/html/rd/p/000000001.000192433.html/",
+          "https://prtimes.jp/main/html/rd/p/000000033.000027700.html",
+          "https://splendido.ritzcarltonosaka.com/",
+          "https://takemon-fukahire.com/",
+          "https://www.agneldor.com/",
+          "https://www.daimaru.co.jp/shinsaibashi/restaurant/cucina-bella.html",
+          "https://www.gate-hotel.jp/osaka/rb/aosaka.html",
+          "https://www.gate-hotel.jp/osaka/rb/peaks.html",
+          "https://www.hiramatsurestaurant.jp/hiramatsu-lafete/",
+          "https://www.hiramatsurestaurant.jp/hiramatsu-lemidi/",
+          "https://www.hotpepper.jp/strJ004661366/",
+          "https://www.labecasse1990.com/",
+          "https://www.quil-fait-bon.com/pages/grand-front-osaka",
+          "https://www.regine.stregisosaka.com/",
+          "https://www.y-unico.jp/"
+        ],
+        "verifiedAt": "2026-10-20T23:07:24.558909+00:00"
+      },
+      {
+        "environment": "production",
+        "city": "kyoto",
+        "view": "upcoming",
+        "verificationBase": "https://www.chronopin.com",
+        "count": 12,
+        "ids": [
+          "15483",
+          "15499",
+          "15500",
+          "15909",
+          "15910",
+          "15911",
+          "15912",
+          "15922",
+          "15931",
+          "16323",
+          "17169",
+          "18448"
+        ],
+        "verifiedAt": "2026-10-20T23:07:25.421244+00:00"
+      },
+      {
+        "environment": "production",
+        "city": "kyoto",
+        "view": "new",
+        "verificationBase": "https://www.chronopin.com",
+        "count": 33,
+        "ids": [
+          "15460",
+          "15461",
+          "15462",
+          "15463",
+          "15464",
+          "15465",
+          "15466",
+          "15467",
+          "15468",
+          "15469",
+          "15470",
+          "15471",
+          "15472",
+          "15473",
+          "15474",
+          "15475",
+          "15476",
+          "15477",
+          "15478",
+          "15479",
+          "15480",
+          "15481",
+          "15482",
+          "15489",
+          "15490",
+          "15491",
+          "15492",
+          "15493",
+          "15494",
+          "15495",
+          "15498",
+          "18025",
+          "18026"
+        ],
+        "verifiedAt": "2026-10-20T23:07:25.690721+00:00"
+      },
+      {
+        "environment": "production",
+        "city": "kyoto",
+        "view": "top",
+        "verificationBase": "https://www.chronopin.com",
+        "count": 30,
+        "ids": [
+          "15459",
+          "15484",
+          "15485",
+          "15486",
+          "15487",
+          "15488",
+          "15496",
+          "15497",
+          "15501",
+          "15973",
+          "18052",
+          "18060",
+          "18061",
+          "18098",
+          "18099",
+          "18117",
+          "18119",
+          "18155",
+          "18156",
+          "18170",
+          "18171",
+          "18173",
+          "18191",
+          "18193",
+          "18194",
+          "18209",
+          "18210",
+          "18211",
+          "18212",
+          "18213"
+        ],
+        "verifiedAt": "2026-10-20T23:07:25.876714+00:00"
+      },
+      {
+        "environment": "production",
+        "city": "kyoto",
+        "view": "discounts",
+        "verificationBase": "https://www.chronopin.com",
+        "count": 35,
+        "ids": [
+          "https://cenci-kyoto.com/",
+          "https://droit-kyoto.jp/",
+          "https://hotelfauchonkyoto.com/ja/gourmet/fauchon-salon-de-the-kyoto/",
+          "https://kyoto.hiltonjapan.co.jp/restaurants/teori",
+          "https://www.hiramatsurestaurant.jp/hiramatsu-kodaiji/",
+          "https://www.hiramatsurestaurant.jp/la-luce/",
+          "https://www.instagram.com/jbowl_ritsumeikan_mae/",
+          "https://www.keihanhotels-resorts.co.jp/kyoto-centuryhotel/topics/happyhour-2/",
+          "https://www.kyoto-station-building.co.jp/restaurant_cafe/011/",
+          "https://www.kyoto-station-building.co.jp/restaurant_cafe/012/",
+          "https://www.kyoto-station-building.co.jp/restaurant_cafe/013/",
+          "https://www.kyoto-station-building.co.jp/restaurant_cafe/014/",
+          "https://www.kyoto-station-building.co.jp/restaurant_cafe/015/",
+          "https://www.kyoto-station-building.co.jp/restaurant_cafe/016/",
+          "https://www.kyoto-station-building.co.jp/restaurant_cafe/017/",
+          "https://www.kyoto-station-building.co.jp/restaurant_cafe/018/",
+          "https://www.kyoto-station-building.co.jp/restaurant_cafe/019/",
+          "https://www.kyoto-station-building.co.jp/restaurant_cafe/020/",
+          "https://www.kyoto-station-building.co.jp/restaurant_cafe/022/",
+          "https://www.kyoto-station-building.co.jp/restaurant_cafe/023/",
+          "https://www.kyoto-station-building.co.jp/restaurant_cafe/026/",
+          "https://www.kyoto-station-building.co.jp/restaurant_cafe/028/",
+          "https://www.kyoto-station-building.co.jp/restaurant_cafe/031/",
+          "https://www.kyoto-station-building.co.jp/restaurant_cafe/033/",
+          "https://www.kyoto-station-building.co.jp/restaurant_cafe/039/",
+          "https://www.kyoto-station-building.co.jp/restaurant_cafe/040/",
+          "https://www.kyoto-station-building.co.jp/restaurant_cafe/042/",
+          "https://www.kyoto-station-building.co.jp/restaurant_cafe/043/",
+          "https://www.next-hero-kyoto.com/%E3%81%9F%E3%81%93%EF%BC%98%E5%BA%97%E8%88%97%E6%83%85%E5%A0%B1/",
+          "https://www.princess-kyoto.co.jp/restaurant/ambercourt/",
+          "https://www.princess-kyoto.co.jp/restaurant/darley/",
+          "https://www.princess-kyoto.co.jp/restaurant/hisuien/",
+          "https://www.princess-kyoto.co.jp/restaurant/hoen/",
+          "https://www.princess-kyoto.co.jp/restaurant/sagano/",
+          "https://www.quil-fait-bon.com/pages/kyoto"
+        ],
+        "verifiedAt": "2026-10-20T23:07:26.286100+00:00"
+      },
+      {
+        "environment": "production",
+        "city": "nagoya",
+        "view": "upcoming",
+        "verificationBase": "https://www.chronopin.com",
+        "count": 11,
+        "ids": [
+          "15510",
+          "15512",
+          "15517",
+          "15518",
+          "15521",
+          "15522",
+          "15900",
+          "15901",
+          "15902",
+          "16075",
+          "16080"
+        ],
+        "verifiedAt": "2026-10-20T23:07:27.176834+00:00"
+      },
+      {
+        "environment": "production",
+        "city": "nagoya",
+        "view": "new",
+        "verificationBase": "https://www.chronopin.com",
+        "count": 31,
+        "ids": [
+          "15509",
+          "15511",
+          "15515",
+          "15516",
+          "15519",
+          "15520",
+          "15898",
+          "15899",
+          "15915",
+          "15916",
+          "15917",
+          "15918",
+          "15919",
+          "15920",
+          "15921",
+          "15932",
+          "15964",
+          "15965",
+          "16020",
+          "16021",
+          "16022",
+          "16076",
+          "16294",
+          "16295",
+          "16767",
+          "16771",
+          "16800",
+          "17107",
+          "17166",
+          "17167",
+          "18045"
+        ],
+        "verifiedAt": "2026-10-20T23:07:27.367835+00:00"
+      },
+      {
+        "environment": "production",
+        "city": "nagoya",
+        "view": "top",
+        "verificationBase": "https://www.chronopin.com",
+        "count": 30,
+        "ids": [
+          "15502",
+          "15503",
+          "15504",
+          "15505",
+          "15506",
+          "15507",
+          "15508",
+          "15513",
+          "15514",
+          "15523",
+          "15524",
+          "15972",
+          "16024",
+          "18044",
+          "18100",
+          "18101",
+          "18121",
+          "18138",
+          "18192",
+          "18195",
+          "18196",
+          "18214",
+          "18215",
+          "18216",
+          "18217",
+          "18218",
+          "18219",
+          "18220",
+          "18221",
+          "18223"
+        ],
+        "verifiedAt": "2026-10-20T23:07:27.558916+00:00"
+      },
+      {
+        "environment": "production",
+        "city": "nagoya",
+        "view": "discounts",
+        "verificationBase": "https://www.chronopin.com",
+        "count": 32,
+        "ids": [
+          "https://and-gallery.com/#nagoya",
+          "https://csm-cafe.ltr-online.com/lp/csm-cafe-s017",
+          "https://french-kitamura.jp/",
+          "https://kinzan.nagoya/archives/news/2853/",
+          "https://kobekangroup.com/shop/obanzai_kabtoya/",
+          "https://lebeurrenoisettetokyo.com/nagoya/",
+          "https://nagoya.hiltonjapan.co.jp/restaurants/hideaway3-3",
+          "https://nagoya.hiltonjapan.co.jp/restaurants/inplace3-3",
+          "https://nagoya.hiltonjapan.co.jp/restaurants/ouchou",
+          "https://nagoya.parco.jp/shop/detail/?cd=009191",
+          "https://prtimes.jp/main/html/rd/p/000000004.000116722.html",
+          "https://prtimes.jp/main/html/rd/p/000004440.000018505.html",
+          "https://reconnaissance-nagoya.com/",
+          "https://tabelog.com/en/aichi/A2301/A230110/23089382/",
+          "https://thetowerhotel.jp/restaurant/",
+          "https://www.anacrowneplaza-nagoya.jp/pages/restaurant_gardencourt",
+          "https://www.anacrowneplaza-nagoya.jp/pages/restaurant_karin",
+          "https://www.anacrowneplaza-nagoya.jp/pages/restaurant_stargate",
+          "https://www.anacrowneplaza-nagoya.jp/pages/restaurant_winglounge",
+          "https://www.associa.com/nma/restaurant/pergola/",
+          "https://www.centralpark.co.jp/shop/sharecafe/",
+          "https://www.espacionagoya.com/restaurant-bar/the-bar-castle/",
+          "https://www.hiramatsurestaurant.jp/aubergedelill-nagoya/",
+          "https://www.hotpepper.jp/strJ004698778/",
+          "https://www.hotpepper.jp/strJ004699003/",
+          "https://www.kochuten.jp/",
+          "https://www.komeda.co.jp/shop/detail.html?id=1215",
+          "https://www.lafloraison-t.jp/",
+          "https://www.livingroom-skybar.com/",
+          "https://www.princehotels.co.jp/nagoya/restaurant/skydining/",
+          "https://www.quil-fait-bon.com/pages/nagoya-sakae",
+          "https://www.thekawabunnagoya.com/thekawabunnagoya/restaurant/"
+        ],
+        "verifiedAt": "2026-10-20T23:07:28.093296+00:00"
+      },
+      {
+        "environment": "production",
+        "city": "tokyo",
+        "view": "upcoming",
+        "verificationBase": "https://www.chronopin.com",
+        "count": 15,
+        "ids": [
+          "15526",
+          "15538",
+          "15541",
+          "15544",
+          "15546",
+          "15555",
+          "15556",
+          "15557",
+          "15923",
+          "15929",
+          "15930",
+          "17106",
+          "17621",
+          "18422",
+          "18722"
+        ],
+        "verifiedAt": "2026-10-20T23:07:29.636064+00:00"
+      },
+      {
+        "environment": "production",
+        "city": "tokyo",
+        "view": "new",
+        "verificationBase": "https://www.chronopin.com",
+        "count": 31,
+        "ids": [
+          "15527",
+          "15539",
+          "15540",
+          "15551",
+          "15552",
+          "15553",
+          "15554",
+          "15558",
+          "15966",
+          "15967",
+          "15968",
+          "16289",
+          "16325",
+          "17170",
+          "17171",
+          "17172",
+          "17173",
+          "17628",
+          "18027",
+          "18043",
+          "18051",
+          "18058",
+          "18102",
+          "18103",
+          "18300",
+          "18301",
+          "18302",
+          "18444",
+          "18445",
+          "18446",
+          "18447"
+        ],
+        "verifiedAt": "2026-10-20T23:07:29.889528+00:00"
+      },
+      {
+        "environment": "production",
+        "city": "tokyo",
+        "view": "top",
+        "verificationBase": "https://www.chronopin.com",
+        "count": 30,
+        "ids": [
+          "15525",
+          "15528",
+          "15529",
+          "15530",
+          "15531",
+          "15532",
+          "15533",
+          "15534",
+          "15535",
+          "15536",
+          "15537",
+          "15542",
+          "15543",
+          "15545",
+          "15547",
+          "15548",
+          "15549",
+          "15550",
+          "15559",
+          "15560",
+          "15561",
+          "15562",
+          "15903",
+          "15974",
+          "18122",
+          "18123",
+          "18140",
+          "18141",
+          "18157",
+          "18158"
+        ],
+        "verifiedAt": "2026-10-20T23:07:30.074534+00:00"
+      },
+      {
+        "environment": "production",
+        "city": "tokyo",
+        "view": "discounts",
+        "verificationBase": "https://www.chronopin.com",
+        "count": 40,
+        "ids": [
+          "https://and-gallery.com/#ikebukuro",
+          "https://and-gallery.com/#yurakucho",
+          "https://cocco.eastone.co.jp/shop/gotanda",
+          "https://cocco.eastone.co.jp/shop/kameido",
+          "https://conrad-tokyo.hiltonjapan.co.jp/restaurants/cerise",
+          "https://conrad-tokyo.hiltonjapan.co.jp/restaurants/chinablue",
+          "https://conrad-tokyo.hiltonjapan.co.jp/restaurants/twentyeight",
+          "https://csm-cafe.ltr-online.com/lp/csm-cafe-s012",
+          "https://gourmetpress.net/1488798/",
+          "https://miabocca.eastone.co.jp/shop/Ikebukuro",
+          "https://miabocca.eastone.co.jp/shop/Shakujii-park",
+          "https://miabocca.eastone.co.jp/shop/Shinjuku-takasimaya",
+          "https://mimimi-jiyugaoka.com/#floor1",
+          "https://onodera-group.com/kaitensushi-ikebukuro/",
+          "https://prtimes.jp/main/html/rd/p/000000009.000161200.html",
+          "https://prtimes.jp/main/html/rd/p/000000048.000152772.html",
+          "https://prtimes.jp/main/html/rd/p/000000196.000049183.html",
+          "https://prtimes.jp/main/html/rd/p/000000356.000048489.html",
+          "https://prtimes.jp/main/html/rd/p/000000592.000071323.html",
+          "https://prtimes.jp/main/html/rd/p/000004178.000003860.html",
+          "https://salvatore.jp/restaurant/asagaya/",
+          "https://sarabethsrestaurants.jp/location/omotesando/",
+          "https://sarabethsrestaurants.jp/location/shinagawa/",
+          "https://sarabethsrestaurants.jp/location/shinjuku/",
+          "https://sarabethsrestaurants.jp/location/tokyo/",
+          "https://shibakoen.bar-shinkai.com/",
+          "https://store-info.skylark.co.jp/syabuyo/map/198490/",
+          "https://tabelog.com/en/tokyo/A1303/A130301/13198692/",
+          "https://tokyo.hiltonjapan.co.jp/restaurants/st_georges_bar",
+          "https://www.andaztokyo.jp/restaurants/jp/thetavern-grill-lounge",
+          "https://www.herofield.com/bbq/tokyoprince/",
+          "https://www.hiramatsurestaurant.jp/jardindessens-tokyo/",
+          "https://www.mesm.jp/en/eat-drink/chefs-theatre.html",
+          "https://www.newotani.co.jp/tokyo/restaurant/gardenlounge/",
+          "https://www.quil-fait-bon.com/pages/aoyama",
+          "https://www.quil-fait-bon.com/pages/grand-maison-ginza",
+          "https://www.quil-fait-bon.com/pages/shinjuku",
+          "https://www.quil-fait-bon.com/pages/tokyo-dome-city",
+          "https://www.quil-fait-bon.com/pages/tokyo-skytree-town-solamachi",
+          "https://www.sunamo.jp/floor/shop_detail.html?UC=1_028"
+        ],
+        "verifiedAt": "2026-10-20T23:07:30.471763+00:00"
+      },
+      {
+        "environment": "production",
+        "city": "sapporo",
+        "view": "upcoming",
+        "verificationBase": "https://www.chronopin.com",
+        "count": 12,
+        "ids": [
+          "15568",
+          "15569",
+          "15570",
+          "15571",
+          "15597",
+          "15926",
+          "15970",
+          "17103",
+          "18047",
+          "18048",
+          "18054",
+          "18810"
+        ],
+        "verifiedAt": "2026-10-20T23:07:30.622750+00:00"
+      },
+      {
+        "environment": "production",
+        "city": "sapporo",
+        "view": "new",
+        "verificationBase": "https://www.chronopin.com",
+        "count": 30,
+        "ids": [
+          "15580",
+          "15586",
+          "15587",
+          "15588",
+          "15589",
+          "15590",
+          "15591",
+          "15592",
+          "15595",
+          "15596",
+          "16293",
+          "16296",
+          "17104",
+          "17105",
+          "17624",
+          "17627",
+          "18028",
+          "18029",
+          "18030",
+          "18031",
+          "18049",
+          "18055",
+          "18056",
+          "18057",
+          "18104",
+          "18105",
+          "18124",
+          "18125",
+          "18305",
+          "18306"
+        ],
+        "verifiedAt": "2026-10-20T23:07:30.888438+00:00"
+      },
+      {
+        "environment": "production",
+        "city": "sapporo",
+        "view": "top",
+        "verificationBase": "https://www.chronopin.com",
+        "count": 30,
+        "ids": [
+          "15563",
+          "15564",
+          "15565",
+          "15566",
+          "15567",
+          "15572",
+          "15573",
+          "15574",
+          "15575",
+          "15576",
+          "15577",
+          "15578",
+          "15579",
+          "15581",
+          "15582",
+          "15583",
+          "15584",
+          "15585",
+          "15593",
+          "15594",
+          "15598",
+          "15599",
+          "15600",
+          "15601",
+          "15602",
+          "15603",
+          "15604",
+          "15605",
+          "15606",
+          "15607"
+        ],
+        "verifiedAt": "2026-10-20T23:07:31.075392+00:00"
+      },
+      {
+        "environment": "production",
+        "city": "sapporo",
+        "view": "discounts",
+        "verificationBase": "https://www.chronopin.com",
+        "count": 34,
+        "ids": [
+          "https://anan.fuji-tatsu.co.jp/shop/sapporo-sinoro/",
+          "https://chocottosushi-kiwami.owst.jp/",
+          "https://cocco.eastone.co.jp/shop/kitahachijo",
+          "https://cocco.eastone.co.jp/shop/kitaichijo",
+          "https://cocco.eastone.co.jp/shop/kotoniekimae",
+          "https://cocco.eastone.co.jp/shop/miyanosawa",
+          "https://cocco.eastone.co.jp/shop/shindohigashi",
+          "https://cocco.eastone.co.jp/shop/souen",
+          "https://grand1934.com/restaurant/garden-dining-waraku/",
+          "https://grand1934.com/restaurant/kokaku/",
+          "https://grand1934.com/restaurant/lobby-lounge-mizar/",
+          "https://grand1934.com/restaurant/northern-terrace-diner/",
+          "https://grand1934.com/restaurant/old-saloon1934/",
+          "https://miabocca.eastone.co.jp/shop/Kita2jo",
+          "https://miabocca.eastone.co.jp/shop/Kotoni-station",
+          "https://miabocca.eastone.co.jp/shop/Sapporo-station",
+          "https://miabocca.eastone.co.jp/shop/atsubetsuminami",
+          "https://miabocca.eastone.co.jp/shop/sapporoduo",
+          "https://michiru.dkdining.com/sapporo/",
+          "https://prtimes.jp/main/html/rd/p/000000010.000134951.html",
+          "https://store-info.skylark.co.jp/syabuyo/map/198489/",
+          "https://www.anahisapporosusukino.com/restaurants/verde/",
+          "https://www.hyatt.com/hyatt-centric/ja-JP/ctsct-hyatt-centric-sapporo/dining",
+          "https://www.jrhotels.co.jp/tower/restaurant/skyj/",
+          "https://www.keioplaza-sapporo.co.jp/restaurants/akizu/",
+          "https://www.keioplaza-sapporo.co.jp/restaurants/crossvault/",
+          "https://www.keioplaza-sapporo.co.jp/restaurants/glass/",
+          "https://www.keioplaza-sapporo.co.jp/restaurants/miyama/",
+          "https://www.keioplaza-sapporo.co.jp/restaurants/yamanami/",
+          "https://www.princehotels.co.jp/sapporo/restaurant/alldaydininggrandeur",
+          "https://www.princehotels.co.jp/sapporo/restaurant/fuyojo",
+          "https://www.princehotels.co.jp/sapporo/restaurant/katsura",
+          "https://www.princehotels.co.jp/sapporo/restaurant/top_prince",
+          "https://www.tokyuhotels.co.jp/sapporostream/restaurant/splish/plan/angel_devil/index.html"
+        ],
+        "verifiedAt": "2026-10-20T23:07:31.525193+00:00"
+      }
+    ]
+  },
+  "verifiedAtUtc": "2026-10-20T23:07:56.925040+00:00",
+  "readerEvidence": [
+    {
+      "url": "https://maps.olivenooka.jp/jp/detail/6642.html",
+      "htmlSha256": "6433602c3077a58eb6789f2b5f5d58dae53ed231bbc2db9aa63f972e79e083da"
+    },
+    {
+      "url": "https://www.olivenooka.jp/menu/index.html",
+      "htmlSha256": "807f0ce44fb0af8abca0244fa034f9b540680680f16b5540d3884c9de3386694"
+    },
+    {
+      "url": "https://www.olivenooka.jp/data/news.csv",
+      "htmlSha256": "8a22675d4de6f04ce78f74150fe9b3b8d2ab6a099e182f0b3e30d07eedfdbfa7"
+    },
+    {
+      "url": "https://www.olivenooka.jp/menu/pasta.html",
+      "htmlSha256": "dbbee6a9b53b3908d329c834800095414caaebf73dd08123e5755dcda3131bb9"
+    },
+    {
+      "url": "https://kiyotakumap.com/custom/olivenooka/",
+      "htmlSha256": "21f06777394a2ede7e50f55c428f8ac2ac7d9986505292d035ee74e291e45535"
+    }
+  ],
+  "duplicateChecks": {
+    "checkedAt": "2026-10-20T23:06:09.803726+00:00",
+    "environments": {
+      "local": [
+        {
+          "column": "productName.ilike",
+          "term": "%Olive%",
+          "matches": [
+            {
+              "id": 321,
+              "productName": "Sony WH-1000XM6 Olive Gray",
+              "sourceUrl": "https://electronics.sony.com/audio/headphones/headband/p/wh1000xm6-g",
+              "address": "Minato, Tokyo, Japan",
+              "utcStartDateTime": "2026-08-03T00:00:00.000Z"
+            },
+            {
+              "id": 4472,
+              "productName": "Palace South2 West8 River Trek Jacket Olive Camo",
+              "sourceUrl": "https://usa.palaceskateboards.com/advice/palace-south2-west8",
+              "address": "26, Brewer Street, Soho, City of Westminster, Greater London, England, W1F 0SW, United Kingdom",
+              "utcStartDateTime": "2026-08-14T10:00:00.000Z"
+            },
+            {
+              "id": 6242,
+              "productName": "Oliver & Company",
+              "sourceUrl": "https://www.imdb.com/title/tt0095776/",
+              "address": "Roy E. Disney - Feature Animation Building, Riverside Drive, Burbank, Los Angeles County, California, 91521, United States",
+              "utcStartDateTime": "1988-11-18T00:00:00.000Z"
+            },
+            {
+              "id": 6691,
+              "productName": "Olive Juice",
+              "sourceUrl": "https://www.eatolivejuice.com/",
+              "address": "354 Divisadero St, San Francisco, CA 94117",
+              "utcStartDateTime": "2026-10-08T00:00:00.000Z"
+            },
+            {
+              "id": 14263,
+              "productName": "Fig ＆ Olive (Sinar Mas Plaza)",
+              "sourceUrl": "https://www.diningcity.cn/shanghai/fig_olive_sinar_mas_plaza",
+              "address": "L3-12, No. 588, Dongchangzhi Lu, Hongkou District, Shanghai",
+              "utcStartDateTime": "2026-10-13T00:00:00.000Z"
+            },
+            {
+              "id": 15568,
+              "productName": "Olive no Oka — Sapporo Shinkotoni",
+              "sourceUrl": "https://maps.olivenooka.jp/jp/detail/6621.html",
+              "address": "7-1-52 Shinkotoni 2-jo, Kita-ku, Sapporo",
+              "utcStartDateTime": "2026-10-22T00:00:00.000Z"
+            },
+            {
+              "id": 15770,
+              "productName": "Oliver's Cider & Perry Yarlington Mill (750ml)",
+              "sourceUrl": "https://theolivers.org.uk/product/yarlington-mill/",
+              "address": null,
+              "utcStartDateTime": "2026-06-15T00:00:00.000Z"
+            },
+            {
+              "id": 16296,
+              "productName": "Olive no Oka — Sapporo Nishimachi",
+              "sourceUrl": "https://maps.olivenooka.jp/jp/detail/6620.html",
+              "address": "13-1-7 Nishimachi Kita, Nishi-ku, Sapporo",
+              "utcStartDateTime": "2026-10-08T00:00:00.000Z"
+            }
+          ]
+        },
+        {
+          "column": "productName.ilike",
+          "term": "%オリーブ%",
+          "matches": []
+        },
+        {
+          "column": "sourceUrl",
+          "term": "https://maps.olivenooka.jp/jp/detail/6642.html",
+          "matches": []
+        },
+        {
+          "column": "address.ilike",
+          "term": "%Hiraoka%",
+          "matches": [
+            {
+              "id": 15571,
+              "productName": "Hama Sushi — Sapporo Hiraoka",
+              "sourceUrl": "https://sapporo-list.info/shop/hama-sushi-hiraoka/",
+              "address": "1-1-7 Hiraoka 8-jo, Kiyota-ku, Sapporo",
+              "utcStartDateTime": "2026-12-31T00:00:00.000Z"
+            }
+          ]
+        },
+        {
+          "column": "address.ilike",
+          "term": "%平岡8%",
+          "matches": []
+        }
+      ],
+      "production": [
+        {
+          "column": "productName.ilike",
+          "term": "%Olive%",
+          "matches": [
+            {
+              "id": 321,
+              "productName": "Sony WH-1000XM6 Olive Gray",
+              "sourceUrl": "https://electronics.sony.com/audio/headphones/headband/p/wh1000xm6-g",
+              "address": "Minato, Tokyo, Japan",
+              "utcStartDateTime": "2026-08-03T00:00:00.000Z"
+            },
+            {
+              "id": 4472,
+              "productName": "Palace South2 West8 River Trek Jacket Olive Camo",
+              "sourceUrl": "https://usa.palaceskateboards.com/advice/palace-south2-west8",
+              "address": "26, Brewer Street, Soho, City of Westminster, Greater London, England, W1F 0SW, United Kingdom",
+              "utcStartDateTime": "2026-08-14T10:00:00.000Z"
+            },
+            {
+              "id": 6242,
+              "productName": "Oliver & Company",
+              "sourceUrl": "https://www.imdb.com/title/tt0095776/",
+              "address": "Roy E. Disney - Feature Animation Building, Riverside Drive, Burbank, Los Angeles County, California, 91521, United States",
+              "utcStartDateTime": "1988-11-18T00:00:00.000Z"
+            },
+            {
+              "id": 6691,
+              "productName": "Olive Juice",
+              "sourceUrl": "https://www.eatolivejuice.com/",
+              "address": "354 Divisadero St, San Francisco, CA 94117",
+              "utcStartDateTime": "2026-10-08T00:00:00.000Z"
+            },
+            {
+              "id": 14263,
+              "productName": "Fig ＆ Olive (Sinar Mas Plaza)",
+              "sourceUrl": "https://www.diningcity.cn/shanghai/fig_olive_sinar_mas_plaza",
+              "address": "L3-12, No. 588, Dongchangzhi Lu, Hongkou District, Shanghai",
+              "utcStartDateTime": "2026-10-13T00:00:00.000Z"
+            },
+            {
+              "id": 15568,
+              "productName": "Olive no Oka — Sapporo Shinkotoni",
+              "sourceUrl": "https://maps.olivenooka.jp/jp/detail/6621.html",
+              "address": "7-1-52 Shinkotoni 2-jo, Kita-ku, Sapporo",
+              "utcStartDateTime": "2026-10-22T00:00:00.000Z"
+            },
+            {
+              "id": 15770,
+              "productName": "Oliver's Cider & Perry Yarlington Mill (750ml)",
+              "sourceUrl": "https://theolivers.org.uk/product/yarlington-mill/",
+              "address": null,
+              "utcStartDateTime": "2026-06-15T00:00:00.000Z"
+            },
+            {
+              "id": 16296,
+              "productName": "Olive no Oka — Sapporo Nishimachi",
+              "sourceUrl": "https://maps.olivenooka.jp/jp/detail/6620.html",
+              "address": "13-1-7 Nishimachi Kita, Nishi-ku, Sapporo",
+              "utcStartDateTime": "2026-10-08T00:00:00.000Z"
+            }
+          ]
+        },
+        {
+          "column": "productName.ilike",
+          "term": "%オリーブ%",
+          "matches": []
+        },
+        {
+          "column": "sourceUrl",
+          "term": "https://maps.olivenooka.jp/jp/detail/6642.html",
+          "matches": []
+        },
+        {
+          "column": "address.ilike",
+          "term": "%Hiraoka%",
+          "matches": [
+            {
+              "id": 15571,
+              "productName": "Hama Sushi — Sapporo Hiraoka",
+              "sourceUrl": "https://sapporo-list.info/shop/hama-sushi-hiraoka/",
+              "address": "1-1-7 Hiraoka 8-jo, Kiyota-ku, Sapporo",
+              "utcStartDateTime": "2026-12-31T00:00:00.000Z"
+            }
+          ]
+        },
+        {
+          "column": "address.ilike",
+          "term": "%平岡8%",
+          "matches": []
+        }
+      ]
+    }
+  },
+  "coordinateVerification": {
+    "local": {
+      "pinId": 18806,
+      "latitude": 43.01516978,
+      "longitude": 141.4521491
+    },
+    "production": {
+      "pinId": 18810,
+      "latitude": 43.01516978,
+      "longitude": 141.4521491
+    }
+  },
+  "menuDataEvidence": [
+    {
+      "url": "https://www.olivenooka.jp/menu/data/menu_appetizer.csv",
+      "sha256": "7f441653957bcb4d4e30d1e2f4eea867db0dc6f503d4d4297eed60f21e3de257"
+    },
+    {
+      "url": "https://www.olivenooka.jp/menu/data/menu_soup.csv",
+      "sha256": "45e513b28138317cff5e9d5df2dd309922025b50ca41ea4ee3f9570a5ec03e0c"
+    },
+    {
+      "url": "https://www.olivenooka.jp/menu/data/menu_salad.csv",
+      "sha256": "53ae63c79d25e0c4bdc2485a17da83754c4f3cdb3da43a7bf354ff8bcadf217c"
+    },
+    {
+      "url": "https://www.olivenooka.jp/menu/data/menu_rice.csv",
+      "sha256": "475cc08821cd00a3f667f49bcd261a336c2eb487800bd65a357ef747f29acd06"
+    },
+    {
+      "url": "https://www.olivenooka.jp/menu/data/menu_pizza.csv",
+      "sha256": "f2ed193415264a135009c9c4d266333bea93f4434389d331d470ddc9120c3084"
+    },
+    {
+      "url": "https://www.olivenooka.jp/menu/data/menu_pasta.csv",
+      "sha256": "c3b1eaea563e283d8354965ebee3d394492dbd7341d8a242d02047e937cc9b0c"
+    },
+    {
+      "url": "https://www.olivenooka.jp/menu/data/menu_meat.csv",
+      "sha256": "2b1860d148410547c04622337f0f10ceea82fd5efe1ea2c067309540bda379cd"
+    },
+    {
+      "url": "https://www.olivenooka.jp/menu/data/menu_desert.csv",
+      "sha256": "0939e52c073f2c22035fccf97158a10b104bbccbf15c820a3063304d0342f253"
+    },
+    {
+      "url": "https://www.olivenooka.jp/menu/data/menu_drink.csv",
+      "sha256": "9eeaf8fd75fe99468e772add8dcce5b2ecb57d7626dedaa81772470c79210f98"
+    },
+    {
+      "url": "https://www.olivenooka.jp/menu/data/menu_kids.csv",
+      "sha256": "36bd3920b2e07f2864ac3baff07d7534416d20ab88d7ef2d0c6a7fefdb45150c"
+    }
+  ],
+  "pdfEvidence": [
+    {
+      "file": "lunch-b.pdf",
+      "sha256": "d9bec267afe5001cb7985c2bf15c35eeb50d9e1dbc82352eaa0910e8bbb7017d",
+      "visuallyReviewed": true
+    },
+    {
+      "file": "lunch-c.pdf",
+      "sha256": "2ceccb551925330da2c8a71031287586c9e7d739104e0a7591d54d265ad646da",
+      "visuallyReviewed": true
+    },
+    {
+      "file": "morning.pdf",
+      "sha256": "eab83973f3fe01e9aae3fc2ac491023e6bcec5b5ff8aa9b2898cda504f353483",
+      "visuallyReviewed": true
+    }
+  ]
+}

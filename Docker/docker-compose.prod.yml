@@ -1,0 +1,159 @@
+# Production on one Azure VM (chronopin-web, Chronopin-US-West): the app,
+# PostgreSQL with PostGIS, the FAISS search service and Caddy, which serves
+# HTTPS with certificates it gets and renews by itself. See docs/deploy-azure.md.
+#
+#   docker compose -f Docker/docker-compose.prod.yml up -d --build
+#
+# Configuration and secrets come from Docker/env.prod.list on the VM, which
+# never enters git or an image (.gitignore, .dockerignore). Only Caddy's ports
+# are published; the rest talk over the compose network.
+# Every service but Caddy (which has its own, larger cap below) keeps at most
+# 150 MB of logs: edgecache's grew to 3.6 GB in one file unrotated (2026-11-25).
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: 50m
+    max-file: '3'
+
+services:
+  postgres:
+    logging: *default-logging
+    build: ./postgis
+    image: chronopin-postgis:17
+    env_file: env.prod.list
+    # pg_stat_statements: after a deploy, run CREATE EXTENSION
+    # pg_stat_statements; once, then read the slowest queries from it.
+    command: ['postgres', '-c', 'shared_preload_libraries=pg_stat_statements']
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    restart: unless-stopped
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"']
+      interval: 10s
+      retries: 10
+
+  faiss:
+    logging: *default-logging
+    # FAISS_IMAGE (Docker/.env, written by scripts/deploy-faiss.sh) names the
+    # image CI built. No fallback: nothing builds faiss on the VM, and an
+    # unset name made `deploy` try to recreate faiss from a missing image.
+    image: ${FAISS_IMAGE:?run npm run deploy:faiss once to set FAISS_IMAGE}
+    volumes:
+      - faiss-data:/data
+    # "Too many open files" on accept() stalled every search on 2026-10-12.
+    ulimits:
+      nofile:
+        soft: 65536
+        hard: 65536
+    restart: unless-stopped
+
+  app:
+    logging: *default-logging
+    build:
+      context: ..
+      dockerfile: Docker/Dockerfile
+    # APP_IMAGE comes from Docker/.env, written by scripts/deploy-image.sh.
+    image: ${APP_IMAGE:-chronopin:latest}
+    env_file: env.prod.list
+    environment:
+      FAISS_URL: http://faiss:5050
+    depends_on:
+      postgres:
+        condition: service_healthy
+      faiss:
+        condition: service_started
+    # tini as PID 1 reaps the orphaned Chromium children the scraper leaves.
+    init: true
+    restart: unless-stopped
+
+  # The standby for zero-downtime deploys (scripts/deploy-image.sh): started on
+  # the new image and warmed while `app` still serves, it takes the traffic
+  # (Caddyfile: the second upstream) while `app` is recreated, then is stopped.
+  # Never running between deploys.
+  app-next:
+    logging: *default-logging
+    image: ${APP_IMAGE:-chronopin:latest}
+    env_file: env.prod.list
+    environment:
+      FAISS_URL: http://faiss:5050
+    depends_on:
+      postgres:
+        condition: service_healthy
+      faiss:
+        condition: service_started
+    profiles: [next]
+    init: true
+    restart: 'no'
+
+  # A shared cache for the regional anonymous API answers (Docker/edgecache).
+  # Caddy tries it first and falls back to `app`, so it can be stopped freely.
+  edgecache:
+    logging: *default-logging
+    image: nginx:1.27-alpine
+    volumes:
+      - ./edgecache:/etc/nginx/conf.d:ro
+      - edgecache-data:/var/cache/nginx
+    depends_on:
+      - app
+    restart: unless-stopped
+
+  caddy:
+    image: caddy:2
+    ports:
+      - '80:80'
+      - '443:443'
+      - '443:443/udp'
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+      - next-static:/srv/assets:ro
+    depends_on:
+      - app
+    restart: unless-stopped
+    # The access log (Caddyfile, accesslog) goes to stdout, roughly 2 GB a day
+    # at today's traffic (estimated): keep the newest 2 GB so it can never fill
+    # the disk (2026-10-17).
+    logging:
+      driver: json-file
+      options:
+        max-size: 50m
+        max-file: '40'
+
+  # Copies the image's hashed /_next/static files into the volume Caddy serves
+  # them from (kept across deploys: a page open during one still finds its old
+  # chunks). Run by scripts/deploy-image.sh before the new app takes traffic.
+  static-sync:
+    image: ${APP_IMAGE:-chronopin:latest}
+    user: root
+    entrypoint: ['sh', '-c', 'mkdir -p /out/_next && cp -r /app/.next/static /out/_next/']
+    volumes:
+      - next-static:/out
+    profiles: [static]
+    restart: 'no'
+
+  # The build stage, source and dev dependencies included, for the one-off
+  # scripts the standalone image leaves out:
+  #   docker compose -f Docker/docker-compose.prod.yml run --rm tools npm run db:refresh
+  tools:
+    build:
+      context: ..
+      dockerfile: Docker/Dockerfile
+      target: build
+    image: ${TOOLS_IMAGE:-chronopin-tools:latest}
+    env_file: env.prod.list
+    environment:
+      FAISS_URL: http://faiss:5050
+    working_dir: /code
+    depends_on:
+      postgres:
+        condition: service_healthy
+    profiles: [tools]
+
+volumes:
+  postgres-data:
+  faiss-data:
+  caddy-data:
+  caddy-config:
+  next-static:
+  edgecache-data:

@@ -1,0 +1,793 @@
+[
+  {
+    "pinId": 1977,
+    "pinTitle": "Germany Elects Its Next Bundestag",
+    "kind": "district",
+    "name": "Germany — 299 Bundestag constituencies (current published 2025 plan)",
+    "vintage": "2025 plan; current context for the predicted 2029 election. © Die Bundeswahlleiterin, Statistisches Bundesamt, Wiesbaden 2024, Wahlkreiskarte für die Wahl zum 21. Deutschen Bundestag. Grundlage der Geoinformationen © Geobasis-DE / BKG 2024. Datenlizenz Deutschland Namensnennung 2.0.",
+    "source": "Die Bundeswahlleiterin / Statistisches Bundesamt; Geobasis-DE / BKG",
+    "sourceUrl": "https://bundeswahlleiterin.de/bundestagswahlen/2025/wahlkreiseinteilung/downloads.html",
+    "file": ".scrape/boundaries/germany2025.geojson"
+  },
+  {
+    "pinId": 1979,
+    "pinTitle": "Canadians Vote in the Next Federal Election",
+    "kind": "district",
+    "name": "Canada — 343 federal electoral districts (current published plan)",
+    "vintage": "2023 Representation Orders, in use for the 2025 election; current plan context for the predicted 2029 election; 250m overview simplification",
+    "source": "Elections Canada, 2023 Representation Orders",
+    "sourceUrl": "https://www.elections.ca/content.aspx?dir=cir/mapsCorner/edb&document=index&lang=e&section=res",
+    "file": ".scrape/boundaries/canada-2023.geojson"
+  },
+  {
+    "pinId": 2355,
+    "kind": "district",
+    "name": "Finland — 13 parliamentary constituencies (current published plan)",
+    "vintage": "Statistics Finland constituency division valid 2026-01-01; 1:1,000,000 overview; current context for the 2027 election",
+    "source": "Statistics Finland (CC BY 4.0)",
+    "sourceUrl": "https://stat.fi/en/luokitukset/vaalipiiri/vaalipiiri_1_20260101",
+    "url": "https://geo.stat.fi/geoserver/tilastointialueet/ows?service=WFS&version=2.0.0&request=GetFeature&typeNames=tilastointialueet%3Avaalipiiri1000k_2026&srsName=EPSG%3A4326&outputFormat=application%2Fjson",
+    "pinTitle": "Finland Elects Its First Post-NATO Parliament"
+  },
+  {
+    "pinId": 2362,
+    "pinTitle": "Argentina Votes for a President and Congress",
+    "kind": "district",
+    "name": "Argentina — 24 congressional electoral districts (23 provinces and Buenos Aires city)",
+    "vintage": "Current published IGN/Georef provincial boundaries, checked 2026-10-25; congressional districts, not smaller voting circuits",
+    "source": "Argentina Georef / Instituto Geográfico Nacional",
+    "sourceUrl": "https://www.argentina.gob.ar/georef/descarga-de-la-base-completa",
+    "url": "https://apis.datos.gob.ar/georef/api/v2.0/provincias.geojson"
+  },
+  {
+    "pinId": 3215,
+    "pinTitle": "Border 2 Fire Burns 6,625 Acres on Otay Mountain",
+    "kind": "wildfire",
+    "name": "BORDER 2 — historical full-incident perimeter (not ignition-time extent)",
+    "observedAt": "2025",
+    "vintage": "CAL FIRE FRAP Firep25_1; April 2026 archive release",
+    "source": "CAL FIRE FRAP and cooperating agencies",
+    "sourceUrl": "https://services1.arcgis.com/jUJYIo9tSA7EHvfZ/arcgis/rest/services/California_Historic_Fire_Perimeters/FeatureServer/0",
+    "url": "https://services1.arcgis.com/jUJYIo9tSA7EHvfZ/arcgis/rest/services/California_Historic_Fire_Perimeters/FeatureServer/0/query?where=YEAR_%3D2025+AND+FIRE_NAME+IN+%28%27BORDER+2%27%29&outFields=YEAR_%2CFIRE_NAME%2CINC_NUM%2CUNIT_ID%2CGIS_ACRES%2CALARM_DATE%2CCONT_DATE%2CGlobalID&outSR=4326&f=geojson"
+  },
+  {
+    "pinId": 3403,
+    "pinTitle": "The Palisades Fire Ignites Above Pacific Palisades",
+    "kind": "wildfire",
+    "name": "PALISADES — historical full-incident perimeter (not ignition-time extent)",
+    "observedAt": "2025",
+    "vintage": "CAL FIRE FRAP Firep25_1; April 2026 archive release",
+    "source": "CAL FIRE FRAP and cooperating agencies",
+    "sourceUrl": "https://services1.arcgis.com/jUJYIo9tSA7EHvfZ/arcgis/rest/services/California_Historic_Fire_Perimeters/FeatureServer/0",
+    "url": "https://services1.arcgis.com/jUJYIo9tSA7EHvfZ/arcgis/rest/services/California_Historic_Fire_Perimeters/FeatureServer/0/query?where=YEAR_%3D2025+AND+FIRE_NAME+IN+%28%27PALISADES%27%29&outFields=YEAR_%2CFIRE_NAME%2CINC_NUM%2CUNIT_ID%2CGIS_ACRES%2CALARM_DATE%2CCONT_DATE%2CGlobalID&outSR=4326&f=geojson"
+  },
+  {
+    "pinId": 3407,
+    "pinTitle": "The Palisades Fire Is Fully Contained After 24 Days",
+    "kind": "wildfire",
+    "name": "PALISADES — historical full-incident perimeter",
+    "observedAt": "2025",
+    "vintage": "CAL FIRE FRAP Firep25_1; April 2026 archive release",
+    "source": "CAL FIRE FRAP and cooperating agencies",
+    "sourceUrl": "https://services1.arcgis.com/jUJYIo9tSA7EHvfZ/arcgis/rest/services/California_Historic_Fire_Perimeters/FeatureServer/0",
+    "url": "https://services1.arcgis.com/jUJYIo9tSA7EHvfZ/arcgis/rest/services/California_Historic_Fire_Perimeters/FeatureServer/0/query?where=YEAR_%3D2025+AND+FIRE_NAME+IN+%28%27PALISADES%27%29&outFields=YEAR_%2CFIRE_NAME%2CINC_NUM%2CUNIT_ID%2CGIS_ACRES%2CALARM_DATE%2CCONT_DATE%2CGlobalID&outSR=4326&f=geojson"
+  },
+  {
+    "pinId": 3411,
+    "pinTitle": "Palisades Fire Suspect Jonathan Rinderknecht Is Arrested",
+    "kind": "wildfire",
+    "name": "PALISADES — historical full-incident perimeter",
+    "observedAt": "2025",
+    "vintage": "CAL FIRE FRAP Firep25_1; April 2026 archive release",
+    "source": "CAL FIRE FRAP and cooperating agencies",
+    "sourceUrl": "https://services1.arcgis.com/jUJYIo9tSA7EHvfZ/arcgis/rest/services/California_Historic_Fire_Perimeters/FeatureServer/0",
+    "url": "https://services1.arcgis.com/jUJYIo9tSA7EHvfZ/arcgis/rest/services/California_Historic_Fire_Perimeters/FeatureServer/0/query?where=YEAR_%3D2025+AND+FIRE_NAME+IN+%28%27PALISADES%27%29&outFields=YEAR_%2CFIRE_NAME%2CINC_NUM%2CUNIT_ID%2CGIS_ACRES%2CALARM_DATE%2CCONT_DATE%2CGlobalID&outSR=4326&f=geojson"
+  },
+  {
+    "pinId": 3417,
+    "pinTitle": "Judge Declares Mistrial in the Palisades Fire Arson Trial",
+    "kind": "wildfire",
+    "name": "PALISADES — historical full-incident perimeter",
+    "observedAt": "2025",
+    "vintage": "CAL FIRE FRAP Firep25_1; April 2026 archive release",
+    "source": "CAL FIRE FRAP and cooperating agencies",
+    "sourceUrl": "https://services1.arcgis.com/jUJYIo9tSA7EHvfZ/arcgis/rest/services/California_Historic_Fire_Perimeters/FeatureServer/0",
+    "url": "https://services1.arcgis.com/jUJYIo9tSA7EHvfZ/arcgis/rest/services/California_Historic_Fire_Perimeters/FeatureServer/0/query?where=YEAR_%3D2025+AND+FIRE_NAME+IN+%28%27PALISADES%27%29&outFields=YEAR_%2CFIRE_NAME%2CINC_NUM%2CUNIT_ID%2CGIS_ACRES%2CALARM_DATE%2CCONT_DATE%2CGlobalID&outSR=4326&f=geojson"
+  },
+  {
+    "pinId": 3421,
+    "pinTitle": "Palisades Fire Arson Retrial of Jonathan Rinderknecht Begins",
+    "kind": "wildfire",
+    "name": "PALISADES — historical full-incident perimeter",
+    "observedAt": "2025",
+    "vintage": "CAL FIRE FRAP Firep25_1; April 2026 archive release",
+    "source": "CAL FIRE FRAP and cooperating agencies",
+    "sourceUrl": "https://services1.arcgis.com/jUJYIo9tSA7EHvfZ/arcgis/rest/services/California_Historic_Fire_Perimeters/FeatureServer/0",
+    "url": "https://services1.arcgis.com/jUJYIo9tSA7EHvfZ/arcgis/rest/services/California_Historic_Fire_Perimeters/FeatureServer/0/query?where=YEAR_%3D2025+AND+FIRE_NAME+IN+%28%27PALISADES%27%29&outFields=YEAR_%2CFIRE_NAME%2CINC_NUM%2CUNIT_ID%2CGIS_ACRES%2CALARM_DATE%2CCONT_DATE%2CGlobalID&outSR=4326&f=geojson"
+  },
+  {
+    "pinId": 3427,
+    "pinTitle": "The Eaton Fire Ignites in Eaton Canyon Above Altadena",
+    "kind": "wildfire",
+    "name": "EATON — historical full-incident perimeter (not ignition-time extent)",
+    "observedAt": "2025",
+    "vintage": "CAL FIRE FRAP Firep25_1; April 2026 archive release",
+    "source": "CAL FIRE FRAP and cooperating agencies",
+    "sourceUrl": "https://services1.arcgis.com/jUJYIo9tSA7EHvfZ/arcgis/rest/services/California_Historic_Fire_Perimeters/FeatureServer/0",
+    "url": "https://services1.arcgis.com/jUJYIo9tSA7EHvfZ/arcgis/rest/services/California_Historic_Fire_Perimeters/FeatureServer/0/query?where=YEAR_%3D2025+AND+FIRE_NAME+IN+%28%27EATON%27%29&outFields=YEAR_%2CFIRE_NAME%2CINC_NUM%2CUNIT_ID%2CGIS_ACRES%2CALARM_DATE%2CCONT_DATE%2CGlobalID&outSR=4326&f=geojson"
+  },
+  {
+    "pinId": 3431,
+    "pinTitle": "The Eaton Fire Is Fully Contained After 24 Days",
+    "kind": "wildfire",
+    "name": "EATON — historical full-incident perimeter",
+    "observedAt": "2025",
+    "vintage": "CAL FIRE FRAP Firep25_1; April 2026 archive release",
+    "source": "CAL FIRE FRAP and cooperating agencies",
+    "sourceUrl": "https://services1.arcgis.com/jUJYIo9tSA7EHvfZ/arcgis/rest/services/California_Historic_Fire_Perimeters/FeatureServer/0",
+    "url": "https://services1.arcgis.com/jUJYIo9tSA7EHvfZ/arcgis/rest/services/California_Historic_Fire_Perimeters/FeatureServer/0/query?where=YEAR_%3D2025+AND+FIRE_NAME+IN+%28%27EATON%27%29&outFields=YEAR_%2CFIRE_NAME%2CINC_NUM%2CUNIT_ID%2CGIS_ACRES%2CALARM_DATE%2CCONT_DATE%2CGlobalID&outSR=4326&f=geojson"
+  },
+  {
+    "pinId": 3437,
+    "pinTitle": "LA County Sues Southern California Edison Over the Eaton Fire",
+    "kind": "wildfire",
+    "name": "EATON — historical full-incident perimeter",
+    "observedAt": "2025",
+    "vintage": "CAL FIRE FRAP Firep25_1; April 2026 archive release",
+    "source": "CAL FIRE FRAP and cooperating agencies",
+    "sourceUrl": "https://services1.arcgis.com/jUJYIo9tSA7EHvfZ/arcgis/rest/services/California_Historic_Fire_Perimeters/FeatureServer/0",
+    "url": "https://services1.arcgis.com/jUJYIo9tSA7EHvfZ/arcgis/rest/services/California_Historic_Fire_Perimeters/FeatureServer/0/query?where=YEAR_%3D2025+AND+FIRE_NAME+IN+%28%27EATON%27%29&outFields=YEAR_%2CFIRE_NAME%2CINC_NUM%2CUNIT_ID%2CGIS_ACRES%2CALARM_DATE%2CCONT_DATE%2CGlobalID&outSR=4326&f=geojson"
+  },
+  {
+    "pinId": 3442,
+    "pinTitle": "US Justice Department Sues Edison Over the Eaton Fire",
+    "kind": "wildfire",
+    "name": "EATON — historical full-incident perimeter",
+    "observedAt": "2025",
+    "vintage": "CAL FIRE FRAP Firep25_1; April 2026 archive release",
+    "source": "CAL FIRE FRAP and cooperating agencies",
+    "sourceUrl": "https://services1.arcgis.com/jUJYIo9tSA7EHvfZ/arcgis/rest/services/California_Historic_Fire_Perimeters/FeatureServer/0",
+    "url": "https://services1.arcgis.com/jUJYIo9tSA7EHvfZ/arcgis/rest/services/California_Historic_Fire_Perimeters/FeatureServer/0/query?where=YEAR_%3D2025+AND+FIRE_NAME+IN+%28%27EATON%27%29&outFields=YEAR_%2CFIRE_NAME%2CINC_NUM%2CUNIT_ID%2CGIS_ACRES%2CALARM_DATE%2CCONT_DATE%2CGlobalID&outSR=4326&f=geojson"
+  },
+  {
+    "pinId": 3448,
+    "pinTitle": "SCE Opens Its Eaton Fire Compensation Program to Claims",
+    "kind": "wildfire",
+    "name": "EATON — historical full-incident perimeter",
+    "observedAt": "2025",
+    "vintage": "CAL FIRE FRAP Firep25_1; April 2026 archive release",
+    "source": "CAL FIRE FRAP and cooperating agencies",
+    "sourceUrl": "https://services1.arcgis.com/jUJYIo9tSA7EHvfZ/arcgis/rest/services/California_Historic_Fire_Perimeters/FeatureServer/0",
+    "url": "https://services1.arcgis.com/jUJYIo9tSA7EHvfZ/arcgis/rest/services/California_Historic_Fire_Perimeters/FeatureServer/0/query?where=YEAR_%3D2025+AND+FIRE_NAME+IN+%28%27EATON%27%29&outFields=YEAR_%2CFIRE_NAME%2CINC_NUM%2CUNIT_ID%2CGIS_ACRES%2CALARM_DATE%2CCONT_DATE%2CGlobalID&outSR=4326&f=geojson"
+  },
+  {
+    "pinId": 3453,
+    "pinTitle": "LA County Fire Finds Edison Tower Arcing Caused the Eaton Fire",
+    "kind": "wildfire",
+    "name": "EATON — historical full-incident perimeter",
+    "observedAt": "2025",
+    "vintage": "CAL FIRE FRAP Firep25_1; April 2026 archive release",
+    "source": "CAL FIRE FRAP and cooperating agencies",
+    "sourceUrl": "https://services1.arcgis.com/jUJYIo9tSA7EHvfZ/arcgis/rest/services/California_Historic_Fire_Perimeters/FeatureServer/0",
+    "url": "https://services1.arcgis.com/jUJYIo9tSA7EHvfZ/arcgis/rest/services/California_Historic_Fire_Perimeters/FeatureServer/0/query?where=YEAR_%3D2025+AND+FIRE_NAME+IN+%28%27EATON%27%29&outFields=YEAR_%2CFIRE_NAME%2CINC_NUM%2CUNIT_ID%2CGIS_ACRES%2CALARM_DATE%2CCONT_DATE%2CGlobalID&outSR=4326&f=geojson"
+  },
+  {
+    "pinId": 3458,
+    "pinTitle": "First Eaton Fire Bellwether Trial Against Edison Begins",
+    "kind": "wildfire",
+    "name": "EATON — historical full-incident perimeter",
+    "observedAt": "2025",
+    "vintage": "CAL FIRE FRAP Firep25_1; April 2026 archive release",
+    "source": "CAL FIRE FRAP and cooperating agencies",
+    "sourceUrl": "https://services1.arcgis.com/jUJYIo9tSA7EHvfZ/arcgis/rest/services/California_Historic_Fire_Perimeters/FeatureServer/0",
+    "url": "https://services1.arcgis.com/jUJYIo9tSA7EHvfZ/arcgis/rest/services/California_Historic_Fire_Perimeters/FeatureServer/0/query?where=YEAR_%3D2025+AND+FIRE_NAME+IN+%28%27EATON%27%29&outFields=YEAR_%2CFIRE_NAME%2CINC_NUM%2CUNIT_ID%2CGIS_ACRES%2CALARM_DATE%2CCONT_DATE%2CGlobalID&outSR=4326&f=geojson"
+  },
+  {
+    "pinId": 3461,
+    "pinTitle": "LA Fire Debris Removal Declared Substantially Complete",
+    "kind": "wildfire",
+    "name": "PALISADES / EATON — historical full-incident perimeter",
+    "observedAt": "2025",
+    "vintage": "CAL FIRE FRAP Firep25_1; April 2026 archive release",
+    "source": "CAL FIRE FRAP and cooperating agencies",
+    "sourceUrl": "https://services1.arcgis.com/jUJYIo9tSA7EHvfZ/arcgis/rest/services/California_Historic_Fire_Perimeters/FeatureServer/0",
+    "url": "https://services1.arcgis.com/jUJYIo9tSA7EHvfZ/arcgis/rest/services/California_Historic_Fire_Perimeters/FeatureServer/0/query?where=YEAR_%3D2025+AND+FIRE_NAME+IN+%28%27PALISADES%27%2C%27EATON%27%29&outFields=YEAR_%2CFIRE_NAME%2CINC_NUM%2CUNIT_ID%2CGIS_ACRES%2CALARM_DATE%2CCONT_DATE%2CGlobalID&outSR=4326&f=geojson"
+  },
+  {
+    "pinId": 3466,
+    "pinTitle": "First Rebuilt Palisades Home Gets Its Certificate of Occupancy",
+    "kind": "wildfire",
+    "name": "PALISADES — historical full-incident perimeter",
+    "observedAt": "2025",
+    "vintage": "CAL FIRE FRAP Firep25_1; April 2026 archive release",
+    "source": "CAL FIRE FRAP and cooperating agencies",
+    "sourceUrl": "https://services1.arcgis.com/jUJYIo9tSA7EHvfZ/arcgis/rest/services/California_Historic_Fire_Perimeters/FeatureServer/0",
+    "url": "https://services1.arcgis.com/jUJYIo9tSA7EHvfZ/arcgis/rest/services/California_Historic_Fire_Perimeters/FeatureServer/0/query?where=YEAR_%3D2025+AND+FIRE_NAME+IN+%28%27PALISADES%27%29&outFields=YEAR_%2CFIRE_NAME%2CINC_NUM%2CUNIT_ID%2CGIS_ACRES%2CALARM_DATE%2CCONT_DATE%2CGlobalID&outSR=4326&f=geojson"
+  },
+  {
+    "pinId": 3507,
+    "pinTitle": "Boston Elects Its City Council in the 2027 Municipal Election",
+    "kind": "district",
+    "name": "Boston City Council Districts 1–9 (four at-large seats are citywide)",
+    "vintage": "25 May 2023 approved plan; in effect from the November 2023 municipal election; current published 2023–2032 plan",
+    "source": "City of Boston GIS / City Council",
+    "sourceUrl": "https://services.arcgis.com/sFnw0xNflSi8J0uh/arcgis/rest/services/CityCouncilDistricts_2023_5_25/FeatureServer/0",
+    "url": "https://services.arcgis.com/sFnw0xNflSi8J0uh/arcgis/rest/services/CityCouncilDistricts_2023_5_25/FeatureServer/0/query?where=DISTRICT%3E%3D1+AND+DISTRICT%3C%3D9&outFields=DISTRICT%2CLONGNAME&outSR=4326&f=geojson"
+  },
+  {
+    "pinId": 3523,
+    "pinTitle": "Paloma Aguirre Wins San Diego County Supervisor Special Election",
+    "kind": "district",
+    "name": "San Diego County Supervisorial District 1 (county land boundary)",
+    "vintage": "2021 redistricting plan; technical changes approved 2022-01-12; 2025 special election",
+    "source": "County of San Diego, LUEG-GIS / Redistricting Advisory Committee",
+    "sourceUrl": "https://gis-public.sandiegocounty.gov/arcgis/rest/services/Hosted/COSD_Boundaries/FeatureServer/1",
+    "url": "https://gis-public.sandiegocounty.gov/arcgis/rest/services/Hosted/COSD_Boundaries/FeatureServer/1/query?where=distno%3D1&outFields=distno&outSR=4326&f=geojson"
+  },
+  {
+    "pinId": 3596,
+    "pinTitle": "Mayor Bass Removes LAFD Chief Kristin Crowley",
+    "kind": "wildfire",
+    "name": "PALISADES / EATON — historical full-incident perimeter",
+    "observedAt": "2025",
+    "vintage": "CAL FIRE FRAP Firep25_1; April 2026 archive release",
+    "source": "CAL FIRE FRAP and cooperating agencies",
+    "sourceUrl": "https://services1.arcgis.com/jUJYIo9tSA7EHvfZ/arcgis/rest/services/California_Historic_Fire_Perimeters/FeatureServer/0",
+    "url": "https://services1.arcgis.com/jUJYIo9tSA7EHvfZ/arcgis/rest/services/California_Historic_Fire_Perimeters/FeatureServer/0/query?where=YEAR_%3D2025+AND+FIRE_NAME+IN+%28%27PALISADES%27%2C%27EATON%27%29&outFields=YEAR_%2CFIRE_NAME%2CINC_NUM%2CUNIT_ID%2CGIS_ACRES%2CALARM_DATE%2CCONT_DATE%2CGlobalID&outSR=4326&f=geojson"
+  },
+  {
+    "pinId": 3599,
+    "pinTitle": "LAFD Releases Its Palisades Fire After-Action Report",
+    "kind": "wildfire",
+    "name": "PALISADES — historical full-incident perimeter",
+    "observedAt": "2025",
+    "vintage": "CAL FIRE FRAP Firep25_1; April 2026 archive release",
+    "source": "CAL FIRE FRAP and cooperating agencies",
+    "sourceUrl": "https://services1.arcgis.com/jUJYIo9tSA7EHvfZ/arcgis/rest/services/California_Historic_Fire_Perimeters/FeatureServer/0",
+    "url": "https://services1.arcgis.com/jUJYIo9tSA7EHvfZ/arcgis/rest/services/California_Historic_Fire_Perimeters/FeatureServer/0/query?where=YEAR_%3D2025+AND+FIRE_NAME+IN+%28%27PALISADES%27%29&outFields=YEAR_%2CFIRE_NAME%2CINC_NUM%2CUNIT_ID%2CGIS_ACRES%2CALARM_DATE%2CCONT_DATE%2CGlobalID&outSR=4326&f=geojson"
+  },
+  {
+    "pinId": 3644,
+    "pinTitle": "Sunset Voters Recall Supervisor Joel Engardio",
+    "kind": "district",
+    "name": "San Francisco Supervisorial District 4",
+    "vintage": "April 2022 redistricting plan (2020 Census); land-trimmed boundary",
+    "source": "San Francisco Redistricting Task Force / DataSF",
+    "sourceUrl": "https://data.sf.gov/Geographic-Locations-and-Boundaries/Supervisor-Districts-2022-/f2zs-jevy/data",
+    "url": "https://data.sfgov.org/resource/f2zs-jevy.geojson",
+    "match": {
+      "field": "sup_dist",
+      "value": "4"
+    }
+  },
+  {
+    "pinId": 3650,
+    "pinTitle": "Alan Wong Sworn In as the Sunset's Supervisor After the Engardio Recall",
+    "kind": "district",
+    "name": "San Francisco Supervisorial District 4",
+    "vintage": "April 2022 redistricting plan (2020 Census); land-trimmed boundary",
+    "source": "San Francisco Redistricting Task Force / DataSF",
+    "sourceUrl": "https://data.sf.gov/Geographic-Locations-and-Boundaries/Supervisor-Districts-2022-/f2zs-jevy/data",
+    "url": "https://data.sfgov.org/resource/f2zs-jevy.geojson",
+    "match": {
+      "field": "sup_dist",
+      "value": "4"
+    }
+  },
+  {
+    "pinId": 3668,
+    "pinTitle": "Alan Wong Wins the Sunset's Special Election for Supervisor",
+    "kind": "district",
+    "name": "San Francisco Supervisorial District 4",
+    "vintage": "April 2022 redistricting plan (2020 Census); land-trimmed boundary",
+    "source": "San Francisco Redistricting Task Force / DataSF",
+    "sourceUrl": "https://data.sf.gov/Geographic-Locations-and-Boundaries/Supervisor-Districts-2022-/f2zs-jevy/data",
+    "url": "https://data.sfgov.org/resource/f2zs-jevy.geojson",
+    "match": {
+      "field": "sup_dist",
+      "value": "4"
+    }
+  },
+  {
+    "pinId": 3684,
+    "pinTitle": "San Francisco Votes on Props A-J and Five Supervisor Seats",
+    "kind": "district",
+    "name": "San Francisco supervisor seats on the November 2026 ballot: Districts 2, 4, 6, 8 and 10",
+    "vintage": "April 2022 redistricting plan (2020 Census); land-trimmed boundaries",
+    "source": "San Francisco Redistricting Task Force / DataSF",
+    "sourceUrl": "https://data.sf.gov/Geographic-Locations-and-Boundaries/Supervisor-Districts-2022-/f2zs-jevy/data",
+    "url": "https://data.sfgov.org/resource/f2zs-jevy.geojson?%24where=sup_dist+in+%28%272%27%2C%274%27%2C%276%27%2C%278%27%2C%2710%27%29"
+  },
+  {
+    "pinId": 5170,
+    "kind": "district",
+    "name": "Quebec — 127 National Assembly constituencies",
+    "vintage": "2026 electoral map; January 2026 final boundaries; water-trimmed 50m generalisation",
+    "source": "Élections Québec / Commission de la représentation électorale",
+    "sourceUrl": "https://www.dgeq.org/donnees.html",
+    "url": "https://donnees.electionsquebec.qc.ca/autres/provincial/circonscriptions_electorales_sans_eau_2026.json",
+    "pinTitle": "Quebec Votes, With the Parti Québécois Favoured to Return on a Sovereignty Promise"
+  },
+  {
+    "pinId": 5473,
+    "pinTitle": "Czechs Vote in Municipal and Senate Elections, With Prague's Mayor at Stake",
+    "kind": "district",
+    "name": "Czech Senate — 27 districts voting in October 2026 (municipal council contests are separate)",
+    "vintage": "Czech Statistical Office 2026 Senate district boundaries; selected by source rok_voleb=2026",
+    "source": "Český statistický úřad (Czech Statistical Office)",
+    "sourceUrl": "https://geodata.csu.gov.cz/server/rest/services/Hosted/Senátní_volební_obvody_2026/FeatureServer/1",
+    "url": "https://geodata.csu.gov.cz/server/rest/services/Hosted/Senátní_volební_obvody_2026/FeatureServer/1/query?where=rok_voleb%3D2026&outFields=obvod%2Csidlo%2Cnazev_vo%2Crok_voleb&outSR=4326&f=geojson"
+  },
+  {
+    "pinId": 6073,
+    "pinTitle": "Holborn and St Pancras Votes in the By-Election to Replace Keir Starmer",
+    "kind": "district",
+    "name": "Holborn and St Pancras — Westminster constituency E14001290",
+    "vintage": "Westminster parliamentary constituencies, 4 July 2024; generalised to 20m and coastline-clipped",
+    "source": "Office for National Statistics / Ordnance Survey (Open Government Licence)",
+    "sourceUrl": "https://services1.arcgis.com/ESMARspQHYMw9BZ9/arcgis/rest/services/Westminster_Parliamentary_Constituencies_July_2024_Boundaries_UK_BGC/FeatureServer/0",
+    "url": "https://services1.arcgis.com/ESMARspQHYMw9BZ9/arcgis/rest/services/Westminster_Parliamentary_Constituencies_July_2024_Boundaries_UK_BGC/FeatureServer/0/query?where=PCON24CD%3D%27E14001290%27&outFields=PCON24CD%2CPCON24NM&outSR=4326&f=geojson"
+  },
+  {
+    "pinId": 1648,
+    "pinTitle": "2026 U.S. Midterm Elections Decide Control of Congress",
+    "kind": "district",
+    "name": "US House — 435 voting districts; 2026 election maps with state redraw comparisons",
+    "vintage": "Reviewed 2026-10-25: 120th-Congress Census geometry with Alabama, California, Florida and Louisiana official state geometry and Missouri general-election restoration. Senate contests are statewide.",
+    "source": "US Census Bureau and state redistricting authorities",
+    "sourceUrl": "https://www.ncsl.org/redistricting-and-census/changing-the-maps-tracking-mid-decade-redistricting?maptype=tile",
+    "file": ".scrape/boundaries/us2026-defaults.geojson",
+    "redrawFile": ".scrape/boundaries/us2026-redraws.json",
+    "preserveFeatureCredits": true
+  },
+  {
+    "pinId": 2360,
+    "pinTitle": "Kenya Votes for a President, Senate and Assembly",
+    "kind": "district",
+    "name": "Kenya — 290 National Assembly constituencies; Senate seats are countywide",
+    "vintage": "IEBC 2012 delimitation via OCHA HDX; current plan for 2027 under IEBC January 2026 statement; 75m overview. Five unnamed code-0 source pieces have no district assignment and are not drawn.",
+    "source": "IEBC / OCHA Humanitarian Data Exchange",
+    "sourceUrl": "https://data.humdata.org/dataset/kenya-elections",
+    "file": ".scrape/boundaries/kenya-iebc-290.geojson"
+  },
+  {
+    "pinId": 2352,
+    "pinTitle": "El Salvador Votes Under Its New Re-election Rules",
+    "kind": "district",
+    "name": "El Salvador — 14 departmental legislative constituencies (geographic overview)",
+    "vintage": "geoBoundaries 2021 department geometry, built 2023; matches the 14 departmental legislative constituencies. Overview only, not municipal districts or polling boundaries.",
+    "source": "geoBoundaries / OpenStreetMap contributors (CC BY-SA 2.0)",
+    "sourceUrl": "https://www.geoboundaries.org/api/current/gbOpen/SLV/ADM1/",
+    "url": "https://media.githubusercontent.com/media/wmgeolab/geoBoundaries/9469f09/releaseData/gbOpen/SLV/ADM1/geoBoundaries-SLV-ADM1_simplified.geojson"
+  },
+  {
+    "pinId": 5171,
+    "pinTitle": "Latvia Elects Its 15th Saeima, With Kulbergs' United List Far Ahead",
+    "kind": "district",
+    "name": "Latvia — five Saeima constituencies; overseas votes count in Riga",
+    "vintage": "2026 Ministry administrative boundaries aggregated exactly by Saeima Election Law section 7(2), current August–December 2026 edition; 75m overview",
+    "source": "Latvia VARAM / State Land Service (CC0); Saeima Election Law section 7",
+    "sourceUrl": "https://data.gov.lv/dati/dataset/atr",
+    "file": ".scrape/boundaries/latvia-2026-saeima.geojson"
+  },
+  {
+    "pinId": 2358,
+    "pinTitle": "Guatemala Votes for a President and Congress",
+    "kind": "district",
+    "name": "Guatemala — 23 congressional districts, including the separate capital district",
+    "vintage": "CONRED/OCHA administrative geometry valid 2019-02-07; department GT01 split by exact capital municipality GT0101. Current district structure, 75m overview; national-list seats are nationwide.",
+    "source": "CONRED / OCHA HDX (CC BY 3.0 IGO)",
+    "sourceUrl": "https://data.humdata.org/dataset/cod-ab-gtm",
+    "file": ".scrape/boundaries/guatemala-23-districts.geojson"
+  },
+  {
+    "pinId": 2353,
+    "pinTitle": "Micronesia Elects Its Congress",
+    "kind": "district",
+    "name": "Micronesia — ten two-year congressional districts (island land overview)",
+    "vintage": "2019 government/SPC land geometry, district membership verified from 2025 Congress and state law. Current context for 2027; maritime boundaries and four-year at-large seats are not drawn.",
+    "source": "FSM Statistics / SPC / OCHA via geoBoundaries (CC BY 3.0 IGO); district membership: FSM Congress",
+    "sourceUrl": "https://www.geoboundaries.org/api/current/gbOpen/FSM/ADM2/",
+    "file": ".scrape/boundaries/micronesia-10-districts.geojson",
+    "preserveFeatureCredits": true
+  },
+  {
+    "pinId": 2356,
+    "pinTitle": "Spain Holds Its Nationwide Local Election Day",
+    "kind": "district",
+    "name": "Spain — 8,130 municipal constituencies and Ceuta/Melilla Assembly areas (current context)",
+    "vintage": "IGN live boundary snapshot checked 2026-10-25, matched to every INE January 2026 municipal code; 150m overview. Current context for 2027, not certified future boundaries; regional/provincial/island council districts are not drawn.",
+    "source": "Obra derivada de IGN Unidades administrativas 2026, CC BY 4.0 ign.es; codes: INE",
+    "sourceUrl": "https://api-features.ign.es/collections/administrativeunit",
+    "file": ".scrape/boundaries/spain-municipal-2026.geojson",
+    "preserveFeatureCredits": true
+  },
+  {
+    "pinId": 1970,
+    "pinTitle": "California Elects Its Next Governor",
+    "kind": "district",
+    "name": "California — statewide governor voting area",
+    "vintage": "January 1, 2026 Census jurisdiction outline; generalised geographic overview; single citywide/countywide/statewide voting jurisdiction, not internal legislative or polling districts; reviewed 2026-10-25",
+    "source": "US Census Bureau, TIGERweb",
+    "sourceUrl": "https://tigerweb.geo.census.gov/arcgis/rest/services/TIGERweb/State_County/MapServer/0",
+    "file": ".scrape/boundaries/ballot-california.geojson"
+  },
+  {
+    "pinId": 3545,
+    "pinTitle": "New York Elects Its Governor: Hochul vs. Blakeman",
+    "kind": "district",
+    "name": "New York — statewide governor voting area",
+    "vintage": "January 1, 2026 Census jurisdiction outline; generalised geographic overview; single citywide/countywide/statewide voting jurisdiction, not internal legislative or polling districts; reviewed 2026-10-25",
+    "source": "US Census Bureau, TIGERweb",
+    "sourceUrl": "https://tigerweb.geo.census.gov/arcgis/rest/services/TIGERweb/State_County/MapServer/0",
+    "file": ".scrape/boundaries/ballot-new-york-state.geojson"
+  },
+  {
+    "pinId": 3970,
+    "pinTitle": "Missouri Voters Pass Amendment 3, Restoring Abortion Rights",
+    "kind": "district",
+    "name": "Missouri — statewide Amendment 3 voting area",
+    "vintage": "2024 cartographic state outline; one statewide ballot jurisdiction, not legislative or precinct boundaries",
+    "source": "US Census Bureau, 2024 cartographic state boundaries (1:500,000)",
+    "sourceUrl": "https://www2.census.gov/geo/tiger/GENZ2024/shp/cb_2024_us_state_500k.zip",
+    "file": ".scrape/boundaries/ballot-missouri2024.geojson"
+  },
+  {
+    "pinId": 3972,
+    "pinTitle": "Missouri Votes on Amendment 3 to Repeal 2024 Abortion Rights",
+    "kind": "district",
+    "name": "Missouri — statewide Amendment 3 voting area",
+    "vintage": "January 1, 2026 Census jurisdiction outline; generalised geographic overview; single citywide/countywide/statewide voting jurisdiction, not internal legislative or polling districts; reviewed 2026-10-25",
+    "source": "US Census Bureau, TIGERweb",
+    "sourceUrl": "https://tigerweb.geo.census.gov/arcgis/rest/services/TIGERweb/State_County/MapServer/0",
+    "file": ".scrape/boundaries/ballot-missouri2026.geojson"
+  },
+  {
+    "pinId": 3974,
+    "pinTitle": "Nevada Voters Approve Question 6 Abortion-Rights Amendment",
+    "kind": "district",
+    "name": "Nevada — statewide Question 6 voting area",
+    "vintage": "2024 cartographic state outline; one statewide ballot jurisdiction, not legislative or precinct boundaries",
+    "source": "US Census Bureau, 2024 cartographic state boundaries (1:500,000)",
+    "sourceUrl": "https://www2.census.gov/geo/tiger/GENZ2024/shp/cb_2024_us_state_500k.zip",
+    "file": ".scrape/boundaries/ballot-nevada2024.geojson"
+  },
+  {
+    "pinId": 3976,
+    "pinTitle": "Nevada Holds Its Second Vote on the Question 6 Abortion Amendment",
+    "kind": "district",
+    "name": "Nevada — statewide Question 6 voting area",
+    "vintage": "January 1, 2026 Census jurisdiction outline; generalised geographic overview; single citywide/countywide/statewide voting jurisdiction, not internal legislative or polling districts; reviewed 2026-10-25",
+    "source": "US Census Bureau, TIGERweb",
+    "sourceUrl": "https://tigerweb.geo.census.gov/arcgis/rest/services/TIGERweb/State_County/MapServer/0",
+    "file": ".scrape/boundaries/ballot-nevada2026.geojson"
+  },
+  {
+    "pinId": 3979,
+    "pinTitle": "Virginia Votes on Question 1 Reproductive Freedom Amendment",
+    "kind": "district",
+    "name": "Virginia — statewide Question 1 voting area",
+    "vintage": "January 1, 2026 Census jurisdiction outline; generalised geographic overview; single citywide/countywide/statewide voting jurisdiction, not internal legislative or polling districts; reviewed 2026-10-25",
+    "source": "US Census Bureau, TIGERweb",
+    "sourceUrl": "https://tigerweb.geo.census.gov/arcgis/rest/services/TIGERweb/State_County/MapServer/0",
+    "file": ".scrape/boundaries/ballot-virginia.geojson"
+  },
+  {
+    "pinId": 3981,
+    "pinTitle": "Idaho Votes on Proposition 1 to Overturn Its Abortion Ban",
+    "kind": "district",
+    "name": "Idaho — statewide Proposition 1 voting area",
+    "vintage": "January 1, 2026 Census jurisdiction outline; generalised geographic overview; single citywide/countywide/statewide voting jurisdiction, not internal legislative or polling districts; reviewed 2026-10-25",
+    "source": "US Census Bureau, TIGERweb",
+    "sourceUrl": "https://tigerweb.geo.census.gov/arcgis/rest/services/TIGERweb/State_County/MapServer/0",
+    "file": ".scrape/boundaries/ballot-idaho.geojson"
+  },
+  {
+    "pinId": 3290,
+    "pinTitle": "Wu Routs Kraft in Boston's Preliminary Mayoral Election",
+    "kind": "district",
+    "name": "Boston — citywide mayor voting area",
+    "vintage": "January 1, 2025 Census jurisdiction outline; generalised geographic overview; single citywide/countywide/statewide voting jurisdiction, not internal legislative or polling districts; reviewed 2026-10-25",
+    "source": "US Census Bureau, TIGERweb",
+    "sourceUrl": "https://tigerweb.geo.census.gov/arcgis/rest/services/TIGERweb/Places_CouSub_ConCity_SubMCD/MapServer/18",
+    "file": ".scrape/boundaries/ballot-boston.geojson"
+  },
+  {
+    "pinId": 3306,
+    "pinTitle": "Michelle Wu Wins a Second Term as Boston Mayor, Unopposed",
+    "kind": "district",
+    "name": "Boston — citywide mayor voting area",
+    "vintage": "January 1, 2025 Census jurisdiction outline; generalised geographic overview; single citywide/countywide/statewide voting jurisdiction, not internal legislative or polling districts; reviewed 2026-10-25",
+    "source": "US Census Bureau, TIGERweb",
+    "sourceUrl": "https://tigerweb.geo.census.gov/arcgis/rest/services/TIGERweb/Places_CouSub_ConCity_SubMCD/MapServer/18",
+    "file": ".scrape/boundaries/ballot-boston.geojson"
+  },
+  {
+    "pinId": 3535,
+    "pinTitle": "Zohran Mamdani Wins New York City's Democratic Mayoral Primary",
+    "kind": "district",
+    "name": "New York City — citywide mayor voting area",
+    "vintage": "January 1, 2025 Census jurisdiction outline; generalised geographic overview; single citywide/countywide/statewide voting jurisdiction, not internal legislative or polling districts; reviewed 2026-10-25",
+    "source": "US Census Bureau, TIGERweb",
+    "sourceUrl": "https://tigerweb.geo.census.gov/arcgis/rest/services/TIGERweb/Places_CouSub_ConCity_SubMCD/MapServer/18",
+    "file": ".scrape/boundaries/ballot-nyc2025.geojson"
+  },
+  {
+    "pinId": 3539,
+    "pinTitle": "Zohran Mamdani Is Elected Mayor of New York City",
+    "kind": "district",
+    "name": "New York City — citywide mayor voting area",
+    "vintage": "January 1, 2025 Census jurisdiction outline; generalised geographic overview; single citywide/countywide/statewide voting jurisdiction, not internal legislative or polling districts; reviewed 2026-10-25",
+    "source": "US Census Bureau, TIGERweb",
+    "sourceUrl": "https://tigerweb.geo.census.gov/arcgis/rest/services/TIGERweb/Places_CouSub_ConCity_SubMCD/MapServer/18",
+    "file": ".scrape/boundaries/ballot-nyc2025.geojson"
+  },
+  {
+    "pinId": 3541,
+    "pinTitle": "New Yorkers Vote on Five City Charter Amendments to Cut Red Tape",
+    "kind": "district",
+    "name": "New York City — citywide charter-ballot voting area",
+    "vintage": "January 1, 2026 Census jurisdiction outline; generalised geographic overview; single citywide/countywide/statewide voting jurisdiction, not internal legislative or polling districts; reviewed 2026-10-25",
+    "source": "US Census Bureau, TIGERweb",
+    "sourceUrl": "https://tigerweb.geo.census.gov/arcgis/rest/services/TIGERweb/Places_CouSub_ConCity_SubMCD/MapServer/4",
+    "file": ".scrape/boundaries/ballot-nyc2026.geojson"
+  },
+  {
+    "pinId": 3570,
+    "pinTitle": "Bass and Raman Advance to a Runoff in the LA Mayoral Primary",
+    "kind": "district",
+    "name": "Los Angeles — citywide mayor/municipal-ballot voting area",
+    "vintage": "January 1, 2026 Census jurisdiction outline; 50m topology-preserving overview; single citywide/countywide/statewide voting jurisdiction, not internal legislative or polling districts; reviewed 2026-10-25",
+    "source": "US Census Bureau, TIGERweb",
+    "sourceUrl": "https://tigerweb.geo.census.gov/arcgis/rest/services/TIGERweb/Places_CouSub_ConCity_SubMCD/MapServer/4",
+    "file": ".scrape/boundaries/ballot-los-angeles.geojson"
+  },
+  {
+    "pinId": 3584,
+    "pinTitle": "Los Angeles Chooses Between Karen Bass and Nithya Raman for Mayor",
+    "kind": "district",
+    "name": "Los Angeles — citywide mayor/municipal-ballot voting area",
+    "vintage": "January 1, 2026 Census jurisdiction outline; 50m topology-preserving overview; single citywide/countywide/statewide voting jurisdiction, not internal legislative or polling districts; reviewed 2026-10-25",
+    "source": "US Census Bureau, TIGERweb",
+    "sourceUrl": "https://tigerweb.geo.census.gov/arcgis/rest/services/TIGERweb/Places_CouSub_ConCity_SubMCD/MapServer/4",
+    "file": ".scrape/boundaries/ballot-los-angeles.geojson"
+  },
+  {
+    "pinId": 3618,
+    "pinTitle": "LA Votes on Charter Reform and an LAFD Sales Tax",
+    "kind": "district",
+    "name": "Los Angeles — citywide mayor/municipal-ballot voting area",
+    "vintage": "January 1, 2026 Census jurisdiction outline; 50m topology-preserving overview; single citywide/countywide/statewide voting jurisdiction, not internal legislative or polling districts; reviewed 2026-10-25",
+    "source": "US Census Bureau, TIGERweb",
+    "sourceUrl": "https://tigerweb.geo.census.gov/arcgis/rest/services/TIGERweb/Places_CouSub_ConCity_SubMCD/MapServer/4",
+    "file": ".scrape/boundaries/ballot-los-angeles.geojson"
+  },
+  {
+    "pinId": 3525,
+    "pinTitle": "San Diego Voters Reject Measure A Empty Homes Tax",
+    "kind": "district",
+    "name": "San Diego city — citywide Measure A voting area",
+    "vintage": "January 1, 2026 Census jurisdiction outline; 50m topology-preserving overview; single citywide/countywide/statewide voting jurisdiction, not internal legislative or polling districts; reviewed 2026-10-25",
+    "source": "US Census Bureau, TIGERweb",
+    "sourceUrl": "https://tigerweb.geo.census.gov/arcgis/rest/services/TIGERweb/Places_CouSub_ConCity_SubMCD/MapServer/4",
+    "file": ".scrape/boundaries/ballot-san-diego-city.geojson"
+  },
+  {
+    "pinId": 3530,
+    "pinTitle": "San Diego County Votes on Measure B Half-Cent Sales Tax",
+    "kind": "district",
+    "name": "San Diego County — countywide ballot-measure voting area",
+    "vintage": "January 1, 2026 Census jurisdiction outline; generalised geographic overview; single citywide/countywide/statewide voting jurisdiction, not internal legislative or polling districts; reviewed 2026-10-25",
+    "source": "US Census Bureau, TIGERweb",
+    "sourceUrl": "https://tigerweb.geo.census.gov/arcgis/rest/services/TIGERweb/State_County/MapServer/1",
+    "file": ".scrape/boundaries/ballot-san-diego-county.geojson"
+  },
+  {
+    "pinId": 3532,
+    "pinTitle": "San Diego County Votes on Measure A Charter Reform and Term Limits",
+    "kind": "district",
+    "name": "San Diego County — countywide ballot-measure voting area",
+    "vintage": "January 1, 2026 Census jurisdiction outline; generalised geographic overview; single citywide/countywide/statewide voting jurisdiction, not internal legislative or polling districts; reviewed 2026-10-25",
+    "source": "US Census Bureau, TIGERweb",
+    "sourceUrl": "https://tigerweb.geo.census.gov/arcgis/rest/services/TIGERweb/State_County/MapServer/1",
+    "file": ".scrape/boundaries/ballot-san-diego-county.geojson"
+  },
+  {
+    "pinId": 3670,
+    "pinTitle": "San Francisco Voters Reject the Overpaid CEO Tax",
+    "kind": "district",
+    "name": "San Francisco — citywide Proposition D voting area",
+    "vintage": "January 1, 2026 Census jurisdiction outline; generalised geographic overview; single citywide/countywide/statewide voting jurisdiction, not internal legislative or polling districts; reviewed 2026-10-25",
+    "source": "US Census Bureau, TIGERweb",
+    "sourceUrl": "https://tigerweb.geo.census.gov/arcgis/rest/services/TIGERweb/Places_CouSub_ConCity_SubMCD/MapServer/4",
+    "file": ".scrape/boundaries/ballot-san-francisco.geojson"
+  },
+  {
+    "pinId": 3686,
+    "pinTitle": "Bay Area Votes on the Connect Bay Area Transit Sales Tax",
+    "kind": "district",
+    "name": "Connect Bay Area — five-county voting district",
+    "vintage": "January 1, 2026 Census jurisdiction outline; generalised geographic overview; five-county regional ballot district, not the nine-county MTC region; reviewed 2026-10-25",
+    "source": "US Census Bureau, TIGERweb",
+    "sourceUrl": "https://tigerweb.geo.census.gov/arcgis/rest/services/TIGERweb/State_County/MapServer/1",
+    "file": ".scrape/boundaries/ballot-connect-bay-area.geojson"
+  },
+  {
+    "pinId": 19615,
+    "pinTitle": "Chow Is Favoured as Toronto Votes for Mayor on October 26",
+    "kind": "district",
+    "name": "Toronto — citywide mayor voting area; council and school districts not drawn",
+    "vintage": "2021 Census subdivision outline, used as geographic context for the 2026 citywide mayor vote; not council, school-board, ward or polling districts; reviewed 2026-10-25",
+    "source": "Statistics Canada, 2021 Census digital boundaries (Open Government Licence – Canada)",
+    "sourceUrl": "https://geo.statcan.gc.ca/geo_wa/rest/services/2021/Digital_boundary_files/MapServer/9",
+    "file": ".scrape/boundaries/ballot-toronto.geojson"
+  },
+  {
+    "pinId": 19807,
+    "pinTitle": "Sutcliffe Is Favoured in the Forecast as Ottawa Votes on October 26",
+    "kind": "district",
+    "name": "Ottawa — citywide mayor voting area; council and school districts not drawn",
+    "vintage": "2021 Census subdivision outline, used as geographic context for the 2026 citywide mayor vote; not council, school-board, ward or polling districts; reviewed 2026-10-25",
+    "source": "Statistics Canada, 2021 Census digital boundaries (Open Government Licence – Canada)",
+    "sourceUrl": "https://geo.statcan.gc.ca/geo_wa/rest/services/2021/Digital_boundary_files/MapServer/9",
+    "file": ".scrape/boundaries/ballot-ottawa.geojson"
+  },
+  {
+    "pinId": 7453,
+    "pinTitle": "Vancouver Votes for Mayor, Council, Parks and Schools on October 17",
+    "kind": "district",
+    "name": "Vancouver — citywide mayor voting area; other ballot scopes not drawn",
+    "vintage": "2021 Census subdivision outline, used as geographic context for the 2026 citywide mayor vote; not council, school-board, ward or polling districts; reviewed 2026-10-25",
+    "source": "Statistics Canada, 2021 Census digital boundaries (Open Government Licence – Canada)",
+    "sourceUrl": "https://geo.statcan.gc.ca/geo_wa/rest/services/2021/Digital_boundary_files/MapServer/9",
+    "file": ".scrape/boundaries/ballot-vancouver.geojson"
+  },
+  {
+    "pinId": 5172,
+    "pinTitle": "Bosnia and Herzegovina Elects a Three-Member Presidency, the First Vote Since Dodik's Removal",
+    "kind": "district",
+    "name": "Bosnia and Herzegovina — Presidency voting geography with Brčko exception",
+    "vintage": "2013 geographic overview, 2024 build; two entity areas and Brčko special voting area. Brčko voters use entity citizenship; it is not a third Presidency constituency.",
+    "source": "geoBoundaries / Wikimedia Commons (public domain); legal scope: OHR Final Award and BiH Constitution",
+    "sourceUrl": "https://www.geoboundaries.org/api/current/gbOpen/BIH/ADM1/",
+    "file": ".scrape/boundaries/bosnia-presidency-overview.geojson",
+    "preserveFeatureCredits": true
+  },
+  {
+    "pinId": 2450,
+    "pinTitle": "Australia Burns Through the Black Summer",
+    "kind": "wildfire",
+    "name": "Black Summer — indicative national fire extent, July 2019–June 2020; includes planned fires and unburnt pockets",
+    "observedAt": "2020-06-22",
+    "source": "Australian Government DCCEEW, NIAFED v20200623 (CC BY 3.0 AU); topology-normalized 150m overview",
+    "sourceUrl": "https://www.dcceew.gov.au/environment/biodiversity/bushfire-recovery/bushfire-impacts",
+    "file": ".scrape/boundaries/black-summer-overview.geojson"
+  },
+  {
+    "pinId": 6541,
+    "pinTitle": "Taiwan's Great Recall: Every Targeted KMT Legislator Survives the 26 July Votes",
+    "kind": "district",
+    "name": "Taiwan — 24 legislative constituencies in the July 26, 2025 recalls",
+    "vintage": "11th Legislative Yuan definitions; NCDR 2024-10-15 geographic release; 24 recall constituencies only, not the separate Hsinchu mayor recall; 50m overview",
+    "source": "Taiwan NCDR CAP geographic codes; membership: Central Election Commission",
+    "sourceUrl": "https://web.cec.gov.tw/central/article/60139",
+    "file": ".scrape/boundaries/taiwan-recall-24.geojson",
+    "preserveFeatureCredits": true
+  },
+  {
+    "pinId": 6548,
+    "pinTitle": "Taiwan Votes in Its Nine-in-One Local Elections on 28 November",
+    "kind": "district",
+    "name": "Taiwan — 22 city/county executive voting areas; other ballot levels not drawn",
+    "vintage": "NCDR Taiwan_Geocode_113 release 2024-10-15; 50m geographic overview for 2026 city/county mayor/magistrate votes. Councillor, township, indigenous-district and village contests are not drawn; offshore source polygons retained.",
+    "source": "Taiwan NCDR CAP geographic-code cartography; election scope: Central Election Commission",
+    "sourceUrl": "https://alerts.ncdr.nat.gov.tw/web/developer/cap-docs",
+    "file": ".scrape/boundaries/taiwan-executive-22.geojson"
+  },
+  {
+    "pinId": 19425,
+    "pinTitle": "Polymarket Favours Chiang Wan-an in Taipei’s November 28 Mayoral Election",
+    "kind": "district",
+    "name": "Taipei City — citywide mayor voting area",
+    "vintage": "NCDR Taiwan_Geocode_113 release 2024-10-15; current geographic context for the 2026 citywide mayor vote; 50m overview, not council or polling districts",
+    "source": "Taiwan NCDR CAP geographic-code cartography",
+    "sourceUrl": "https://alerts.ncdr.nat.gov.tw/web/developer/cap-docs",
+    "file": ".scrape/boundaries/taipei-mayor.geojson"
+  },
+  {
+    "pinId": 5173,
+    "pinTitle": "Lima Elects a Mayor, With López Aliaga Leading From the Council List",
+    "kind": "district",
+    "name": "Lima — metropolitan mayor voting jurisdiction (Province of Lima; excludes Callao)",
+    "vintage": "2020 IGN/OCHA province geometry via geoBoundaries; 43-district Province of Lima geographic overview for the metropolitan mayor ballot, not individual district-mayor contests or the wider urban agglomeration",
+    "source": "Instituto Geográfico Nacional / OCHA ROLAC via geoBoundaries (CC BY 3.0 IGO)",
+    "sourceUrl": "https://www.geoboundaries.org/api/current/gbOpen/PER/ADM2/",
+    "file": ".scrape/boundaries/lima-mayor-province.geojson"
+  },
+  {
+    "pinId": 3500,
+    "pinTitle": "Michelle Wu Is Sworn In for a Second Term at Symphony Hall",
+    "kind": "district",
+    "name": "Boston — elected mayor jurisdiction; inauguration venue marked separately",
+    "vintage": "January 1, 2025 Census jurisdiction outline; generalised geographic overview; single citywide/countywide/statewide voting jurisdiction, not internal legislative or polling districts; reviewed 2026-10-25",
+    "source": "US Census Bureau, TIGERweb",
+    "sourceUrl": "https://tigerweb.geo.census.gov/arcgis/rest/services/TIGERweb/Places_CouSub_ConCity_SubMCD/MapServer/18",
+    "file": ".scrape/boundaries/ballot-boston.geojson"
+  },
+  {
+    "pinId": 3549,
+    "pinTitle": "New York's Next Governor Begins a Four-Year Term",
+    "kind": "district",
+    "name": "New York — governor’s statewide jurisdiction; 2026 context for the 2027 term",
+    "vintage": "January 1, 2026 Census jurisdiction outline; generalised geographic overview; single citywide/countywide/statewide voting jurisdiction, not internal legislative or polling districts; reviewed 2026-10-25",
+    "source": "US Census Bureau, TIGERweb",
+    "sourceUrl": "https://tigerweb.geo.census.gov/arcgis/rest/services/TIGERweb/State_County/MapServer/0",
+    "file": ".scrape/boundaries/ballot-new-york-state.geojson"
+  },
+  {
+    "pinId": 3616,
+    "pinTitle": "Zohran Mamdani Is Inaugurated as New York City's 112th Mayor",
+    "kind": "district",
+    "name": "New York City — elected mayor jurisdiction; inauguration venue marked separately",
+    "vintage": "January 1, 2026 Census city outline; elected mayor jurisdiction, not the inauguration-site footprint or internal council districts",
+    "source": "US Census Bureau, TIGERweb",
+    "sourceUrl": "https://tigerweb.geo.census.gov/arcgis/rest/services/TIGERweb/Places_CouSub_ConCity_SubMCD/MapServer/4",
+    "file": ".scrape/boundaries/ballot-nyc2026.geojson"
+  },
+  {
+    "pinId": 2357,
+    "pinTitle": "Mexico Elects a New Chamber of Deputies",
+    "kind": "district",
+    "name": "Mexico — 300 federal single-member districts; proportional-list regions not drawn",
+    "vintage": "INE cartography effective 2026-10-01; 50m overview of 300 federal single-member districts for 2027 context. Five proportional-list regions, local districts and polling sections are not drawn; not a claim to the separately scheduled November election-product release.",
+    "source": "Instituto Nacional Electoral (INE)",
+    "sourceUrl": "https://pautas.ine.mx/transparencia/mapas/",
+    "file": ".scrape/boundaries/mexico-federal-300.geojson",
+    "preserveFeatureCredits": true
+  },
+  {
+    "pinId": 1950,
+    "pinTitle": "Americans Vote in the 2028 U.S. Presidential Election",
+    "kind": "district",
+    "name": "US presidential election — 51 statewide/DC areas plus five Maine/Nebraska district areas; current geography for 2028",
+    "vintage": "January 2026 Census state geography and current 120th-Congress district geography as 2028 context; current electoral-allocation rules checked 2026-10-25, not a guarantee of future district lines or laws. Maine and Nebraska statewide two-elector areas intentionally overlap their one-elector congressional districts.",
+    "source": "US Census Bureau; allocation scope: National Archives",
+    "sourceUrl": "https://www.archives.gov/electoral-college/allocation",
+    "file": ".scrape/boundaries/electoral-college-56.geojson",
+    "preserveFeatureCredits": true
+  },
+  {
+    "pinId": 3676,
+    "pinTitle": "Connect Bay Area Transit Tax Qualifies for the November 2026 Ballot",
+    "kind": "district",
+    "name": "Connect Bay Area — five-county voting district",
+    "vintage": "January 2026 Census counties; five-county Public Transit Revenue Measure District for the November 2026 ballot, not the nine-county MTC region or internal council/precinct boundaries",
+    "source": "US Census Bureau; ballot scope: Metropolitan Transportation Commission",
+    "sourceUrl": "https://mtc.ca.gov/news/connect-bay-area-transit-measure-certified-november-2026-ballot",
+    "file": ".scrape/boundaries/large4-connect-bay-area.geojson",
+    "preserveFeatureCredits": true
+  },
+  {
+    "pinId": 2361,
+    "pinTitle": "Angola Elects a National Assembly and President",
+    "kind": "district",
+    "name": "Angola — 21 provincial electoral areas; current geography for 2027",
+    "vintage": "World Bank GAD service updated 2026-09-16; post-2024 division effective 2025-01-01, checked 2026-10-25. Current 21 provincial electoral areas as context for 2027; national-list and presidential geography not drawn separately; not a final 2027 polling map or seat allocation.",
+    "source": "World Bank Global Administrative Divisions (CC BY 4.0)",
+    "sourceUrl": "https://services.arcgis.com/iQ1dY19aHwbSDYIF/ArcGIS/rest/services/WB_GAD/FeatureServer/17",
+    "file": ".scrape/boundaries/angola-provinces-21.geojson",
+    "preserveFeatureCredits": true,
+    "redrawFile": ".scrape/boundaries/angola-province-redraws.json"
+  },
+  {
+    "pinId": 2979,
+    "pinTitle": "Morocco’s PAM Leads the 2026 Election With 97 of 395 Seats",
+    "kind": "district",
+    "name": "Morocco — 65 local constituencies + 12 regional-list areas; 27 local seats missing",
+    "vintage": "2026 partial coverage: 65 of 92 local constituencies and all 12 regional-list areas. The 27 local constituencies in ten split provinces/prefectures are NOT mapped. OSM-derived cartographic outlines downloaded 2026-10-25, not legally surveyed electoral lines. Minor source overlaps retained. Includes source administrative geography in disputed Western Sahara; no sovereignty determination.",
+    "source": "OpenStreetMap contributors / Ousama Ajebbar, Communes du Maroc (ODbL 1.0; original database downloadable at source link)",
+    "sourceUrl": "https://communes.pages.dev/fr/docs/downloads/",
+    "file": ".scrape/boundaries/morocco-partial-77.geojson",
+    "preserveFeatureCredits": true
+  }
+]

@@ -1,0 +1,1322 @@
+[
+  {
+    "pinSourceUrl": "https://guide.michelin.com/us/en/california/us-san-diego/restaurant/ciccia-osteria",
+    "itemName": "Mushroom Flan",
+    "review": {
+      "provider": "MICHELIN Guide",
+      "title": "Ciccia Osteria",
+      "sourceUrl": "https://guide.michelin.com/us/en/california/us-san-diego/restaurant/ciccia-osteria",
+      "quote": "decadently cheesy mushroom flan",
+      "publishedDate": null,
+      "checkedAt": "2026-11-07"
+    }
+  },
+  {
+    "pinSourceUrl": "https://guide.michelin.com/us/en/california/us-san-diego/restaurant/ciccia-osteria",
+    "itemName": "Tuna Tartare",
+    "review": {
+      "provider": "MICHELIN Guide",
+      "title": "Ciccia Osteria",
+      "sourceUrl": "https://guide.michelin.com/us/en/california/us-san-diego/restaurant/ciccia-osteria",
+      "quote": "delicate olive-flecked tuna tartare",
+      "publishedDate": null,
+      "checkedAt": "2026-11-07"
+    }
+  },
+  {
+    "pinSourceUrl": "https://guide.michelin.com/us/en/california/us-san-diego/restaurant/ciccia-osteria",
+    "itemName": "Mushroom Flan",
+    "review": {
+      "provider": "San Diego Magazine",
+      "title": "The Perfect Order at Ciccia Osteria",
+      "sourceUrl": "https://sandiegomagazine.com/food-drink/ciccia-osteria-menu-perfect-order/",
+      "quote": "This dish is why I could go vegetarian, but never vegan.",
+      "publishedDate": "2024-06-06",
+      "checkedAt": "2026-11-07"
+    }
+  },
+  {
+    "pinSourceUrl": "https://guide.michelin.com/us/en/california/us-san-diego/restaurant/ciccia-osteria",
+    "itemName": "Gnocchi al Pesto",
+    "review": {
+      "provider": "San Diego Magazine",
+      "title": "The Perfect Order at Ciccia Osteria",
+      "sourceUrl": "https://sandiegomagazine.com/food-drink/ciccia-osteria-menu-perfect-order/",
+      "quote": "Cassineri’s are clouds",
+      "publishedDate": "2024-06-06",
+      "checkedAt": "2026-11-07"
+    }
+  },
+  {
+    "pinSourceUrl": "https://guide.michelin.com/us/en/california/us-san-diego/restaurant/lola-55",
+    "itemName": "Steak",
+    "review": {
+      "provider": "MICHELIN Guide",
+      "title": "LOLA 55",
+      "sourceUrl": "https://guide.michelin.com/us/en/california/us-san-diego/restaurant/lola-55",
+      "quote": "grilled steak with crispy onions",
+      "publishedDate": null,
+      "checkedAt": "2026-11-07"
+    }
+  },
+  {
+    "pinSourceUrl": "https://guide.michelin.com/us/en/california/us-san-diego/restaurant/lola-55",
+    "itemName": "Smoked Carnitas",
+    "review": {
+      "provider": "MICHELIN Guide",
+      "title": "LOLA 55",
+      "sourceUrl": "https://guide.michelin.com/us/en/california/us-san-diego/restaurant/lola-55",
+      "quote": "smoked pork shoulder with tomatillos",
+      "publishedDate": null,
+      "checkedAt": "2026-11-07"
+    }
+  },
+  {
+    "pinSourceUrl": "https://guide.michelin.com/us/en/california/us-san-diego/restaurant/lola-55",
+    "itemName": "Baja Style Fish",
+    "review": {
+      "provider": "The Boy Who Ate San Diego",
+      "title": "Lola 55",
+      "sourceUrl": "https://theboywhoatesd.com/2024/02/15/lola-55/",
+      "quote": "The balance was nonexistent for me.",
+      "publishedDate": "2024-02-15",
+      "checkedAt": "2026-11-07"
+    }
+  },
+  {
+    "pinSourceUrl": "https://guide.michelin.com/us/en/california/us-san-diego/restaurant/soichi",
+    "itemName": "Blue Fin Tuna",
+    "review": {
+      "provider": "MICHELIN Guide",
+      "title": "Soichi",
+      "sourceUrl": "https://guide.michelin.com/us/en/california/us-san-diego/restaurant/soichi",
+      "quote": "Spanish bluefin tuna has a slight tang",
+      "publishedDate": null,
+      "checkedAt": "2026-11-07"
+    }
+  },
+  {
+    "pinSourceUrl": "https://guide.michelin.com/us/en/california/us-san-diego/restaurant/soichi",
+    "itemName": "Toro",
+    "review": {
+      "provider": "MICHELIN Guide",
+      "title": "Soichi",
+      "sourceUrl": "https://guide.michelin.com/us/en/california/us-san-diego/restaurant/soichi",
+      "quote": "fatty tuna is luscious",
+      "publishedDate": null,
+      "checkedAt": "2026-11-07"
+    }
+  },
+  {
+    "pinSourceUrl": "https://guide.michelin.com/us/en/california/us-san-diego/restaurant/soichi",
+    "itemName": "CHILEAN SEA BASS",
+    "review": {
+      "provider": "MICHELIN Guide",
+      "title": "Soichi",
+      "sourceUrl": "https://guide.michelin.com/us/en/california/us-san-diego/restaurant/soichi",
+      "quote": "Sea bass, marinated with two kinds of miso, is broiled and caramelized",
+      "publishedDate": null,
+      "checkedAt": "2026-11-07"
+    }
+  },
+  {
+    "pinSourceUrl": "https://guide.michelin.com/us/en/california/us-san-diego/restaurant/sovereign",
+    "itemName": "Duck Curry Noodles",
+    "review": {
+      "provider": "MICHELIN Guide",
+      "title": "Sovereign",
+      "sourceUrl": "https://guide.michelin.com/us/en/california/us-san-diego/restaurant/sovereign",
+      "quote": "a crispy leg of duck confit",
+      "publishedDate": null,
+      "checkedAt": "2026-11-07"
+    }
+  },
+  {
+    "pinSourceUrl": "https://guide.michelin.com/us/en/california/us-san-diego/restaurant/sovereign",
+    "itemName": "Sovereign Ice Cream",
+    "review": {
+      "provider": "MICHELIN Guide",
+      "title": "Sovereign",
+      "sourceUrl": "https://guide.michelin.com/us/en/california/us-san-diego/restaurant/sovereign",
+      "quote": "house-made taro ice cream",
+      "publishedDate": null,
+      "checkedAt": "2026-11-07"
+    }
+  },
+  {
+    "pinSourceUrl": "https://guide.michelin.com/us/en/california/us-san-diego/restaurant/addison",
+    "itemName": "Ten-course tasting menu",
+    "review": {
+      "provider": "MICHELIN Guide",
+      "title": "Addison",
+      "sourceUrl": "https://guide.michelin.com/us/en/california/us-san-diego/restaurant/addison",
+      "quote": "Skillful execution and creativity transform excellent quality product",
+      "publishedDate": null,
+      "checkedAt": "2026-11-07"
+    }
+  },
+  {
+    "pinSourceUrl": "https://guide.michelin.com/us/en/california/la-jolla/restaurant/lucien",
+    "itemName": "Seasonal tasting menu — 10+ courses",
+    "review": {
+      "provider": "MICHELIN Guide",
+      "title": "Lucien",
+      "sourceUrl": "https://guide.michelin.com/us/en/california/la-jolla/restaurant/lucien",
+      "quote": "the region's bounty is celebrated on a menu that reflects French and Japanese influences.",
+      "publishedDate": null,
+      "checkedAt": "2026-11-07"
+    }
+  },
+  {
+    "pinSourceUrl": "https://www.fortoaksd.com/",
+    "itemName": "Wagyu longaniza",
+    "review": {
+      "provider": "Axios San Diego",
+      "title": "Fort Oak in Mission Hills adds happy hour to its weekday deals",
+      "sourceUrl": "https://www.axios.com/local/san-diego/2025/08/04/fort-oak-new-happy-hour-mission-hills",
+      "quote": "smoky, sliced sausage",
+      "publishedDate": "2025-08-04",
+      "checkedAt": "2026-11-07"
+    }
+  },
+  {
+    "pinSourceUrl": "https://www.fortoaksd.com/",
+    "itemName": "Crispy fried chicken wings",
+    "review": {
+      "provider": "Axios San Diego",
+      "title": "Fort Oak in Mission Hills adds happy hour to its weekday deals",
+      "sourceUrl": "https://www.axios.com/local/san-diego/2025/08/04/fort-oak-new-happy-hour-mission-hills",
+      "quote": "crispy, double-fried wings",
+      "publishedDate": "2025-08-04",
+      "checkedAt": "2026-11-07"
+    }
+  },
+  {
+    "pinSourceUrl": "https://www.fortoaksd.com/",
+    "itemName": "Baja shrimp cocktail",
+    "review": {
+      "provider": "Axios San Diego",
+      "title": "Fort Oak in Mission Hills adds happy hour to its weekday deals",
+      "sourceUrl": "https://www.axios.com/local/san-diego/2025/08/04/fort-oak-new-happy-hour-mission-hills",
+      "quote": "like a fresh ceviche",
+      "publishedDate": "2025-08-04",
+      "checkedAt": "2026-11-07"
+    }
+  },
+  {
+    "pinSourceUrl": "https://www.herbandwood.com/",
+    "itemName": "Happy Meal",
+    "review": {
+      "provider": "Axios San Diego",
+      "title": "Herb & Wood's happy hour, happy meal is worth the hype",
+      "sourceUrl": "https://www.axios.com/local/san-diego/2025/03/21/happy-meal-happy-hour-herb-wood-encinitas",
+      "quote": "the adult happy meal at Herb & Wood is more my speed.",
+      "publishedDate": "2025-03-21",
+      "checkedAt": "2026-11-07"
+    }
+  },
+  {
+    "pinSourceUrl": "https://www.coasterra.com/",
+    "itemName": "Guacamole",
+    "review": {
+      "provider": "OB Rag",
+      "title": "Restaurant Review – “Coasterra” on Harbor Island",
+      "sourceUrl": "https://obrag.org/2016/05/restaurant-review-coasterra-on-harbor-island/",
+      "quote": "It was delicious; maybe a wee bit too spicy for some, but we enjoyed the flavor.",
+      "publishedDate": "2016-05-25",
+      "checkedAt": "2026-11-07"
+    }
+  },
+  {
+    "pinSourceUrl": "https://www.opentable.com/restaurant/profile/1284601",
+    "itemName": "Burger Parisienne",
+    "review": {
+      "provider": "Ranch & Coast Magazine",
+      "title": "March 2026 Dining Diary: San Diego dining favorites from our Food Editor-at-Large",
+      "sourceUrl": "https://ranchandcoast.com/dine/march-2026-dining-diary-san-diego-dining-favorites-from-our-food-editor-at-large/",
+      "quote": "I loved it that much.",
+      "publishedDate": "2026-04-21",
+      "checkedAt": "2026-11-07"
+    }
+  },
+  {
+    "pinSourceUrl": "https://www.opentable.com/restaurant/profile/1284601",
+    "itemName": "Parisienne",
+    "review": {
+      "provider": "Ranch & Coast Magazine",
+      "title": "March 2026 Dining Diary: San Diego dining favorites from our Food Editor-at-Large",
+      "sourceUrl": "https://ranchandcoast.com/dine/march-2026-dining-diary-san-diego-dining-favorites-from-our-food-editor-at-large/",
+      "quote": "I loved it that much.",
+      "publishedDate": "2026-04-21",
+      "checkedAt": "2026-11-07"
+    }
+  },
+  {
+    "pinSourceUrl": "https://www.opentable.com/restaurant/profile/1363579",
+    "itemName": "Caesar \"Twinkies\"",
+    "review": {
+      "provider": "Ranch & Coast Magazine",
+      "title": "Dining Review: The Whaling Bar",
+      "sourceUrl": "https://ranchandcoast.com/dine/dining-review-the-whaling-bar/",
+      "quote": "the showstopper is a creamy, salty Caesar",
+      "publishedDate": "2024-12-06",
+      "checkedAt": "2026-11-07"
+    }
+  },
+  {
+    "pinSourceUrl": "https://www.opentable.com/restaurant/profile/1363579",
+    "itemName": "Celery Salad",
+    "review": {
+      "provider": "Ranch & Coast Magazine",
+      "title": "Dining Review: The Whaling Bar",
+      "sourceUrl": "https://ranchandcoast.com/dine/dining-review-the-whaling-bar/",
+      "quote": "crisp celery, dates, walnuts, and Pecorino cheese",
+      "publishedDate": "2024-12-06",
+      "checkedAt": "2026-11-07"
+    }
+  },
+  {
+    "pinSourceUrl": "https://www.opentable.com/restaurant/profile/1363579",
+    "itemName": "Caesar \"Twinkies\"",
+    "review": {
+      "provider": "lindsayEats.",
+      "title": "out and about: the whaling bar",
+      "sourceUrl": "https://www.lindsayeats.com/blog/2026/8/22/566ap37r0euqyiftvwqqaumqnzh7hf",
+      "quote": "The caesar salad bites? Yeah, that’s a non negotiable.",
+      "publishedDate": null,
+      "checkedAt": "2026-11-07"
+    }
+  },
+  {
+    "pinSourceUrl": "https://guide.michelin.com/us/en/california/us-san-diego/restaurant/sovereign",
+    "itemName": "Isan Sausage",
+    "review": {
+      "provider": "MICHELIN Guide",
+      "title": "Sovereign",
+      "sourceUrl": "https://guide.michelin.com/us/en/california/us-san-diego/restaurant/sovereign",
+      "quote": "nicely paired with a side of purple sticky rice",
+      "publishedDate": null,
+      "checkedAt": "2026-11-07"
+    }
+  },
+  {
+    "pinSourceUrl": "https://guide.michelin.com/us/en/california/us-san-diego/restaurant/ciccia-osteria",
+    "itemName": "Ubriaca",
+    "review": {
+      "provider": "San Diego Reader",
+      "title": "Ciccia Osteria: Italian in Barrio Logan",
+      "sourceUrl": "https://www.sandiegoreader.com/news/2019/jun/27/tin-fork-ciccia-osteria-italian-barrio-logan/",
+      "quote": "Those Ubriaca are totally, darkly delicious.",
+      "publishedDate": "2019-06-27",
+      "checkedAt": "2026-11-08"
+    }
+  },
+  {
+    "pinSourceUrl": "https://guide.michelin.com/us/en/california/us-san-diego/restaurant/ciccia-osteria",
+    "itemName": "Sombreri",
+    "review": {
+      "provider": "San Diego Reader",
+      "title": "Ciccia Osteria: Italian in Barrio Logan",
+      "sourceUrl": "https://www.sandiegoreader.com/news/2019/jun/27/tin-fork-ciccia-osteria-italian-barrio-logan/",
+      "quote": "Sweet pasta! It’s a nice contrast.",
+      "publishedDate": "2019-06-27",
+      "checkedAt": "2026-11-08"
+    }
+  },
+  {
+    "pinSourceUrl": "https://guide.michelin.com/us/en/california/us-san-diego/restaurant/ciccia-osteria",
+    "itemName": "Mushroom Flan",
+    "review": {
+      "provider": "San Diego Reader",
+      "title": "Ciccia Osteria: Italian in Barrio Logan",
+      "sourceUrl": "https://www.sandiegoreader.com/news/2019/jun/27/tin-fork-ciccia-osteria-italian-barrio-logan/",
+      "quote": "Very delicate, pretty, small, surprisingly filling, but not a meal.",
+      "publishedDate": "2019-06-27",
+      "checkedAt": "2026-11-08"
+    }
+  },
+  {
+    "pinSourceUrl": "https://guide.michelin.com/us/en/california/us-san-diego/restaurant/ciccia-osteria",
+    "itemName": "Mafalde Ragu dell'Aia",
+    "review": {
+      "provider": "San Diego Reader",
+      "title": "Fine casual pasta shapes at Ciccia Osteria",
+      "sourceUrl": "https://www.sandiegoreader.com/news/2019/nov/26/feast-fine-casual-pasta-shapes-ciccia-osteria/",
+      "quote": "a distinctive and satisfying chew",
+      "publishedDate": "2019-11-26",
+      "checkedAt": "2026-11-08"
+    }
+  },
+  {
+    "pinSourceUrl": "https://guide.michelin.com/us/en/california/us-san-diego/restaurant/ciccia-osteria",
+    "itemName": "Fettuccine",
+    "review": {
+      "provider": "San Diego Reader",
+      "title": "Fine casual pasta shapes at Ciccia Osteria",
+      "sourceUrl": "https://www.sandiegoreader.com/news/2019/nov/26/feast-fine-casual-pasta-shapes-ciccia-osteria/",
+      "quote": "it’s already one of my favorite pastas in town.",
+      "publishedDate": "2019-11-26",
+      "checkedAt": "2026-11-08"
+    }
+  },
+  {
+    "pinSourceUrl": "https://guide.michelin.com/us/en/california/us-san-diego/restaurant/lola-55",
+    "itemName": "Mesquite Chicken",
+    "review": {
+      "provider": "The Boy Who Ate San Diego",
+      "title": "Lola 55",
+      "sourceUrl": "https://theboywhoatesd.com/2024/02/15/lola-55/",
+      "quote": "Very unbalanced and also overloaded.",
+      "publishedDate": "2024-02-15",
+      "checkedAt": "2026-11-08"
+    }
+  },
+  {
+    "pinSourceUrl": "https://guide.michelin.com/us/en/california/us-san-diego/restaurant/lola-55",
+    "itemName": "Pork Belly Al Pastor",
+    "review": {
+      "provider": "The Boy Who Ate San Diego",
+      "title": "Lola 55",
+      "sourceUrl": "https://theboywhoatesd.com/2024/02/15/lola-55/",
+      "quote": "pork belly wasn’t tender.",
+      "publishedDate": "2024-02-15",
+      "checkedAt": "2026-11-08"
+    }
+  },
+  {
+    "pinSourceUrl": "https://guide.michelin.com/us/en/california/us-san-diego/restaurant/lola-55",
+    "itemName": "Squa-shroom",
+    "review": {
+      "provider": "The Boy Who Ate San Diego",
+      "title": "Lola 55",
+      "sourceUrl": "https://theboywhoatesd.com/2024/02/15/lola-55/",
+      "quote": "great combination of flavors and textures.",
+      "publishedDate": "2024-02-15",
+      "checkedAt": "2026-11-08"
+    }
+  },
+  {
+    "pinSourceUrl": "https://guide.michelin.com/us/en/california/us-san-diego/restaurant/lola-55",
+    "itemName": "Cauliflower",
+    "review": {
+      "provider": "Coronado Times",
+      "title": "Bridgeworthy: Lola 55, One of the Best Tacos in San Diego Just Might Be Vegan",
+      "sourceUrl": "https://coronadotimes.com/news/2023/03/03/bridgeworthy-lola-55-one-of-the-best-tacos-in-san-diego-just-might-be-vegan/",
+      "quote": "Rainbow Cauliflower won my heart this time",
+      "publishedDate": "2023-03-03",
+      "checkedAt": "2026-11-08"
+    }
+  },
+  {
+    "pinSourceUrl": "https://guide.michelin.com/us/en/california/us-san-diego/restaurant/lola-55",
+    "itemName": "Lolas Beans",
+    "review": {
+      "provider": "Coronado Times",
+      "title": "Bridgeworthy: Lola 55, One of the Best Tacos in San Diego Just Might Be Vegan",
+      "sourceUrl": "https://coronadotimes.com/news/2023/03/03/bridgeworthy-lola-55-one-of-the-best-tacos-in-san-diego-just-might-be-vegan/",
+      "quote": "these refried beans move me.",
+      "publishedDate": "2023-03-03",
+      "checkedAt": "2026-11-08"
+    }
+  },
+  {
+    "pinSourceUrl": "https://guide.michelin.com/us/en/california/us-san-diego/restaurant/lola-55",
+    "itemName": "Chipotle Rice",
+    "review": {
+      "provider": "Coronado Times",
+      "title": "Bridgeworthy: Lola 55, One of the Best Tacos in San Diego Just Might Be Vegan",
+      "sourceUrl": "https://coronadotimes.com/news/2023/03/03/bridgeworthy-lola-55-one-of-the-best-tacos-in-san-diego-just-might-be-vegan/",
+      "quote": "The rice is light and fluffy",
+      "publishedDate": "2023-03-03",
+      "checkedAt": "2026-11-08"
+    }
+  },
+  {
+    "pinSourceUrl": "https://guide.michelin.com/us/en/california/us-san-diego/restaurant/lola-55",
+    "itemName": "Baja Style Fish",
+    "review": {
+      "provider": "Coronado Times",
+      "title": "Bridgeworthy: Lola 55, One of the Best Tacos in San Diego Just Might Be Vegan",
+      "sourceUrl": "https://coronadotimes.com/news/2023/03/03/bridgeworthy-lola-55-one-of-the-best-tacos-in-san-diego-just-might-be-vegan/",
+      "quote": "one of the best in town.",
+      "publishedDate": "2023-03-03",
+      "checkedAt": "2026-11-08"
+    }
+  },
+  {
+    "pinSourceUrl": "https://guide.michelin.com/us/en/california/us-san-diego/restaurant/lola-55",
+    "itemName": "Lolas Beans",
+    "review": {
+      "provider": "The Joy of Food",
+      "title": "Lola 55",
+      "sourceUrl": "https://thejoyoffood.life/lola-55/",
+      "quote": "more watery than you’d expect",
+      "publishedDate": "2026-07-14",
+      "checkedAt": "2026-11-08"
+    }
+  },
+  {
+    "pinSourceUrl": "https://guide.michelin.com/us/en/california/us-san-diego/restaurant/lola-55",
+    "itemName": "Chipotle Rice",
+    "review": {
+      "provider": "The Joy of Food",
+      "title": "Lola 55",
+      "sourceUrl": "https://thejoyoffood.life/lola-55/",
+      "quote": "under-seasoned and bland.",
+      "publishedDate": "2026-07-14",
+      "checkedAt": "2026-11-08"
+    }
+  },
+  {
+    "pinSourceUrl": "https://guide.michelin.com/us/en/california/us-san-diego/restaurant/lola-55",
+    "itemName": "Squa-shroom",
+    "review": {
+      "provider": "The Joy of Food",
+      "title": "Lola 55",
+      "sourceUrl": "https://thejoyoffood.life/lola-55/",
+      "quote": "it’s better than you would think, but not as good as you would hope.",
+      "publishedDate": "2026-07-14",
+      "checkedAt": "2026-11-08"
+    }
+  },
+  {
+    "pinSourceUrl": "https://guide.michelin.com/us/en/california/us-san-diego/restaurant/sovereign",
+    "itemName": "Pomelo Salad",
+    "review": {
+      "provider": "Reddit · u/PadSeeEwQueen",
+      "title": "Sovereign Modern Thai",
+      "sourceUrl": "https://www.reddit.com/r/FoodSanDiego/comments/1vzk8wq/sovereign_modern_thai/",
+      "quote": "It was so refreshing, slightly tangy, sweet, a tiny bit bitter, crunchy, just 1000/10.",
+      "publishedDate": null,
+      "checkedAt": "2026-11-08"
+    }
+  },
+  {
+    "pinSourceUrl": "https://guide.michelin.com/us/en/california/us-san-diego/restaurant/sovereign",
+    "itemName": "Pad Thai Shrimp",
+    "review": {
+      "provider": "Reddit · u/PadSeeEwQueen",
+      "title": "Sovereign Modern Thai",
+      "sourceUrl": "https://www.reddit.com/r/FoodSanDiego/comments/1vzk8wq/sovereign_modern_thai/",
+      "quote": "Pad Thai, best I’ve had.",
+      "publishedDate": null,
+      "checkedAt": "2026-11-08"
+    }
+  },
+  {
+    "pinSourceUrl": "https://guide.michelin.com/us/en/california/us-san-diego/restaurant/sovereign",
+    "itemName": "Crispy Pork Belly",
+    "review": {
+      "provider": "Reddit · u/PadSeeEwQueen",
+      "title": "Sovereign Modern Thai",
+      "sourceUrl": "https://www.reddit.com/r/FoodSanDiego/comments/1vzk8wq/sovereign_modern_thai/",
+      "quote": "We also ordered the pork belly and the beef soup, which we thought were ok.",
+      "publishedDate": null,
+      "checkedAt": "2026-11-08"
+    }
+  },
+  {
+    "pinSourceUrl": "https://guide.michelin.com/us/en/california/us-san-diego/restaurant/sovereign",
+    "itemName": "Isaan Beef Soup",
+    "review": {
+      "provider": "Reddit · u/PadSeeEwQueen",
+      "title": "Sovereign Modern Thai",
+      "sourceUrl": "https://www.reddit.com/r/FoodSanDiego/comments/1vzk8wq/sovereign_modern_thai/",
+      "quote": "that beef in the soup was so incredibly tender.",
+      "publishedDate": null,
+      "checkedAt": "2026-11-08"
+    }
+  },
+  {
+    "pinSourceUrl": "https://guide.michelin.com/us/en/california/us-san-diego/restaurant/sovereign",
+    "itemName": "Dried Red Curry Chicken",
+    "review": {
+      "provider": "Reddit · u/PadSeeEwQueen",
+      "title": "Sovereign Modern Thai",
+      "sourceUrl": "https://www.reddit.com/r/FoodSanDiego/comments/1vzk8wq/sovereign_modern_thai/",
+      "quote": "my husband had the red curry chicken and really liked it!",
+      "publishedDate": null,
+      "checkedAt": "2026-11-08"
+    }
+  },
+  {
+    "pinSourceUrl": "https://guide.michelin.com/us/en/california/us-san-diego/restaurant/sovereign",
+    "itemName": "Duck Curry Noodles",
+    "review": {
+      "provider": "Reddit · u/Carefree_Highway",
+      "title": "Sovereign Modern Thai",
+      "sourceUrl": "https://www.reddit.com/r/FoodSanDiego/comments/1vzk8wq/sovereign_modern_thai/",
+      "quote": "Duck curry noodles - yum",
+      "publishedDate": null,
+      "checkedAt": "2026-11-08"
+    }
+  },
+  {
+    "pinSourceUrl": "https://guide.michelin.com/us/en/california/us-san-diego/restaurant/soichi",
+    "itemName": "Kohada",
+    "review": {
+      "provider": "The Infatuation",
+      "title": "Soichi Sushi",
+      "sourceUrl": "https://www.theinfatuation.com/san-diego/reviews/soichi-sushi",
+      "quote": "silky gizzard shad marinated in a homemade vinegar sauce",
+      "publishedDate": "2026-01-06",
+      "checkedAt": "2026-11-08"
+    }
+  },
+  {
+    "pinSourceUrl": "https://guide.michelin.com/us/en/california/us-san-diego/restaurant/soichi",
+    "itemName": "Engawa",
+    "review": {
+      "provider": "The Infatuation",
+      "title": "Soichi Sushi",
+      "sourceUrl": "https://www.theinfatuation.com/san-diego/reviews/soichi-sushi",
+      "quote": "engawa, a prized portion of muscle from the fin of a flatfish.",
+      "publishedDate": "2026-01-06",
+      "checkedAt": "2026-11-08"
+    }
+  },
+  {
+    "pinSourceUrl": "https://www.clevelsd.com/",
+    "itemName": "Chef Deborah's pepita & sesame crusted brie",
+    "review": {
+      "provider": "San Diego Reader",
+      "title": "C-Level Lounging",
+      "sourceUrl": "https://www.sandiegoreader.com/weblogs/feast/2011/sep/21/c-level-lounging/",
+      "quote": "The brie was decadent, perfect for two bites",
+      "publishedDate": "2011-09-21",
+      "checkedAt": "2026-11-08"
+    }
+  },
+  {
+    "pinSourceUrl": "https://www.fortoaksd.com/",
+    "itemName": "Gimlet",
+    "review": {
+      "provider": "Axios San Diego",
+      "title": "Fort Oak in Mission Hills adds happy hour to its weekday deals",
+      "sourceUrl": "https://www.axios.com/local/san-diego/2025/08/04/fort-oak-new-happy-hour-mission-hills",
+      "quote": "light, tangy and not overly sweet.",
+      "publishedDate": "2025-08-04",
+      "checkedAt": "2026-11-08"
+    }
+  },
+  {
+    "pinSourceUrl": "https://www.fortoaksd.com/",
+    "itemName": "Lemon drop",
+    "review": {
+      "provider": "Axios San Diego",
+      "title": "Fort Oak in Mission Hills adds happy hour to its weekday deals",
+      "sourceUrl": "https://www.axios.com/local/san-diego/2025/08/04/fort-oak-new-happy-hour-mission-hills",
+      "quote": "light, tangy and not overly sweet.",
+      "publishedDate": "2025-08-04",
+      "checkedAt": "2026-11-08"
+    }
+  },
+  {
+    "pinSourceUrl": "https://guide.michelin.com/us/en/california/us-san-diego/restaurant/soichi",
+    "itemName": "Full Omakase (Dine in version)",
+    "review": {
+      "provider": "Condé Nast Traveler",
+      "title": "Soichi Sushi",
+      "sourceUrl": "https://www.cntraveler.com/restaurants/san-diego/soichi-sushi",
+      "quote": "We recommend arriving hungry and ordering the full omakase",
+      "publishedDate": null,
+      "checkedAt": "2026-11-08"
+    }
+  },
+  {
+    "pinSourceUrl": "https://guide.michelin.com/us/en/california/us-san-diego/restaurant/soichi",
+    "itemName": "CHAWAN MUSHI",
+    "review": {
+      "provider": "Condé Nast Traveler",
+      "title": "Soichi Sushi",
+      "sourceUrl": "https://www.cntraveler.com/restaurants/san-diego/soichi-sushi",
+      "quote": "a savory chawanmushi",
+      "publishedDate": null,
+      "checkedAt": "2026-11-08"
+    }
+  },
+  {
+    "pinSourceUrl": "https://guide.michelin.com/us/en/california/us-san-diego/restaurant/soichi",
+    "itemName": "Shirumono",
+    "review": {
+      "provider": "Condé Nast Traveler",
+      "title": "Soichi Sushi",
+      "sourceUrl": "https://www.cntraveler.com/restaurants/san-diego/soichi-sushi",
+      "quote": "a clear fish soup",
+      "publishedDate": null,
+      "checkedAt": "2026-11-08"
+    }
+  },
+  {
+    "pinSourceUrl": "https://guide.michelin.com/us/en/california/us-san-diego/restaurant/soichi",
+    "itemName": "Hirame",
+    "review": {
+      "provider": "Condé Nast Traveler",
+      "title": "Soichi Sushi",
+      "sourceUrl": "https://www.cntraveler.com/restaurants/san-diego/soichi-sushi",
+      "quote": "hirame (halibut) cured in seaweed",
+      "publishedDate": null,
+      "checkedAt": "2026-11-08"
+    }
+  },
+  {
+    "pinSourceUrl": "https://guide.michelin.com/us/en/california/us-san-diego/restaurant/soichi",
+    "itemName": "Kinmedai",
+    "review": {
+      "provider": "Condé Nast Traveler",
+      "title": "Soichi Sushi",
+      "sourceUrl": "https://www.cntraveler.com/restaurants/san-diego/soichi-sushi",
+      "quote": "lightly seared kinmedai",
+      "publishedDate": null,
+      "checkedAt": "2026-11-08"
+    }
+  },
+  {
+    "pinSourceUrl": "https://tomhamslighthouse.com/",
+    "itemName": "Lobster Roll",
+    "review": {
+      "provider": "San Diego Food",
+      "title": "Tom Ham’s Lighthouse",
+      "sourceUrl": "https://www.sandiegofood.net/2015/02/tom-hams-lighthouse.html",
+      "quote": "it was certainly respectable. I loved the fries!",
+      "publishedDate": null,
+      "checkedAt": "2026-11-08"
+    }
+  },
+  {
+    "pinSourceUrl": "https://tomhamslighthouse.com/",
+    "itemName": "Cioppino",
+    "review": {
+      "provider": "San Diego Food",
+      "title": "Tom Ham’s Lighthouse",
+      "sourceUrl": "https://www.sandiegofood.net/2015/02/tom-hams-lighthouse.html",
+      "quote": "My favorite were the scallops which were super tender.",
+      "publishedDate": null,
+      "checkedAt": "2026-11-08"
+    }
+  },
+  {
+    "pinSourceUrl": "https://guide.michelin.com/us/en/california/us-san-diego/restaurant/addison",
+    "itemName": "Ten-course tasting menu",
+    "review": {
+      "provider": "The Infatuation",
+      "title": "Addison",
+      "sourceUrl": "https://www.theinfatuation.com/san-diego/reviews/addison",
+      "quote": "less focused but technically impressive.",
+      "publishedDate": "2026-05-28",
+      "checkedAt": "2026-11-08"
+    }
+  },
+  {
+    "pinSourceUrl": "https://guide.michelin.com/us/en/california/la-jolla/restaurant/lucien",
+    "itemName": "Seasonal tasting menu — 10+ courses",
+    "review": {
+      "provider": "The Infatuation",
+      "title": "Lucien",
+      "sourceUrl": "https://www.theinfatuation.com/san-diego/reviews/lucien-girard-ave",
+      "quote": "highlights include caviar on top of silky egg custard",
+      "publishedDate": "2026-01-14",
+      "checkedAt": "2026-11-08"
+    }
+  },
+  {
+    "pinSourceUrl": "https://guide.michelin.com/us/en/california/us-san-diego/restaurant/lola-55",
+    "itemName": "Mesquite Chicken Taco",
+    "review": {
+      "provider": "The Boy Who Ate San Diego",
+      "title": "Lola 55",
+      "sourceUrl": "https://theboywhoatesd.com/2024/02/15/lola-55/",
+      "quote": "Very unbalanced and also overloaded.",
+      "publishedDate": "2024-02-15",
+      "checkedAt": "2026-11-08"
+    }
+  },
+  {
+    "pinSourceUrl": "https://guide.michelin.com/us/en/california/us-san-diego/restaurant/lola-55",
+    "itemName": "Carnitas Taco",
+    "review": {
+      "provider": "The Boy Who Ate San Diego",
+      "title": "Lola 55",
+      "sourceUrl": "https://theboywhoatesd.com/2024/02/15/lola-55/",
+      "quote": "great flavor",
+      "publishedDate": "2024-02-15",
+      "checkedAt": "2026-11-08"
+    }
+  },
+  {
+    "pinSourceUrl": "https://guide.michelin.com/us/en/california/us-san-diego/restaurant/lola-55",
+    "itemName": "Smoked Carnitas",
+    "review": {
+      "provider": "The Boy Who Ate San Diego",
+      "title": "Lola 55",
+      "sourceUrl": "https://theboywhoatesd.com/2024/02/15/lola-55/",
+      "quote": "great flavor",
+      "publishedDate": "2024-02-15",
+      "checkedAt": "2026-11-08"
+    }
+  },
+  {
+    "pinSourceUrl": "https://www.eatwithbacari.com/north-park",
+    "itemName": "‘moroccan Cigars’",
+    "review": {
+      "provider": "Reddit · u/Ok_Breakfast8087",
+      "title": "Recommendations for dishes at Bacari",
+      "sourceUrl": "https://www.reddit.com/r/FoodSanDiego/comments/1u21zrk/recommendations_for_dishes_at_bacari/",
+      "quote": "Moroccan cigars (great)",
+      "publishedDate": null,
+      "checkedAt": "2026-11-08"
+    }
+  },
+  {
+    "pinSourceUrl": "https://www.eatwithbacari.com/north-park",
+    "itemName": "Stuffed Mushroom",
+    "review": {
+      "provider": "Reddit · u/Ok_Breakfast8087",
+      "title": "Recommendations for dishes at Bacari",
+      "sourceUrl": "https://www.reddit.com/r/FoodSanDiego/comments/1u21zrk/recommendations_for_dishes_at_bacari/",
+      "quote": "stuffed mushrooms (great)",
+      "publishedDate": null,
+      "checkedAt": "2026-11-08"
+    }
+  },
+  {
+    "pinSourceUrl": "https://www.eatwithbacari.com/north-park",
+    "itemName": "Lamb Hummus",
+    "review": {
+      "provider": "Reddit · u/Ok_Breakfast8087",
+      "title": "Recommendations for dishes at Bacari",
+      "sourceUrl": "https://www.reddit.com/r/FoodSanDiego/comments/1u21zrk/recommendations_for_dishes_at_bacari/",
+      "quote": "lamb hummus (great)",
+      "publishedDate": null,
+      "checkedAt": "2026-11-08"
+    }
+  },
+  {
+    "pinSourceUrl": "https://www.eatwithbacari.com/north-park",
+    "itemName": "Fried Chicken Sliders",
+    "review": {
+      "provider": "Reddit · u/Ok_Breakfast8087",
+      "title": "Recommendations for dishes at Bacari",
+      "sourceUrl": "https://www.reddit.com/r/FoodSanDiego/comments/1u21zrk/recommendations_for_dishes_at_bacari/",
+      "quote": "fried chicken sliders (okay)",
+      "publishedDate": null,
+      "checkedAt": "2026-11-08"
+    }
+  },
+  {
+    "pinSourceUrl": "https://www.eatwithbacari.com/north-park",
+    "itemName": "Shrimp Ceviche",
+    "review": {
+      "provider": "Reddit · u/Ok_Breakfast8087",
+      "title": "Recommendations for dishes at Bacari",
+      "sourceUrl": "https://www.reddit.com/r/FoodSanDiego/comments/1u21zrk/recommendations_for_dishes_at_bacari/",
+      "quote": "shrimp ceviche (okay)",
+      "publishedDate": null,
+      "checkedAt": "2026-11-08"
+    }
+  },
+  {
+    "pinSourceUrl": "https://www.eatwithbacari.com/north-park",
+    "itemName": "House Baked Baguette With Garlic Oil",
+    "review": {
+      "provider": "Reddit · u/Ok_Breakfast8087",
+      "title": "Recommendations for dishes at Bacari",
+      "sourceUrl": "https://www.reddit.com/r/FoodSanDiego/comments/1u21zrk/recommendations_for_dishes_at_bacari/",
+      "quote": "bread and garlic oil (bread was okay, garlic oil was great)",
+      "publishedDate": null,
+      "checkedAt": "2026-11-08"
+    }
+  },
+  {
+    "pinSourceUrl": "https://www.eatwithbacari.com/north-park",
+    "itemName": "‘moroccan Cigars’",
+    "review": {
+      "provider": "Axios San Diego",
+      "title": "Why Bacari is one of North Park's hot new reservations",
+      "sourceUrl": "https://www.axios.com/local/san-diego/2026/03/19/san-diego-north-park-bacari-new-restaurant-review-mediterranean-small-plates",
+      "quote": "like egg rolls stuffed with lamb and chicken",
+      "publishedDate": "2026-03-19",
+      "checkedAt": "2026-11-08"
+    }
+  },
+  {
+    "pinSourceUrl": "https://www.eatwithbacari.com/north-park",
+    "itemName": "Chicken Schnitzel",
+    "review": {
+      "provider": "Axios San Diego",
+      "title": "Why Bacari is one of North Park's hot new reservations",
+      "sourceUrl": "https://www.axios.com/local/san-diego/2026/03/19/san-diego-north-park-bacari-new-restaurant-review-mediterranean-small-plates",
+      "quote": "is a must-try.",
+      "publishedDate": "2026-03-19",
+      "checkedAt": "2026-11-08"
+    }
+  },
+  {
+    "pinSourceUrl": "https://www.eatwithbacari.com/north-park",
+    "itemName": "Brussels Sprouts",
+    "review": {
+      "provider": "Axios San Diego",
+      "title": "Why Bacari is one of North Park's hot new reservations",
+      "sourceUrl": "https://www.axios.com/local/san-diego/2026/03/19/san-diego-north-park-bacari-new-restaurant-review-mediterranean-small-plates",
+      "quote": "caramelized Brussels sprouts",
+      "publishedDate": "2026-03-19",
+      "checkedAt": "2026-11-08"
+    }
+  },
+  {
+    "pinSourceUrl": "https://www.eatwithbacari.com/north-park",
+    "itemName": "Pistachio Crèmeschnitte",
+    "review": {
+      "provider": "Axios San Diego",
+      "title": "Why Bacari is one of North Park's hot new reservations",
+      "sourceUrl": "https://www.axios.com/local/san-diego/2026/03/19/san-diego-north-park-bacari-new-restaurant-review-mediterranean-small-plates",
+      "quote": "a light and not-too-sweet treat",
+      "publishedDate": "2026-03-19",
+      "checkedAt": "2026-11-08"
+    }
+  },
+  {
+    "pinSourceUrl": "https://southpark.piaceremiosd.com/",
+    "itemName": "Piacere Mio Salad",
+    "review": {
+      "provider": "Postcards & Passports",
+      "title": "Review of Piacere Mio Italian Restaurant in San Diego",
+      "sourceUrl": "https://www.postcardsandpassports.com/review-of-piacere-mio-italian-restaurant-san-diego/",
+      "quote": "This was a light but hearty and flavorful salad.",
+      "publishedDate": "2021-08-26",
+      "checkedAt": "2026-11-08"
+    }
+  },
+  {
+    "pinSourceUrl": "https://www.harumamasd.com/little-italy-menu/",
+    "itemName": "Pig bun (1pc)",
+    "review": {
+      "provider": "Kirbie’s Cravings (historical soft-opening review)",
+      "title": "Harumama Noodles and Buns",
+      "sourceUrl": "https://kirbiecravings.com/harumama-noodles-and-buns/",
+      "quote": "The buns were quite fluffy",
+      "publishedDate": "2018-02-06",
+      "checkedAt": "2026-11-08"
+    }
+  },
+  {
+    "pinSourceUrl": "https://www.harumamasd.com/little-italy-menu/",
+    "itemName": "Chicken bun (1pc)",
+    "review": {
+      "provider": "Kirbie’s Cravings (historical soft-opening review)",
+      "title": "Harumama Noodles and Buns",
+      "sourceUrl": "https://kirbiecravings.com/harumama-noodles-and-buns/",
+      "quote": "a tad on the dry side",
+      "publishedDate": "2018-02-06",
+      "checkedAt": "2026-11-08"
+    }
+  },
+  {
+    "pinSourceUrl": "https://www.harumamasd.com/little-italy-menu/",
+    "itemName": "Fat Duck (tonkotsu broth, duck chashu, bok choy, miso, fried garlic)",
+    "review": {
+      "provider": "Kirbie’s Cravings (historical soft-opening review)",
+      "title": "Harumama Noodles and Buns",
+      "sourceUrl": "https://kirbiecravings.com/harumama-noodles-and-buns/",
+      "quote": "The noodles were also too soft",
+      "publishedDate": "2018-02-06",
+      "checkedAt": "2026-11-08"
+    }
+  },
+  {
+    "pinSourceUrl": "https://www.harumamasd.com/little-italy-menu/",
+    "itemName": "Pork bao bao buns",
+    "review": {
+      "provider": "Kirbie’s Cravings (historical soft-opening review)",
+      "title": "Harumama Noodles and Buns",
+      "sourceUrl": "https://kirbiecravings.com/harumama-noodles-and-buns/",
+      "quote": "The charred pork belly was wonderfully tender",
+      "publishedDate": "2018-02-06",
+      "checkedAt": "2026-11-08"
+    }
+  },
+  {
+    "pinSourceUrl": "https://jakesdelmar.com/menus/",
+    "itemName": "Hula pie",
+    "review": {
+      "quote": "For dessert, we had the famous Hula Pie, and our table of 3 could barely finish it.",
+      "title": "Yelp review of Jake's Del Mar, May 19, 2026",
+      "provider": "Yelp reviewer Frank M.",
+      "checkedAt": "2026-11-08",
+      "sourceUrl": "https://www.yelp.com/biz/jakes-del-mar-2?q=hula%20pie",
+      "publishedDate": "2026-05-19"
+    }
+  },
+  {
+    "pinSourceUrl": "https://bayparkfishcompany.com/san-diego-bay-park-fish-company-bay-park-fish-company-happy-hours-specials",
+    "itemName": "Haliboat",
+    "review": {
+      "quote": "relies too much on the sauces to add flavor",
+      "title": "Halibut three ways at Bay Park Fish Co.",
+      "provider": "San Diego Reader",
+      "checkedAt": "2026-11-08",
+      "sourceUrl": "https://www.sandiegoreader.com/news/2020/nov/16/feast-halibut-three-ways-bay-park-fish-co/",
+      "publishedDate": "2020-11-16"
+    }
+  },
+  {
+    "pinSourceUrl": "https://bayparkfishcompany.com/san-diego-bay-park-fish-company-bay-park-fish-company-happy-hours-specials",
+    "itemName": "Fish Taco",
+    "review": {
+      "quote": "halibut taco proved way better bang for my buck.",
+      "title": "Halibut three ways at Bay Park Fish Co.",
+      "provider": "San Diego Reader",
+      "checkedAt": "2026-11-08",
+      "sourceUrl": "https://www.sandiegoreader.com/news/2020/nov/16/feast-halibut-three-ways-bay-park-fish-co/",
+      "publishedDate": "2020-11-16"
+    }
+  },
+  {
+    "pinSourceUrl": "https://bleuboheme.com/",
+    "itemName": "Escargot",
+    "review": {
+      "quote": "escargot (excellent)",
+      "title": "The Joys of Neighborhood Dining",
+      "provider": "Voice of San Diego",
+      "checkedAt": "2026-11-08",
+      "sourceUrl": "https://voiceofsandiego.org/?p=230842",
+      "publishedDate": "2010-08-17"
+    }
+  },
+  {
+    "pinSourceUrl": "https://bleuboheme.com/",
+    "itemName": "La Charcuterie",
+    "review": {
+      "quote": "the house made pâté and duck mousse with truffles are the two stand outs in the latter category",
+      "title": "The Joys of Neighborhood Dining",
+      "provider": "Voice of San Diego",
+      "checkedAt": "2026-11-08",
+      "sourceUrl": "https://voiceofsandiego.org/?p=230842",
+      "publishedDate": "2010-08-17"
+    }
+  },
+  {
+    "pinSourceUrl": "https://bleuboheme.com/",
+    "itemName": "Pâté et Terrine du Chef",
+    "review": {
+      "quote": "the house made pâté and duck mousse with truffles are the two stand outs in the latter category",
+      "title": "The Joys of Neighborhood Dining",
+      "provider": "Voice of San Diego",
+      "checkedAt": "2026-11-08",
+      "sourceUrl": "https://voiceofsandiego.org/?p=230842",
+      "publishedDate": "2010-08-17"
+    }
+  },
+  {
+    "pinSourceUrl": "https://stksteakhouse.com/venues/san-diego/",
+    "itemName": "Wagyu Meatballs",
+    "review": {
+      "quote": "Two giant meatballs, best bargains in Happy Hour.",
+      "title": "STK Steakhouse: serious San Diego steaks",
+      "provider": "San Diego Reader",
+      "checkedAt": "2026-11-08",
+      "sourceUrl": "https://www.sandiegoreader.com/news/2022/feb/10/tin-fork-stk-steakhouse-serious-san-diego-steaks/",
+      "publishedDate": "2022-02-10"
+    }
+  },
+  {
+    "pinSourceUrl": "https://choosethypoison.com/san-diego-alchemy-choose-thy-poison-elixir-hour",
+    "itemName": "Smoked Tuna Empanadas",
+    "review": {
+      "quote": "The bold, contrasting colors catch your eye first, then the smoky, rich flavors seal the deal.",
+      "title": "Meet the Del Mar Wine & Food Festival’s 2026 Culinary Competition Winners",
+      "provider": "San Diego Magazine",
+      "checkedAt": "2026-11-08",
+      "sourceUrl": "https://sandiegomagazine.com/food-drink/meet-the-del-mar-wine-food-festivals-2026-culinary-competition-winners/",
+      "publishedDate": "2026-10-09"
+    }
+  },
+  {
+    "pinSourceUrl": "https://stakechophousesd.com/menu/happy-hour/",
+    "itemName": "Wagyu Popcorn",
+    "review": {
+      "quote": "kernels popped in melted Wagyu beef fat, salted with paprika",
+      "title": "5 Must-Try Meals in San Diego Right Now",
+      "provider": "San Diego Magazine",
+      "checkedAt": "2026-11-08",
+      "sourceUrl": "https://sandiegomagazine.com/food-drink/5-must-try-meals-in-san-diego-right-now/",
+      "publishedDate": "2026-07-14"
+    }
+  },
+  {
+    "pinSourceUrl": "https://stakechophousesd.com/menu/happy-hour/",
+    "itemName": "Caviar Chicken Nuggets",
+    "review": {
+      "quote": "A childhood food, deliciously adulted.",
+      "title": "5 Must-Try Meals in San Diego Right Now",
+      "provider": "San Diego Magazine",
+      "checkedAt": "2026-11-08",
+      "sourceUrl": "https://sandiegomagazine.com/food-drink/5-must-try-meals-in-san-diego-right-now/",
+      "publishedDate": "2026-07-14"
+    }
+  },
+  {
+    "pinSourceUrl": "https://www.cafesevilla.com/menu/happy-hour-san-diego/",
+    "itemName": "Spicy Octopus Ceviche",
+    "review": {
+      "quote": "get the spicy octopus ceviche with mango and habañero.",
+      "title": "50 of the Best Restaurants Near Downtown San Diego",
+      "provider": "San Diego Magazine",
+      "checkedAt": "2026-11-08",
+      "sourceUrl": "https://sandiegomagazine.com/food-drink/san-diego-restaurants-near-downtown/",
+      "publishedDate": "2025-07-08"
+    }
+  },
+  {
+    "pinSourceUrl": "https://www.opentable.com/restaurant/profile/1065862",
+    "itemName": "Spaghetti Carbonara",
+    "review": {
+      "quote": "it’s a heaping mountain of silky pasta coated in the egg and cheese mixture, forming a delicious sauce.",
+      "title": "Where to Eat in Hillcrest: 5 of the Best Dishes to Try Right Now",
+      "provider": "San Diego Magazine",
+      "checkedAt": "2026-11-08",
+      "sourceUrl": "https://sandiegomagazine.com/features/where-to-eat-in-hillcrest/",
+      "publishedDate": "2023-11-07"
+    }
+  },
+  {
+    "pinSourceUrl": "https://bockbar.com/",
+    "itemName": "Pretzel",
+    "review": {
+      "quote": "stick to the big, soft Bavarian pretzel",
+      "title": "Bock Bar and Biersal Kitchen revive a favorite beer haunt",
+      "provider": "San Diego Reader",
+      "checkedAt": "2026-11-08",
+      "sourceUrl": "https://www.sandiegoreader.com/news/2025/mar/27/feast-bock-bar-and-biersal-revive-a-favorite-beer-haunt/",
+      "publishedDate": "2025-03-27"
+    }
+  },
+  {
+    "pinSourceUrl": "https://bockbar.com/",
+    "itemName": "Bratwurst",
+    "review": {
+      "quote": "The tasty (and optionally vegan) sausage",
+      "title": "Bock Bar and Biersal Kitchen revive a favorite beer haunt",
+      "provider": "San Diego Reader",
+      "checkedAt": "2026-11-08",
+      "sourceUrl": "https://www.sandiegoreader.com/news/2025/mar/27/feast-bock-bar-and-biersal-revive-a-favorite-beer-haunt/",
+      "publishedDate": "2025-03-27"
+    }
+  },
+  {
+    "pinSourceUrl": "https://www.asrestaurant.com/",
+    "itemName": "Butter Poached Maine Lobster Cacio E Pepe",
+    "review": {
+      "quote": "dig into octopus escargot and Maine lobster cacio e pepe",
+      "title": "Mister A’s",
+      "provider": "The Infatuation",
+      "checkedAt": "2026-11-08",
+      "sourceUrl": "https://www.theinfatuation.com/san-diego/reviews/mister-as",
+      "publishedDate": null
+    }
+  },
+  {
+    "pinSourceUrl": "https://www.dukeslajolla.com/",
+    "itemName": "Crispy Coconut Shrimp",
+    "review": {
+      "provider": "The Infatuation",
+      "title": "Duke's - Review - La Jolla - San Diego - The Infatuation",
+      "sourceUrl": "https://www.theinfatuation.com/san-diego/reviews/dukes-la-jolla",
+      "quote": "order at least two rounds of the crispy coconut shrimp for the table",
+      "publishedDate": "2024-08-07",
+      "checkedAt": "2026-11-16"
+    }
+  },
+  {
+    "pinSourceUrl": "https://www.dukeslajolla.com/",
+    "itemName": "Coconut Shrimp",
+    "review": {
+      "provider": "The Infatuation",
+      "title": "Duke's - Review - La Jolla - San Diego - The Infatuation",
+      "sourceUrl": "https://www.theinfatuation.com/san-diego/reviews/dukes-la-jolla",
+      "quote": "order at least two rounds of the crispy coconut shrimp for the table",
+      "publishedDate": "2024-08-07",
+      "checkedAt": "2026-11-16"
+    }
+  },
+  {
+    "pinSourceUrl": "https://www.dukeslajolla.com/",
+    "itemName": "Crab Cakes",
+    "review": {
+      "provider": "The Infatuation",
+      "title": "Duke's - Review - La Jolla - San Diego - The Infatuation",
+      "sourceUrl": "https://www.theinfatuation.com/san-diego/reviews/dukes-la-jolla",
+      "quote": "crab cakes plopped into a lemon remoulade",
+      "publishedDate": "2024-08-07",
+      "checkedAt": "2026-11-16"
+    }
+  },
+  {
+    "pinSourceUrl": "https://www.opentable.com/restaurant/profile/11146",
+    "itemName": "Fish taco",
+    "review": {
+      "provider": "San Diego Union-Tribune",
+      "title": "Seafood lovers weigh anchor at The Brigantine in Del Mar",
+      "sourceUrl": "https://www.sandiegouniontribune.com/2013/01/17/seafood-lovers-weigh-anchor-at-the-brigantine-in-del-mar/",
+      "quote": "best known for its fish tacos, which constantly bring people back",
+      "publishedDate": "2013-01-17",
+      "checkedAt": "2026-11-16"
+    }
+  },
+  {
+    "pinSourceUrl": "https://www.opentable.com/restaurant/profile/11146",
+    "itemName": "Fish tacos · 2",
+    "review": {
+      "provider": "San Diego Union-Tribune",
+      "title": "Seafood lovers weigh anchor at The Brigantine in Del Mar",
+      "sourceUrl": "https://www.sandiegouniontribune.com/2013/01/17/seafood-lovers-weigh-anchor-at-the-brigantine-in-del-mar/",
+      "quote": "best known for its fish tacos, which constantly bring people back",
+      "publishedDate": "2013-01-17",
+      "checkedAt": "2026-11-16"
+    }
+  },
+  {
+    "pinSourceUrl": "https://www.opentable.com/restaurant/profile/11146",
+    "itemName": "Chowder · cup",
+    "review": {
+      "provider": "San Diego Union-Tribune",
+      "title": "Seafood lovers weigh anchor at The Brigantine in Del Mar",
+      "sourceUrl": "https://www.sandiegouniontribune.com/2013/01/17/seafood-lovers-weigh-anchor-at-the-brigantine-in-del-mar/",
+      "quote": "Brig Clam Chowder, prepared New England-style and chock-full of clams",
+      "publishedDate": "2013-01-17",
+      "checkedAt": "2026-11-16"
+    }
+  },
+  {
+    "pinSourceUrl": "https://www.opentable.com/restaurant/profile/11146",
+    "itemName": "Chowder · bowl",
+    "review": {
+      "provider": "San Diego Union-Tribune",
+      "title": "Seafood lovers weigh anchor at The Brigantine in Del Mar",
+      "sourceUrl": "https://www.sandiegouniontribune.com/2013/01/17/seafood-lovers-weigh-anchor-at-the-brigantine-in-del-mar/",
+      "quote": "Brig Clam Chowder, prepared New England-style and chock-full of clams",
+      "publishedDate": "2013-01-17",
+      "checkedAt": "2026-11-16"
+    }
+  },
+  {
+    "pinSourceUrl": "https://www.coasterra.com/",
+    "itemName": "Guacamole",
+    "review": {
+      "provider": "San Diego Reader (Candice Reed)",
+      "title": "The best view in town?",
+      "sourceUrl": "https://www.sandiegoreader.com/news/2015/sep/04/feast-coasterra-best-view-in-town/",
+      "quote": "It was as tangy as one might find across the border.",
+      "publishedDate": "2015-09-04",
+      "checkedAt": "2026-11-20"
+    }
+  },
+  {
+    "pinSourceUrl": "https://www.herbandwood.com/",
+    "itemName": "Half-pound burger",
+    "review": {
+      "provider": "Axios San Diego (Kate Murphy)",
+      "title": "Herb & Wood's happy hour, happy meal is worth the hype",
+      "sourceUrl": "https://www.axios.com/local/san-diego/2025/03/21/happy-meal-happy-hour-herb-wood-encinitas",
+      "quote": "Don't expect the best cheeseburger or oysters in town",
+      "publishedDate": "2025-03-21",
+      "checkedAt": "2026-11-20"
+    }
+  },
+  {
+    "pinSourceUrl": "https://www.herbandwood.com/",
+    "itemName": "Roasted oysters (3)",
+    "review": {
+      "provider": "Axios San Diego (Kate Murphy)",
+      "title": "Herb & Wood's happy hour, happy meal is worth the hype",
+      "sourceUrl": "https://www.axios.com/local/san-diego/2025/03/21/happy-meal-happy-hour-herb-wood-encinitas",
+      "quote": "Don't expect the best cheeseburger or oysters in town",
+      "publishedDate": "2025-03-21",
+      "checkedAt": "2026-11-20"
+    }
+  },
+  {
+    "pinSourceUrl": "https://guide.michelin.com/us/en/california/us-los-angeles/restaurant/holbox",
+    "itemName": "Scallop Taco",
+    "review": {
+      "provider": "Chu On This (Dennis Chu)",
+      "title": "HOLBOX",
+      "sourceUrl": "https://chuonthisfood.com/2023/02/21/holbox/",
+      "quote": "these pan-seared scallops struck the right balance",
+      "publishedDate": "2023-02-21",
+      "checkedAt": "2026-11-20"
+    }
+  },
+  {
+    "pinSourceUrl": "https://guide.michelin.com/us/en/california/us-los-angeles/restaurant/holbox",
+    "itemName": "Baja Fish Taco",
+    "review": {
+      "provider": "Chu On This (Dennis Chu)",
+      "title": "HOLBOX",
+      "sourceUrl": "https://chuonthisfood.com/2023/02/21/holbox/",
+      "quote": "ratio of batter to fish was really good",
+      "publishedDate": "2023-02-21",
+      "checkedAt": "2026-11-20"
+    }
+  },
+  {
+    "pinSourceUrl": "https://guide.michelin.com/us/en/california/us-los-angeles/restaurant/holbox",
+    "itemName": "Baja Shrimp Taco",
+    "review": {
+      "provider": "Chu On This (Dennis Chu)",
+      "title": "HOLBOX",
+      "sourceUrl": "https://chuonthisfood.com/2023/02/21/holbox/",
+      "quote": "least likely for me to get again",
+      "publishedDate": "2023-02-21",
+      "checkedAt": "2026-11-20"
+    }
+  },
+  {
+    "pinSourceUrl": "https://guide.michelin.com/us/en/california/us-los-angeles/restaurant/holbox",
+    "itemName": "Scallop Taco",
+    "review": {
+      "provider": "Mouthful of Memory (Gabrielle Lawrence)",
+      "title": "Holbox LA",
+      "sourceUrl": "https://mouthfulofmemory.substack.com/p/holbox-la",
+      "quote": "The scallop taco was the pinnacle of disappointment.",
+      "publishedDate": "2025-05-15",
+      "checkedAt": "2026-11-20"
+    }
+  },
+  {
+    "pinSourceUrl": "https://guide.michelin.com/us/en/california/us-san-diego/restaurant/ciccia-osteria",
+    "itemName": "Mushroom Flan",
+    "review": {
+      "provider": "San Diego Magazine (Troy Johnson)",
+      "title": "SDM Guide to San Diego Food + Drink: Ciccia Osteria",
+      "sourceUrl": "https://sandiegomagazine.com/watch/sdms-guide-to-san-diego-food/san-diego-food-drink-ciccia-osteria/",
+      "quote": "one of the best dishes in the city.",
+      "publishedDate": "2026-01-26",
+      "checkedAt": "2026-11-20"
+    }
+  },
+  {
+    "pinSourceUrl": "https://guide.michelin.com/us/en/california/us-los-angeles/restaurant/holbox",
+    "itemName": "Taco de Pulpo en su Tinta",
+    "review": {
+      "provider": "Chu On This (Dennis Chu)",
+      "title": "HOLBOX",
+      "sourceUrl": "https://chuonthisfood.com/2023/02/21/holbox/",
+      "quote": "was braised well",
+      "publishedDate": "2023-02-21",
+      "checkedAt": "2026-11-20"
+    }
+  },
+  {
+    "pinSourceUrl": "https://guide.michelin.com/us/en/california/us-los-angeles/restaurant/holbox",
+    "itemName": "Taco de Pulpo en su Tinta",
+    "review": {
+      "provider": "Mouthful of Memory (Gabrielle Lawrence)",
+      "title": "Holbox LA",
+      "sourceUrl": "https://mouthfulofmemory.substack.com/p/holbox-la",
+      "quote": "The Octopus was tough.",
+      "publishedDate": "2025-05-15",
+      "checkedAt": "2026-11-20"
+    }
+  }
+]

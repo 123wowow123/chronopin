@@ -1,0 +1,1956 @@
+{
+  "date": "2026-11-21",
+  "property": "sc-domain:chronopin.com",
+  "reportDateDisplayed": "2026-11-15",
+  "crawledBatch": {
+    "population": 7308,
+    "examplesAvailable": 1000,
+    "sampleSize": 50,
+    "selection": "First 50 examples ordered by last crawled descending, November 14–16, 2026; not a random sample.",
+    "counts": {
+      "currently_indexable_canonical": 47,
+      "working_permanent_redirect": 1,
+      "intentional_noindex_short_english_pin": 1,
+      "intentional_noindex_translated_topic": 1
+    },
+    "unintendedExclusionsFound": 0,
+    "mainSitemapUrls": 23,
+    "sitemapHreflangAlternates": 24,
+    "rows": [
+      {
+        "url": "https://www.chronopin.com/de/pin/2023/9-1-1-s10e1-that-sinking-feeling-premieres-season-10-on-abc",
+        "lastCrawled": "2026-11-16",
+        "status": 200,
+        "finalUrl": "https://www.chronopin.com/de/pin/2023/9-1-1-s10e1-that-sinking-feeling-premieres-season-10-on-abc",
+        "redirects": [],
+        "bytes": 393863,
+        "htmlLang": "de",
+        "title": "9-1-1 S10E1 „That Sinking Feeling“ startet Staffel 10 auf ABC · Chronopin",
+        "h1": "9-1-1 S10E1 „That Sinking Feeling“ startet Staffel 10 auf ABC",
+        "canonical": [
+          "https://www.chronopin.com/de/pin/2023/9-1-1-s10e1-that-sinking-feeling-premieres-season-10-on-abc"
+        ],
+        "robots": [
+          "index, follow"
+        ],
+        "xRobotsTag": null,
+        "inSitemap": false,
+        "inSitemapAlternates": true,
+        "noindex": false,
+        "pin": {
+          "id": 2023,
+          "locale": "de",
+          "title": "9-1-1 S10E1 \"That Sinking Feeling\" Premieres Season 10 on ABC",
+          "textChars": 1527,
+          "sourceCount": 6,
+          "distinctSourceUrls": 6,
+          "views": 45,
+          "favorites": 0,
+          "englishThin": false,
+          "translationTextReady": true,
+          "translatedTextDiffers": true
+        },
+        "robotsAllowed": true,
+        "classification": "currently_indexable_canonical",
+        "reason": "HTTP 200, robots allowed, no noindex, self-canonical, discoverable as sitemap URL or hreflang alternate."
+      },
+      {
+        "url": "https://www.chronopin.com/de/pin/2023/9-1-1-season-10-premieres",
+        "lastCrawled": "2026-11-16",
+        "status": 200,
+        "finalUrl": "https://www.chronopin.com/de/pin/2023/9-1-1-s10e1-that-sinking-feeling-premieres-season-10-on-abc",
+        "redirects": [
+          {
+            "status": 308,
+            "from": "https://www.chronopin.com/de/pin/2023/9-1-1-season-10-premieres",
+            "to": "https://www.chronopin.com/de/pin/2023/9-1-1-s10e1-that-sinking-feeling-premieres-season-10-on-abc"
+          }
+        ],
+        "bytes": 393863,
+        "htmlLang": "de",
+        "title": "9-1-1 S10E1 „That Sinking Feeling“ startet Staffel 10 auf ABC · Chronopin",
+        "h1": "9-1-1 S10E1 „That Sinking Feeling“ startet Staffel 10 auf ABC",
+        "canonical": [
+          "https://www.chronopin.com/de/pin/2023/9-1-1-s10e1-that-sinking-feeling-premieres-season-10-on-abc"
+        ],
+        "robots": [
+          "index, follow"
+        ],
+        "xRobotsTag": null,
+        "inSitemap": false,
+        "inSitemapAlternates": false,
+        "noindex": false,
+        "pin": {
+          "id": 2023,
+          "locale": "de",
+          "title": "9-1-1 S10E1 \"That Sinking Feeling\" Premieres Season 10 on ABC",
+          "textChars": 1527,
+          "sourceCount": 6,
+          "distinctSourceUrls": 6,
+          "views": 45,
+          "favorites": 0,
+          "englishThin": false,
+          "translationTextReady": true,
+          "translatedTextDiffers": true
+        },
+        "robotsAllowed": true,
+        "classification": "working_permanent_redirect",
+        "reason": "Old slug returns 308 to the current self-canonical URL."
+      },
+      {
+        "url": "https://www.chronopin.com/tag/boston",
+        "lastCrawled": "2026-11-16",
+        "status": 200,
+        "finalUrl": "https://www.chronopin.com/tag/boston",
+        "redirects": [],
+        "bytes": 1034228,
+        "htmlLang": "en-US",
+        "title": "Boston: upcoming dates · ChronopinPlay on the pin's pagePlay on the pin's pagePlay on the pin's pagePlay on the pin's pagePlay on the pin's pagePlay on the pin's pagePlay on the pin's pagePlay on the pin's pagePlay on the pin's pagePlay on the pin's pagePlay on the pin's pagePlay on the pin's pagePlay on the pin's pagePlay on the pin's pagePlay on the pin's pagePlay on the pin's pagePlay on the pin's pagePlay on the pin's pagePlay on the pin's pagePlay on the pin's pagePlay on the pin's pagePlay on the pin's pagePlay on the pin's page",
+        "h1": "Boston: upcoming dates",
+        "canonical": [
+          "https://www.chronopin.com/tag/boston"
+        ],
+        "robots": [
+          "index, follow"
+        ],
+        "xRobotsTag": null,
+        "inSitemap": true,
+        "inSitemapAlternates": true,
+        "noindex": false,
+        "robotsAllowed": true,
+        "classification": "currently_indexable_canonical",
+        "reason": "HTTP 200, robots allowed, no noindex, self-canonical, discoverable as sitemap URL or hreflang alternate."
+      },
+      {
+        "url": "https://www.chronopin.com/es/pin/2401/trump-signs-the-stopgap-that-funds-the-government-to-december-11",
+        "lastCrawled": "2026-11-16",
+        "status": 200,
+        "finalUrl": "https://www.chronopin.com/es/pin/2401/trump-signs-the-stopgap-that-funds-the-government-to-december-11",
+        "redirects": [],
+        "bytes": 356465,
+        "htmlLang": "es",
+        "title": "Trump firma la medida provisional que financia al Gobierno hasta el 11 de diciembre · Chronopin",
+        "h1": "Trump firma la medida provisional que financia al Gobierno hasta el 11 de diciembre",
+        "canonical": [
+          "https://www.chronopin.com/es/pin/2401/trump-signs-the-stopgap-that-funds-the-government-to-december-11"
+        ],
+        "robots": [
+          "index, follow"
+        ],
+        "xRobotsTag": null,
+        "inSitemap": false,
+        "inSitemapAlternates": true,
+        "noindex": false,
+        "pin": {
+          "id": 2401,
+          "locale": "es",
+          "title": "Trump Signs the Stopgap That Funds the Government to December 11",
+          "textChars": 1349,
+          "sourceCount": 5,
+          "distinctSourceUrls": 5,
+          "views": 17,
+          "favorites": 1,
+          "englishThin": false,
+          "translationTextReady": true,
+          "translatedTextDiffers": true
+        },
+        "robotsAllowed": true,
+        "classification": "currently_indexable_canonical",
+        "reason": "HTTP 200, robots allowed, no noindex, self-canonical, discoverable as sitemap URL or hreflang alternate."
+      },
+      {
+        "url": "https://www.chronopin.com/company/shenman-entertainment",
+        "lastCrawled": "2026-11-16",
+        "status": 200,
+        "finalUrl": "https://www.chronopin.com/company/shenman-entertainment",
+        "redirects": [],
+        "bytes": 383124,
+        "htmlLang": "en-US",
+        "title": "Shenman Entertainment: upcoming dates · ChronopinPlay on the pin's pagePlay on the pin's pagePlay on the pin's page",
+        "h1": "Shenman Entertainment: upcoming dates",
+        "canonical": [
+          "https://www.chronopin.com/company/shenman-entertainment"
+        ],
+        "robots": [
+          "index, follow"
+        ],
+        "xRobotsTag": null,
+        "inSitemap": true,
+        "inSitemapAlternates": false,
+        "noindex": false,
+        "robotsAllowed": true,
+        "classification": "currently_indexable_canonical",
+        "reason": "HTTP 200, robots allowed, no noindex, self-canonical, discoverable as sitemap URL or hreflang alternate."
+      },
+      {
+        "url": "https://www.chronopin.com/pin/4051/un-women-s-commission-adopts-its-conclusions-by-vote-for-the-first-time",
+        "lastCrawled": "2026-11-16",
+        "status": 200,
+        "finalUrl": "https://www.chronopin.com/pin/4051/un-women-s-commission-adopts-its-conclusions-by-vote-for-the-first-time",
+        "redirects": [],
+        "bytes": 295015,
+        "htmlLang": "en-US",
+        "title": "UN Women's Commission Adopts Its Conclusions by Vote for the First Time · Chronopin",
+        "h1": "UN Women's Commission Adopts Its Conclusions by Vote for the First Time",
+        "canonical": [
+          "https://www.chronopin.com/pin/4051/un-women-s-commission-adopts-its-conclusions-by-vote-for-the-first-time"
+        ],
+        "robots": [
+          "index, follow"
+        ],
+        "xRobotsTag": null,
+        "inSitemap": true,
+        "inSitemapAlternates": false,
+        "noindex": false,
+        "pin": {
+          "id": 4051,
+          "locale": "en",
+          "title": "UN Women's Commission Adopts Its Conclusions by Vote for the First Time",
+          "textChars": 1064,
+          "sourceCount": 6,
+          "distinctSourceUrls": 6,
+          "views": 24,
+          "favorites": 0,
+          "englishThin": false,
+          "translationTextReady": false
+        },
+        "robotsAllowed": true,
+        "classification": "currently_indexable_canonical",
+        "reason": "HTTP 200, robots allowed, no noindex, self-canonical, discoverable as sitemap URL or hreflang alternate."
+      },
+      {
+        "url": "https://www.chronopin.com/ar/tag/acquisition",
+        "lastCrawled": "2026-11-16",
+        "status": 200,
+        "finalUrl": "https://www.chronopin.com/ar/tag/acquisition",
+        "redirects": [],
+        "bytes": 860740,
+        "htmlLang": "ar",
+        "title": "Acquisition: المواعيد القادمة · Chronopinشغّل في صفحة الدبوسشغّل في صفحة الدبوسشغّل في صفحة الدبوسشغّل في صفحة الدبوسشغّل في صفحة الدبوسشغّل في صفحة الدبوسشغّل في صفحة الدبوسشغّل في صفحة الدبوسشغّل في صفحة الدبوسشغّل في صفحة الدبوسشغّل في صفحة الدبوسشغّل في صفحة الدبوسشغّل في صفحة الدبوسشغّل في صفحة الدبوسشغّل في صفحة الدبوسشغّل في صفحة الدبوسشغّل في صفحة الدبوس",
+        "h1": "Acquisition: المواعيد القادمة",
+        "canonical": [
+          "https://www.chronopin.com/ar/tag/acquisition"
+        ],
+        "robots": [
+          "index, follow"
+        ],
+        "xRobotsTag": null,
+        "inSitemap": false,
+        "inSitemapAlternates": true,
+        "noindex": false,
+        "robotsAllowed": true,
+        "classification": "currently_indexable_canonical",
+        "reason": "HTTP 200, robots allowed, no noindex, self-canonical, discoverable as sitemap URL or hreflang alternate."
+      },
+      {
+        "url": "https://www.chronopin.com/pin/5459/tom-clancy-s-rainbow-six-siege-launches-on-pc-and-consoles-on-1-december-2015",
+        "lastCrawled": "2026-11-16",
+        "status": 200,
+        "finalUrl": "https://www.chronopin.com/pin/5459/tom-clancy-s-rainbow-six-siege-launches-on-pc-and-consoles-on-1-december-2015",
+        "redirects": [],
+        "bytes": 334118,
+        "htmlLang": "en-US",
+        "title": "Tom Clancy's Rainbow Six Siege Launches on PC and Consoles on 1 December 2015 · Chronopin",
+        "h1": "Tom Clancy's Rainbow Six Siege Launches on PC and Consoles on 1 December 2015",
+        "canonical": [
+          "https://www.chronopin.com/pin/5459/tom-clancy-s-rainbow-six-siege-launches-on-pc-and-consoles-on-1-december-2015"
+        ],
+        "robots": [
+          "index, follow"
+        ],
+        "xRobotsTag": null,
+        "inSitemap": true,
+        "inSitemapAlternates": false,
+        "noindex": false,
+        "pin": {
+          "id": 5459,
+          "locale": "en",
+          "title": "Tom Clancy's Rainbow Six Siege Launches on PC and Consoles on 1 December 2015",
+          "textChars": 1216,
+          "sourceCount": 5,
+          "distinctSourceUrls": 5,
+          "views": 16,
+          "favorites": 0,
+          "englishThin": false,
+          "translationTextReady": true
+        },
+        "robotsAllowed": true,
+        "classification": "currently_indexable_canonical",
+        "reason": "HTTP 200, robots allowed, no noindex, self-canonical, discoverable as sitemap URL or hreflang alternate."
+      },
+      {
+        "url": "https://www.chronopin.com/de/pin/3780/tom-holland-signs-multi-year-deal-as-vuori-global-partner",
+        "lastCrawled": "2026-11-16",
+        "status": 200,
+        "finalUrl": "https://www.chronopin.com/de/pin/3780/tom-holland-signs-multi-year-deal-as-vuori-global-partner",
+        "redirects": [],
+        "bytes": 309766,
+        "htmlLang": "de",
+        "title": "Tom Holland wird mit Mehrjahresvertrag globaler Partner von Vuori · Chronopin",
+        "h1": "Tom Holland wird mit Mehrjahresvertrag globaler Partner von Vuori",
+        "canonical": [
+          "https://www.chronopin.com/de/pin/3780/tom-holland-signs-multi-year-deal-as-vuori-global-partner"
+        ],
+        "robots": [
+          "noindex, follow"
+        ],
+        "xRobotsTag": null,
+        "inSitemap": false,
+        "inSitemapAlternates": false,
+        "noindex": true,
+        "pin": {
+          "id": 3780,
+          "locale": "de",
+          "title": "Tom Holland Signs Multi-Year Deal as Vuori Global Partner",
+          "textChars": 795,
+          "sourceCount": 5,
+          "distinctSourceUrls": 5,
+          "views": 14,
+          "favorites": 0,
+          "englishThin": true,
+          "translationTextReady": false,
+          "translatedTextDiffers": true
+        },
+        "robotsAllowed": true,
+        "classification": "intentional_noindex_short_english_pin",
+        "reason": "English description plus summary is 795 characters, below the 900-character minimum."
+      },
+      {
+        "url": "https://www.chronopin.com/de/tag/exports",
+        "lastCrawled": "2026-11-16",
+        "status": 200,
+        "finalUrl": "https://www.chronopin.com/de/tag/exports",
+        "redirects": [],
+        "bytes": 770282,
+        "htmlLang": "de",
+        "title": "Exports: anstehende Termine · ChronopinAuf der Seite des Pins abspielenAuf der Seite des Pins abspielenAuf der Seite des Pins abspielenAuf der Seite des Pins abspielenAuf der Seite des Pins abspielenAuf der Seite des Pins abspielenAuf der Seite des Pins abspielenAuf der Seite des Pins abspielenAuf der Seite des Pins abspielenAuf der Seite des Pins abspielen",
+        "h1": "Exports: anstehende Termine",
+        "canonical": [
+          "https://www.chronopin.com/de/tag/exports"
+        ],
+        "robots": [
+          "index, follow"
+        ],
+        "xRobotsTag": null,
+        "inSitemap": false,
+        "inSitemapAlternates": true,
+        "noindex": false,
+        "robotsAllowed": true,
+        "classification": "currently_indexable_canonical",
+        "reason": "HTTP 200, robots allowed, no noindex, self-canonical, discoverable as sitemap URL or hreflang alternate."
+      },
+      {
+        "url": "https://www.chronopin.com/es/tag/transport",
+        "lastCrawled": "2026-11-15",
+        "status": 200,
+        "finalUrl": "https://www.chronopin.com/es/tag/transport",
+        "redirects": [],
+        "bytes": 1206715,
+        "htmlLang": "es",
+        "title": "Transporte: próximas fechas · ChronopinReproducir en la página del pinReproducir en la página del pinReproducir en la página del pinReproducir en la página del pinReproducir en la página del pinReproducir en la página del pinReproducir en la página del pinReproducir en la página del pinReproducir en la página del pinReproducir en la página del pinReproducir en la página del pinReproducir en la página del pinReproducir en la página del pinReproducir en la página del pinReproducir en la página del pinReproducir en la página del pinReproducir en la página del pinReproducir en la página del pinReproducir en la página del pinReproducir en la página del pinReproducir en la página del pinReproducir en la página del pinReproducir en la página del pinReproducir en la página del pinReproducir en la página del pinReproducir en la página del pinReproducir en la página del pinReproducir en la página del pinReproducir en la página del pin",
+        "h1": "Transporte: próximas fechas",
+        "canonical": [
+          "https://www.chronopin.com/es/tag/transport"
+        ],
+        "robots": [
+          "index, follow"
+        ],
+        "xRobotsTag": null,
+        "inSitemap": false,
+        "inSitemapAlternates": true,
+        "noindex": false,
+        "robotsAllowed": true,
+        "classification": "currently_indexable_canonical",
+        "reason": "HTTP 200, robots allowed, no noindex, self-canonical, discoverable as sitemap URL or hreflang alternate."
+      },
+      {
+        "url": "https://www.chronopin.com/pin/6276/moana-2-2024-opens-in-us-theaters",
+        "lastCrawled": "2026-11-15",
+        "status": 200,
+        "finalUrl": "https://www.chronopin.com/pin/6276/moana-2-2024-opens-in-us-theaters",
+        "redirects": [],
+        "bytes": 901555,
+        "htmlLang": "en-US",
+        "title": "Moana 2 (2024) Opens in US Theaters · Chronopin",
+        "h1": "Moana 2 (2024) Opens in US Theaters",
+        "canonical": [
+          "https://www.chronopin.com/pin/6276/moana-2-2024-opens-in-us-theaters"
+        ],
+        "robots": [
+          "index, follow"
+        ],
+        "xRobotsTag": null,
+        "inSitemap": true,
+        "inSitemapAlternates": false,
+        "noindex": false,
+        "pin": {
+          "id": 6276,
+          "locale": "en",
+          "title": "Moana 2 (2024) Opens in US Theaters",
+          "textChars": 1833,
+          "sourceCount": 5,
+          "distinctSourceUrls": 5,
+          "views": 17,
+          "favorites": 0,
+          "englishThin": false,
+          "translationTextReady": true
+        },
+        "robotsAllowed": true,
+        "classification": "currently_indexable_canonical",
+        "reason": "HTTP 200, robots allowed, no noindex, self-canonical, discoverable as sitemap URL or hreflang alternate."
+      },
+      {
+        "url": "https://www.chronopin.com/ar/tag/lululemon",
+        "lastCrawled": "2026-11-15",
+        "status": 200,
+        "finalUrl": "https://www.chronopin.com/ar/tag/lululemon",
+        "redirects": [],
+        "bytes": 887788,
+        "htmlLang": "ar",
+        "title": "Lululemon: المواعيد القادمة · Chronopinشغّل في صفحة الدبوسشغّل في صفحة الدبوسشغّل في صفحة الدبوسشغّل في صفحة الدبوسشغّل في صفحة الدبوسشغّل في صفحة الدبوسشغّل في صفحة الدبوسشغّل في صفحة الدبوسشغّل في صفحة الدبوسشغّل في صفحة الدبوسشغّل في صفحة الدبوسشغّل في صفحة الدبوسشغّل في صفحة الدبوس",
+        "h1": "Lululemon: المواعيد القادمة",
+        "canonical": [
+          "https://www.chronopin.com/ar/tag/lululemon"
+        ],
+        "robots": [
+          "index, follow"
+        ],
+        "xRobotsTag": null,
+        "inSitemap": false,
+        "inSitemapAlternates": true,
+        "noindex": false,
+        "robotsAllowed": true,
+        "classification": "currently_indexable_canonical",
+        "reason": "HTTP 200, robots allowed, no noindex, self-canonical, discoverable as sitemap URL or hreflang alternate."
+      },
+      {
+        "url": "https://www.chronopin.com/de/company/salesforce",
+        "lastCrawled": "2026-11-15",
+        "status": 200,
+        "finalUrl": "https://www.chronopin.com/de/company/salesforce",
+        "redirects": [],
+        "bytes": 730661,
+        "htmlLang": "de",
+        "title": "Salesforce: anstehende Termine · Chronopin",
+        "h1": "Salesforce",
+        "canonical": [
+          "https://www.chronopin.com/de/company/salesforce"
+        ],
+        "robots": [
+          "index, follow"
+        ],
+        "xRobotsTag": null,
+        "inSitemap": false,
+        "inSitemapAlternates": true,
+        "noindex": false,
+        "robotsAllowed": true,
+        "classification": "currently_indexable_canonical",
+        "reason": "HTTP 200, robots allowed, no noindex, self-canonical, discoverable as sitemap URL or hreflang alternate."
+      },
+      {
+        "url": "https://www.chronopin.com/pt/tag/telecom",
+        "lastCrawled": "2026-11-15",
+        "status": 200,
+        "finalUrl": "https://www.chronopin.com/pt/tag/telecom",
+        "redirects": [],
+        "bytes": 890138,
+        "htmlLang": "pt-BR",
+        "title": "Telecomunicações: próximas datas · ChronopinReproduzir na página do pinReproduzir na página do pinReproduzir na página do pinReproduzir na página do pinReproduzir na página do pinReproduzir na página do pinReproduzir na página do pinReproduzir na página do pinReproduzir na página do pinReproduzir na página do pinReproduzir na página do pinReproduzir na página do pinReproduzir na página do pinReproduzir na página do pinReproduzir na página do pinReproduzir na página do pinReproduzir na página do pinReproduzir na página do pinReproduzir na página do pin",
+        "h1": "Telecomunicações: próximas datas",
+        "canonical": [
+          "https://www.chronopin.com/pt/tag/telecom"
+        ],
+        "robots": [
+          "index, follow"
+        ],
+        "xRobotsTag": null,
+        "inSitemap": false,
+        "inSitemapAlternates": true,
+        "noindex": false,
+        "robotsAllowed": true,
+        "classification": "currently_indexable_canonical",
+        "reason": "HTTP 200, robots allowed, no noindex, self-canonical, discoverable as sitemap URL or hreflang alternate."
+      },
+      {
+        "url": "https://www.chronopin.com/pin/3675/cisa-orders-federal-agencies-to-patch-oracle-e-business-suite-zero-day",
+        "lastCrawled": "2026-11-15",
+        "status": 200,
+        "finalUrl": "https://www.chronopin.com/pin/3675/cisa-orders-federal-agencies-to-patch-oracle-e-business-suite-zero-day",
+        "redirects": [],
+        "bytes": 299288,
+        "htmlLang": "en-US",
+        "title": "CISA Orders Federal Agencies to Patch Oracle E-Business Suite Zero-Day · Chronopin",
+        "h1": "CISA Orders Federal Agencies to Patch Oracle E-Business Suite Zero-Day",
+        "canonical": [
+          "https://www.chronopin.com/pin/3675/cisa-orders-federal-agencies-to-patch-oracle-e-business-suite-zero-day"
+        ],
+        "robots": [
+          "index, follow"
+        ],
+        "xRobotsTag": null,
+        "inSitemap": true,
+        "inSitemapAlternates": false,
+        "noindex": false,
+        "pin": {
+          "id": 3675,
+          "locale": "en",
+          "title": "CISA Orders Federal Agencies to Patch Oracle E-Business Suite Zero-Day",
+          "textChars": 949,
+          "sourceCount": 4,
+          "distinctSourceUrls": 4,
+          "views": 19,
+          "favorites": 0,
+          "englishThin": false,
+          "translationTextReady": false
+        },
+        "robotsAllowed": true,
+        "classification": "currently_indexable_canonical",
+        "reason": "HTTP 200, robots allowed, no noindex, self-canonical, discoverable as sitemap URL or hreflang alternate."
+      },
+      {
+        "url": "https://www.chronopin.com/tag/layoffs",
+        "lastCrawled": "2026-11-15",
+        "status": 200,
+        "finalUrl": "https://www.chronopin.com/tag/layoffs",
+        "redirects": [],
+        "bytes": 800282,
+        "htmlLang": "en-US",
+        "title": "Layoffs: upcoming dates · ChronopinPlay on the pin's pagePlay on the pin's page",
+        "h1": "Layoffs: upcoming dates",
+        "canonical": [
+          "https://www.chronopin.com/tag/layoffs"
+        ],
+        "robots": [
+          "index, follow"
+        ],
+        "xRobotsTag": null,
+        "inSitemap": true,
+        "inSitemapAlternates": true,
+        "noindex": false,
+        "robotsAllowed": true,
+        "classification": "currently_indexable_canonical",
+        "reason": "HTTP 200, robots allowed, no noindex, self-canonical, discoverable as sitemap URL or hreflang alternate."
+      },
+      {
+        "url": "https://www.chronopin.com/pin/5765/grand-theft-auto-iii-launches-on-playstation-2-on-23-october-2001",
+        "lastCrawled": "2026-11-15",
+        "status": 200,
+        "finalUrl": "https://www.chronopin.com/pin/5765/grand-theft-auto-iii-launches-on-playstation-2-on-23-october-2001",
+        "redirects": [],
+        "bytes": 450458,
+        "htmlLang": "en-US",
+        "title": "Grand Theft Auto III Launches on PlayStation 2 on 23 October 2001 · Chronopin",
+        "h1": "Grand Theft Auto III Launches on PlayStation 2 on 23 October 2001",
+        "canonical": [
+          "https://www.chronopin.com/pin/5765/grand-theft-auto-iii-launches-on-playstation-2-on-23-october-2001"
+        ],
+        "robots": [
+          "index, follow"
+        ],
+        "xRobotsTag": null,
+        "inSitemap": true,
+        "inSitemapAlternates": false,
+        "noindex": false,
+        "pin": {
+          "id": 5765,
+          "locale": "en",
+          "title": "Grand Theft Auto III Launches on PlayStation 2 on 23 October 2001",
+          "textChars": 1267,
+          "sourceCount": 5,
+          "distinctSourceUrls": 5,
+          "views": 18,
+          "favorites": 0,
+          "englishThin": false,
+          "translationTextReady": true
+        },
+        "robotsAllowed": true,
+        "classification": "currently_indexable_canonical",
+        "reason": "HTTP 200, robots allowed, no noindex, self-canonical, discoverable as sitemap URL or hreflang alternate."
+      },
+      {
+        "url": "https://www.chronopin.com/pin/3624/authors-sue-salesforce-over-pirated-books-used-to-train-its-xgen-ai",
+        "lastCrawled": "2026-11-15",
+        "status": 200,
+        "finalUrl": "https://www.chronopin.com/pin/3624/authors-sue-salesforce-over-pirated-books-used-to-train-its-xgen-ai",
+        "redirects": [],
+        "bytes": 290123,
+        "htmlLang": "en-US",
+        "title": "Authors Sue Salesforce Over Pirated Books Used to Train Its xGen AI · Chronopin",
+        "h1": "Authors Sue Salesforce Over Pirated Books Used to Train Its xGen AI",
+        "canonical": [
+          "https://www.chronopin.com/pin/3624/authors-sue-salesforce-over-pirated-books-used-to-train-its-xgen-ai"
+        ],
+        "robots": [
+          "index, follow"
+        ],
+        "xRobotsTag": null,
+        "inSitemap": true,
+        "inSitemapAlternates": false,
+        "noindex": false,
+        "pin": {
+          "id": 3624,
+          "locale": "en",
+          "title": "Authors Sue Salesforce Over Pirated Books Used to Train Its xGen AI",
+          "textChars": 1224,
+          "sourceCount": 5,
+          "distinctSourceUrls": 5,
+          "views": 18,
+          "favorites": 0,
+          "englishThin": false,
+          "translationTextReady": true
+        },
+        "robotsAllowed": true,
+        "classification": "currently_indexable_canonical",
+        "reason": "HTTP 200, robots allowed, no noindex, self-canonical, discoverable as sitemap URL or hreflang alternate."
+      },
+      {
+        "url": "https://www.chronopin.com/pin/5873/raytheon-wins-up-to-us-20-7-billion-amraam-multi-year-contract",
+        "lastCrawled": "2026-11-15",
+        "status": 200,
+        "finalUrl": "https://www.chronopin.com/pin/5873/raytheon-wins-up-to-us-20-7-billion-amraam-multi-year-contract",
+        "redirects": [],
+        "bytes": 287621,
+        "htmlLang": "en-US",
+        "title": "Raytheon Wins Up to US$20.7 Billion AMRAAM Multi-Year Contract · Chronopin",
+        "h1": "Raytheon Wins Up to US$20.7 Billion AMRAAM Multi-Year Contract",
+        "canonical": [
+          "https://www.chronopin.com/pin/5873/raytheon-wins-up-to-us-20-7-billion-amraam-multi-year-contract"
+        ],
+        "robots": [
+          "index, follow"
+        ],
+        "xRobotsTag": null,
+        "inSitemap": true,
+        "inSitemapAlternates": false,
+        "noindex": false,
+        "pin": {
+          "id": 5873,
+          "locale": "en",
+          "title": "Raytheon Wins Up to US$20.7 Billion AMRAAM Multi-Year Contract",
+          "textChars": 920,
+          "sourceCount": 3,
+          "distinctSourceUrls": 3,
+          "views": 20,
+          "favorites": 0,
+          "englishThin": false,
+          "translationTextReady": false
+        },
+        "robotsAllowed": true,
+        "classification": "currently_indexable_canonical",
+        "reason": "HTTP 200, robots allowed, no noindex, self-canonical, discoverable as sitemap URL or hreflang alternate."
+      },
+      {
+        "url": "https://www.chronopin.com/es/pin/4809/gemini-3-8-flash-tts-and-3-8-flash-lite-tts-released",
+        "lastCrawled": "2026-11-15",
+        "status": 200,
+        "finalUrl": "https://www.chronopin.com/es/pin/4809/gemini-3-8-flash-tts-and-3-8-flash-lite-tts-released",
+        "redirects": [],
+        "bytes": 447448,
+        "htmlLang": "es",
+        "title": "Lanzamiento de Gemini 3.8 Flash TTS y 3.8 Flash-Lite TTS · Chronopin",
+        "h1": "Lanzamiento de Gemini 3.8 Flash TTS y 3.8 Flash-Lite TTS",
+        "canonical": [
+          "https://www.chronopin.com/es/pin/4809/gemini-3-8-flash-tts-and-3-8-flash-lite-tts-released"
+        ],
+        "robots": [
+          "index, follow"
+        ],
+        "xRobotsTag": null,
+        "inSitemap": false,
+        "inSitemapAlternates": true,
+        "noindex": false,
+        "pin": {
+          "id": 4809,
+          "locale": "es",
+          "title": "Gemini 3.8 Flash TTS and 3.8 Flash-Lite TTS Released",
+          "textChars": 2169,
+          "sourceCount": 6,
+          "distinctSourceUrls": 6,
+          "views": 20,
+          "favorites": 1,
+          "englishThin": false,
+          "translationTextReady": true,
+          "translatedTextDiffers": true
+        },
+        "robotsAllowed": true,
+        "classification": "currently_indexable_canonical",
+        "reason": "HTTP 200, robots allowed, no noindex, self-canonical, discoverable as sitemap URL or hreflang alternate."
+      },
+      {
+        "url": "https://www.chronopin.com/fr/tag/japan",
+        "lastCrawled": "2026-11-15",
+        "status": 200,
+        "finalUrl": "https://www.chronopin.com/fr/tag/japan",
+        "redirects": [],
+        "bytes": 1232417,
+        "htmlLang": "fr",
+        "title": "Japan : dates à venir · ChronopinLire sur la page de l’épingleLire sur la page de l’épingleLire sur la page de l’épingleLire sur la page de l’épingleLire sur la page de l’épingleLire sur la page de l’épingleLire sur la page de l’épingleLire sur la page de l’épingle",
+        "h1": "Japan : dates à venir",
+        "canonical": [
+          "https://www.chronopin.com/fr/tag/japan"
+        ],
+        "robots": [
+          "index, follow"
+        ],
+        "xRobotsTag": null,
+        "inSitemap": false,
+        "inSitemapAlternates": true,
+        "noindex": false,
+        "robotsAllowed": true,
+        "classification": "currently_indexable_canonical",
+        "reason": "HTTP 200, robots allowed, no noindex, self-canonical, discoverable as sitemap URL or hreflang alternate."
+      },
+      {
+        "url": "https://www.chronopin.com/tag/retail",
+        "lastCrawled": "2026-11-15",
+        "status": 200,
+        "finalUrl": "https://www.chronopin.com/tag/retail",
+        "redirects": [],
+        "bytes": 1125105,
+        "htmlLang": "en-US",
+        "title": "Retail: upcoming dates · ChronopinPlay on the pin's pagePlay on the pin's pagePlay on the pin's pagePlay on the pin's pagePlay on the pin's pagePlay on the pin's pagePlay on the pin's pagePlay on the pin's pagePlay on the pin's pagePlay on the pin's pagePlay on the pin's pagePlay on the pin's pagePlay on the pin's pagePlay on the pin's pagePlay on the pin's pagePlay on the pin's pagePlay on the pin's pagePlay on the pin's pagePlay on the pin's pagePlay on the pin's pagePlay on the pin's pagePlay on the pin's pagePlay on the pin's pagePlay on the pin's pagePlay on the pin's page",
+        "h1": "Retail: upcoming dates",
+        "canonical": [
+          "https://www.chronopin.com/tag/retail"
+        ],
+        "robots": [
+          "index, follow"
+        ],
+        "xRobotsTag": null,
+        "inSitemap": true,
+        "inSitemapAlternates": true,
+        "noindex": false,
+        "robotsAllowed": true,
+        "classification": "currently_indexable_canonical",
+        "reason": "HTTP 200, robots allowed, no noindex, self-canonical, discoverable as sitemap URL or hreflang alternate."
+      },
+      {
+        "url": "https://www.chronopin.com/tag/contract",
+        "lastCrawled": "2026-11-15",
+        "status": 200,
+        "finalUrl": "https://www.chronopin.com/tag/contract",
+        "redirects": [],
+        "bytes": 734178,
+        "htmlLang": "en-US",
+        "title": "Contract: upcoming dates · ChronopinPlay on the pin's pagePlay on the pin's pagePlay on the pin's pagePlay on the pin's pagePlay on the pin's pagePlay on the pin's pagePlay on the pin's pagePlay on the pin's pagePlay on the pin's pagePlay on the pin's pagePlay on the pin's pagePlay on the pin's pagePlay on the pin's pagePlay on the pin's pagePlay on the pin's pagePlay on the pin's pagePlay on the pin's pagePlay on the pin's pagePlay on the pin's page",
+        "h1": "Contract: upcoming dates",
+        "canonical": [
+          "https://www.chronopin.com/tag/contract"
+        ],
+        "robots": [
+          "index, follow"
+        ],
+        "xRobotsTag": null,
+        "inSitemap": true,
+        "inSitemapAlternates": false,
+        "noindex": false,
+        "robotsAllowed": true,
+        "classification": "currently_indexable_canonical",
+        "reason": "HTTP 200, robots allowed, no noindex, self-canonical, discoverable as sitemap URL or hreflang alternate."
+      },
+      {
+        "url": "https://www.chronopin.com/id/tag/fashion",
+        "lastCrawled": "2026-11-15",
+        "status": 200,
+        "finalUrl": "https://www.chronopin.com/id/tag/fashion",
+        "redirects": [],
+        "bytes": 1216783,
+        "htmlLang": "id",
+        "title": "Mode: tanggal mendatang · ChronopinPutar di halaman pinPutar di halaman pinPutar di halaman pinPutar di halaman pinPutar di halaman pinPutar di halaman pinPutar di halaman pinPutar di halaman pinPutar di halaman pinPutar di halaman pinPutar di halaman pinPutar di halaman pinPutar di halaman pinPutar di halaman pinPutar di halaman pinPutar di halaman pinPutar di halaman pinPutar di halaman pinPutar di halaman pinPutar di halaman pinPutar di halaman pinPutar di halaman pinPutar di halaman pinPutar di halaman pinPutar di halaman pinPutar di halaman pin",
+        "h1": "Mode: tanggal mendatang",
+        "canonical": [
+          "https://www.chronopin.com/id/tag/fashion"
+        ],
+        "robots": [
+          "index, follow"
+        ],
+        "xRobotsTag": null,
+        "inSitemap": false,
+        "inSitemapAlternates": true,
+        "noindex": false,
+        "robotsAllowed": true,
+        "classification": "currently_indexable_canonical",
+        "reason": "HTTP 200, robots allowed, no noindex, self-canonical, discoverable as sitemap URL or hreflang alternate."
+      },
+      {
+        "url": "https://www.chronopin.com/id/tag/ai",
+        "lastCrawled": "2026-11-15",
+        "status": 200,
+        "finalUrl": "https://www.chronopin.com/id/tag/ai",
+        "redirects": [],
+        "bytes": 1442385,
+        "htmlLang": "id",
+        "title": "AI: tanggal mendatang · ChronopinPutar di halaman pinPutar di halaman pinPutar di halaman pinPutar di halaman pinPutar di halaman pinPutar di halaman pinPutar di halaman pinPutar di halaman pinPutar di halaman pinPutar di halaman pinPutar di halaman pinPutar di halaman pinPutar di halaman pinPutar di halaman pinPutar di halaman pinPutar di halaman pinPutar di halaman pinPutar di halaman pinPutar di halaman pinPutar di halaman pinPutar di halaman pinPutar di halaman pinPutar di halaman pinPutar di halaman pinPutar di halaman pinPutar di halaman pinPutar di halaman pin",
+        "h1": "AI: tanggal mendatang",
+        "canonical": [
+          "https://www.chronopin.com/id/tag/ai"
+        ],
+        "robots": [
+          "index, follow"
+        ],
+        "xRobotsTag": null,
+        "inSitemap": false,
+        "inSitemapAlternates": true,
+        "noindex": false,
+        "robotsAllowed": true,
+        "classification": "currently_indexable_canonical",
+        "reason": "HTTP 200, robots allowed, no noindex, self-canonical, discoverable as sitemap URL or hreflang alternate."
+      },
+      {
+        "url": "https://www.chronopin.com/zh/tag/telecom",
+        "lastCrawled": "2026-11-15",
+        "status": 200,
+        "finalUrl": "https://www.chronopin.com/zh/tag/telecom",
+        "redirects": [],
+        "bytes": 856445,
+        "htmlLang": "zh-CN",
+        "title": "电信：即将到来的日期 · Chronopin在图钉页面播放在图钉页面播放在图钉页面播放在图钉页面播放在图钉页面播放在图钉页面播放在图钉页面播放在图钉页面播放在图钉页面播放在图钉页面播放在图钉页面播放在图钉页面播放在图钉页面播放在图钉页面播放在图钉页面播放在图钉页面播放在图钉页面播放在图钉页面播放在图钉页面播放",
+        "h1": "电信：即将到来的日期",
+        "canonical": [
+          "https://www.chronopin.com/zh/tag/telecom"
+        ],
+        "robots": [
+          "index, follow"
+        ],
+        "xRobotsTag": null,
+        "inSitemap": false,
+        "inSitemapAlternates": true,
+        "noindex": false,
+        "robotsAllowed": true,
+        "classification": "currently_indexable_canonical",
+        "reason": "HTTP 200, robots allowed, no noindex, self-canonical, discoverable as sitemap URL or hreflang alternate."
+      },
+      {
+        "url": "https://www.chronopin.com/tag/qualcomm",
+        "lastCrawled": "2026-11-15",
+        "status": 200,
+        "finalUrl": "https://www.chronopin.com/tag/qualcomm",
+        "redirects": [],
+        "bytes": 737709,
+        "htmlLang": "en-US",
+        "title": "Qualcomm: upcoming dates · ChronopinPlay on the pin's pagePlay on the pin's pagePlay on the pin's pagePlay on the pin's pagePlay on the pin's pagePlay on the pin's pagePlay on the pin's pagePlay on the pin's pagePlay on the pin's pagePlay on the pin's pagePlay on the pin's pagePlay on the pin's pagePlay on the pin's pagePlay on the pin's pagePlay on the pin's pagePlay on the pin's pagePlay on the pin's pagePlay on the pin's pagePlay on the pin's pagePlay on the pin's pagePlay on the pin's pagePlay on the pin's page",
+        "h1": "Qualcomm: upcoming dates",
+        "canonical": [
+          "https://www.chronopin.com/tag/qualcomm"
+        ],
+        "robots": [
+          "index, follow"
+        ],
+        "xRobotsTag": null,
+        "inSitemap": true,
+        "inSitemapAlternates": true,
+        "noindex": false,
+        "robotsAllowed": true,
+        "classification": "currently_indexable_canonical",
+        "reason": "HTTP 200, robots allowed, no noindex, self-canonical, discoverable as sitemap URL or hreflang alternate."
+      },
+      {
+        "url": "https://www.chronopin.com/company/lvmh",
+        "lastCrawled": "2026-11-15",
+        "status": 200,
+        "finalUrl": "https://www.chronopin.com/company/lvmh",
+        "redirects": [],
+        "bytes": 408972,
+        "htmlLang": "en-US",
+        "title": "LVMH: upcoming dates · ChronopinPlay on the pin's pagePlay on the pin's pagePlay on the pin's page",
+        "h1": "LVMH: upcoming dates",
+        "canonical": [
+          "https://www.chronopin.com/company/lvmh"
+        ],
+        "robots": [
+          "index, follow"
+        ],
+        "xRobotsTag": null,
+        "inSitemap": true,
+        "inSitemapAlternates": false,
+        "noindex": false,
+        "robotsAllowed": true,
+        "classification": "currently_indexable_canonical",
+        "reason": "HTTP 200, robots allowed, no noindex, self-canonical, discoverable as sitemap URL or hreflang alternate."
+      },
+      {
+        "url": "https://www.chronopin.com/ar/tag/qualcomm",
+        "lastCrawled": "2026-11-15",
+        "status": 200,
+        "finalUrl": "https://www.chronopin.com/ar/tag/qualcomm",
+        "redirects": [],
+        "bytes": 842524,
+        "htmlLang": "ar",
+        "title": "Qualcomm: المواعيد القادمة · Chronopinشغّل في صفحة الدبوسشغّل في صفحة الدبوسشغّل في صفحة الدبوسشغّل في صفحة الدبوسشغّل في صفحة الدبوسشغّل في صفحة الدبوسشغّل في صفحة الدبوسشغّل في صفحة الدبوسشغّل في صفحة الدبوسشغّل في صفحة الدبوسشغّل في صفحة الدبوسشغّل في صفحة الدبوسشغّل في صفحة الدبوسشغّل في صفحة الدبوسشغّل في صفحة الدبوسشغّل في صفحة الدبوسشغّل في صفحة الدبوسشغّل في صفحة الدبوسشغّل في صفحة الدبوسشغّل في صفحة الدبوسشغّل في صفحة الدبوسشغّل في صفحة الدبوس",
+        "h1": "Qualcomm: المواعيد القادمة",
+        "canonical": [
+          "https://www.chronopin.com/ar/tag/qualcomm"
+        ],
+        "robots": [
+          "index, follow"
+        ],
+        "xRobotsTag": null,
+        "inSitemap": false,
+        "inSitemapAlternates": true,
+        "noindex": false,
+        "robotsAllowed": true,
+        "classification": "currently_indexable_canonical",
+        "reason": "HTTP 200, robots allowed, no noindex, self-canonical, discoverable as sitemap URL or hreflang alternate."
+      },
+      {
+        "url": "https://www.chronopin.com/restaurants/saskatoon",
+        "lastCrawled": "2026-11-15",
+        "status": 200,
+        "finalUrl": "https://www.chronopin.com/restaurants/saskatoon",
+        "redirects": [],
+        "bytes": 329837,
+        "htmlLang": "en-US",
+        "title": "New & Upcoming Restaurants in Saskatoon · Chronopin",
+        "h1": "Saskatoon’snext great table.",
+        "canonical": [
+          "https://www.chronopin.com/restaurants/saskatoon"
+        ],
+        "robots": [
+          "index, follow"
+        ],
+        "xRobotsTag": null,
+        "inSitemap": true,
+        "inSitemapAlternates": false,
+        "noindex": false,
+        "robotsAllowed": true,
+        "classification": "currently_indexable_canonical",
+        "reason": "HTTP 200, robots allowed, no noindex, self-canonical, discoverable as sitemap URL or hreflang alternate."
+      },
+      {
+        "url": "https://www.chronopin.com/de/pin/2404/trump-greets-xi-jinping-at-joint-base-andrews",
+        "lastCrawled": "2026-11-15",
+        "status": 200,
+        "finalUrl": "https://www.chronopin.com/de/pin/2404/trump-greets-xi-jinping-at-joint-base-andrews",
+        "redirects": [],
+        "bytes": 476425,
+        "htmlLang": "de",
+        "title": "Trump empfängt Xi Jinping auf der Joint Base Andrews · Chronopin",
+        "h1": "Trump empfängt Xi Jinping auf der Joint Base Andrews",
+        "canonical": [
+          "https://www.chronopin.com/de/pin/2404/trump-greets-xi-jinping-at-joint-base-andrews"
+        ],
+        "robots": [
+          "index, follow"
+        ],
+        "xRobotsTag": null,
+        "inSitemap": false,
+        "inSitemapAlternates": true,
+        "noindex": false,
+        "pin": {
+          "id": 2404,
+          "locale": "de",
+          "title": "Trump Greets Xi Jinping at Joint Base Andrews",
+          "textChars": 4109,
+          "sourceCount": 11,
+          "distinctSourceUrls": 11,
+          "views": 20,
+          "favorites": 1,
+          "englishThin": false,
+          "translationTextReady": true,
+          "translatedTextDiffers": true
+        },
+        "robotsAllowed": true,
+        "classification": "currently_indexable_canonical",
+        "reason": "HTTP 200, robots allowed, no noindex, self-canonical, discoverable as sitemap URL or hreflang alternate."
+      },
+      {
+        "url": "https://www.chronopin.com/ja/tag/boeing",
+        "lastCrawled": "2026-11-15",
+        "status": 200,
+        "finalUrl": "https://www.chronopin.com/ja/tag/boeing",
+        "redirects": [],
+        "bytes": 866972,
+        "htmlLang": "ja",
+        "title": "Boeing：今後の日程 · Chronopinピンのページで再生ピンのページで再生ピンのページで再生ピンのページで再生ピンのページで再生ピンのページで再生ピンのページで再生ピンのページで再生ピンのページで再生ピンのページで再生ピンのページで再生ピンのページで再生ピンのページで再生ピンのページで再生ピンのページで再生ピンのページで再生ピンのページで再生ピンのページで再生ピンのページで再生ピンのページで再生ピンのページで再生ピンのページで再生",
+        "h1": "Boeing：今後の日程",
+        "canonical": [
+          "https://www.chronopin.com/ja/tag/boeing"
+        ],
+        "robots": [
+          "index, follow"
+        ],
+        "xRobotsTag": null,
+        "inSitemap": false,
+        "inSitemapAlternates": true,
+        "noindex": false,
+        "robotsAllowed": true,
+        "classification": "currently_indexable_canonical",
+        "reason": "HTTP 200, robots allowed, no noindex, self-canonical, discoverable as sitemap URL or hreflang alternate."
+      },
+      {
+        "url": "https://www.chronopin.com/pin/3626/salesforce-cuts-off-gainsight-apps-after-suspicious-access-to-customer-data",
+        "lastCrawled": "2026-11-15",
+        "status": 200,
+        "finalUrl": "https://www.chronopin.com/pin/3626/salesforce-cuts-off-gainsight-apps-after-suspicious-access-to-customer-data",
+        "redirects": [],
+        "bytes": 353509,
+        "htmlLang": "en-US",
+        "title": "Salesforce Cuts Off Gainsight Apps After Suspicious Access to Customer Data · Chronopin",
+        "h1": "Salesforce Cuts Off Gainsight Apps After Suspicious Access to Customer Data",
+        "canonical": [
+          "https://www.chronopin.com/pin/3626/salesforce-cuts-off-gainsight-apps-after-suspicious-access-to-customer-data"
+        ],
+        "robots": [
+          "index, follow"
+        ],
+        "xRobotsTag": null,
+        "inSitemap": true,
+        "inSitemapAlternates": false,
+        "noindex": false,
+        "pin": {
+          "id": 3626,
+          "locale": "en",
+          "title": "Salesforce Cuts Off Gainsight Apps After Suspicious Access to Customer Data",
+          "textChars": 1164,
+          "sourceCount": 6,
+          "distinctSourceUrls": 6,
+          "views": 17,
+          "favorites": 0,
+          "englishThin": false,
+          "translationTextReady": false
+        },
+        "robotsAllowed": true,
+        "classification": "currently_indexable_canonical",
+        "reason": "HTTP 200, robots allowed, no noindex, self-canonical, discoverable as sitemap URL or hreflang alternate."
+      },
+      {
+        "url": "https://www.chronopin.com/de/tag/restaurant",
+        "lastCrawled": "2026-11-15",
+        "status": 200,
+        "finalUrl": "https://www.chronopin.com/de/tag/restaurant",
+        "redirects": [],
+        "bytes": 1163972,
+        "htmlLang": "de",
+        "title": "Restaurant: anstehende Termine · ChronopinAuf der Seite des Pins abspielen",
+        "h1": "Restaurant: anstehende Termine",
+        "canonical": [
+          "https://www.chronopin.com/de/tag/restaurant"
+        ],
+        "robots": [
+          "index, follow"
+        ],
+        "xRobotsTag": null,
+        "inSitemap": false,
+        "inSitemapAlternates": true,
+        "noindex": false,
+        "robotsAllowed": true,
+        "classification": "currently_indexable_canonical",
+        "reason": "HTTP 200, robots allowed, no noindex, self-canonical, discoverable as sitemap URL or hreflang alternate."
+      },
+      {
+        "url": "https://www.chronopin.com/pin/3157/oracle-q1-fy2026-results-backlog-jumps-359-to-455-billion",
+        "lastCrawled": "2026-11-15",
+        "status": 200,
+        "finalUrl": "https://www.chronopin.com/pin/3157/oracle-q1-fy2026-results-backlog-jumps-359-to-455-billion",
+        "redirects": [],
+        "bytes": 338669,
+        "htmlLang": "en-US",
+        "title": "Oracle Q1 FY2026 Results: Backlog Jumps 359% to $455 Billion · Chronopin",
+        "h1": "Oracle Q1 FY2026 Results: Backlog Jumps 359% to $455 Billion",
+        "canonical": [
+          "https://www.chronopin.com/pin/3157/oracle-q1-fy2026-results-backlog-jumps-359-to-455-billion"
+        ],
+        "robots": [
+          "index, follow"
+        ],
+        "xRobotsTag": null,
+        "inSitemap": true,
+        "inSitemapAlternates": false,
+        "noindex": false,
+        "pin": {
+          "id": 3157,
+          "locale": "en",
+          "title": "Oracle Q1 FY2026 Results: Backlog Jumps 359% to $455 Billion",
+          "textChars": 1178,
+          "sourceCount": 5,
+          "distinctSourceUrls": 5,
+          "views": 15,
+          "favorites": 0,
+          "englishThin": false,
+          "translationTextReady": false
+        },
+        "robotsAllowed": true,
+        "classification": "currently_indexable_canonical",
+        "reason": "HTTP 200, robots allowed, no noindex, self-canonical, discoverable as sitemap URL or hreflang alternate."
+      },
+      {
+        "url": "https://www.chronopin.com/ar/tag/discounter",
+        "lastCrawled": "2026-11-15",
+        "status": 200,
+        "finalUrl": "https://www.chronopin.com/ar/tag/discounter",
+        "redirects": [],
+        "bytes": 535950,
+        "htmlLang": "ar",
+        "title": "Discounter: المواعيد القادمة · Chronopinشغّل في صفحة الدبوسشغّل في صفحة الدبوسشغّل في صفحة الدبوس",
+        "h1": "Discounter: المواعيد القادمة",
+        "canonical": [
+          "https://www.chronopin.com/ar/tag/discounter"
+        ],
+        "robots": [
+          "noindex, follow"
+        ],
+        "xRobotsTag": null,
+        "inSitemap": false,
+        "inSitemapAlternates": false,
+        "noindex": true,
+        "robotsAllowed": true,
+        "classification": "intentional_noindex_translated_topic",
+        "reason": "Discounter has 11 pins; translated topics require at least 50."
+      },
+      {
+        "url": "https://www.chronopin.com/ar/tag/telecom",
+        "lastCrawled": "2026-11-15",
+        "status": 200,
+        "finalUrl": "https://www.chronopin.com/ar/tag/telecom",
+        "redirects": [],
+        "bytes": 981155,
+        "htmlLang": "ar",
+        "title": "الاتصالات: المواعيد القادمة · Chronopinشغّل في صفحة الدبوسشغّل في صفحة الدبوسشغّل في صفحة الدبوسشغّل في صفحة الدبوسشغّل في صفحة الدبوسشغّل في صفحة الدبوسشغّل في صفحة الدبوسشغّل في صفحة الدبوسشغّل في صفحة الدبوسشغّل في صفحة الدبوسشغّل في صفحة الدبوسشغّل في صفحة الدبوسشغّل في صفحة الدبوسشغّل في صفحة الدبوسشغّل في صفحة الدبوسشغّل في صفحة الدبوسشغّل في صفحة الدبوسشغّل في صفحة الدبوسشغّل في صفحة الدبوس",
+        "h1": "الاتصالات: المواعيد القادمة",
+        "canonical": [
+          "https://www.chronopin.com/ar/tag/telecom"
+        ],
+        "robots": [
+          "index, follow"
+        ],
+        "xRobotsTag": null,
+        "inSitemap": false,
+        "inSitemapAlternates": true,
+        "noindex": false,
+        "robotsAllowed": true,
+        "classification": "currently_indexable_canonical",
+        "reason": "HTTP 200, robots allowed, no noindex, self-canonical, discoverable as sitemap URL or hreflang alternate."
+      },
+      {
+        "url": "https://www.chronopin.com/id/tag/restaurant",
+        "lastCrawled": "2026-11-15",
+        "status": 200,
+        "finalUrl": "https://www.chronopin.com/id/tag/restaurant",
+        "redirects": [],
+        "bytes": 1147183,
+        "htmlLang": "id",
+        "title": "Restaurant: tanggal mendatang · ChronopinPutar di halaman pin",
+        "h1": "Restaurant: tanggal mendatang",
+        "canonical": [
+          "https://www.chronopin.com/id/tag/restaurant"
+        ],
+        "robots": [
+          "index, follow"
+        ],
+        "xRobotsTag": null,
+        "inSitemap": false,
+        "inSitemapAlternates": true,
+        "noindex": false,
+        "robotsAllowed": true,
+        "classification": "currently_indexable_canonical",
+        "reason": "HTTP 200, robots allowed, no noindex, self-canonical, discoverable as sitemap URL or hreflang alternate."
+      },
+      {
+        "url": "https://www.chronopin.com/th/about",
+        "lastCrawled": "2026-11-14",
+        "status": 200,
+        "finalUrl": "https://www.chronopin.com/th/about",
+        "redirects": [],
+        "bytes": 329541,
+        "htmlLang": "th",
+        "title": "เกี่ยวกับเรา · Chronopin",
+        "h1": "เกี่ยวกับเรา",
+        "canonical": [
+          "https://www.chronopin.com/th/about"
+        ],
+        "robots": [
+          "index, follow"
+        ],
+        "xRobotsTag": null,
+        "inSitemap": false,
+        "inSitemapAlternates": true,
+        "noindex": false,
+        "robotsAllowed": true,
+        "classification": "currently_indexable_canonical",
+        "reason": "HTTP 200, robots allowed, no noindex, self-canonical, discoverable as sitemap URL or hreflang alternate."
+      },
+      {
+        "url": "https://www.chronopin.com/pin/4950/fcc-auction-114-opens-bidding-on-132-fm-radio-permits",
+        "lastCrawled": "2026-11-14",
+        "status": 200,
+        "finalUrl": "https://www.chronopin.com/pin/4950/fcc-auction-114-opens-bidding-on-132-fm-radio-permits",
+        "redirects": [],
+        "bytes": 287923,
+        "htmlLang": "en-US",
+        "title": "FCC Auction 114 Opens Bidding on 132 FM Radio Permits · Chronopin",
+        "h1": "FCC Auction 114 Opens Bidding on 132 FM Radio Permits",
+        "canonical": [
+          "https://www.chronopin.com/pin/4950/fcc-auction-114-opens-bidding-on-132-fm-radio-permits"
+        ],
+        "robots": [
+          "index, follow"
+        ],
+        "xRobotsTag": null,
+        "inSitemap": true,
+        "inSitemapAlternates": false,
+        "noindex": false,
+        "pin": {
+          "id": 4950,
+          "locale": "en",
+          "title": "FCC Auction 114 Opens Bidding on 132 FM Radio Permits",
+          "textChars": 1129,
+          "sourceCount": 7,
+          "distinctSourceUrls": 7,
+          "views": 16,
+          "favorites": 0,
+          "englishThin": false,
+          "translationTextReady": false
+        },
+        "robotsAllowed": true,
+        "classification": "currently_indexable_canonical",
+        "reason": "HTTP 200, robots allowed, no noindex, self-canonical, discoverable as sitemap URL or hreflang alternate."
+      },
+      {
+        "url": "https://www.chronopin.com/pin/5600/taylor-swift-wins-a-third-album-of-the-year-at-the-pandemic-grammys",
+        "lastCrawled": "2026-11-14",
+        "status": 200,
+        "finalUrl": "https://www.chronopin.com/pin/5600/taylor-swift-wins-a-third-album-of-the-year-at-the-pandemic-grammys",
+        "redirects": [],
+        "bytes": 1474317,
+        "htmlLang": "en-US",
+        "title": "Taylor Swift Wins a Third Album of the Year at the Pandemic Grammys · Chronopin",
+        "h1": "Taylor Swift Wins a Third Album of the Year at the Pandemic Grammys",
+        "canonical": [
+          "https://www.chronopin.com/pin/5600/taylor-swift-wins-a-third-album-of-the-year-at-the-pandemic-grammys"
+        ],
+        "robots": [
+          "index, follow"
+        ],
+        "xRobotsTag": null,
+        "inSitemap": true,
+        "inSitemapAlternates": false,
+        "noindex": false,
+        "pin": {
+          "id": 5600,
+          "locale": "en",
+          "title": "Taylor Swift Wins a Third Album of the Year at the Pandemic Grammys",
+          "textChars": 3024,
+          "sourceCount": 6,
+          "distinctSourceUrls": 6,
+          "views": 22,
+          "favorites": 0,
+          "englishThin": false,
+          "translationTextReady": true
+        },
+        "robotsAllowed": true,
+        "classification": "currently_indexable_canonical",
+        "reason": "HTTP 200, robots allowed, no noindex, self-canonical, discoverable as sitemap URL or hreflang alternate."
+      },
+      {
+        "url": "https://www.chronopin.com/vi/tag/award",
+        "lastCrawled": "2026-11-14",
+        "status": 200,
+        "finalUrl": "https://www.chronopin.com/vi/tag/award",
+        "redirects": [],
+        "bytes": 1633412,
+        "htmlLang": "vi",
+        "title": "Giải thưởng: các ngày sắp tới · ChronopinPhát trên trang của ghimPhát trên trang của ghimPhát trên trang của ghimPhát trên trang của ghimPhát trên trang của ghimPhát trên trang của ghimPhát trên trang của ghimPhát trên trang của ghimPhát trên trang của ghimPhát trên trang của ghimPhát trên trang của ghimPhát trên trang của ghimPhát trên trang của ghimPhát trên trang của ghimPhát trên trang của ghimPhát trên trang của ghimPhát trên trang của ghimPhát trên trang của ghimPhát trên trang của ghimPhát trên trang của ghimPhát trên trang của ghimPhát trên trang của ghimPhát trên trang của ghimPhát trên trang của ghimPhát trên trang của ghimPhát trên trang của ghimPhát trên trang của ghimPhát trên trang của ghimPhát trên trang của ghimPhát trên trang của ghimPhát trên trang của ghimPhát trên trang của ghimPhát trên trang của ghimPhát trên trang của ghimPhát trên trang của ghimPhát trên trang của ghimPhát trên trang của ghimPhát trên trang của ghimPhát trên trang của ghimPhát trên trang của ghimPhát trên trang của ghimPhát trên trang của ghimPhát trên trang của ghimPhát trên trang của ghimPhát trên trang của ghimPhát trên trang của ghimPhát trên trang của ghimPhát trên trang của ghimPhát trên trang của ghimPhát trên trang của ghim",
+        "h1": "Giải thưởng: các ngày sắp tới",
+        "canonical": [
+          "https://www.chronopin.com/vi/tag/award"
+        ],
+        "robots": [
+          "index, follow"
+        ],
+        "xRobotsTag": null,
+        "inSitemap": false,
+        "inSitemapAlternates": true,
+        "noindex": false,
+        "robotsAllowed": true,
+        "classification": "currently_indexable_canonical",
+        "reason": "HTTP 200, robots allowed, no noindex, self-canonical, discoverable as sitemap URL or hreflang alternate."
+      },
+      {
+        "url": "https://www.chronopin.com/it/tag/transport",
+        "lastCrawled": "2026-11-14",
+        "status": 200,
+        "finalUrl": "https://www.chronopin.com/it/tag/transport",
+        "redirects": [],
+        "bytes": 1200970,
+        "htmlLang": "it",
+        "title": "Trasporti: prossime date · ChronopinRiproduci nella pagina del pinRiproduci nella pagina del pinRiproduci nella pagina del pinRiproduci nella pagina del pinRiproduci nella pagina del pinRiproduci nella pagina del pinRiproduci nella pagina del pinRiproduci nella pagina del pinRiproduci nella pagina del pinRiproduci nella pagina del pinRiproduci nella pagina del pinRiproduci nella pagina del pinRiproduci nella pagina del pinRiproduci nella pagina del pinRiproduci nella pagina del pinRiproduci nella pagina del pinRiproduci nella pagina del pinRiproduci nella pagina del pinRiproduci nella pagina del pinRiproduci nella pagina del pinRiproduci nella pagina del pinRiproduci nella pagina del pinRiproduci nella pagina del pinRiproduci nella pagina del pinRiproduci nella pagina del pinRiproduci nella pagina del pinRiproduci nella pagina del pinRiproduci nella pagina del pinRiproduci nella pagina del pin",
+        "h1": "Trasporti: prossime date",
+        "canonical": [
+          "https://www.chronopin.com/it/tag/transport"
+        ],
+        "robots": [
+          "index, follow"
+        ],
+        "xRobotsTag": null,
+        "inSitemap": false,
+        "inSitemapAlternates": true,
+        "noindex": false,
+        "robotsAllowed": true,
+        "classification": "currently_indexable_canonical",
+        "reason": "HTTP 200, robots allowed, no noindex, self-canonical, discoverable as sitemap URL or hreflang alternate."
+      },
+      {
+        "url": "https://www.chronopin.com/es/tag/polymarket",
+        "lastCrawled": "2026-11-14",
+        "status": 200,
+        "finalUrl": "https://www.chronopin.com/es/tag/polymarket",
+        "redirects": [],
+        "bytes": 1891253,
+        "htmlLang": "es",
+        "title": "Polymarket: próximas fechas · ChronopinReproducir en la página del pinReproducir en la página del pinReproducir en la página del pinReproducir en la página del pinReproducir en la página del pinReproducir en la página del pinReproducir en la página del pinReproducir en la página del pinReproducir en la página del pinReproducir en la página del pinReproducir en la página del pinReproducir en la página del pinReproducir en la página del pinReproducir en la página del pinReproducir en la página del pinReproducir en la página del pinReproducir en la página del pinReproducir en la página del pinReproducir en la página del pinReproducir en la página del pinReproducir en la página del pinReproducir en la página del pin",
+        "h1": "Polymarket: próximas fechas",
+        "canonical": [
+          "https://www.chronopin.com/es/tag/polymarket"
+        ],
+        "robots": [
+          "index, follow"
+        ],
+        "xRobotsTag": null,
+        "inSitemap": false,
+        "inSitemapAlternates": true,
+        "noindex": false,
+        "robotsAllowed": true,
+        "classification": "currently_indexable_canonical",
+        "reason": "HTTP 200, robots allowed, no noindex, self-canonical, discoverable as sitemap URL or hreflang alternate."
+      },
+      {
+        "url": "https://www.chronopin.com/pin/5867/pepsico-names-walmart-us-cfo-steve-schmitt-as-its-chief-financial-officer",
+        "lastCrawled": "2026-11-14",
+        "status": 200,
+        "finalUrl": "https://www.chronopin.com/pin/5867/pepsico-names-walmart-us-cfo-steve-schmitt-as-its-chief-financial-officer",
+        "redirects": [],
+        "bytes": 280436,
+        "htmlLang": "en-US",
+        "title": "PepsiCo Names Walmart US CFO Steve Schmitt as Its Chief Financial Officer · Chronopin",
+        "h1": "PepsiCo Names Walmart US CFO Steve Schmitt as Its Chief Financial Officer",
+        "canonical": [
+          "https://www.chronopin.com/pin/5867/pepsico-names-walmart-us-cfo-steve-schmitt-as-its-chief-financial-officer"
+        ],
+        "robots": [
+          "index, follow"
+        ],
+        "xRobotsTag": null,
+        "inSitemap": true,
+        "inSitemapAlternates": false,
+        "noindex": false,
+        "pin": {
+          "id": 5867,
+          "locale": "en",
+          "title": "PepsiCo Names Walmart US CFO Steve Schmitt as Its Chief Financial Officer",
+          "textChars": 955,
+          "sourceCount": 3,
+          "distinctSourceUrls": 3,
+          "views": 18,
+          "favorites": 0,
+          "englishThin": false,
+          "translationTextReady": false
+        },
+        "robotsAllowed": true,
+        "classification": "currently_indexable_canonical",
+        "reason": "HTTP 200, robots allowed, no noindex, self-canonical, discoverable as sitemap URL or hreflang alternate."
+      },
+      {
+        "url": "https://www.chronopin.com/pin/3392/g2e-2026-the-global-gaming-expo-at-the-venetian-expo",
+        "lastCrawled": "2026-11-14",
+        "status": 200,
+        "finalUrl": "https://www.chronopin.com/pin/3392/g2e-2026-the-global-gaming-expo-at-the-venetian-expo",
+        "redirects": [],
+        "bytes": 282555,
+        "htmlLang": "en-US",
+        "title": "G2E 2026, the Global Gaming Expo, at the Venetian Expo · Chronopin",
+        "h1": "G2E 2026, the Global Gaming Expo, at the Venetian Expo",
+        "canonical": [
+          "https://www.chronopin.com/pin/3392/g2e-2026-the-global-gaming-expo-at-the-venetian-expo"
+        ],
+        "robots": [
+          "index, follow"
+        ],
+        "xRobotsTag": null,
+        "inSitemap": true,
+        "inSitemapAlternates": false,
+        "noindex": false,
+        "pin": {
+          "id": 3392,
+          "locale": "en",
+          "title": "G2E 2026, the Global Gaming Expo, at the Venetian Expo",
+          "textChars": 1124,
+          "sourceCount": 3,
+          "distinctSourceUrls": 3,
+          "views": 17,
+          "favorites": 0,
+          "englishThin": false,
+          "translationTextReady": false
+        },
+        "robotsAllowed": true,
+        "classification": "currently_indexable_canonical",
+        "reason": "HTTP 200, robots allowed, no noindex, self-canonical, discoverable as sitemap URL or hreflang alternate."
+      },
+      {
+        "url": "https://www.chronopin.com/de/tag/prediction-market",
+        "lastCrawled": "2026-11-14",
+        "status": 200,
+        "finalUrl": "https://www.chronopin.com/de/tag/prediction-market",
+        "redirects": [],
+        "bytes": 2105502,
+        "htmlLang": "de",
+        "title": "Prediction Market: anstehende Termine · ChronopinAuf der Seite des Pins abspielenAuf der Seite des Pins abspielenAuf der Seite des Pins abspielenAuf der Seite des Pins abspielenAuf der Seite des Pins abspielenAuf der Seite des Pins abspielenAuf der Seite des Pins abspielenAuf der Seite des Pins abspielenAuf der Seite des Pins abspielenAuf der Seite des Pins abspielenAuf der Seite des Pins abspielenAuf der Seite des Pins abspielenAuf der Seite des Pins abspielenAuf der Seite des Pins abspielenAuf der Seite des Pins abspielenAuf der Seite des Pins abspielenAuf der Seite des Pins abspielenAuf der Seite des Pins abspielenAuf der Seite des Pins abspielenAuf der Seite des Pins abspielenAuf der Seite des Pins abspielenAuf der Seite des Pins abspielenAuf der Seite des Pins abspielenAuf der Seite des Pins abspielenAuf der Seite des Pins abspielenAuf der Seite des Pins abspielenAuf der Seite des Pins abspielenAuf der Seite des Pins abspielenAuf der Seite des Pins abspielenAuf der Seite des Pins abspielenAuf der Seite des Pins abspielenAuf der Seite des Pins abspielenAuf der Seite des Pins abspielenAuf der Seite des Pins abspielenAuf der Seite des Pins abspielenAuf der Seite des Pins abspielenAuf der Seite des Pins abspielenAuf der Seite des Pins abspielenAuf der Seite des Pins abspielenAuf der Seite des Pins abspielen",
+        "h1": "Prediction Market: anstehende Termine",
+        "canonical": [
+          "https://www.chronopin.com/de/tag/prediction-market"
+        ],
+        "robots": [
+          "index, follow"
+        ],
+        "xRobotsTag": null,
+        "inSitemap": false,
+        "inSitemapAlternates": true,
+        "noindex": false,
+        "robotsAllowed": true,
+        "classification": "currently_indexable_canonical",
+        "reason": "HTTP 200, robots allowed, no noindex, self-canonical, discoverable as sitemap URL or hreflang alternate."
+      },
+      {
+        "url": "https://www.chronopin.com/pin/4002/qualcomm-and-arm-hold-bench-trial-on-royalty-free-licence-terms",
+        "lastCrawled": "2026-11-14",
+        "status": 200,
+        "finalUrl": "https://www.chronopin.com/pin/4002/qualcomm-and-arm-hold-bench-trial-on-royalty-free-licence-terms",
+        "redirects": [],
+        "bytes": 324315,
+        "htmlLang": "en-US",
+        "title": "Qualcomm and Arm Hold Bench Trial on Royalty-Free Licence Terms · Chronopin",
+        "h1": "Qualcomm and Arm Hold Bench Trial on Royalty-Free Licence Terms",
+        "canonical": [
+          "https://www.chronopin.com/pin/4002/qualcomm-and-arm-hold-bench-trial-on-royalty-free-licence-terms"
+        ],
+        "robots": [
+          "index, follow"
+        ],
+        "xRobotsTag": null,
+        "inSitemap": true,
+        "inSitemapAlternates": true,
+        "noindex": false,
+        "pin": {
+          "id": 4002,
+          "locale": "en",
+          "title": "Qualcomm and Arm Hold Bench Trial on Royalty-Free Licence Terms",
+          "textChars": 1394,
+          "sourceCount": 4,
+          "distinctSourceUrls": 4,
+          "views": 42,
+          "favorites": 0,
+          "englishThin": false,
+          "translationTextReady": true
+        },
+        "robotsAllowed": true,
+        "classification": "currently_indexable_canonical",
+        "reason": "HTTP 200, robots allowed, no noindex, self-canonical, discoverable as sitemap URL or hreflang alternate."
+      },
+      {
+        "url": "https://www.chronopin.com/pin/2965/tsmc-2026-north-america-oip-ecosystem-forum-in-santa-clara",
+        "lastCrawled": "2026-11-14",
+        "status": 200,
+        "finalUrl": "https://www.chronopin.com/pin/2965/tsmc-2026-north-america-oip-ecosystem-forum-in-santa-clara",
+        "redirects": [],
+        "bytes": 291963,
+        "htmlLang": "en-US",
+        "title": "TSMC 2026 North America OIP Ecosystem Forum in Santa Clara · Chronopin",
+        "h1": "TSMC 2026 North America OIP Ecosystem Forum in Santa Clara",
+        "canonical": [
+          "https://www.chronopin.com/pin/2965/tsmc-2026-north-america-oip-ecosystem-forum-in-santa-clara"
+        ],
+        "robots": [
+          "index, follow"
+        ],
+        "xRobotsTag": null,
+        "inSitemap": true,
+        "inSitemapAlternates": false,
+        "noindex": false,
+        "pin": {
+          "id": 2965,
+          "locale": "en",
+          "title": "TSMC 2026 North America OIP Ecosystem Forum in Santa Clara",
+          "textChars": 1234,
+          "sourceCount": 6,
+          "distinctSourceUrls": 6,
+          "views": 14,
+          "favorites": 0,
+          "englishThin": false,
+          "translationTextReady": true
+        },
+        "robotsAllowed": true,
+        "classification": "currently_indexable_canonical",
+        "reason": "HTTP 200, robots allowed, no noindex, self-canonical, discoverable as sitemap URL or hreflang alternate."
+      }
+    ]
+  },
+  "robotsBatch": {
+    "population": 83,
+    "visibleExamplesInspected": 83,
+    "counts": {
+      "login": 55,
+      "respond": 28
+    },
+    "unintendedPublicUrlsFound": 0,
+    "pathnameRuleMatches": [
+      {
+        "pathname": "/hi/login",
+        "matchedRule": "/hi/login"
+      },
+      {
+        "pathname": "/ja/respond/14148",
+        "matchedRule": "/ja/respond/"
+      },
+      {
+        "pathname": "/es/respond/14234",
+        "matchedRule": "/es/respond/"
+      },
+      {
+        "pathname": "/es/login",
+        "matchedRule": "/es/login"
+      },
+      {
+        "pathname": "/zh/login",
+        "matchedRule": "/zh/login"
+      },
+      {
+        "pathname": "/vi/login",
+        "matchedRule": "/vi/login"
+      },
+      {
+        "pathname": "/ms/respond/7464",
+        "matchedRule": "/ms/respond/"
+      },
+      {
+        "pathname": "/pt/login",
+        "matchedRule": "/pt/login"
+      },
+      {
+        "pathname": "/ru/login",
+        "matchedRule": "/ru/login"
+      },
+      {
+        "pathname": "/th/login",
+        "matchedRule": "/th/login"
+      },
+      {
+        "pathname": "/respond/1971",
+        "matchedRule": "/respond/"
+      },
+      {
+        "pathname": "/ms/login",
+        "matchedRule": "/ms/login"
+      },
+      {
+        "pathname": "/ar/login",
+        "matchedRule": "/ar/login"
+      },
+      {
+        "pathname": "/respond/1435",
+        "matchedRule": "/respond/"
+      },
+      {
+        "pathname": "/respond/7344",
+        "matchedRule": "/respond/"
+      },
+      {
+        "pathname": "/ms/login",
+        "matchedRule": "/ms/login"
+      },
+      {
+        "pathname": "/login",
+        "matchedRule": "/login"
+      },
+      {
+        "pathname": "/zh/login",
+        "matchedRule": "/zh/login"
+      },
+      {
+        "pathname": "/es/login",
+        "matchedRule": "/es/login"
+      },
+      {
+        "pathname": "/login",
+        "matchedRule": "/login"
+      },
+      {
+        "pathname": "/zh/login",
+        "matchedRule": "/zh/login"
+      },
+      {
+        "pathname": "/vi/login",
+        "matchedRule": "/vi/login"
+      },
+      {
+        "pathname": "/respond/6020",
+        "matchedRule": "/respond/"
+      },
+      {
+        "pathname": "/es/login",
+        "matchedRule": "/es/login"
+      },
+      {
+        "pathname": "/respond/5472",
+        "matchedRule": "/respond/"
+      },
+      {
+        "pathname": "/vi/login",
+        "matchedRule": "/vi/login"
+      },
+      {
+        "pathname": "/es/login",
+        "matchedRule": "/es/login"
+      },
+      {
+        "pathname": "/respond/7050",
+        "matchedRule": "/respond/"
+      },
+      {
+        "pathname": "/respond/6785",
+        "matchedRule": "/respond/"
+      },
+      {
+        "pathname": "/es/login",
+        "matchedRule": "/es/login"
+      },
+      {
+        "pathname": "/id/login",
+        "matchedRule": "/id/login"
+      },
+      {
+        "pathname": "/ar/login",
+        "matchedRule": "/ar/login"
+      },
+      {
+        "pathname": "/id/login",
+        "matchedRule": "/id/login"
+      },
+      {
+        "pathname": "/fr/login",
+        "matchedRule": "/fr/login"
+      },
+      {
+        "pathname": "/respond/6468",
+        "matchedRule": "/respond/"
+      },
+      {
+        "pathname": "/ru/login",
+        "matchedRule": "/ru/login"
+      },
+      {
+        "pathname": "/ms/login",
+        "matchedRule": "/ms/login"
+      },
+      {
+        "pathname": "/respond/5396",
+        "matchedRule": "/respond/"
+      },
+      {
+        "pathname": "/th/login",
+        "matchedRule": "/th/login"
+      },
+      {
+        "pathname": "/login",
+        "matchedRule": "/login"
+      },
+      {
+        "pathname": "/pt/login",
+        "matchedRule": "/pt/login"
+      },
+      {
+        "pathname": "/hi/login",
+        "matchedRule": "/hi/login"
+      },
+      {
+        "pathname": "/pt/respond/3417",
+        "matchedRule": "/pt/respond/"
+      },
+      {
+        "pathname": "/ms/login",
+        "matchedRule": "/ms/login"
+      },
+      {
+        "pathname": "/ms/login",
+        "matchedRule": "/ms/login"
+      },
+      {
+        "pathname": "/ja/login",
+        "matchedRule": "/ja/login"
+      },
+      {
+        "pathname": "/ru/login",
+        "matchedRule": "/ru/login"
+      },
+      {
+        "pathname": "/hi/login",
+        "matchedRule": "/hi/login"
+      },
+      {
+        "pathname": "/respond/1412",
+        "matchedRule": "/respond/"
+      },
+      {
+        "pathname": "/hi/login",
+        "matchedRule": "/hi/login"
+      },
+      {
+        "pathname": "/login",
+        "matchedRule": "/login"
+      },
+      {
+        "pathname": "/fr/respond/5190",
+        "matchedRule": "/fr/respond/"
+      },
+      {
+        "pathname": "/es/login",
+        "matchedRule": "/es/login"
+      },
+      {
+        "pathname": "/de/login",
+        "matchedRule": "/de/login"
+      },
+      {
+        "pathname": "/id/login",
+        "matchedRule": "/id/login"
+      },
+      {
+        "pathname": "/ru/login",
+        "matchedRule": "/ru/login"
+      },
+      {
+        "pathname": "/pt/login",
+        "matchedRule": "/pt/login"
+      },
+      {
+        "pathname": "/ru/login",
+        "matchedRule": "/ru/login"
+      },
+      {
+        "pathname": "/es/respond/5446",
+        "matchedRule": "/es/respond/"
+      },
+      {
+        "pathname": "/login",
+        "matchedRule": "/login"
+      },
+      {
+        "pathname": "/zh/login",
+        "matchedRule": "/zh/login"
+      },
+      {
+        "pathname": "/ja/respond/5014",
+        "matchedRule": "/ja/respond/"
+      },
+      {
+        "pathname": "/ar/respond/3550",
+        "matchedRule": "/ar/respond/"
+      },
+      {
+        "pathname": "/ko/respond/5100",
+        "matchedRule": "/ko/respond/"
+      },
+      {
+        "pathname": "/ru/login",
+        "matchedRule": "/ru/login"
+      },
+      {
+        "pathname": "/ru/login",
+        "matchedRule": "/ru/login"
+      },
+      {
+        "pathname": "/ru/respond/1288",
+        "matchedRule": "/ru/respond/"
+      },
+      {
+        "pathname": "/ru/respond/3519",
+        "matchedRule": "/ru/respond/"
+      },
+      {
+        "pathname": "/ru/respond/1923",
+        "matchedRule": "/ru/respond/"
+      },
+      {
+        "pathname": "/zh/respond/5007",
+        "matchedRule": "/zh/respond/"
+      },
+      {
+        "pathname": "/ru/login",
+        "matchedRule": "/ru/login"
+      },
+      {
+        "pathname": "/ru/login",
+        "matchedRule": "/ru/login"
+      },
+      {
+        "pathname": "/ru/login",
+        "matchedRule": "/ru/login"
+      },
+      {
+        "pathname": "/ar/respond/3056",
+        "matchedRule": "/ar/respond/"
+      },
+      {
+        "pathname": "/ru/respond/1868",
+        "matchedRule": "/ru/respond/"
+      },
+      {
+        "pathname": "/ru/respond/687",
+        "matchedRule": "/ru/respond/"
+      },
+      {
+        "pathname": "/respond/1852",
+        "matchedRule": "/respond/"
+      },
+      {
+        "pathname": "/fr/respond/4833",
+        "matchedRule": "/fr/respond/"
+      },
+      {
+        "pathname": "/ar/login",
+        "matchedRule": "/ar/login"
+      },
+      {
+        "pathname": "/login",
+        "matchedRule": "/login"
+      },
+      {
+        "pathname": "/fr/login",
+        "matchedRule": "/fr/login"
+      },
+      {
+        "pathname": "/fr/login",
+        "matchedRule": "/fr/login"
+      },
+      {
+        "pathname": "/fr/login",
+        "matchedRule": "/fr/login"
+      }
+    ],
+    "liveReadbackSample": [
+      {
+        "url": "https://www.chronopin.com/hi/login?redirect=/pin/7309/meta-data-centre-fort-worth-texas-operational",
+        "status": 200,
+        "finalUrl": "https://www.chronopin.com/hi/login?redirect=/pin/7309/meta-data-centre-fort-worth-texas-operational",
+        "noindex": true,
+        "canonical": [
+          "https://www.chronopin.com/hi"
+        ],
+        "bytes": 191061
+      },
+      {
+        "url": "https://www.chronopin.com/ja/respond/14148",
+        "status": 200,
+        "finalUrl": "https://www.chronopin.com/ja/respond/14148",
+        "noindex": true,
+        "canonical": [
+          "https://www.chronopin.com/ja"
+        ],
+        "bytes": 145370
+      },
+      {
+        "url": "https://www.chronopin.com/es/respond/14234",
+        "status": 200,
+        "finalUrl": "https://www.chronopin.com/es/respond/14234",
+        "noindex": true,
+        "canonical": [
+          "https://www.chronopin.com/es"
+        ],
+        "bytes": 201401
+      },
+      {
+        "url": "https://www.chronopin.com/es/login?redirect=/tag/stockholm",
+        "status": 200,
+        "finalUrl": "https://www.chronopin.com/es/login?redirect=/tag/stockholm",
+        "noindex": true,
+        "canonical": [
+          "https://www.chronopin.com/es"
+        ],
+        "bytes": 201040
+      },
+      {
+        "url": "https://www.chronopin.com/zh/login?redirect=/pin/6547/clark-gable-s-duesenberg-ssj-wins-best-of-show-at-the-75th-pebble-beach-concours",
+        "status": 200,
+        "finalUrl": "https://www.chronopin.com/zh/login?redirect=/pin/6547/clark-gable-s-duesenberg-ssj-wins-best-of-show-at-the-75th-pebble-beach-concours",
+        "noindex": true,
+        "canonical": [
+          "https://www.chronopin.com/zh"
+        ],
+        "bytes": 135594
+      },
+      {
+        "url": "https://www.chronopin.com/vi/login?redirect=/pin/6510/japan-mobility-show-bizweek-2026-opens-at-makuhari-messe-beside-ceatec",
+        "status": 200,
+        "finalUrl": "https://www.chronopin.com/vi/login?redirect=/pin/6510/japan-mobility-show-bizweek-2026-opens-at-makuhari-messe-beside-ceatec",
+        "noindex": true,
+        "canonical": [
+          "https://www.chronopin.com/vi"
+        ],
+        "bytes": 191897
+      },
+      {
+        "url": "https://www.chronopin.com/ms/respond/7464",
+        "status": 200,
+        "finalUrl": "https://www.chronopin.com/ms/respond/7464",
+        "noindex": true,
+        "canonical": [
+          "https://www.chronopin.com/ms"
+        ],
+        "bytes": 196374
+      },
+      {
+        "url": "https://www.chronopin.com/pt/login?redirect=/pin/7356/microsoft-data-centre-espoo-under-construction",
+        "status": 200,
+        "finalUrl": "https://www.chronopin.com/pt/login?redirect=/pin/7356/microsoft-data-centre-espoo-under-construction",
+        "noindex": true,
+        "canonical": [
+          "https://www.chronopin.com/pt"
+        ],
+        "bytes": 198585
+      },
+      {
+        "url": "https://www.chronopin.com/ru/login?redirect=/pin/7355/microsoft-data-centre-cawley-road-brooklyn-melbourne-operational",
+        "status": 200,
+        "finalUrl": "https://www.chronopin.com/ru/login?redirect=/pin/7355/microsoft-data-centre-cawley-road-brooklyn-melbourne-operational",
+        "noindex": true,
+        "canonical": [
+          "https://www.chronopin.com/ru"
+        ],
+        "bytes": 202084
+      },
+      {
+        "url": "https://www.chronopin.com/th/login?redirect=/pin/7200/weinberg-commons-cherry-hill-affordable-housing",
+        "status": 200,
+        "finalUrl": "https://www.chronopin.com/th/login?redirect=/pin/7200/weinberg-commons-cherry-hill-affordable-housing",
+        "noindex": true,
+        "canonical": [
+          "https://www.chronopin.com/th"
+        ],
+        "bytes": 182278
+      }
+    ]
+  },
+  "evidence": {
+    "crawledReport": "https://search.google.com/search-console/index/drilldown?resource_id=sc-domain%3Achronopin.com&item_key=CAMYFyAC",
+    "robotsReport": "https://search.google.com/search-console/index/drilldown?resource_id=sc-domain%3Achronopin.com&item_key=CAMYByAC",
+    "googleDocumentation": "https://support.google.com/webmasters/answer/7440203?hl=en",
+    "scratchDirectory": ".scrape/seo-exclusions-2026-11-21"
+  },
+  "changes": {
+    "applicationCode": false,
+    "productionData": false,
+    "deployment": false,
+    "translationsRun": false,
+    "indexingRequestsSubmitted": false
+  },
+  "followups": [
+    {
+      "type": "content_enrichment_candidate",
+      "pinId": 3780,
+      "reason": "795 English text characters; needs substantive sourced enrichment to pass existing 900-character gate."
+    },
+    {
+      "type": "remaining_sampling",
+      "remainingOutsideBatch": 7258,
+      "reason": "This batch cannot establish the reason for every URL in the population."
+    }
+  ]
+}
