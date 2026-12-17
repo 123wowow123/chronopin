@@ -8,17 +8,24 @@ import type { ForecastLine } from '@/lib/industryForecast';
 import { saveForecastSnapshot } from '../model/industryForecast';
 import { industryForecastRequest } from './pinApi';
 
-const BASE = 'https://ramp.com/data/ai-index/chart-data';
+const PAGE = 'https://ramp.com/data/ai-index';
+const UA = { 'User-Agent': 'Mozilla/5.0 (compatible; ChronoPin job)' };
 export const RAMP_TOKEN_ROWS = { volume: 'ramp-token-volume', spend: 'ramp-token-spend', price: 'ramp-token-price' } as const;
 
-type Usage = { period_end: string; metric_key: string; model_maker: string; metric_value: number | null };
+type Usage = { dimension_type?: string; period_end: string; metric_key: string; model_maker: string; metric_value: number | null };
 type Price = { usage_date: string; token_type: string; series_key: string; price_per_million: number | null };
 
 const MAKERS: [string, string][] = [['anthropic', 'Anthropic'], ['openai', 'OpenAI'], ['google', 'Google']];
 const round = (v: number, d: number) => Math.round(v * 10 ** d) / 10 ** d;
 
-async function feed<T>(name: string): Promise<T[]> {
-  const res = await fetch(`${BASE}/${name}`, { headers: { 'User-Agent': 'Mozilla/5.0 (compatible; ChronoPin job)' }, signal: AbortSignal.timeout(60_000) });
+// The feeds moved (Dec 2026) from /chart-data/<name> to /token-data/<name>?version=<dataVersion>;
+// the version string changes with each data release and is read from the page itself.
+export function dataVersionOf(html: string): string | null {
+  return /dataVersion\\?":\\?"([A-Za-z0-9]+)/.exec(html)?.[1] ?? null;
+}
+
+async function feed<T>(name: string, version: string): Promise<T[]> {
+  const res = await fetch(`${PAGE}/token-data/${name}?version=${version}`, { headers: UA, signal: AbortSignal.timeout(60_000) });
   if (!res.ok) throw new Error(`Ramp ${name} answered ${res.status}`);
   const rows = await res.json();
   if (!Array.isArray(rows) || !rows.length) throw new Error(`Ramp ${name} returned no rows`);
@@ -29,7 +36,7 @@ async function feed<T>(name: string): Promise<T[]> {
 export function usageLines(rows: Usage[], metric: 'token_volume' | 'token_spend', scale: number, digits: number): ForecastLine[] {
   const weeks = new Map<string, Map<string, number>>();
   for (const r of rows) {
-    if (r.metric_key !== metric || r.metric_value == null) continue;
+    if (r.metric_key !== metric || r.metric_value == null || r.dimension_type === 'model') continue; // maker rows only: model rows would double-count
     const w = weeks.get(r.period_end) ?? new Map<string, number>();
     w.set(r.model_maker, (w.get(r.model_maker) ?? 0) + r.metric_value);
     weeks.set(r.period_end, w);
@@ -56,7 +63,10 @@ export function priceLines(rows: Price[]): ForecastLine[] {
 // Fetches the feeds and replaces the three rows' lines here and, when the run
 // writes to production, there. Throws if a row is missing (npm run industry:forecasts).
 export async function refreshRampTokens(): Promise<{ through: string; weeks: number; production: boolean }> {
-  const [usage, prices] = await Promise.all([feed<Usage>('tokenVolumes'), feed<Price>('tokenPrices')]);
+  const page = await fetch(PAGE, { headers: UA, signal: AbortSignal.timeout(60_000) });
+  const version = page.ok ? dataVersionOf(await page.text()) : null;
+  if (!version) throw new Error(`Ramp page gave no dataVersion (${page.status})`);
+  const [usage, prices] = await Promise.all([feed<Usage>('tokenVolumes', version), feed<Price>('tokenPrices', version)]);
   const sets: [string, ForecastLine[]][] = [
     // The feed already reports trillions of tokens and millions of dollars (dividing
     // by 1e12 / 1e6 flattened every line to 0), so no scaling.
