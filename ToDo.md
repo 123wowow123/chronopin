@@ -462,6 +462,36 @@ Synced `5` venues (`8` newly priced items across `USD` and `JPY`) to local and p
 
 ## All-cities menu photo and review inventory — updated November 20, 2026
 
+**December 17 — Boston** — Verified three beverage photos and three review excerpts across Regina Pizzeria, James Hook, Parker’s Restaurant and Black Lamb. All 12 image files passed. One HTTP 502 on a read recovered after a pause and 15-second request spacing. No HTTP 429 responses. [Report and remaining gaps](.scrape/menu-sync-2026-11-29/large-dec17m/round.md)
+
+**December 17 — San Diego, Union Gaslamp and Maranello** — Verified three review excerpts across eight Union menu entries and four Maranello wine photos. All 16 files passed. No Chronopin rate limits. Maranello’s external menu returned 404, so the photos reflect the active Chronopin listings. [Report and remaining gaps](.scrape/menu-sync-2026-11-29/large-dec17l/round.md)
+
+**December 17 — San Diego** — Verified four Zuma drink product photos and three review excerpts at Shawarma Guys South Park and Hodad’s Ocean Beach. All 16 public files passed. No Chronopin rate limits. Restored Lola 55’s underlying record after confirming its specials Drinks tab already had both photos. [Report and remaining gaps](.scrape/menu-sync-2026-11-29/large-dec17k/round.md)
+
+**December 17 — Takami, Redbird and Perch LA** — Verified three Takami photos and six dish excerpts from two reviews across three production menus. All 12 public files passed. Chronopin returned no rate-limit responses. The Perch chocolate pot de crème and Redbird ricotta fritters still need photos. [Report and remaining gaps](.scrape/menu-sync-2026-11-29/large-dec17j/round.md)
+
+**December 17 — Guelaguetza, Original Tommy’s and Perch LA** — Verified three new photos and three excerpts across three production menus. All 12 public image files passed. Chronopin returned no rate-limit responses. Held Roscoe’s following its suspension announcement. Next, check Perch and Redbird dessert photos. [Report and remaining gaps](.scrape/menu-sync-2026-11-29/large-dec17i/round.md)
+
+**December 17 — Los Angeles food trucks and Pink’s** — Verified four drink photo placements from three existing images and four excerpts from three reviews on four production menus. All 12 public files passed. Chronopin returned no rate-limit responses. An external blog returned 429 and was skipped. Next, check Hollywood Roscoe’s portion and side matches. [Report and remaining gaps](.scrape/menu-sync-2026-11-29/large-dec17h/round.md)
+
+**December 17 — Los Angeles** — Verified five menu photos and five excerpts from three reviews at Original Tommy’s, Philippe the Original, The Apple Pan and Holbox. All 20 public image files passed. No production rate-limit responses. Next, seek larger photos for Leo’s La Brea truck. [Report and remaining gaps](.scrape/menu-sync-2026-11-29/large-dec17g/round.md)
+
+**December 17 — Gunny’s Pub, RPM Steak and Tanta in Chicago** — Verified four photos and two dish reviews across three production menus. All 16 public image files passed. Chronopin returned no rate-limit responses. One external blog returned 429 and was skipped. Next, look for portion-specific photos of RPM Steak’s king crab. [Report and remaining gaps](.scrape/menu-sync-2026-11-29/large-dec17f/round.md)
+
+**December 17 — Chicago** — Verified six photo additions and two review excerpts across four production menus. All 24 image files passed and Chronopin returned no rate-limit responses. Next, check portion-specific photos for Portillo’s and Pequod’s. [Report and remaining gaps](.scrape/menu-sync-2026-11-29/large-dec17e/round.md)
+
+**December 17 — Flagstaff** — Verified four new dish photos and four sourced reviews on five production menus. All 16 image files passed. No pending changes in this batch or production rate-limit responses. Next, look for Pizzicletta photos of marinara, rosemary focaccia and gelato. [Report and remaining gaps](.scrape/menu-sync-2026-11-29/large-dec17d/round.md)
+
+**December 17 — New York, San Antonio area and Flagstaff** — Verified three photo additions and seven review excerpts on six production menus. All 12 public image files passed. No pending changes in this batch or production rate-limit responses. Next, check Flagstaff for labeled dish photos. [Report and remaining gaps](.scrape/menu-sync-2026-11-29/large-dec17a/round.md)
+
+**December 16 — Dallas, San Antonio, Coral Gables, Boston and Chicago** — Verified 64 photos on 80 menu entries and four review excerpts on five entries across seven restaurants. All 256 image files passed. No pending writes or production rate-limit responses. [Report and remaining gaps](.scrape/menu-sync-2026-11-29/large-dec16ay/round.md)
+
+**December 16 — Boston, Charlotte, Philadelphia and Columbus** — Verified 66 new menu photos and three review excerpts covering four items across four public menus. Checked 66 originals and 198 renditions. No pending writes or production rate-limit responses. Next, revisit remaining US ordering galleries. [Report and remaining gaps](.scrape/menu-sync-2026-11-29/large-dec16au/round.md)
+
+**December 16 — New York and Austin** — Verified 47 photo placements and four reviews on five public menus. Checked 27 originals and 81 renditions. Nobu Downtown has 41 new lunch and dinner placements from 21 photos. No pending writes or production rate-limit responses. Next, review US ordering galleries for more exact branch matches. [Report and remaining gaps](.scrape/menu-sync-2026-11-29/large-dec16ar/round.md)
+
+**December 16 — Miami, Coral Gables and Sapporo** — Verified 48 photo placements and five distinct reviews covering seven dishes on six public menus. Bulla received 18 ordering photos. Michiru received eight product images across 30 drink listings. Checked 26 originals and 78 renditions. No pending writes or production rate-limit responses. Next, check remaining US restaurant ordering galleries. [Report and remaining gaps](.scrape/menu-sync-2026-11-29/large-dec16ao/round.md)
+
 **December 16 — Austin and Tokyo** — Verified five Austin reviews and 50 Tokyo drink placements across seven production menus. Checked 29 originals and 87 renditions. Two local Jiyugaoka menus differed and stayed unchanged. No pending writes or production rate-limit responses. Next, check Miami menus and remaining Austin photo sources. [Report and remaining gaps](.scrape/menu-sync-2026-11-29/large-dec16al/round.md)
 
 **December 16 — Dallas, Addison, Beijing, Shanghai and Hangzhou** — Verified 39 matching lunch or brunch photos on 16 dated Restaurant Week dinner menus and four reviews on three Dallas-area menus. Checked 39 originals and 117 renditions. Held ten uncertain matches. No pending changes or production rate-limit responses. Next, prioritize regular menu gaps in Austin. [Report and remaining gaps](.scrape/menu-sync-2026-11-29/large-dec16aj/round.md)

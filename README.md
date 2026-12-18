@@ -505,7 +505,7 @@ add restaurant tabs like the san diego ones to supported city
 
 any referenal programs that can be signed up to make money
 
-add to restaurant tab food courts like the one in san diego to all supported cities
+add to restaurant tab food courts like the one in san diego to all cities
 
 
 

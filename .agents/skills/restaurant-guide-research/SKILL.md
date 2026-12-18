@@ -244,6 +244,12 @@ A tab **Food courts** (`?view=courts`, hash `#food-courts`), after Food trucks. 
   and writes it into the item `note`, saying what it is and the read date. It is a snapshot, not a live score.
 - Open: Iconic dishes for China and smaller Japan cities; trucks, courts and iconic outside the US.
 
+## Food courts, remaining US cities (2026-12-17, local only)
+- 17 halls in 9 more US guides, local pins 21953-21969 (content 2687-2703), built with `.scrape/city-tabs-2026-12-12/build.py local` from `lanes/courts-west2.json` and `lanes/courts-south2.json`: Honolulu 3, San Antonio 3, Orlando 3, Columbus 2, Charlotte 2, Las Vegas 1, Nashville 1, Jacksonville 1, Fort Lauderdale 1. Not yet on prod.
+- None found or verified: Sacramento, Palm Springs, Joshua Tree, Flagstaff, Fort Worth. Held: Block 16, Famous Foods, Fontainebleau promenade (Las Vegas, sites block fetches), Stix Asia Las Vegas (not open), Hunters Station and Farmers' Market (Nashville), Little Grand Market (Columbus), The Market at 7th Street (Charlotte), Sistrunk Marketplace (Fort Lauderdale), Crockett Hall (closed).
+- Estimated dates: Make Ready Market, Mexico Ceaty, City Food Hall Orlando. Monarch Market stalls are its 2023 opening roster. Most stall photos null.
+- The Block Jax: lane address says Quarter Mill Dr, OSM lists 7520 Gate Parkway (point from OSM); confirm the street before prod.
+
 ## Iconic, courts and trucks outside the US (started 2026-12-12)
 - Builder `.scrape/world-tabs-2026-12-12/build.py` (`BRIEF.md`, lane JSON in `lanes/`): `LANE=<name> python3 build.py fetch|sheet|local|prod [--only city/slug]`.
   Research **one lane at a time** (owner, 2026-12-13): eight at once hit the 5-hour usage limit twice.
