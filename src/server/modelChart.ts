@@ -17,7 +17,7 @@
 // router does not list keeps its score as a horizontal line on its own pin;
 // its missing price is never guessed.
 
-import { modelRelease } from '@/lib/modelSeries';
+import { modelRelease, namedModel } from '@/lib/modelSeries';
 import { blendedPrice, markFrontier, modelKey, type ModelChartData, type ModelPoint, type UnscoredModel, type UnpricedModel } from '@/lib/modelChart';
 import { pinPath } from '@/lib/seo';
 import * as db from './db';
@@ -343,7 +343,8 @@ export async function frontierModelsOf(pin: { id: number; title: string }): Prom
 export function buildPinModelChart(
   universe: ModelUniverse,
   pins: ModelPinIndex,
-  pin: { id: number; title: string; utcStartDateTime: string | Date },
+  // productName and isAi let a model the title regexes do not know still get a chart ("Gemini Titanium").
+  pin: { id: number; title: string; utcStartDateTime: string | Date; productName?: string | null; isAi?: boolean },
 ): ModelChartData | null {
   const ownIndex = [{ id: pin.id, title: pin.title, words: wordsOf(pin.title) }];
   const named = buildModelChart(universe, null, ownIndex).points.sort((a, b) => b.elo - a.elo);
@@ -361,7 +362,7 @@ export function buildPinModelChart(
   if (unscored) return buildUnscoredChart(universe, unscored, pins, pin.id, pin.title);
   const unpriced = buildUnpricedChart(universe, pins, pin);
   if (unpriced) return unpriced;
-  if (!modelRelease(pin.title)) return null;
+  if (!modelRelease(pin.title) && !(pin.isAi && namedModel(pin.productName))) return null;
 
   // New models may not have a router listing or an Arena score yet.
   return { ...buildModelChart(universe, null, pins, pin.id, pin.title), performanceUnpublished: true };

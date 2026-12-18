@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { compareVersions, modelRelease, modelReleases } from './modelSeries';
+import { compareVersions, modelRelease, modelReleases, namedModel } from './modelSeries';
 
 describe('modelRelease', () => {
   it.each([
@@ -66,5 +66,15 @@ describe('compareVersions', () => {
     expect(compareVersions([4, 5], [4, 6])).toBeLessThan(0);
     expect(compareVersions([5], [4, 8])).toBeGreaterThan(0);
     expect(compareVersions([4], [4, 0])).toBe(0);
+  });
+});
+
+describe('namedModel', () => {
+  it('reads a lab brand plus one name word from a product name', () => {
+    expect(namedModel('Gemini Titanium')).toEqual({ line: 'gemini titanium', version: [0], model: 'gemini titanium 0' });
+    expect(namedModel('Gemini Enterprise')).toBeUndefined();
+    expect(namedModel('Claude Code')).toBeUndefined();
+    expect(namedModel('Tesla Model Y')).toBeUndefined();
+    expect(namedModel(null)).toBeUndefined();
   });
 });

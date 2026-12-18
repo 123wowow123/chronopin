@@ -462,6 +462,20 @@ Synced `5` venues (`8` newly priced items across `USD` and `JPY`) to local and p
 
 ## All-cities menu photo and review inventory — updated November 20, 2026
 
+**December 17 — Atlanta and Nashville** — Verified 37 updates across nine production menus. Reused 23 same-restaurant photos and placed 13 distinct excerpts on 14 entries. All 92 photo files passed public checks. No Chronopin rate limits at 15-second spacing. [Report and sources](.scrape/menu-sync-2026-11-29/large-dec17t/round.md) · [Remaining gaps](.scrape/menu-sync-2026-11-29/large-dec17t/gaps.md)
+
+**December 17 — Philadelphia** — Verified 37 updates across nine production menus. Reused 17 same-restaurant photos across 21 entries and added 13 distinct excerpts to 16 entries. All 68 photo files passed public checks. No Chronopin rate limits at 15-second spacing. [Report and sources](.scrape/menu-sync-2026-11-29/large-dec17s/round.md) · [Remaining gaps](.scrape/menu-sync-2026-11-29/large-dec17s/gaps.md)
+
+**December 17 — Columbus, Doraville, Fort Worth and Chicago** — Verified 36 updates across 10 production menus. Added photos to 11 entries and 23 distinct excerpts to 25 entries. All 44 image files passed. No Chronopin rate limits at 15-second spacing. Smoke & Bone still needs evidence from Bryan Street. [Report and sources](.scrape/menu-sync-2026-11-29/large-dec17r/round.md) · [Remaining gaps](.scrape/menu-sync-2026-11-29/large-dec17r/gaps.md)
+
+**December 17 — New York City, Junior’s, Russ & Daughters and Joe’s Pizza** — Verified three breakfast photos and two review excerpts live. All 12 image files passed. No Chronopin rate limits at 15-second spacing. Junior’s Brooklyn breakfast PDF lists each of these three dishes $1 higher. Prices left unchanged. [Report and remaining gaps](.scrape/menu-sync-2026-11-29/large-dec17q/round.md)
+
+**December 17 — New York City** — Verified two drink product photos at Uncle Gussy’s and three excerpts across four entries at Katz’s Delicatessen. The Sunkist photo shows orange, while the menu does not specify flavor. All eight image files passed. No Chronopin rate limits at 15-second spacing. [Report and remaining gaps](.scrape/menu-sync-2026-11-29/large-dec17p/round.md)
+
+**December 17 — Columbus, K Vida, Black Pony and The Pearl** — Verified Topo Chico and Faygo Grape photos and a fish and chips review on the public menus. Eight photo files passed. No Chronopin rate limits at 15-second spacing. Held Trattoria Roma without a matching pin. [Report and remaining gaps](.scrape/menu-sync-2026-11-29/large-dec17o/round.md)
+
+**December 17 — Columbus** — Verified three 12 oz drink photos at Black Pony Pizza and two dish excerpts at The Pearl Short North. All 12 public files passed. No Chronopin rate limits with 15-second spacing. [Report and remaining gaps](.scrape/menu-sync-2026-11-29/large-dec17n/round.md)
+
 **December 17 — Boston** — Verified three beverage photos and three review excerpts across Regina Pizzeria, James Hook, Parker’s Restaurant and Black Lamb. All 12 image files passed. One HTTP 502 on a read recovered after a pause and 15-second request spacing. No HTTP 429 responses. [Report and remaining gaps](.scrape/menu-sync-2026-11-29/large-dec17m/round.md)
 
 **December 17 — San Diego, Union Gaslamp and Maranello** — Verified three review excerpts across eight Union menu entries and four Maranello wine photos. All 16 files passed. No Chronopin rate limits. Maranello’s external menu returned 404, so the photos reflect the active Chronopin listings. [Report and remaining gaps](.scrape/menu-sync-2026-11-29/large-dec17l/round.md)

@@ -136,6 +136,19 @@ export function modelRelease(title: string | null | undefined): ModelRelease | u
   return modelReleases(title)[0];
 }
 
+// A model whose name is a lab's brand plus one name word ("Gemini Titanium",
+// "Claude Haiku"), read from the pin's product name when the title names no
+// known line. Not threaded: the line is unknown. Products of the same brands
+// ("Claude Code", "Gemini Enterprise") are not models.
+const LAB_BRANDS = ['gemini', 'claude', 'gpt', 'grok', 'llama', 'qwen', 'deepseek', 'mistral', 'gemma', 'kimi', 'glm', 'nova', 'phi', 'command'];
+const NOT_MODEL_WORDS = new Set(['app', 'apps', 'code', 'enterprise', 'workspace', 'chrome', 'search', 'studio', 'cloud', 'assistant', 'agent', 'agents', 'store', 'api', 'sdk', 'cli', 'desktop', 'mobile', 'team', 'business', 'live', 'cowork', 'skills', 'security', 'mode']);
+
+export function namedModel(productName: string | null | undefined): ModelRelease | undefined {
+  const m = /^([a-z]+)[- ]([a-z][a-z-]*)$/.exec((productName ?? '').trim().toLowerCase());
+  if (!m || !LAB_BRANDS.includes(m[1]) || NOT_MODEL_WORDS.has(m[2])) return undefined;
+  return { line: `${m[1]} ${m[2]}`, version: [0], model: `${m[1]} ${m[2]} 0` };
+}
+
 // Negative when a is the earlier version, 0 when the same.
 export function compareVersions(a: number[], b: number[]): number {
   for (let i = 0; i < Math.max(a.length, b.length); i++) {

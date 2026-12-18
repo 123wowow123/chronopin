@@ -92,5 +92,9 @@ describe('pin model identity', () => {
 
   it('does not invent model coverage for an unrelated title', () => {
     expect(buildPinModelChart(universe, pins, { ...carbon, title: 'Google opens a new office' })).toBeNull();
+    const titanium = { ...carbon, title: 'Google Unveils Gemini Titanium, a Restricted Cybersecurity AI Model', productName: 'Gemini Titanium', isAi: true };
+    expect(buildPinModelChart(universe, pins, titanium)?.performanceUnpublished).toBe(true);
+    expect(buildPinModelChart(universe, pins, { ...titanium, isAi: false })).toBeNull();
+    expect(buildPinModelChart(universe, pins, { ...titanium, productName: 'Gemini Enterprise' })).toBeNull();
   });
 });

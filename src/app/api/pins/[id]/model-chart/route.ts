@@ -25,7 +25,13 @@ export const GET = route(async (_request: NextRequest, ctx: RouteContext<'/api/p
   const [universe, pins] = await Promise.all([cachedModelUniverse(), modelPinIndex()]);
   if (!universe) return new Response(null, { status: 502 });
 
-  const chart = buildPinModelChart(universe, pins, { id, title: pin.title, utcStartDateTime: pin.utcStartDateTime });
+  const chart = buildPinModelChart(universe, pins, {
+    id,
+    title: pin.title,
+    utcStartDateTime: pin.utcStartDateTime,
+    productName: pin.productName,
+    isAi: !!pin.categories?.includes('AI') || !!pin.tags?.some((t: { name: string }) => t.name === 'AI Models'),
+  });
   if (!chart) return noContent();
   const maxAge = chart.pinned ? 3600 : 600;
   return json(chart, 200, { 'Cache-Control': `public, max-age=${maxAge}` });
