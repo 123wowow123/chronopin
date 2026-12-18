@@ -178,6 +178,7 @@ const ar: Messages = {
       other: 'الإشعارات، {count} إشعار غير مقروء',
     },
     empty: 'لا توجد إشعارات جديدة حاليًا.',
+    logInToView: '<login>سجّل الدخول</login> لعرض إشعاراتك',
     premiumHeading: "بريميوم",
     premiumWindow: "اليوم وأمس",
     premiumTeaser: "بريميوم: تابع تحركات محافظ المتداولين",

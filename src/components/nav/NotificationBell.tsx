@@ -13,7 +13,8 @@ import { useOwnHighVolume } from '@/lib/client/ownHighVolume';
 import { highVolumeSince } from '@/lib/highVolume';
 import type { TickerAlert } from '@/lib/tickerAlerts';
 import { topWithOwn } from '@/lib/ownTickers';
-import { api } from '@/lib/client/api';
+import { ApiError, api } from '@/lib/client/api';
+import { AuthLink } from '@/components/nav/AuthLink';
 import { clearUnreadCount, updateUnreadCount, useUnreadCount } from '@/lib/client/notifications';
 import { onLive } from '@/lib/client/liveFeed';
 import { aimAtCard, dateAtTop } from '@/lib/client/returnSpot';
@@ -214,6 +215,7 @@ function reasonOf(n: Notification, t: Translator): { icon: IconName; label: stri
 function useNotificationList(active: boolean) {
   const [items, setItems] = useState<Notification[] | null>(null);
   const [failed, setFailed] = useState(false);
+  const [signedOut, setSignedOut] = useState(false);
   const [pending, setPending] = useState<Record<number, boolean>>({});
   const loading = useRef(false);
 
@@ -223,10 +225,13 @@ function useNotificationList(active: boolean) {
     try {
       const res = await api.get<{ notifications: Notification[]; unreadCount: number }>('/api/notifications');
       setFailed(false);
+      setSignedOut(false);
       setItems(res.notifications);
       updateUnreadCount(res.unreadCount);
-    } catch {
-      setFailed(true);
+    } catch (err) {
+      // An expired session answers 401: ask to log in rather than say it broke.
+      if (err instanceof ApiError && err.status === 401) setSignedOut(true);
+      else setFailed(true);
       loading.current = false;
       return;
     }
@@ -262,7 +267,7 @@ function useNotificationList(active: boolean) {
     }
   }
 
-  return { items, failed, pending, load, followBack };
+  return { items, failed, signedOut, pending, load, followBack };
 }
 
 // The face at the left of a row: a mark of its own for a watched pin landing
@@ -584,6 +589,7 @@ function NotificationsSkeleton({ label }: { label: string }) {
 function NotificationItems({
   items,
   failed,
+  signedOut,
   load,
   pending,
   followBack,
@@ -596,6 +602,17 @@ function NotificationItems({
 }: ReturnType<typeof useNotificationList> & { onNavigate?: () => void; listClassName?: string; only?: Section; guest?: boolean; controlled?: boolean; wide?: boolean }) {
   const t = useT();
   const headingId = useId();
+  if (signedOut) return (
+    <div className="px-4 py-6 text-center text-sm text-subtle">
+      {t.rich('notifications.logInToView', {
+        login: (chunks) => (
+          <AuthLink to="/login" className="font-medium">
+            {chunks}
+          </AuthLink>
+        ),
+      })}
+    </div>
+  );
   if (failed) return (
     <div role="alert" className="px-4 py-6 text-center text-sm text-subtle">
       {t('common.somethingWrong')}{' '}
@@ -1075,7 +1092,7 @@ function usePublicTrades(active: boolean) {
     const id = window.setTimeout(() => void load(), 0);
     return () => window.clearTimeout(id);
   }, [active, load]);
-  return { items, failed, pending: {}, load, followBack: async () => {} };
+  return { items, failed, signedOut: false, pending: {}, load, followBack: async () => {} };
 }
 
 // The curated pages, as the account menu and the phone drawer list them.

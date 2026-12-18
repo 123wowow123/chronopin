@@ -156,6 +156,7 @@ const vi: Messages = {
     title: 'Thông báo',
     unreadLabel: 'Thông báo, {count} chưa đọc',
     empty: 'Hiện chưa có thông báo mới.',
+    logInToView: '<login>Đăng nhập</login> để xem thông báo của bạn',
     premiumHeading: "Premium",
     premiumWindow: "Hôm nay & hôm qua",
     premiumTeaser: "Premium: theo dõi các động thái danh mục của nhà giao dịch",

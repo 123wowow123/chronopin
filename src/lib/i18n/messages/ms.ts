@@ -157,6 +157,7 @@ const ms: Messages = {
     title: 'Pemberitahuan',
     unreadLabel: 'Pemberitahuan, {count} belum dibaca',
     empty: 'Tiada pemberitahuan baharu buat masa ini.',
+    logInToView: '<login>Log masuk</login> untuk melihat pemberitahuan anda',
     premiumHeading: "Premium",
     premiumWindow: "Hari ini & semalam",
     premiumTeaser: "Premium: ikuti pergerakan portfolio peniaga",

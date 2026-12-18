@@ -156,6 +156,7 @@ const de: Messages = {
     title: 'Benachrichtigungen',
     unreadLabel: { one: 'Benachrichtigungen, {count} ungelesen', other: 'Benachrichtigungen, {count} ungelesen' },
     empty: 'Derzeit keine neuen Benachrichtigungen.',
+    logInToView: '<login>Melde dich an</login>, um deine Benachrichtigungen zu sehen',
     premiumHeading: "Premium",
     premiumWindow: "Heute & gestern",
     premiumTeaser: "Premium: Verfolge die Portfolio-Bewegungen von Tradern",

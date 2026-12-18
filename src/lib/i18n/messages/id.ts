@@ -157,6 +157,7 @@ const id: Messages = {
     title: 'Notifikasi',
     unreadLabel: 'Notifikasi, {count} belum dibaca',
     empty: 'Tidak ada notifikasi baru saat ini.',
+    logInToView: '<login>Masuk</login> untuk melihat notifikasi Anda',
     premiumHeading: "Premium",
     premiumWindow: "Hari ini & kemarin",
     premiumTeaser: "Premium: ikuti pergerakan portofolio para trader",

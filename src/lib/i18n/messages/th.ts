@@ -156,6 +156,7 @@ const th: Messages = {
     title: 'การแจ้งเตือน',
     unreadLabel: 'การแจ้งเตือน ยังไม่อ่าน {count} รายการ',
     empty: 'ขณะนี้ไม่มีการแจ้งเตือนใหม่',
+    logInToView: '<login>เข้าสู่ระบบ</login>เพื่อดูการแจ้งเตือนของคุณ',
     premiumHeading: "พรีเมียม",
     premiumWindow: "วันนี้และเมื่อวาน",
     premiumTeaser: "พรีเมียม: ติดตามการเคลื่อนไหวพอร์ตของเทรดเดอร์",

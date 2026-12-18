@@ -156,6 +156,7 @@ const ja: Messages = {
     title: '通知',
     unreadLabel: '通知（未読 {count} 件）',
     empty: '現在、新しい通知はありません。',
+    logInToView: '通知を見るには<login>ログイン</login>してください',
     premiumHeading: "プレミアム",
     premiumWindow: "今日と昨日",
     premiumTeaser: "プレミアム：トレーダーのポートフォリオの動きをフォロー",

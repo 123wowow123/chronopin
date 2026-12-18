@@ -157,6 +157,7 @@ const zh: Messages = {
     title: '通知',
     unreadLabel: '通知，{count} 条未读',
     empty: '目前没有新通知。',
+    logInToView: '<login>登录</login>后查看你的通知',
     premiumHeading: "高级版",
     premiumWindow: "今天和昨天",
     premiumTeaser: "高级版：关注交易员的投资组合动向",

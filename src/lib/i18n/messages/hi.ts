@@ -157,6 +157,7 @@ const hi: Messages = {
     title: 'सूचनाएं',
     unreadLabel: { one: 'सूचनाएं, {count} अपठित', other: 'सूचनाएं, {count} अपठित' },
     empty: 'फ़िलहाल कोई नई सूचना उपलब्ध नहीं है।',
+    logInToView: 'अपनी सूचनाएँ देखने के लिए <login>लॉग इन करें</login>',
     premiumHeading: "प्रीमियम",
     premiumWindow: "आज और कल",
     premiumTeaser: "प्रीमियम: ट्रेडर्स के पोर्टफोलियो मूवमेंट फ़ॉलो करें",

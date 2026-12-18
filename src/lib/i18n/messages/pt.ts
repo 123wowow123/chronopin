@@ -157,6 +157,7 @@ const pt: Messages = {
     title: 'Notificações',
     unreadLabel: { one: 'Notificações, {count} não lida', other: 'Notificações, {count} não lidas' },
     empty: 'Nenhuma notificação nova no momento.',
+    logInToView: '<login>Entre</login> para ver suas notificações',
     premiumHeading: "Premium",
     premiumWindow: "Hoje e ontem",
     premiumTeaser: "Premium: acompanhe as movimentações de carteira dos traders",

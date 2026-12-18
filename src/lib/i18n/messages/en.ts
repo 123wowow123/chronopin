@@ -157,6 +157,7 @@ const en = {
     title: 'Notifications',
     unreadLabel: { one: 'Notifications, {count} unread', other: 'Notifications, {count} unread' },
     empty: 'No new notifications available at this time.',
+    logInToView: '<login>Log in</login> to see your notifications',
     premiumHeading: "Premium",
     premiumWindow: "Today & yesterday",
     premiumTeaser: "Premium: follow traders' portfolio moves",

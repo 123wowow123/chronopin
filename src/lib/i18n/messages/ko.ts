@@ -156,6 +156,7 @@ const ko: Messages = {
     title: '알림',
     unreadLabel: '알림, 읽지 않음 {count}개',
     empty: '현재 새로운 알림이 없습니다.',
+    logInToView: '알림을 보려면 <login>로그인</login>하세요',
     premiumHeading: "프리미엄",
     premiumWindow: "오늘과 어제",
     premiumTeaser: "프리미엄: 트레이더의 포트폴리오 움직임을 팔로우하세요",
