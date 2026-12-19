@@ -20,7 +20,19 @@ export const SHARED_PER_SECOND = 1;
 // ShapBot made ~95k requests in a day and exhausted the VM's CPU credits.
 const EXTRA_BOT_NAMES = ['AhrefsBot', 'SemrushBot', 'MJ12bot', 'DotBot', 'DataForSeoBot', 'Screaming Frog', 'ShapBot', 'AionBot', 'Applebot'];
 const EXTRA_BOTS = new Set(EXTRA_BOT_NAMES);
+const TRUSTED_MONITORS = new Set(['UptimeRobot', 'Pingdom']);
 export const THROTTLED_BOT_NAMES = [...AI_BOT_NAMES, ...EXTRA_BOT_NAMES];
+
+// Whether a detected User-Agent is a recognized crawler/previewer/monitor that
+// either has its own botRetryAfter budget or is an exempt search/social bot.
+// Untrusted script UAs (`curl`, `Wget`, `Python`, `Go`, `Node`, `Scrapy`,
+// `HeadlessChrome`, empty UA, or generic unknown `*bot*` strings) return false
+// so they cannot bypass the cookie gate, pin/search budgets, or IP rate limits.
+export function isExemptCrawler(bot: Bot | null): boolean {
+  if (!bot) return false;
+  if (bot.kind === 'search' || bot.kind === 'social' || bot.kind === 'ai') return true;
+  return EXTRA_BOTS.has(bot.name) || TRUSTED_MONITORS.has(bot.name);
+}
 
 // Load shedding: while the server is struggling, the crawlers above are
 // refused outright (not just rate limited) so that people and Google get the
@@ -287,8 +299,10 @@ function v6Top(address: string): bigint | null {
   return top;
 }
 
+let chinaRangesPromise: Promise<typeof import('./chinaRanges')> | null = null;
+
 export async function isChineseAddress(address: string): Promise<boolean> {
-  const { CHINA_V4, CHINA_V6 } = await import('./chinaRanges');
+  const { CHINA_V4, CHINA_V6 } = await (chinaRangesPromise ??= import('./chinaRanges'));
   const mapped = address.replace(/^::ffff:/i, '');
   const v4 = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/.exec(mapped);
   if (v4) return inFlatRanges(CHINA_V4, v4.slice(1).reduce((n, o) => n * 256 + Number(o), 0));

@@ -19,6 +19,13 @@ export default class PinView {
        RETURNING "pinId"`,
       [pinId, viewer, userId, ip, locale],
     );
+    const [cached] = await db.query<{ viewCount: number }>(
+      `SELECT "viewCount"::integer AS "viewCount" FROM "PinBaseCache" WHERE "id" = $1 LIMIT 1`,
+      [pinId],
+    );
+    if (cached && typeof cached.viewCount === 'number') {
+      return { added: added.length > 0, viewCount: cached.viewCount };
+    }
     const [{ count }] = await db.query<{ count: number }>(`SELECT COUNT(*)::integer AS "count" FROM "PinView" WHERE "pinId" = $1`, [pinId]);
     return { added: added.length > 0, viewCount: count };
   }

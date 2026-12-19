@@ -35,13 +35,8 @@ export type DirectoryGroup = { key: string; heading: string; people: DirectoryPe
 // fetched from Wikimedia, which turns away bursts of requests.
 const PAGE = 60;
 
-// Wikimedia serves a few widths ready-made (120, 250, 330, 500...); another
-// width is rendered on request, which is slow and rate limited. A 48px card
-// takes the 120.
-export function thumb(url: string | null, width = 120): string | null {
-  if (!url) return null;
-  return url.includes('Special:FilePath/') ? url.replace(/([?&])width=\d+/, `$1width=${width}`) : url;
-}
+import { thumb } from '@/lib/wikimedia';
+export { thumb };
 
 // The card's mini radar: the person's life phases overlapped on one small
 // octagon, drawn like the big chart on the person's page. No labels and no
@@ -211,8 +206,9 @@ export function PeopleDirectory({
   const [descending, setDescending] = useState(true);
   // Signed-in side panel: loaded per viewer on the client so the page itself stays cacheable.
   const { isLoggedIn, status: sessionStatus, user } = useSession();
-  const [sidebar, setSidebar] = useState<PeopleSidebarData | null>(() =>
-    user?.id && cachedSidebar?.userId === user.id ? cachedSidebar.data : null,
+  const userId = user?.id;
+  const [loadedSidebar, setLoadedSidebar] = useState<PeopleSidebarData | null>(() =>
+    userId && cachedSidebar?.userId === userId ? cachedSidebar.data : null,
   );
   const [sidebarFailed, setSidebarFailed] = useState(false);
 
@@ -221,18 +217,19 @@ export function PeopleDirectory({
     api
       .get<PeopleSidebarData>('/api/people/sidebar')
       .then((d) => {
-        if (user?.id) cachedSidebar = { userId: user.id, data: d };
-        setSidebar(d);
+        if (userId) cachedSidebar = { userId, data: d };
+        setLoadedSidebar(d);
       })
       .catch(() => setSidebarFailed(true));
-  }, [user?.id]);
+  }, [userId]);
 
   useEffect(() => {
     if (sessionStatus !== 'ready' || !isLoggedIn) return;
-    if (user?.id && cachedSidebar?.userId === user.id) setSidebar(cachedSidebar.data);
     const id = window.setTimeout(loadSidebar, 0);
     return () => window.clearTimeout(id);
-  }, [sessionStatus, isLoggedIn, user?.id, loadSidebar]);
+  }, [sessionStatus, isLoggedIn, userId, loadSidebar]);
+
+  const sidebar = loadedSidebar ?? (userId && cachedSidebar?.userId === userId ? cachedSidebar.data : null);
 
   const showPanel = sessionStatus === 'ready' && isLoggedIn;
 

@@ -33,7 +33,7 @@ export function pinPathCache(): Map<number, { path: string | null; expires: numb
 // last answer, else the default.
 const MULTILINGUAL_TTL_MS = 30_000;
 
-type MultilingualCache = { locales: OtherLocale[]; expires: number };
+type MultilingualCache = { locales: OtherLocale[]; expires: number; inflight?: Promise<OtherLocale[]> };
 
 function multilingualCache(): MultilingualCache {
   const g = globalThis as unknown as { __chronopinMultilingual?: MultilingualCache };
@@ -42,17 +42,27 @@ function multilingualCache(): MultilingualCache {
 
 export async function offeredLocales(): Promise<OtherLocale[]> {
   const cache = multilingualCache();
-  if (cache.expires <= Date.now()) {
-    cache.locales = await getMultilingual().then((s) => s.locales, () => cache.locales);
-    cache.expires = Date.now() + MULTILINGUAL_TTL_MS;
+  if (cache.expires > Date.now()) return cache.locales;
+  if (!cache.inflight) {
+    cache.inflight = getMultilingual()
+      .then(
+        (s) => s.locales,
+        () => cache.locales,
+      )
+      .then((locales) => {
+        cache.locales = locales;
+        cache.expires = Date.now() + MULTILINGUAL_TTL_MS;
+        cache.inflight = undefined;
+        return locales;
+      });
   }
-  return cache.locales;
+  return cache.inflight;
 }
 
 // After the admin setting changes: the proxy follows at once, and the cached
 // pages and sitemap drop (or gain) languages.
 export function setOfferedLocales(locales: OtherLocale[]) {
-  Object.assign(multilingualCache(), { locales, expires: Date.now() + MULTILINGUAL_TTL_MS });
+  Object.assign(multilingualCache(), { locales, expires: Date.now() + MULTILINGUAL_TTL_MS, inflight: undefined });
   revalidateTag(TAGS.timeline, { expire: 0 });
   revalidateTag(TAGS.sitemap, { expire: 0 });
 }
@@ -67,7 +77,9 @@ const safeRevalidateTag = (tag: string, options?: any) => {
 // made (and the new slug agrees with the proxy's). Lists of pins can be a
 // moment stale.
 export function invalidatePin(id: number | string) {
-  pinPathCache().delete(Number(id));
+  const numId = Number(id);
+  pinPathCache().delete(numId);
+  (globalThis as unknown as { __chronopinPinSourceHashes?: Map<number, unknown> }).__chronopinPinSourceHashes?.delete(numId);
   safeRevalidateTag(TAGS.pin(id), { expire: 0 });
   safeRevalidateTag(TAGS.timeline, 'max');
   safeRevalidateTag(TAGS.sitemap, 'max');

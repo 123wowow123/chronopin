@@ -1,5 +1,6 @@
 import type { NextRequest } from 'next/server';
 import { isAdmin, requireUser } from '@/server/auth';
+import { requireVerifiedEmail } from '@/server/emailVerification';
 import { HttpError, json, noContent, readJson, route } from '@/server/http';
 import SavedSearch from '@/server/model/savedSearch';
 import { parseSearchQuery } from '@/server/util/searchQuery';
@@ -10,7 +11,7 @@ import { parseSearchQuery } from '@/server/util/searchQuery';
 export const GET = route(async (request: NextRequest) => {
   const suggest = request.nextUrl.searchParams.get('suggest');
   if (suggest !== null) {
-    await requireUser(request);
+    requireVerifiedEmail(await requireUser(request));
     const ids = parseSearchQuery(suggest.slice(0, 2000)).ids;
     return json({ name: ids.length ? await SavedSearch.suggest(ids.slice(0, 500)) : null });
   }
@@ -19,6 +20,7 @@ export const GET = route(async (request: NextRequest) => {
 
 export const PUT = route(async (request: NextRequest) => {
   const user = await requireUser(request);
+  requireVerifiedEmail(user);
   const { q, name } = await readJson<{ q?: unknown; name?: unknown }>(request);
   if (typeof q !== 'string' || typeof name !== 'string' || !q.trim() || q.length > 2000) throw new HttpError(400, 'Bad Request');
   const done = await SavedSearch.set(user.id, isAdmin(user), q.trim().replace(/\s+/g, ' '), name.trim().replace(/\s+/g, ' ').slice(0, 60));

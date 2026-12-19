@@ -33,12 +33,16 @@ export async function gateId(secret: string): Promise<string> {
   return `${id}.${await hmac(id, secret)}`;
 }
 
+import { timingSafeEqual } from 'node:crypto';
+
 // The id inside a gate cookie value, or null when the value is missing or not
 // one this server signed.
 export async function gateIdOf(value: string | undefined, secret: string): Promise<string | null> {
   const m = /^([0-9a-f]{24})\.([0-9a-f]{24})$/.exec(value ?? '');
   if (!m) return null;
-  return (await hmac(m[1], secret)) === m[2] ? m[1] : null;
+  const expected = Buffer.from(await hmac(m[1], secret), 'hex');
+  const actual = Buffer.from(m[2], 'hex');
+  return expected.length === actual.length && timingSafeEqual(expected, actual) ? m[1] : null;
 }
 
 export type GateInput = {

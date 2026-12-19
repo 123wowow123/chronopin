@@ -846,7 +846,7 @@ async function main() {
     let generators = parsed.generators ?? null;
     let cooling = parsed.cooling ?? null;
     let powerSource = parsed.powerSource ?? (pin.company && /Power|Energy|Electric|PJM|ERCOT|SERC|WECC|TVA|Duke|Dominion|Entergy|FirstEnergy|PPL|Georgia/i.test(pin.company) ? pin.company : null);
-    let sourceUrl = pin.sourceUrl ?? null;
+    const sourceUrl = pin.sourceUrl ?? null;
     let note: string | null = null;
     let mw = pin.megawatts != null ? Number(pin.megawatts) : null;
 

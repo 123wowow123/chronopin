@@ -97,7 +97,7 @@ export async function ProductsView({ shelves, title, description, path = '/produ
             <p className={styles.lead}>{description}</p>
           </div>
           {featured ? (
-            <LandingMediaGallery name={featured.productName ?? featured.title} href={pinPath(featured)} media={featured.media} className={`${styles.featured} ${styles.landingHero}`}>
+            <LandingMediaGallery priority name={featured.productName ?? featured.title} href={pinPath(featured)} media={featured.media} className={`${styles.featured} ${styles.landingHero}`}>
               <div className={styles.featuredShade} />
               <span className={styles.featuredBadge}>{t('guides.products.selection', { site: siteName.toUpperCase() })}</span>
               <div className={styles.featuredCopy}>

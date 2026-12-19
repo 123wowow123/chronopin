@@ -399,7 +399,12 @@ async function fetchJson(url: string) {
 // Timeline cards each ask for their pin's weather as they scroll in, and a
 // "typical" lookup is TYPICAL_YEARS requests on its own, so without this a
 // quick scroll gets refused with 429s.
+const MAX_WEATHER_QUEUE = 150;
+
 function limited<T>(run: () => Promise<T>): Promise<T> {
+  if (state.queue.length >= MAX_WEATHER_QUEUE) {
+    return Promise.reject(new Error('Weather request queue full'));
+  }
   return new Promise((resolve, reject) => {
     state.queue.push(() => run().then(resolve, reject));
     drain();

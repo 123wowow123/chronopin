@@ -16,15 +16,28 @@ export type AdFreeStatus = {
 // Stripe statuses that keep ads off. A cancelled plan stays on until the end
 // of the period that was paid for; past_due gets Stripe's retry window.
 const ACTIVE = new Set(['active', 'trialing', 'past_due']);
+const CACHE_TTL_MS = 60_000;
+const CACHE_MAX = 5_000;
+
+function activeCache(): Map<number, { active: boolean; expires: number }> {
+  const g = globalThis as unknown as { __chronopinAdFreeCache?: Map<number, { active: boolean; expires: number }> };
+  return (g.__chronopinAdFreeCache ??= new Map());
+}
 
 export default class AdFreeSubscription {
+  static invalidate(userId: number): void {
+    activeCache().delete(userId);
+  }
+
   static async status(userId: number): Promise<AdFreeStatus> {
-    const [row] = await db.query<{ status: string; currentPeriodEnd: Date | null; cancelAtPeriodEnd: boolean }>(
-      `SELECT "status", "currentPeriodEnd", "cancelAtPeriodEnd" FROM "AdFreeSubscription" WHERE "userId" = $1`,
-      [userId],
-    );
-    // A month paid once with WeChat Pay (0235) keeps the plan on with no Stripe subscription behind it.
-    const prepaid = await PrepaidPlan.paidThrough(userId, ['adfree', 'bundle']);
+    const [[row], prepaid] = await Promise.all([
+      db.query<{ status: string; currentPeriodEnd: Date | null; cancelAtPeriodEnd: boolean }>(
+        `SELECT "status", "currentPeriodEnd", "cancelAtPeriodEnd" FROM "AdFreeSubscription" WHERE "userId" = $1`,
+        [userId],
+      ),
+      // A month paid once with WeChat Pay (0235) keeps the plan on with no Stripe subscription behind it.
+      PrepaidPlan.paidThrough(userId, ['adfree', 'bundle']),
+    ]);
     const end = row?.currentPeriodEnd ? new Date(row.currentPeriodEnd) : null;
     const paidThrough = end != null && end.getTime() > Date.now();
     const subscribed = !!row && (ACTIVE.has(row.status) || (row.status === 'canceled' && paidThrough));
@@ -40,8 +53,17 @@ export default class AdFreeSubscription {
   }
 
   static async isActive(userId: number): Promise<boolean> {
+    const cache = activeCache();
+    const hit = cache.get(userId);
+    if (hit && hit.expires > Date.now()) {
+      return hit.active || (await HeavyUserPlan.isActive(userId));
+    }
+    const ownActive = (await AdFreeSubscription.status(userId)).active;
+    cache.delete(userId);
+    cache.set(userId, { active: ownActive, expires: Date.now() + CACHE_TTL_MS });
+    if (cache.size > CACHE_MAX) cache.delete(cache.keys().next().value!);
     // The heavy user plan (0191) turns ads off too.
-    return (await AdFreeSubscription.status(userId)).active || (await HeavyUserPlan.isActive(userId));
+    return ownActive || (await HeavyUserPlan.isActive(userId));
   }
 
   static async customerId(userId: number): Promise<string | null> {
@@ -71,5 +93,6 @@ export default class AdFreeSubscription {
          "utcUpdatedDateTime" = now()`,
       [userId, fields.customerId, fields.subscriptionId, fields.status, fields.currentPeriodEnd, fields.cancelAtPeriodEnd],
     );
+    AdFreeSubscription.invalidate(userId);
   }
 }

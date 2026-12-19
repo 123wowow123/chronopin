@@ -11,7 +11,7 @@ import { PinMedia } from './PinMedia';
 import { landingMediaSlides } from '@/lib/landingMedia';
 import type { MediumJson } from '@/lib/types';
 
-export function LandingMediaGallery({ name, href, photos = [], media = [], badge, className = '', children }: { name: string; href: string; photos?: (RestaurantCardPhoto | undefined)[]; media?: MediumJson[]; badge?: ReactNode; className?: string; children?: ReactNode }) {
+export function LandingMediaGallery({ name, href, photos = [], media = [], badge, className = '', priority = false, children }: { name: string; href: string; photos?: (RestaurantCardPhoto | undefined)[]; media?: MediumJson[]; badge?: ReactNode; className?: string; priority?: boolean; children?: ReactNode }) {
   const slides: (RestaurantCardPhoto & { medium?: MediumJson })[] = restaurantCardPhotos([...photos, ...landingMediaSlides(media, name)]);
   const [playing, setPlaying] = useState<string>();
   const track = useRef<HTMLDivElement>(null);
@@ -78,7 +78,8 @@ export function LandingMediaGallery({ name, href, photos = [], media = [], badge
       {slides.length ? slides.map((photo, position) => {
         const medium = photo.medium;
         const isClip = medium && String(medium.type) !== '1';
-        const image = medium ? <CardImage thumbName={medium.thumbName} originalUrl={String(medium.type) === '1' ? medium.originalUrl : undefined} alt={photo.alt} portrait={Boolean(medium.thumbWidth && medium.thumbHeight && medium.thumbHeight > medium.thumbWidth * 1.2)} className={styles.cardImage} /> : <PreparedImage src={photo.src} alt={photo.alt} fill sizes="(max-width: 600px) 100vw, (max-width: 1000px) 50vw, 33vw" className={styles.cardImage} draggable={false} />;
+        const slidePriority = priority && position === 0;
+        const image = medium ? <CardImage thumbName={medium.thumbName} originalUrl={String(medium.type) === '1' ? medium.originalUrl : undefined} alt={photo.alt} portrait={Boolean(medium.thumbWidth && medium.thumbHeight && medium.thumbHeight > medium.thumbWidth * 1.2)} priority={slidePriority} className={styles.cardImage} /> : <PreparedImage src={photo.src} alt={photo.alt} fill sizes="(max-width: 600px) 100vw, (max-width: 1000px) 50vw, 33vw" priority={slidePriority} className={styles.cardImage} draggable={false} />;
         return <div key={photo.src} className={`${styles.photoSlide} ${styles.landingSlide}`}>
           {isClip && playing === photo.src && position === index ? <div className={styles.landingPlayer}><PinMedia medium={medium} title={name} sizes="(max-width: 600px) 100vw, 33vw" /></div> : isClip ? <button type="button" className={`${styles.photoLink} ${styles.landingSlideLink}`} aria-label={`Play media ${position + 1} of ${name}`} tabIndex={position === index ? 0 : -1} onClick={() => setPlaying(photo.src)}>{image}<span className={styles.landingPlay} aria-hidden="true">▶</span></button> : <Link href={href} className={`${styles.photoLink} ${styles.landingSlideLink}`} aria-label={`View ${name}: ${photo.alt} (${position + 1} of ${slides.length})`} tabIndex={position === index ? 0 : -1} draggable={false}>{image}</Link>}
           {photo.caption && <span className={styles.slideCaption}>{photo.caption}</span>}

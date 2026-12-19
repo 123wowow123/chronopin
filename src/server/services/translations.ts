@@ -30,38 +30,84 @@ import PinTranslation, {
 
 type Localizable = { id: number; title: string; originalTitle?: string; translatedTo?: string } & Partial<Record<Exclude<TranslatedField, 'title'>, unknown>>;
 
-// Swaps in each pin's current translation, in place, and answers the same
-// array. originalTitle keeps the pin's own title (its URL slug is made from
-// it); translatedTo says a pin's words were swapped. Only the fields a pin
-// carries are swapped (a trending row has just a title). A translation counts
-// as current when it was made from the pin's words as stored now, so an edit
-// shows the new English until the new translation is in. A field whose
-// translation is not whole (a stray ",", a summary cut short) keeps its
-// English too.
-export async function localizePins<T extends Localizable>(pins: T[], locale: Locale): Promise<T[]> {
-  if (locale === DEFAULT_LOCALE || !pins.length) return pins;
-  const ids = [...new Set(pins.map((p) => p.id))];
-  const [rows, current] = await Promise.all([PinTranslation.forPins(ids, locale), currentHashes(ids)]);
-  for (const pin of pins) {
-    const row = rows.get(pin.id);
-    if (!row || row.sourceHash.trim() !== current.get(pin.id)) continue;
-    pin.originalTitle = pin.title;
-    pin.title = row.title;
-    for (const field of TRANSLATED_FIELDS) {
-      if (field !== 'title' && field in pin && pin[field] && wholeTranslation(pin[field], row[field])) (pin as Record<string, unknown>)[field] = row[field];
-    }
-    pin.translatedTo = locale;
-  }
-  return pins;
+const HASH_CACHE_TTL_MS = 5 * 60_000;
+const HASH_CACHE_MAX = 25_000;
+
+export function pinSourceHashCache(): Map<number, { hash: string; expires: number }> {
+  const g = globalThis as unknown as { __chronopinPinSourceHashes?: Map<number, { hash: string; expires: number }> };
+  return (g.__chronopinPinSourceHashes ??= new Map());
 }
 
-// The hash of each pin's words as stored now.
-async function currentHashes(ids: number[]): Promise<Map<number, string>> {
-  const rows = await db.query<{ id: number } & Record<TranslatedField, string | null>>(
-    `SELECT "id", "title", "description", "longFormSummary", "dateConfidenceReasoning", "delayReasoning" FROM "Pin" WHERE "id" = ANY($1::int[])`,
-    [ids],
+// Swaps in each pin's current translation (in place by default, or onto shallow
+// clones when `clone: true` so shared cached arrays are never mutated across
+// locales). Only the translated fields actually present on `pins` are fetched
+// from "PinTranslation", avoiding multi-MB TOAST reads of `longFormSummary` on
+// map markers and card grids.
+export async function localizePins<T extends Localizable>(
+  pins: T[],
+  locale: Locale,
+  { clone = false }: { clone?: boolean } = {},
+): Promise<T[]> {
+  if (locale === DEFAULT_LOCALE || !pins.length) return pins;
+  const ids = [...new Set(pins.map((p) => p.id))];
+  const presentFields = TRANSLATED_FIELDS.filter(
+    (field) => field === 'title' || pins.some((pin) => field in pin && pin[field] != null),
   );
-  return new Map(rows.map((row) => [row.id, sourceHash(row)]));
+  const [rows, current] = await Promise.all([
+    PinTranslation.forPins(ids, locale, presentFields),
+    currentHashes(ids),
+  ]);
+  const out = clone ? pins.slice() : pins;
+  for (let i = 0; i < out.length; i++) {
+    const src = out[i];
+    const row = rows.get(src.id);
+    if (!row || row.sourceHash.trim() !== current.get(src.id)) continue;
+    const pin = clone ? { ...src } : src;
+    pin.originalTitle = pin.title;
+    pin.title = row.title;
+    for (const field of presentFields) {
+      if (field !== 'title' && field in pin && pin[field] && wholeTranslation(pin[field], row[field])) {
+        (pin as Record<string, unknown>)[field] = row[field];
+      }
+    }
+    pin.translatedTo = locale;
+    out[i] = pin;
+  }
+  return out;
+}
+
+// The hash of each pin's words as stored now, cached in memory and evicted by
+// invalidatePin(id) whenever a pin is edited.
+async function currentHashes(ids: number[]): Promise<Map<number, string>> {
+  const cache = pinSourceHashCache();
+  const now = Date.now();
+  const result = new Map<number, string>();
+  const missing: number[] = [];
+  for (const id of ids) {
+    const hit = cache.get(id);
+    if (hit && hit.expires > now) {
+      result.set(id, hit.hash);
+    } else {
+      missing.push(id);
+    }
+  }
+  if (missing.length) {
+    const rows = await db.query<{ id: number } & Record<TranslatedField, string | null>>(
+      `SELECT "id", "title", "description", "longFormSummary", "dateConfidenceReasoning", "delayReasoning" FROM "Pin" WHERE "id" = ANY($1::int[])`,
+      [missing],
+    );
+    const expires = now + HASH_CACHE_TTL_MS;
+    for (const row of rows) {
+      const hash = sourceHash(row);
+      result.set(row.id, hash);
+      cache.delete(row.id);
+      cache.set(row.id, { hash, expires });
+      if (cache.size > HASH_CACHE_MAX) {
+        cache.delete(cache.keys().next().value!);
+      }
+    }
+  }
+  return result;
 }
 
 // Pins being translated right now, so a burst of views asks once.

@@ -787,3 +787,13 @@ export async function pinFactory(id: number) {
   cacheTag(TAGS.pin(id));
   return factoryForPin(id);
 }
+
+// Curated restaurant menu & visit details for a Food pin's source URL, cached
+// and invalidated together via TAGS.restaurantContent + TAGS.pin(id).
+export async function pinRestaurantData(id: number, sourceUrl: string) {
+  'use cache';
+  cacheLife('hours');
+  cacheTag(TAGS.pin(id), TAGS.restaurantContent);
+  const { restaurantPinDataFor } = await import('./restaurantContent');
+  return restaurantPinDataFor(sourceUrl);
+}

@@ -112,11 +112,24 @@ function inWindow(start: string | undefined, { from, to }: MapQuery) {
 const CACHE_MS = 30_000;
 const CACHE_MAX = 200;
 const recent = new Map<string, { at: number; pins: Promise<MapPinJson[]> }>();
+const recentLocalized = new Map<string, { at: number; pins: Promise<MapPinJson[]> }>();
+
+function mapCacheKey(query: MapQuery): string {
+  const minute = (date: Date | null) => (date ? Math.floor(date.getTime() / 60_000) : null);
+  return JSON.stringify([
+    query.q,
+    query.timeZone,
+    query.restaurantsOnly ?? false,
+    query.near ? [query.near.latitude.toFixed(2), query.near.longitude.toFixed(2)] : null,
+    minute(query.from),
+    minute(query.to),
+    minute(query.createdSince),
+  ]);
+}
 
 export function cachedMapPins(query: MapQuery): Promise<MapPinJson[]> {
   if (query.onlyWatched) return mapPins(query);
-  const minute = (date: Date | null) => (date ? Math.floor(date.getTime() / 60_000) : null);
-  const key = JSON.stringify([query.q, query.timeZone, query.restaurantsOnly ?? false, query.near ? [query.near.latitude.toFixed(2), query.near.longitude.toFixed(2)] : null, minute(query.from), minute(query.to), minute(query.createdSince)]);
+  const key = mapCacheKey(query);
   const now = Date.now();
   const hit = recent.get(key);
   if (hit && now - hit.at < CACHE_MS) return hit.pins;
@@ -126,5 +139,30 @@ export function cachedMapPins(query: MapQuery): Promise<MapPinJson[]> {
   recent.set(key, { at: now, pins });
   // A failed load is not kept.
   pins.catch(() => { if (recent.get(key)?.pins === pins) recent.delete(key); });
+  return pins;
+}
+
+// Caches localized map responses per locale while cloning translated entries so
+// concurrent requests in different languages never mutate the shared English
+// array in place.
+export async function cachedLocalizedMapPins(
+  query: MapQuery,
+  locale: import('@/lib/i18n/config').Locale,
+): Promise<MapPinJson[]> {
+  const { DEFAULT_LOCALE } = await import('@/lib/i18n/config');
+  if (locale === DEFAULT_LOCALE) return cachedMapPins(query);
+  const { localizePins } = await import('./translations');
+  if (query.onlyWatched) {
+    return localizePins(await mapPins(query), locale, { clone: true });
+  }
+  const key = `${mapCacheKey(query)}|${locale}`;
+  const now = Date.now();
+  const hit = recentLocalized.get(key);
+  if (hit && now - hit.at < CACHE_MS) return hit.pins;
+  for (const [k, v] of recentLocalized) if (now - v.at >= CACHE_MS) recentLocalized.delete(k);
+  if (recentLocalized.size >= CACHE_MAX) recentLocalized.delete(recentLocalized.keys().next().value!);
+  const pins = cachedMapPins(query).then((base) => localizePins(base, locale, { clone: true }));
+  recentLocalized.set(key, { at: now, pins });
+  pins.catch(() => { if (recentLocalized.get(key)?.pins === pins) recentLocalized.delete(key); });
   return pins;
 }

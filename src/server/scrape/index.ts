@@ -15,6 +15,7 @@ import { inBackground } from '../background';
 import Source from '../model/source';
 import { fetchJson } from '../util/fetchJson';
 import log from '../util/log';
+import { assertSafeFetchUrl, guardBrowserPage } from '../util/safeUrl';
 import { parseScrapedStocks, type ScrapedStock } from '@/lib/stocks';
 import { parseScrapedCompetitors, type ScrapedCompetitor } from '@/lib/competitors';
 import { categoryList, hasCategory, parseCategories } from '@/lib/categories';
@@ -50,6 +51,7 @@ const NAVIGATION_WAIT_MS = 8000;
 // embeds, then read by the LLM extractor for everything else. note is what the
 // person pinning it said about it: which event they mean, what matters.
 export async function scrape(pageUrl: string, { note }: { note?: string } = {}) {
+  pageUrl = (await assertSafeFetchUrl(pageUrl)).toString();
   // Links in the note: its media join the pin's (addNoteMedia); the rest are
   // for the reference search, which reads them from the note itself.
   const links = noteLinks(note, pageUrl).catch((err) => {
@@ -292,21 +294,9 @@ async function webScrape(pageUrl: string, note?: string, links?: Promise<NoteLin
     // Cloudflare holds "HeadlessChrome" on its challenge page (help.openai.com
     // among others); the same browser named plainly is let through.
     await page.setUserAgent((await browser.userAgent()).replace('HeadlessChrome', 'Chrome'));
-    await page.setRequestInterception(true);
-    // Stay on the page asked for: block redirects and script-driven
-    // navigation away from it (https://github.com/puppeteer/puppeteer/issues/823).
-    page.on('request', (req) => {
-      const leavesPage =
-        req.url().split('://')[1] !== pageUrl.split('://')[1] &&
-        req.isNavigationRequest() &&
-        req.frame() === page.mainFrame() &&
-        req.url() !== pageUrl;
-      if (leavesPage) {
-        req.respond(req.redirectChain().length ? { body: '' } : { status: 204 });
-      } else {
-        req.continue();
-      }
-    });
+    // Stay on the page asked for and block file://, non-http(s), Docker peers,
+    // cloud IMDS, and private-IP DNS rebinding across all frames/subresources.
+    await guardBrowserPage(page, { stayOnPageUrl: pageUrl });
 
     try {
       await page.goto(pageUrl);

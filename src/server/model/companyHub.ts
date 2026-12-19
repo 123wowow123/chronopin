@@ -3,7 +3,6 @@
 import * as db from '../db';
 import { nestProducts, type HubFactJson, type CompanyHubJson, type HubPinJson } from '@/lib/companyHub';
 import type { SegmentRow } from '@/lib/companySegments';
-import Pins from './pins';
 
 // The company a pin is the hub of, or null for any other pin.
 export async function hubCompanyOfPin(pinId: number): Promise<{ companyId: number; companyName: string } | null> {
@@ -22,25 +21,122 @@ export async function hubPinOfCompany(companyId: number): Promise<number | null>
   return rows[0]?.pinId ?? null;
 }
 
+// Batch-loads the full ordered thread trees for a set of seed pins in a single
+// recursive SQL query instead of firing N separate recursive CTE queries.
+async function batchedThreadTrees(seedPinIds: number[]) {
+  if (!seedPinIds.length) {
+    return {
+      threads: new Map<number, number[]>(),
+      known: new Map<number, { parentId: number | null; userId: number | null; companyId: number | null }>(),
+    };
+  }
+  const rows = await db.query<{
+    id: number;
+    parentId: number | null;
+    userId: number | null;
+    companyId: number | null;
+    start: Date | string;
+    subthread: boolean;
+  }>(
+    `WITH RECURSIVE
+       "above" ("id", "parentId", "userId", "companyId", "start", "subthread") AS (
+           SELECT "id", "parentId", "userId", "companyId", "utcStartDateTime", "subthread"
+           FROM "Pin"
+           WHERE "id" = ANY($1::integer[]) AND "utcDeletedDateTime" IS NULL
+         UNION
+           SELECT "Pin"."id", "Pin"."parentId", "Pin"."userId", "Pin"."companyId", "Pin"."utcStartDateTime", "Pin"."subthread"
+           FROM "Pin"
+             JOIN "above" ON "Pin"."id" = "above"."parentId"
+           WHERE "Pin"."utcDeletedDateTime" IS NULL
+       ),
+       "tree" ("id", "parentId", "userId", "companyId", "start", "subthread") AS (
+           SELECT "id", "parentId", "userId", "companyId", "start", "subthread" FROM "above"
+         UNION
+           SELECT "Pin"."id", "Pin"."parentId", "Pin"."userId", "Pin"."companyId", "Pin"."utcStartDateTime", "Pin"."subthread"
+           FROM "Pin"
+             JOIN "tree" ON "Pin"."parentId" = "tree"."id"
+           WHERE "Pin"."utcDeletedDateTime" IS NULL
+       )
+     SELECT "id", "parentId", "userId", "companyId", "start", "subthread" FROM "tree"`,
+    [seedPinIds],
+  );
+  const byId = new Map(rows.map((r) => [Number(r.id), r]));
+  const known = new Map(
+    rows.map((r) => [
+      Number(r.id),
+      { parentId: r.parentId == null ? null : Number(r.parentId), userId: r.userId, companyId: r.companyId },
+    ]),
+  );
+  const children = new Map<number, typeof rows>();
+  for (const row of rows) {
+    const parent = row.parentId == null ? null : Number(row.parentId);
+    if (parent !== null && byId.has(parent)) {
+      const list = children.get(parent) ?? [];
+      list.push(row);
+      children.set(parent, list);
+    }
+  }
+  const oldestFirst = (a: (typeof rows)[number], b: (typeof rows)[number]) =>
+    new Date(a.start).getTime() - new Date(b.start).getTime() || Number(a.id) - Number(b.id);
+
+  // Climb to each seed's connected-component root (guarded against parentId cycles).
+  const rootOf = (startId: number): number | null => {
+    if (!byId.has(startId)) return null;
+    const visited = new Set<number>([startId]);
+    let cur = startId;
+    for (;;) {
+      const parent = byId.get(cur)?.parentId;
+      const p = parent == null ? null : Number(parent);
+      if (p === null || !byId.has(p) || visited.has(p)) return cur;
+      visited.add(p);
+      cur = p;
+    }
+  };
+
+  const orderedByRoot = new Map<number, number[]>();
+  const orderFromRoot = (rootId: number): number[] => {
+    const cached = orderedByRoot.get(rootId);
+    if (cached) return cached;
+    const rootRow = byId.get(rootId);
+    if (!rootRow) return [];
+    const ordered: number[] = [];
+    const seen = new Set<number>();
+    const stack = [rootRow];
+    while (stack.length) {
+      const row = stack.pop()!;
+      const id = Number(row.id);
+      if (seen.has(id)) continue;
+      seen.add(id);
+      ordered.push(id);
+      const below = (children.get(id) ?? []).slice().sort(oldestFirst);
+      for (let i = below.length - 1; i >= 0; i--) stack.push(below[i]);
+    }
+    orderedByRoot.set(rootId, ordered);
+    return ordered;
+  };
+
+  const threads = new Map<number, number[]>();
+  for (const seedId of seedPinIds) {
+    const root = rootOf(seedId);
+    threads.set(seedId, root === null ? [] : orderFromRoot(root));
+  }
+  return { threads, known };
+}
+
 // The tree: every product of the company, each with its thread's pins.
 export async function companyHubTree(companyId: number, companyName: string): Promise<CompanyHubJson> {
-  const products = await db.query<{ id: number; parentId: number | null; name: string; summary: string | null; overview: string | null; facts: HubFactJson[]; rank: number }>(
-    `SELECT "id", "parentId", "name", "summary", "overview", "facts", "rank" FROM "CompanyProduct" WHERE "companyId" = $1`,
-    [companyId],
-  );
-  const listed = await db.query<{ productId: number; pinId: number; milestoneLabel: string | null }>(
-    `SELECT pp."productId", pp."pinId", pp."milestoneLabel" FROM "CompanyProductPin" pp JOIN "CompanyProduct" cp ON cp."id" = pp."productId" WHERE cp."companyId" = $1 ORDER BY pp."pinId"`,
-    [companyId],
-  );
+  const [products, listed] = await Promise.all([
+    db.query<{ id: number; parentId: number | null; name: string; summary: string | null; overview: string | null; facts: HubFactJson[]; rank: number }>(
+      `SELECT "id", "parentId", "name", "summary", "overview", "facts", "rank" FROM "CompanyProduct" WHERE "companyId" = $1`,
+      [companyId],
+    ),
+    db.query<{ productId: number; pinId: number; milestoneLabel: string | null }>(
+      `SELECT pp."productId", pp."pinId", pp."milestoneLabel" FROM "CompanyProductPin" pp JOIN "CompanyProduct" cp ON cp."id" = pp."productId" WHERE cp."companyId" = $1 ORDER BY pp."pinId"`,
+      [companyId],
+    ),
+  ]);
   // Each listed pin stands for its whole thread; a pin two listed pins share is shown once.
-  const threads = new Map<number, number[]>(await Promise.all([...new Set(listed.map((l) => l.pinId))].map(async (id): Promise<[number, number[]]> => [id, await Pins.threadIds(id)])));
-  // A thread now spans authors, so a hub's thread can run into other companies' pins (Microsoft's into the
-  // Army IVAS/Anduril chain). A hub still shows what a thread was before it crossed authors: the listed
-  // pin's ancestors and, under each ancestor and the pin, replies by the same author as the pin they answer.
-  // A pin of this company, or another listed pin, stays whoever wrote it.
-  const threadPinIds = [...new Set([...threads.values()].flat())];
-  const rowsOf = threadPinIds.length ? await db.query<{ id: number; parentId: number | null; userId: number | null; companyId: number | null }>(`SELECT "id", "parentId", "userId", "companyId" FROM "Pin" WHERE "id" = ANY($1::integer[])`, [threadPinIds]) : [];
-  const known = new Map(rowsOf.map((r) => [Number(r.id), { parentId: r.parentId == null ? null : Number(r.parentId), userId: r.userId, companyId: r.companyId }]));
+  const { threads, known } = await batchedThreadTrees([...new Set(listed.map((l) => l.pinId))]);
   const children = new Map<number, number[]>();
   for (const [id, r] of known) if (r.parentId != null) children.set(r.parentId, [...(children.get(r.parentId) ?? []), id]);
   const listedIds = new Set(listed.map((l) => l.pinId));

@@ -32,6 +32,14 @@ export default class PrepaidPlan {
        RETURNING "id"`,
       [userId, plan, sessionId, PREPAID_DAYS],
     );
+    if (rows.length > 0) {
+      const g = globalThis as unknown as {
+        __chronopinAdFreeCache?: Map<number, unknown>;
+        __chronopinPremiumCache?: Map<number, unknown>;
+      };
+      g.__chronopinAdFreeCache?.delete(userId);
+      g.__chronopinPremiumCache?.delete(userId);
+    }
     return rows.length > 0;
   }
 

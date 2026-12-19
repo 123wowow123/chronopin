@@ -9,6 +9,7 @@ import * as azureBlob from './azureBlob';
 import config from './config';
 import { imageHash } from './imageHash';
 import log from './util/log';
+import { parseSafePublicUrl, readResponseBuffer, safeFetch } from './util/safeUrl';
 
 const THUMB_OPTIONS = {
   width: config.thumbWidth,
@@ -44,20 +45,29 @@ const RETRY_PAUSES_MS = [1000, 4000];
 
 const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
+const MAX_IMAGE_DOWNLOAD_BYTES = 30 * 1024 * 1024;
+
 export async function downloadImage(imgUrl: string): Promise<Buffer> {
+  parseSafePublicUrl(imgUrl);
   const headers = isWikimedia(imgUrl) ? WIKIMEDIA_HEADERS : DOWNLOAD_HEADERS;
   let waitedOutRateLimit = false;
   for (let retry = 0; ; retry++) {
     const canRetry = retry < RETRY_PAUSES_MS.length;
     let res: Response;
     try {
-      res = await fetch(imgUrl, { headers, signal: AbortSignal.timeout(DOWNLOAD_TIMEOUT_MS) });
-      if (res.ok) return Buffer.from(await res.arrayBuffer());
+      res = await safeFetch(imgUrl, { headers, signal: AbortSignal.timeout(DOWNLOAD_TIMEOUT_MS) });
+      if (res.ok) return await readResponseBuffer(res, MAX_IMAGE_DOWNLOAD_BYTES);
     } catch (err) {
+      // Do not retry permanent validation or size-limit rejections.
+      if (err && typeof err === 'object' && 'status' in err && (err as { status: number }).status === 400) {
+        throw err;
+      }
       // The cause's own words stay in the message: callers such as
       // media:top-up decide on retrying by them.
       const message = (err as Error).message || String(err);
-      if (!canRetry) throw new Error(`Image download failed (${message}): ${imgUrl}`, { cause: err });
+      if (!canRetry || /exceeds? limit/i.test(message)) {
+        throw new Error(`Image download failed (${message}): ${imgUrl}`, { cause: err });
+      }
       log.warn(`image download retry ${retry + 1} (${message}): ${imgUrl}`);
       await pause(RETRY_PAUSES_MS[retry]);
       continue;

@@ -1,3 +1,5 @@
+import { redactUrlSecrets } from './safeUrl';
+
 // Rejects on a non-2xx status, so callers' catch paths still fire.
 export async function fetchJson<T = any>(
   url: string,
@@ -13,7 +15,7 @@ export async function fetchJson<T = any>(
   const res = await fetch(url, init);
   if (!res.ok) {
     const text = await res.text();
-    throw new Error(`${method} ${url} failed with ${res.status}: ${text}`);
+    throw new Error(`${method} ${redactUrlSecrets(url)} failed with ${res.status}: ${redactUrlSecrets(text)}`);
   }
   return res.json() as Promise<T>;
 }

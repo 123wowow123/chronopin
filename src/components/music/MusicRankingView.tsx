@@ -332,7 +332,7 @@ export function MusicRankingView({
           {featured ? (
             <div className="relative group">
               {featured.pinId ? <CardLike pin={{ id: featured.pinId }} /> : null}
-              <LandingMediaGallery name={`${featured.title} by ${featured.artist}`} href={featured.pinId ? pinPath({ id: featured.pinId, title: featured.pinTitle ?? featured.title }) : featured.sourceUrl} media={songMedia(featured)} className={`${styles.featured} ${styles.landingHero}`}>
+              <LandingMediaGallery priority name={`${featured.title} by ${featured.artist}`} href={featured.pinId ? pinPath({ id: featured.pinId, title: featured.pinTitle ?? featured.title }) : featured.sourceUrl} media={songMedia(featured)} className={`${styles.featured} ${styles.landingHero}`}>
                 <div className={styles.featuredShade} />
                 <span className={styles.featuredBadge}>{gm('badge')}</span>
                 <div className={styles.featuredCopy}>

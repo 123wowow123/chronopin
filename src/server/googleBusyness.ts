@@ -91,6 +91,11 @@ export function liveBusyness(placeId: string): Promise<PlaceBusy | null> {
   if (!placeId || config.env === 'test') {
     return Promise.resolve(null);
   }
+  // Google Maps serves no Popular Times to datacenter IPs; avoid launching
+  // headless Chromium every 30 minutes in production unless explicitly enabled.
+  if (config.env === 'production' && process.env.ENABLE_GOOGLE_BUSYNESS_SCRAPE !== '1') {
+    return Promise.resolve(null);
+  }
   const hit = state.cache.get(placeId);
   if (hit && hit.expires > Date.now()) {
     return hit.promise;
@@ -105,8 +110,12 @@ export function liveBusyness(placeId: string): Promise<PlaceBusy | null> {
   }
 
   // One browser at a time: several pins opening at once queue instead of
-  // launching a Chromium each.
-  const promise = (state.chain = state.chain.then(() => scrape(placeId))).then(
+  // launching a Chromium each. Re-check the circuit breaker inside the chain so
+  // a burst of requests does not run 15 doomed Chromium launches in a row.
+  const promise = (state.chain = state.chain.then(() => {
+    if (breakerOpen() || shedding()) return null;
+    return scrape(placeId);
+  })).then(
     (busy) => {
       state.failures = busy ? 0 : state.failures + 1;
       if (state.failures >= BREAKER_AFTER) {

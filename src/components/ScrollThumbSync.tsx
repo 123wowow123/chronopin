@@ -23,9 +23,13 @@ export function ScrollThumbSync() {
     })
     document.body.appendChild(thumb)
     let timer: ReturnType<typeof setTimeout> | undefined
-    const onScroll = (e: Event) => {
-      const el = e.target
-      if (!(el instanceof HTMLElement) || !(el.hasAttribute('data-scroll-thumb') || el.classList.contains('scroll-thumb'))) return
+    let rafId = 0
+    let pendingTarget: HTMLElement | null = null
+    const paint = () => {
+      rafId = 0
+      const el = pendingTarget
+      pendingTarget = null
+      if (!el || !el.isConnected) return
       const { scrollTop, scrollHeight, clientHeight } = el
       if (scrollHeight <= clientHeight + 1) return
       const r = el.getBoundingClientRect()
@@ -40,9 +44,16 @@ export function ScrollThumbSync() {
         thumb.style.opacity = '0'
       }, 800)
     }
-    document.addEventListener('scroll', onScroll, true)
+    const onScroll = (e: Event) => {
+      const el = e.target
+      if (!(el instanceof HTMLElement) || !(el.hasAttribute('data-scroll-thumb') || el.classList.contains('scroll-thumb'))) return
+      pendingTarget = el
+      if (!rafId) rafId = requestAnimationFrame(paint)
+    }
+    document.addEventListener('scroll', onScroll, { capture: true, passive: true })
     return () => {
-      document.removeEventListener('scroll', onScroll, true)
+      document.removeEventListener('scroll', onScroll, { capture: true })
+      if (rafId) cancelAnimationFrame(rafId)
       clearTimeout(timer)
       thumb.remove()
     }

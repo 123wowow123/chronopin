@@ -865,8 +865,8 @@ async function main() {
   // Load taste.json and blurbs.json
   const tastePath = path.resolve('scripts/products/taste.json');
   const blurbsPath = path.resolve('scripts/products/blurbs.json');
-  let tasteEntries: any[] = JSON.parse(readFileSync(tastePath, 'utf8'));
-  let blurbsEntries: any[] = JSON.parse(readFileSync(blurbsPath, 'utf8'));
+  const tasteEntries: any[] = JSON.parse(readFileSync(tastePath, 'utf8'));
+  const blurbsEntries: any[] = JSON.parse(readFileSync(blurbsPath, 'utf8'));
 
   for (let i = 0; i < CIDERS.length; i++) {
     const item = CIDERS[i];

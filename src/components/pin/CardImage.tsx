@@ -2,6 +2,7 @@
 
 import { useCallback, useState } from 'react';
 import { blobUrl, cardThumbName } from '@/lib/appConfig';
+import { preparedSources } from '@/lib/preparedImage';
 
 const PROD_BLOB_PREFIX = 'https://chronopin.blob.core.windows.net/thumb/';
 
@@ -16,6 +17,7 @@ export function CardImage({
   portrait = false,
   originalUrl,
   priority = false,
+  sizes = '(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 480px',
 }: {
   thumbName?: string | null;
   alt: string;
@@ -23,6 +25,7 @@ export function CardImage({
   portrait?: boolean;
   originalUrl?: string | null;
   priority?: boolean;
+  sizes?: string;
 }) {
   const [failed, setFailed] = useState<string[]>([]);
 
@@ -60,19 +63,29 @@ export function CardImage({
   if (!src) return <span aria-hidden="true">✳</span>;
 
   const isFullOrOriginal = !src.includes('/card/v1/');
+  const prepared = isFullOrOriginal && !failed.includes(`prepared:${src}`) ? preparedSources(src) : null;
 
   return (
     // eslint-disable-next-line @next/next/no-img-element -- prepared renditions live in Azure
     <img
-      src={src}
+      src={prepared ? prepared.src : src}
+      srcSet={prepared ? prepared.srcSet : undefined}
+      sizes={prepared ? sizes : undefined}
       alt={alt}
       loading={priority ? 'eager' : 'lazy'}
       fetchPriority={priority ? 'high' : 'auto'}
+      decoding="async"
       width={960}
       height={600}
       className={className}
       ref={ref}
-      onError={markFailed}
+      onError={() => {
+        if (prepared) {
+          setFailed((current) => (current.includes(`prepared:${src}`) ? current : [...current, `prepared:${src}`]));
+        } else {
+          markFailed();
+        }
+      }}
       style={{
         position: 'absolute',
         inset: 0,

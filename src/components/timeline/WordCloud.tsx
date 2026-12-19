@@ -134,10 +134,8 @@ function isDark() {
 // part around it, the one under it comes forward while the rest fade back,
 // and the whole cloud drifts against it. Laid out again whenever its box
 // changes size. Tab reaches every word; Enter or Space picks it.
-// Fired on window with { term, x } in `detail` when a word is dropped on the search box.
-export const ADD_TERM_EVENT = 'chronopin:add-term';
-// Fired while a word is dragged ({ x, y }), and with null when it ends.
-export const DRAG_TERM_EVENT = 'chronopin:drag-term';
+import { ADD_TERM_EVENT, DRAG_TERM_EVENT } from '@/lib/client/wordCloudEvents';
+export { ADD_TERM_EVENT, DRAG_TERM_EVENT };
 
 export function WordCloud({
   tags,

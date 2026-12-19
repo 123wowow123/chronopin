@@ -1,12 +1,11 @@
 import type { NextRequest } from 'next/server';
 import { getUser } from '@/server/auth';
 import { HttpError, json, route } from '@/server/http';
-import { cachedMapPins } from '@/server/services/mapPins';
+import { cachedLocalizedMapPins, cachedMapPins } from '@/server/services/mapPins';
 import { resolveCreatedSince } from '@/server/util/createdFilter';
 import { resolveNear } from '@/server/util/nearFilter';
 import { requestTimeZone } from '@/server/viewer';
 import { requestLocale } from '@/lib/i18n/request';
-import { localizePins } from '@/server/services/translations';
 import { restaurantSpecialMap } from '@/server/services/restaurantSpecialMap';
 
 // Every located pin the map should plot, in one answer.
@@ -26,8 +25,7 @@ export const GET = route(async (request: NextRequest) => {
   }
   const user = await getUser(request);
   const onlyWatched = params.get('f')?.toLowerCase() === 'watch';
-
-  const pins = await cachedMapPins({
+  const mapQuery = {
     from: instant(params.get('from'), 'from'),
     to: instant(params.get('to'), 'to'),
     createdSince: resolveCreatedSince({ created_since: params.get('created_since'), created_within: params.get('created_within') }),
@@ -37,10 +35,13 @@ export const GET = route(async (request: NextRequest) => {
     timeZone: requestTimeZone(request),
     restaurantsOnly: params.get('show') === 'restaurants',
     near: resolveNear({ near: params.get('near'), within: '100mi' }),
-  });
+  };
   // ?count=1: only how many, for the map's layer toggle to know a layer is empty.
-  if (params.get('count') === '1') return json({ count: pins.length });
-  return json({ pins: await localizePins(pins, requestLocale(request)) });
+  if (params.get('count') === '1') {
+    const pins = await cachedMapPins(mapQuery);
+    return json({ count: pins.length });
+  }
+  return json({ pins: await cachedLocalizedMapPins(mapQuery, requestLocale(request)) });
 });
 
 function instant(value: string | null, name: string) {

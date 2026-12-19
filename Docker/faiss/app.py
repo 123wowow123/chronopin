@@ -39,6 +39,7 @@ Both embed only the pin's English words: indexing its translations as well
 found no more (65 of 84 test queries against 69).
 """
 
+from contextlib import asynccontextmanager
 import os
 import re
 import threading
@@ -57,9 +58,9 @@ MODEL_PATHS = {
     ),
 }
 MULTILINGUAL_BOOST = float(os.environ.get("MULTILINGUAL_BOOST", "0.05"))
+FLUSH_INTERVAL_S = float(os.environ.get("FAISS_FLUSH_INTERVAL_S", "10"))
 # Devanagari, Thai, Hangul (syllables and jamo), CJK ideographs, hiragana and katakana.
 CJK = re.compile("[\u0900-\u097f\u0e00-\u0e7f\u1100-\u11ff\u3040-\u30ff\u3130-\u318f\u3400-\u9fff\uac00-\ud7a3\uf900-\ufaff]")
-lock = threading.Lock()
 
 
 class Space:
@@ -68,6 +69,9 @@ class Space:
     def __init__(self, model_name, path):
         self.model_name = model_name
         self.path = path
+        self.lock = threading.RLock()
+        self.save_lock = threading.Lock()
+        self.dirty = False
         self.model = TextEmbedding(model_name)
         self.dimension = len(next(iter(self.model.embed(["dimension probe"]))))
         self.index = self.load()
@@ -83,9 +87,22 @@ class Space:
     def empty(self):
         return faiss.IndexIDMap2(faiss.IndexFlatIP(self.dimension))
 
-    def save(self):
-        os.makedirs(os.path.dirname(self.path), exist_ok=True)
-        faiss.write_index(self.index, self.path)
+    def mark_dirty(self):
+        self.dirty = True
+
+    def flush(self, force=False):
+        if not self.dirty and not force:
+            return
+        with self.save_lock:
+            if not self.dirty and not force:
+                return
+            with self.lock:
+                snapshot = faiss.clone_index(self.index)
+                self.dirty = False
+            os.makedirs(os.path.dirname(self.path) or ".", exist_ok=True)
+            tmp_path = f"{self.path}.tmp.{os.getpid()}"
+            faiss.write_index(snapshot, tmp_path)
+            os.replace(tmp_path, self.path)
 
     def embed(self, texts):
         vectors = np.array(list(self.model.embed(texts)), dtype="float32")
@@ -94,12 +111,39 @@ class Space:
 
 
 spaces = {name: Space(model_name, path) for name, (model_name, path) in MODEL_PATHS.items()}
-app = FastAPI()
+_stop_flusher = threading.Event()
+
+
+def _flusher_loop():
+    while not _stop_flusher.wait(FLUSH_INTERVAL_S):
+        for space in spaces.values():
+            try:
+                space.flush()
+            except Exception as err:
+                print(f"FAISS background flush failed for {space.path}: {err}")
+
+
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    worker = threading.Thread(target=_flusher_loop, daemon=True, name="faiss-flusher")
+    worker.start()
+    try:
+        yield
+    finally:
+        _stop_flusher.set()
+        for space in spaces.values():
+            try:
+                space.flush()
+            except Exception as err:
+                print(f"FAISS shutdown flush failed for {space.path}: {err}")
+
+
+app = FastAPI(lifespan=lifespan)
 
 
 @app.get("/health")
 def health():
-    return {name: {"model": space.model_name, "count": space.index.ntotal} for name, space in spaces.items()}
+    return {name: {"model": space.model_name, "count": space.index.ntotal, "dirty": space.dirty} for name, space in spaces.items()}
 
 
 def nearest(name, q, k):
@@ -107,13 +151,16 @@ def nearest(name, q, k):
     if space.index.ntotal == 0:
         return []
     vector = space.embed([q])
-    with lock:
-        scores, ids = space.index.search(vector, min(k, space.index.ntotal))
+    with space.lock:
+        total = space.index.ntotal
+        if total == 0:
+            return []
+        scores, ids = space.index.search(vector, min(k, total))
     return [(int(pin_id), float(score)) for pin_id, score in zip(ids[0], scores[0]) if pin_id != -1]
 
 
 @app.get("/faiss/search")
-def search(q: str = "", k: int = Query(20, ge=1), model: str = "en"):
+def search(q: str = Query("", max_length=2000), k: int = Query(20, ge=1, le=500), model: str = "en"):
     if model not in spaces and model != "both":
         raise HTTPException(400, f"no such model: {model}")
     started = time.perf_counter()
@@ -138,32 +185,35 @@ def search(q: str = "", k: int = Query(20, ge=1), model: str = "en"):
 
 @app.post("/faiss/add")
 def add(id: int = Body(...), title: str = Body(""), description: str = Body("")):
-    text = "\n".join(part for part in (title, description) if part)
+    text = "\n".join(part for part in (title, description) if part)[:8000]
     ids = np.array([id], dtype="int64")
     vectors = {name: space.embed([text]) for name, space in spaces.items()}
-    with lock:
-        for name, space in spaces.items():
+    for name, space in spaces.items():
+        with space.lock:
             space.index.remove_ids(ids)
             space.index.add_with_ids(vectors[name], ids)
-            space.save()
+            space.mark_dirty()
     return {"id": id, "count": spaces["en"].index.ntotal}
 
 
 @app.delete("/faiss/remove")
 def remove(id: int = Body(..., embed=True)):
     ids = np.array([id], dtype="int64")
-    with lock:
-        removed = 0
-        for space in spaces.values():
-            removed = max(removed, int(space.index.remove_ids(ids)))
-            space.save()
+    removed = 0
+    for space in spaces.values():
+        with space.lock:
+            count = int(space.index.remove_ids(ids))
+            removed = max(removed, count)
+            if count > 0:
+                space.mark_dirty()
     return {"id": id, "removed": removed, "count": spaces["en"].index.ntotal}
 
 
 @app.delete("/faiss/reset")
 def reset():
-    with lock:
-        for space in spaces.values():
+    for space in spaces.values():
+        with space.lock:
             space.index = space.empty()
-            space.save()
+            space.mark_dirty()
+        space.flush(force=True)
     return {"count": 0}

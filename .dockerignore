@@ -1,17 +1,30 @@
-# Secrets never enter the image; configuration comes from the environment.
+# Secrets and local database backups never enter the image.
 .env*
 env.*.list
 Docker/env.*.list
+scripts/backup
 
 node_modules
 .next
 .tmp
+tmp
+scratchpad
 build
 uploads
+public/restaurant-images
+public/pin-images
+public/uploads
+public/.DS_Store
+.DS_Store
 coverage
 test-results
 playwright-report
+tests
 .git
 .vscode
+.agents
+.claude
 *.tsbuildinfo
 .scrape
+ToDo.md
+c.html

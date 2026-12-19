@@ -1,4 +1,5 @@
 import { HttpError } from '../util/httpError';
+import { readResponseBuffer, safeFetch } from '../util/safeUrl';
 import { decodeEntities, htmlTitle, htmlToText } from './sourceText';
 import { fetchTranscript } from './transcript';
 
@@ -517,10 +518,12 @@ async function getJson<T>(url: string): Promise<T> {
   return res.json() as Promise<T>;
 }
 
+const MAX_PODCAST_TEXT_BYTES = 15 * 1024 * 1024;
+
 async function fetchText(url: string, timeoutMs: number): Promise<string> {
-  const res = await fetch(url, { headers: { 'user-agent': USER_AGENT }, redirect: 'follow', signal: AbortSignal.timeout(timeoutMs) });
+  const res = await safeFetch(url, { headers: { 'user-agent': USER_AGENT }, signal: AbortSignal.timeout(timeoutMs) });
   if (!res.ok) {
-    throw new HttpError(res.status === 404 ? 404 : 502, `${url} answered ${res.status}`);
+    throw new HttpError(res.status === 404 ? 404 : 502, `${new URL(url).hostname} answered ${res.status}`);
   }
-  return res.text();
+  return (await readResponseBuffer(res, MAX_PODCAST_TEXT_BYTES)).toString('utf8');
 }

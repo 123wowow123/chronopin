@@ -188,7 +188,7 @@ export async function finishSignIn(request: NextRequest, provider: Provider): Pr
     const redirectUri = callbackUrl(request, provider);
     const profile = await fetchProfile(provider, code, redirectUri, params);
     const { user, created } = await findOrCreateUser(provider, profile, jar.get(HANDLE_COOKIE)?.value);
-    jar.set(tokenCookie(await signToken(user.id, user.role)));
+    jar.set(tokenCookie(await signToken(user.id, user.role, user.password ?? null)));
     return Response.redirect(`${origin}${signInLanding(next, created)}`, status);
   } catch (err) {
     return fail((err as Error).message);
@@ -306,7 +306,7 @@ async function facebookProfile(code: string, redirectUri: string): Promise<Profi
   return {
     id: me.id,
     name: { givenName: me.first_name, familyName: me.last_name },
-    emails: me.email ? [{ value: me.email }] : [],
+    emails: me.email ? [{ value: me.email, verified: true }] : [],
     photos: me.picture?.data?.url ? [{ value: me.picture.data.url }] : [],
     _json: me,
   };
@@ -429,29 +429,49 @@ async function findOrCreateUser(
   handle: string | undefined,
 ): Promise<{ user: User; created: boolean }> {
   const email = profile.emails[0]?.value;
+  const emailVerified = profile.emails[0]?.verified === true;
   const isAlibaba = provider === 'alibaba' || provider === 'alibabacn';
   if (!email && !isAlibaba) {
     throw new Error(`${provider} did not share an email address`);
   }
 
-  // Apple's subject outlives the address it came with - a relay address is not
-  // the one the account was opened with, and either can be edited on the
-  // profile page later - so match on that first and fall back to the email.
+  // Match on the provider's stable subject id first across all providers;
+  // only fall back to email matching when the provider confirms the email.
   let existing: User | undefined;
-  if (provider === 'apple') {
+  let matchedByProviderId = false;
+  if (provider === 'google') {
+    ({ user: existing } = await User.getByGoogleId(profile.id));
+  } else if (provider === 'facebook') {
+    ({ user: existing } = await User.getByFacebookId(profile.id));
+  } else if (provider === 'apple') {
     ({ user: existing } = await User.getByAppleId(profile.id));
-  }
-  if (isAlibaba) {
+  } else if (isAlibaba) {
     ({ user: existing } = await User.getByAlibabaId(profile.id));
   }
-  if (!existing && email) {
+  if (existing) {
+    matchedByProviderId = true;
+  } else if (email) {
+    if (!emailVerified) {
+      throw new Error(`${provider} did not share a verified email address`);
+    }
     ({ user: existing } = await User.getByEmail(email));
   }
 
   const { user, updatedFields } = MAPPERS[provider](existing, profile, handle);
 
   if (existing) {
-    if (updatedFields.length) {
+    // Prevent OAuth pre-account takeover: if someone previously pre-registered
+    // this email with a local password without ever confirming the address,
+    // clear that unverified password before claiming the account via OAuth.
+    let clearedUnverifiedPassword = false;
+    if (!matchedByProviderId && !existing.emailVerifiedDateTime && existing.password) {
+      user.password = null;
+      user.salt = null;
+      clearedUnverifiedPassword = true;
+      const { notePasswordChanged } = await import('./auth');
+      notePasswordChanged(existing.id);
+    }
+    if (updatedFields.length || clearedUnverifiedPassword) {
       log.info(`${provider} sign-in filled in:`, Object.keys(Object.assign({}, ...updatedFields)).join(', '));
       await user.patchWithoutPassword();
     }

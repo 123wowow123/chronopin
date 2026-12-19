@@ -1,11 +1,25 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { mapPins, type MapQuery } from './mapPins';
+import { cachedLocalizedMapPins, cachedMapPins, mapPins, type MapQuery } from './mapPins';
 import snapshot from '@/server/data/sanDiegoRestaurants.preview.json';
 
-const { search, queryForMap, queryForMapByIds } = vi.hoisted(() => ({ search: vi.fn(), queryForMap: vi.fn(), queryForMapByIds: vi.fn() }));
+const { search, queryForMap, queryForMapByIds, forPins, dbQuery } = vi.hoisted(() => ({
+  search: vi.fn(),
+  queryForMap: vi.fn(),
+  queryForMapByIds: vi.fn(),
+  forPins: vi.fn(),
+  dbQuery: vi.fn(),
+}));
 vi.mock('./search', () => ({ searchPinIds: search }));
 vi.mock('../model/pins', () => ({ default: { queryForMap, queryForMapByIds } }));
 vi.mock('./timeline', () => ({ timelineMinConfidence: vi.fn() }));
+vi.mock('../db', () => ({ query: dbQuery }));
+vi.mock('../model/pinTranslation', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../model/pinTranslation')>();
+  return {
+    ...actual,
+    default: { ...actual.default, forPins },
+  };
+});
 
 const query: MapQuery = { from: null, to: null, createdSince: null, q: 'pin:6427,6431', onlyWatched: false, userId: null, timeZone: 'America/Los_Angeles' };
 afterEach(() => { vi.unstubAllEnvs(); vi.clearAllMocks(); });
@@ -75,5 +89,42 @@ describe('restaurant map previews', () => {
     expect(await mapPins({ ...query, q: 'pin:6427 tag:Italian' })).toEqual([]);
     vi.stubEnv('NODE_ENV', 'production');
     expect(await mapPins(query)).toEqual([]);
+  });
+
+  it('does not mutate cached English map pins when serving localized map pins', async () => {
+    vi.stubEnv('NODE_ENV', 'production');
+    vi.stubEnv('SESSION_SECRET', 'unit-test-production-session-secret-0123456789');
+    const { sourceHash } = await import('../model/pinTranslation');
+    const pinRow = {
+      id: 9001,
+      title: 'English Rocket Launch',
+      description: null,
+      longFormSummary: null,
+      dateConfidenceReasoning: null,
+      delayReasoning: null,
+    };
+    const hash = sourceHash(pinRow);
+    search.mockResolvedValue([9001]);
+    queryForMapByIds.mockResolvedValue([{ id: 9001, title: 'English Rocket Launch', latitude: 28.5, longitude: -80.6, sourceUrl: null }]);
+    dbQuery.mockResolvedValue([pinRow]);
+    forPins.mockImplementation(async (_ids: number[], locale: string) =>
+      new Map([[9001, { pinId: 9001, locale, title: locale === 'zh' ? '中文火箭发射' : 'Lanzamiento de cohete', sourceHash: hash }]]),
+    );
+
+    const localeQuery: MapQuery = { ...query, q: 'pin:9001' };
+    const enBefore = await cachedMapPins(localeQuery);
+    expect(enBefore[0].title).toBe('English Rocket Launch');
+
+    const zh = await cachedLocalizedMapPins(localeQuery, 'zh');
+    expect(zh[0].title).toBe('中文火箭发射');
+    expect(zh[0].originalTitle).toBe('English Rocket Launch');
+
+    const enAfter = await cachedLocalizedMapPins(localeQuery, 'en');
+    expect(enAfter[0].title).toBe('English Rocket Launch');
+    expect(enAfter[0].originalTitle).toBeUndefined();
+
+    const es = await cachedLocalizedMapPins(localeQuery, 'es');
+    expect(es[0].title).toBe('Lanzamiento de cohete');
+    expect(es[0].originalTitle).toBe('English Rocket Launch');
   });
 });

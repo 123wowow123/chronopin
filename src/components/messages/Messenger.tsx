@@ -25,9 +25,12 @@ import {
 import { usePathname, useRouter, useSearchParams } from '@/lib/client/navigation';
 import { authHrefHere } from '@/lib/client/returnSpot';
 import { useSession } from '@/lib/client/session';
+import dynamic from 'next/dynamic';
 import type { Translator } from '@/lib/i18n/translate';
-import { ChatList } from './ChatList';
-import { ChatThread, type ThreadMeta } from './ChatThread';
+import type { ThreadMeta } from './ChatThread';
+
+const ChatList = dynamic(() => import('./ChatList').then((m) => m.ChatList), { ssr: false });
+const ChatThread = dynamic(() => import('./ChatThread').then((m) => m.ChatThread), { ssr: false });
 
 const userHref = (user: ChatUser) => `/search?q=user:${encodeURIComponent(user.userName.replace(/^@+/, ''))}`;
 const unreadLabel = (t: Translator, count: number) => (count ? t('dm.unreadLabel', { count }) : t('dm.title'));

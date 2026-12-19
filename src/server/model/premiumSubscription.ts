@@ -13,15 +13,39 @@ export type PremiumStatus = {
 };
 
 const ACTIVE = new Set(['active', 'trialing', 'past_due']);
+const CACHE_TTL_MS = 60_000;
+const CACHE_MAX = 5_000;
+
+function activeCache(): Map<number, { active: boolean; expires: number }> {
+  const g = globalThis as unknown as { __chronopinPremiumCache?: Map<number, { active: boolean; expires: number }> };
+  return (g.__chronopinPremiumCache ??= new Map());
+}
 
 export default class PremiumSubscription {
+  static invalidate(userId: number): void {
+    activeCache().delete(userId);
+  }
+
+  static async isActive(userId: number): Promise<boolean> {
+    const cache = activeCache();
+    const hit = cache.get(userId);
+    if (hit && hit.expires > Date.now()) return hit.active;
+    const active = (await PremiumSubscription.status(userId)).active;
+    cache.delete(userId);
+    cache.set(userId, { active, expires: Date.now() + CACHE_TTL_MS });
+    if (cache.size > CACHE_MAX) cache.delete(cache.keys().next().value!);
+    return active;
+  }
+
   static async status(userId: number): Promise<PremiumStatus> {
-    const [row] = await db.query<{ status: string; currentPeriodEnd: Date | null; cancelAtPeriodEnd: boolean }>(
-      `SELECT "status", "currentPeriodEnd", "cancelAtPeriodEnd" FROM "PremiumSubscription" WHERE "userId" = $1`,
-      [userId],
-    );
-    // A month paid once with WeChat Pay (0235) keeps the plan on with no Stripe subscription behind it.
-    const prepaid = await PrepaidPlan.paidThrough(userId, ['premium', 'bundle']);
+    const [[row], prepaid] = await Promise.all([
+      db.query<{ status: string; currentPeriodEnd: Date | null; cancelAtPeriodEnd: boolean }>(
+        `SELECT "status", "currentPeriodEnd", "cancelAtPeriodEnd" FROM "PremiumSubscription" WHERE "userId" = $1`,
+        [userId],
+      ),
+      // A month paid once with WeChat Pay (0235) keeps the plan on with no Stripe subscription behind it.
+      PrepaidPlan.paidThrough(userId, ['premium', 'bundle']),
+    ]);
     const end = row?.currentPeriodEnd ? new Date(row.currentPeriodEnd) : null;
     const paidThrough = end != null && end.getTime() > Date.now();
     const subscribed = !!row && (ACTIVE.has(row.status) || (row.status === 'canceled' && paidThrough));
@@ -38,7 +62,7 @@ export default class PremiumSubscription {
 
   // Admins see premium content without paying.
   static async hasAccess(user: { id: number; role?: string }): Promise<boolean> {
-    return user.role === 'admin' || (await PremiumSubscription.status(user.id)).active;
+    return user.role === 'admin' || (await PremiumSubscription.isActive(user.id));
   }
 
   static async customerId(userId: number): Promise<string | null> {
@@ -77,5 +101,6 @@ export default class PremiumSubscription {
          "utcUpdatedDateTime" = now()`,
       [userId, fields.customerId, fields.subscriptionId, fields.status, fields.currentPeriodEnd, fields.cancelAtPeriodEnd],
     );
+    PremiumSubscription.invalidate(userId);
   }
 }

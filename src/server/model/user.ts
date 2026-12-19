@@ -10,9 +10,12 @@ const pbkdf2Async = promisify(pbkdf2);
 const randomBytesAsync = promisify(randomBytes);
 
 const authTypes = ['github', 'twitter', 'facebook', 'google', 'apple', 'alibaba', 'alibabacn'];
-const PASSWORD_ITERATIONS = 10000;
+const LEGACY_PASSWORD_ITERATIONS = 10000;
+const PASSWORD_ITERATIONS = 210000;
+const PASSWORD_HASH_PREFIX = 'pbkdf2$';
 const PASSWORD_KEY_LENGTH = 64;
 const SALT_BYTES = 16;
+const DUMMY_SALT = Buffer.alloc(SALT_BYTES, 0x5a);
 
 const prop = [
   'id',
@@ -154,32 +157,68 @@ export default class User {
     return this;
   }
 
-  // Whether password matches the stored hash.
+  // Whether password matches the stored hash. Supports both current versioned
+  // PBKDF2-SHA512 hashes (`pbkdf2$210000$<base64>`) and legacy 10,000-iteration
+  // hashes, transparently upgrading legacy hashes on successful sign-in.
   async authenticate(password: string): Promise<boolean> {
-    if (!this.password) {
+    if (!this.password || !password || password.length > 256) {
       return false;
     }
-    const hashed = await this.encryptPassword(password);
-    if (!hashed) {
+    let iterations = LEGACY_PASSWORD_ITERATIONS;
+    let storedBase64 = String(this.password);
+    if (storedBase64.startsWith(PASSWORD_HASH_PREFIX)) {
+      const parts = storedBase64.split('$');
+      const parsed = Number(parts[1]);
+      if (parts.length !== 3 || !Number.isInteger(parsed) || parsed < LEGACY_PASSWORD_ITERATIONS) {
+        return false;
+      }
+      iterations = parsed;
+      storedBase64 = parts[2];
+    }
+    const rawHash = await this.derivePasswordBase64(password, iterations);
+    if (!rawHash) {
       return false;
     }
-    const a = Buffer.from(hashed);
-    const b = Buffer.from(this.password);
-    return a.length === b.length && timingSafeEqual(a, b);
+    const a = Buffer.from(rawHash);
+    const b = Buffer.from(storedBase64);
+    const ok = a.length === b.length && timingSafeEqual(a, b);
+    if (ok && iterations < PASSWORD_ITERATIONS && this.id != null) {
+      try {
+        const nextSalt = (await randomBytesAsync(SALT_BYTES)).toString('base64');
+        this.salt = nextSalt;
+        const upgraded = await this.encryptPassword(password);
+        if (upgraded) {
+          this.password = upgraded;
+          await db.query(`UPDATE "User" SET "password" = $1, "salt" = $2 WHERE "id" = $3`, [upgraded, nextSalt, this.id]);
+        }
+      } catch {
+        // Keep login working even if opportunistic hash upgrade fails.
+      }
+    }
+    return ok;
   }
 
-  async encryptPassword(password: string): Promise<string | null> {
+  static async dummyAuthenticate(password: string): Promise<void> {
+    await pbkdf2Async((password || 'x').slice(0, 256), DUMMY_SALT, PASSWORD_ITERATIONS, PASSWORD_KEY_LENGTH, 'sha512');
+  }
+
+  private async derivePasswordBase64(password: string, iterations: number): Promise<string | null> {
     if (!password || !this.salt) {
       return null;
     }
     const key = await pbkdf2Async(
       password,
       Buffer.from(this.salt, 'base64'),
-      PASSWORD_ITERATIONS,
+      iterations,
       PASSWORD_KEY_LENGTH,
       'sha512',
     );
     return key.toString('base64');
+  }
+
+  async encryptPassword(password: string): Promise<string | null> {
+    const raw = await this.derivePasswordBase64(password, PASSWORD_ITERATIONS);
+    return raw ? `${PASSWORD_HASH_PREFIX}${PASSWORD_ITERATIONS}$${raw}` : null;
   }
 
   // Replaces a plain-text password on the object with its hash and a new salt.

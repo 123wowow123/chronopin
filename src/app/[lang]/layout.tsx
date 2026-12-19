@@ -8,7 +8,7 @@ import { lang } from 'next/root-params';
 import { HideDevIssues } from '@/components/HideDevIssues';
 import { I18nProvider } from '@/components/I18nProvider';
 import { MusicPlayerProvider } from '@/components/music/MusicPlayerContext';
-import { GlobalMusicPlayerBar } from '@/components/music/GlobalMusicPlayerBar';
+import { GlobalMusicPlayerGate } from '@/components/music/GlobalMusicPlayerGate';
 import { ChatDock } from '@/components/messages/Messenger';
 import { Navbar } from '@/components/nav/Navbar';
 import { NavigationProgressBar } from '@/components/nav/NavigationProgressBar';
@@ -31,24 +31,23 @@ import '../globals.css';
 
 const notoSans = Noto_Sans({ subsets: ['latin'], variable: '--font-noto-sans', display: 'swap' });
 // Bundle Plex Sans locally: Turbopack 16.3.6 can fail to resolve its generated
-// Google font URLs in CI. This file includes Latin, Cyrillic and Vietnamese.
+// Google font URLs in CI. This file includes Latin, Cyrillic and Vietnamese;
+// avoid preloading the 230 KB display font so body text + LCP hero images win bandwidth.
 const plexSans = localFont({
   src: '../fonts/IBMPlexSans.woff2',
   weight: '400 600',
   variable: '--font-plex-sans',
   display: 'swap',
+  preload: false,
 });
 // Language fallbacks are not separately preloaded. Google's fonts use
-// unicode-range; the local Plex faces share the file already loaded above.
-// The stacks in globals.css list them after the Latin fonts.
+// unicode-range; the stacks in globals.css list them after the Latin fonts.
 const notoCyrillic = Noto_Sans({ subsets: ['cyrillic'], variable: '--font-noto-cyrillic', display: 'swap', preload: false });
-const plexCyrillic = localFont({ src: '../fonts/IBMPlexSans.woff2', weight: '400 600', variable: '--font-plex-cyrillic', display: 'swap', preload: false });
 const notoThai = Noto_Sans_Thai({ subsets: ['thai'], variable: '--font-noto-thai', display: 'swap', preload: false });
 const notoArabic = Noto_Sans_Arabic({ subsets: ['arabic'], variable: '--font-noto-arabic', display: 'swap', preload: false });
 const plexArabic = IBM_Plex_Sans_Arabic({ subsets: ['arabic'], weight: ['400', '500', '600'], variable: '--font-plex-arabic', display: 'swap', preload: false });
 // Vietnamese's stacked diacritics, which the Latin subsets lack.
 const notoVietnamese = Noto_Sans({ subsets: ['vietnamese'], variable: '--font-noto-vietnamese', display: 'swap', preload: false });
-const plexVietnamese = localFont({ src: '../fonts/IBMPlexSans.woff2', weight: '400 600', variable: '--font-plex-vietnamese', display: 'swap', preload: false });
 const cinzel = Cinzel({ subsets: ['latin'], weight: ['600', '700'], variable: '--font-cinzel', display: 'swap', preload: false });
 const astroSigns = localFont({
   src: '../fonts/AstronomicSigns.ttf',
@@ -125,7 +124,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
   return (
     // suppressHydrationWarning: the inline script sets data-theme before React
     // hydrates, so <html> never matches the server markup.
-    <html lang={languageTag(locale)} dir={isRtl(locale) ? 'rtl' : 'ltr'} className={`${notoSans.variable} ${plexSans.variable} ${notoCyrillic.variable} ${plexCyrillic.variable} ${notoVietnamese.variable} ${plexVietnamese.variable} ${notoThai.variable} ${notoArabic.variable} ${plexArabic.variable} ${astroSigns.variable} ${cinzel.variable}`} suppressHydrationWarning>
+    <html lang={languageTag(locale)} dir={isRtl(locale) ? 'rtl' : 'ltr'} className={`${notoSans.variable} ${plexSans.variable} ${notoCyrillic.variable} ${notoVietnamese.variable} ${notoThai.variable} ${notoArabic.variable} ${plexArabic.variable} ${astroSigns.variable} ${cinzel.variable}`} suppressHydrationWarning>
       <body className="min-h-dvh">
         {/* Before first paint, from the stored preference (src/lib/theme.ts).
             First in <body>, not in <head>: AdSense inserts its own script at
@@ -151,7 +150,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
             <Suspense fallback={null}>
               <ChatDock />
             </Suspense>
-            <GlobalMusicPlayerBar />
+            <GlobalMusicPlayerGate />
             <TimeZoneSync />
             <ThemeSync />
             <ScrollThumbSync />

@@ -377,26 +377,57 @@ export default class Pins extends BasePins<Pin> {
     );
   }
 
+  // Fills "PinAddressPlace" (0199) for a single pin right after create/update
+  // so read endpoints do not have to rescan the whole "Pin" table.
+  static async syncPinPlace(pinId: number) {
+    const [row] = await db.query<{ id: number; address: string | null; latitude: number | null; longitude: number | null }>(
+      `SELECT "id", "address", ST_Y("location"::geometry) AS "latitude", ST_X("location"::geometry) AS "longitude"
+       FROM "Pin" WHERE "id" = $1`,
+      [pinId],
+    );
+    if (!row || !row.address || !row.address.trim()) {
+      await db.query(`DELETE FROM "PinAddressPlace" WHERE "pinId" = $1`, [pinId]);
+      return;
+    }
+    await db.query(
+      `INSERT INTO "PinAddressPlace" ("pinId", "address", "country", "city", "lat", "lon")
+       VALUES ($1, $2, $3, $4, $5, $6)
+       ON CONFLICT ("pinId") DO UPDATE SET
+         "address" = EXCLUDED."address", "country" = EXCLUDED."country", "city" = EXCLUDED."city",
+         "lat" = EXCLUDED."lat", "lon" = EXCLUDED."lon"`,
+      [row.id, row.address, countryOf(row.address), cityOf(row.address), row.latitude, row.longitude],
+    );
+  }
+
   // Fills "PinAddressPlace" (0199) for the pins that have no row, or one made for
   // another address or position: only those addresses are read.
   static async syncPlaces() {
-    const stale = await db.query<{ id: number; address: string; latitude: number | null; longitude: number | null }>(
-      `SELECT "p"."id", "p"."address", ST_Y("p"."location"::geometry) AS "latitude", ST_X("p"."location"::geometry) AS "longitude"
-       FROM "Pin" AS "p"
-         LEFT JOIN "PinAddressPlace" AS "pp" ON "pp"."pinId" = "p"."id"
-       WHERE "p"."address" IS NOT NULL AND "p"."address" <> ''
-         AND ("pp"."pinId" IS NULL OR "pp"."address" <> "p"."address"
-              OR "pp"."lat" IS DISTINCT FROM ST_Y("p"."location"::geometry) OR "pp"."lon" IS DISTINCT FROM ST_X("p"."location"::geometry))`,
-    );
-    for (let from = 0; from < stale.length; from += 1000) {
-      const batch = stale.slice(from, from + 1000);
-      await db.query(
-        `INSERT INTO "PinAddressPlace" ("pinId", "address", "country", "city", "lat", "lon")
-         SELECT * FROM unnest($1::integer[], $2::text[], $3::text[], $4::text[], $5::double precision[], $6::double precision[])
-         ON CONFLICT ("pinId") DO UPDATE SET "address" = EXCLUDED."address", "country" = EXCLUDED."country", "city" = EXCLUDED."city", "lat" = EXCLUDED."lat", "lon" = EXCLUDED."lon"`,
-        [batch.map((r) => r.id), batch.map((r) => r.address), batch.map((r) => countryOf(r.address)), batch.map((r) => cityOf(r.address)), batch.map((r) => r.latitude), batch.map((r) => r.longitude)],
+    const g = globalThis as unknown as { __chronopinSyncPlaces?: { at: number; inflight?: Promise<void> } };
+    const state = (g.__chronopinSyncPlaces ??= { at: 0 });
+    if (state.inflight) return state.inflight;
+    state.inflight = (async () => {
+      const stale = await db.query<{ id: number; address: string; latitude: number | null; longitude: number | null }>(
+        `SELECT "p"."id", "p"."address", ST_Y("p"."location"::geometry) AS "latitude", ST_X("p"."location"::geometry) AS "longitude"
+         FROM "Pin" AS "p"
+           LEFT JOIN "PinAddressPlace" AS "pp" ON "pp"."pinId" = "p"."id"
+         WHERE "p"."address" IS NOT NULL AND "p"."address" <> ''
+           AND ("pp"."pinId" IS NULL OR "pp"."address" <> "p"."address"
+                OR "pp"."lat" IS DISTINCT FROM ST_Y("p"."location"::geometry) OR "pp"."lon" IS DISTINCT FROM ST_X("p"."location"::geometry))`,
       );
-    }
+      for (let from = 0; from < stale.length; from += 1000) {
+        const batch = stale.slice(from, from + 1000);
+        await db.query(
+          `INSERT INTO "PinAddressPlace" ("pinId", "address", "country", "city", "lat", "lon")
+           SELECT * FROM unnest($1::integer[], $2::text[], $3::text[], $4::text[], $5::double precision[], $6::double precision[])
+           ON CONFLICT ("pinId") DO UPDATE SET "address" = EXCLUDED."address", "country" = EXCLUDED."country", "city" = EXCLUDED."city", "lat" = EXCLUDED."lat", "lon" = EXCLUDED."lon"`,
+          [batch.map((r) => r.id), batch.map((r) => r.address), batch.map((r) => countryOf(r.address)), batch.map((r) => cityOf(r.address)), batch.map((r) => r.latitude), batch.map((r) => r.longitude)],
+        );
+      }
+      state.at = Date.now();
+    })().finally(() => {
+      state.inflight = undefined;
+    });
+    return state.inflight;
   }
 
   // The places the timeline's pins stand in, read off their addresses
@@ -405,7 +436,13 @@ export default class Pins extends BasePins<Pin> {
   // far-off island does not drag a country away), busiest first. Pins with
   // no readable place are left out.
   static async countTimelinePlaces(createdSince: Date | null | undefined, minConfidence: number | null, limit: number) {
-    await Pins.syncPlaces();
+    const g = globalThis as unknown as { __chronopinSyncPlaces?: { at: number; inflight?: Promise<void> } };
+    const lastSync = g.__chronopinSyncPlaces?.at ?? 0;
+    if (lastSync === 0) {
+      await Pins.syncPlaces();
+    } else if (Date.now() - lastSync > 10 * 60_000) {
+      void Pins.syncPlaces().catch(() => undefined);
+    }
     const live = `FROM "PinAddressPlace" AS "pp"
          JOIN "Pin" ON "Pin"."id" = "pp"."pinId"
        WHERE "Pin"."utcDeletedDateTime" IS NULL

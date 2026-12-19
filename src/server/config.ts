@@ -42,8 +42,9 @@ export const config = {
   database: {
     url: env('DATABASE_URL'),
     pool: {
-      max: 10,
+      max: 24,
       idleTimeoutMillis: 60000,
+      connectionTimeoutMillis: 10000,
       // No JIT compiling: at a few thousand pins it costs a search more than
       // it saves (41 ms of 181 when its cost estimate tipped over the line).
       options: '-c jit=off',

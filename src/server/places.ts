@@ -382,7 +382,12 @@ async function fetchJson(url: string, init?: RequestInit): Promise<any> {
 // At most MAX_CONCURRENT calls at once. Both APIs bill or rate-limit per
 // request, and a timeline of restaurant cards would otherwise open one
 // connection per card.
+const MAX_PLACES_QUEUE = 150;
+
 function limited<T>(run: () => Promise<T>): Promise<T> {
+  if (state.queue.length >= MAX_PLACES_QUEUE) {
+    return Promise.reject(new Error('Places request queue full'));
+  }
   return new Promise((resolve, reject) => {
     state.queue.push(() => run().then(resolve, reject));
     drain();

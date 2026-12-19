@@ -95,12 +95,16 @@ export async function companyPage(slug: string, locale: Locale = DEFAULT_LOCALE)
   const index = await topicIndex();
   const entry = index.companies.find((c) => c.slug === slug);
   if (!entry) return null;
-  const [row, ids] = await Promise.all([
+  const [row, ids, pinTones, tones, hubId, ticker, competitors] = await Promise.all([
     Company.getById(entry.id),
     Topics.companyPinIds(entry.id, new Date(), { upcoming: UPCOMING, past: PAST }, await timelineMinConfidence()),
+    PinSentiment.forCompany(entry.id),
+    Comment.forCompany(entry.id, 200),
+    hubPinOfCompany(entry.id),
+    Company.tickerOf(entry.id),
+    CompanyRelation.competitorsOf(entry.id),
   ]);
   if (!row) return null;
-  const [pinTones, tones] = await Promise.all([PinSentiment.forCompany(entry.id), Comment.forCompany(entry.id, 200)]);
   const sentiment: CompanySentiment | null =
     pinTones.length || tones.length
       ? {
@@ -111,13 +115,15 @@ export async function companyPage(slug: string, locale: Locale = DEFAULT_LOCALE)
             .reverse(),
         }
       : null;
-  const hubId = await hubPinOfCompany(entry.id);
-  const hubRow = hubId ? (await Pins.queryByIds([hubId])).pins[0] : null;
+  const [hubResult, page] = await Promise.all([
+    hubId ? Pins.queryByIds([hubId]) : Promise.resolve(null),
+    topicPins(row.name, ids, index, locale, { company: row.name }),
+  ]);
+  const hubRow = hubResult?.pins[0] ?? null;
   cacheTag(...(hubId ? [TAGS.pin(hubId)] : []));
-  const page = await topicPins(row.name, ids, index, locale, { company: row.name });
   return {
     ...page,
-    company: { name: row.name, description: row.description, logoUrl: row.logoUrl, wikiUrl: row.wikiUrl, websiteUrl: row.websiteUrl, ticker: await Company.tickerOf(entry.id), competitors: await CompanyRelation.competitorsOf(entry.id), sentiment, hub: hubId && hubRow ? { id: hubId, title: hubRow.title, description: hubRow.description ?? null, summary: hubRow.longFormSummary ?? null } : null },
+    company: { name: row.name, description: row.description, logoUrl: row.logoUrl, wikiUrl: row.wikiUrl, websiteUrl: row.websiteUrl, ticker, competitors, sentiment, hub: hubId && hubRow ? { id: hubId, title: hubRow.title, description: hubRow.description ?? null, summary: hubRow.longFormSummary ?? null } : null },
   };
 }
 

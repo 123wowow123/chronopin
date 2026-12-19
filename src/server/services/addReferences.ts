@@ -18,12 +18,18 @@ import type { PinJson, PinReferenceJson } from '@/lib/types';
 // nothing, and the pin as it now stands. What they moved goes in the pin's
 // Updates pane; relatedPinId names the newer pin of the same event they came
 // from (services/duplicateFeed.ts).
-export async function addReferences(pinId: number, candidates: Partial<PinReferenceJson>[], userId: number, { relatedPinId }: { relatedPinId?: number } = {}) {
+export async function addReferences(
+  pinId: number,
+  candidates: Partial<PinReferenceJson>[],
+  userId: number,
+  { relatedPinId, trusted = true }: { relatedPinId?: number; trusted?: boolean } = {},
+) {
   // The whole pin: update() rewrites every column.
   const { pin } = await Pin.queryById(pinId);
   if (!pin) {
     return undefined;
   }
+  const isOwnerOrTrusted = trusted || Number(pin.userId) === Number(userId);
   const before = trackable(pin);
   const fresh = referencesToAdd({ sourceUrl: pin.sourceUrl, references: pin.references.map((r) => ({ url: r.url })) }, candidates as { url: string }[]);
   if (!fresh.length) {
@@ -31,13 +37,28 @@ export async function addReferences(pinId: number, candidates: Partial<PinRefere
   }
   // Credited to whoever brought them, unless that is the pin's own author.
   const addedByUserId = Number(pin.userId) === Number(userId) ? null : userId;
-  fresh.forEach((r) => pin.addReference(new PinReference({ ...r, addedByUserId })));
+  fresh.forEach((r) =>
+    pin.addReference(
+      new PinReference({
+        ...r,
+        // Untrusted third-party contributions cannot claim higher confidence
+        // or override dates without the author's or an admin's edit.
+        ...(isOwnerOrTrusted
+          ? {}
+          : {
+              startDate: undefined,
+              endDate: undefined,
+              confidence: Math.min(Number((r as Partial<PinReferenceJson>).confidence ?? 50), 50),
+            }),
+        addedByUserId,
+      }),
+    ),
+  );
 
   // A more confident reference moves the pin's dates, as saving the form
-  // would. Only for all-day pins, whose dates are UTC days: a timed pin's are
-  // picked in the author's calendar, which the server does not know, so it
-  // keeps its dates until the author next saves it.
-  if (pin.allDay) {
+  // would. Only for all-day pins, and only when the edit comes from the
+  // author, an admin, or an approved suggestion/duplicate merge.
+  if (pin.allDay && isOwnerOrTrusted) {
     const { dates, overridden } = formDates(pinToForm(pin.toJSON() as PinJson));
     if (overridden || pin.sourceStartDateTime) {
       Object.assign(pin, dates);
@@ -58,7 +79,9 @@ export async function addReferences(pinId: number, candidates: Partial<PinRefere
   if (updated.userId != null && Number(updated.userId) !== Number(userId)) {
     await Notification.create({ userId: Number(updated.userId), actorId: userId, type: Notification.types.reference, pinId });
   }
-  emitPinEvent('update', updated, { userId });
+  // Do not let an untrusted third-party link rewrite another author's pin
+  // title/description/longFormSummary or spend LLM background refreshes.
+  emitPinEvent('update', updated, { userId, ...(!isOwnerOrTrusted ? { lightweight: true } : {}) });
   try {
     invalidatePin(pinId);
   } catch {

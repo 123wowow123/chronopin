@@ -40,6 +40,16 @@
 www.chronopin.com {
 	encode zstd gzip
 	import accesslog
+
+	header {
+		Strict-Transport-Security "max-age=63072000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		Permissions-Policy "camera=(), microphone=(), geolocation=(self)"
+	}
+	@nonEmbed not path /embed/*
+	header @nonEmbed X-Frame-Options "SAMEORIGIN"
+
 	@static {
 		path /_next/static/*
 		file {
@@ -52,27 +62,25 @@ www.chronopin.com {
 	# saves Caddy a write per file on the CPU-starved VM.
 	log_skip @static
 	# Every page load asks who is signed in (src/lib/client/session.ts) and the
-	# app answers null when the request carries no token cookie, no bearer header
-	# and no access_token: the same answer, without waking Node (1,044 of 18,256
-	# requests in 5 minutes, 2026-10-20).
+	# app answers null when the request carries no token cookie and no bearer header:
+	# the same answer, without waking Node (1,044 of 18,256 requests in 5 minutes, 2026-10-20).
 	@anonMe {
 		method GET
 		path /api/users/me
 		not header_regexp Cookie (^|;\s*)token=
 		not header Authorization *
-		not query access_token=*
 	}
 	handle @anonMe {
 		header Content-Type "application/json; charset=utf-8"
 		header Cache-Control "no-store"
 		respond "null" 200
 	}
-	# Weather, place and cultural-days answers are shared by region and day:
-	# the edge cache (Docker/edgecache) keeps them, and `app` answers when it
-	# is down or not started.
+	# Weather, place, cultural-days, site-shape, related and tag/place-count
+	# answers are shared across anonymous visitors: the edge cache
+	# (Docker/edgecache) keeps them, and `app` answers when it is down.
 	@regional {
 		method GET
-		path_regexp ^/api/(weather|place|cultural-days|pins/[0-9]+/weather|pins/place-counts)$
+		path_regexp ^/api/(weather|place|cultural-days|pins/[0-9]+/(weather|site-shape|place|related)|pins/(place-counts|tag-counts))$
 	}
 	handle @regional {
 		reverse_proxy edgecache:80 app:9000 app-next:9000 {
@@ -97,7 +105,8 @@ chronopin.com {
 	redir https://www.chronopin.com{uri} permanent
 }
 
-# Before the DNS switch, and for anything asked for by IP: plain HTTP to the app.
+# Redirect any plain HTTP or IP-based port 80 requests to canonical HTTPS www
+# rather than proxying arbitrary Host headers over unencrypted HTTP.
 :80 {
-	import upstreams
+	redir https://www.chronopin.com{uri} permanent
 }

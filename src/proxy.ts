@@ -12,7 +12,7 @@ import { sessionOf, TOKEN_COOKIE } from '@/server/auth';
 import { homeCacheKey, homeCopy, validTimeZone, type HomeCopy } from '@/server/homeCache';
 import serverConfig from '@/server/config';
 import { cookieGate, gateId, gateIdOf, GATE_COOKIE, GATE_MAX_AGE, GATE_PARAM } from '@/server/cookieGate';
-import { bareSearchRetryAfter, botRetryAfter, chinaRetryAfter, isChineseAddress, ipRetryAfter, localeMismatch, mismatchRetryAfter, pinRetryAfter, searchRetryAfter, PREFETCH_COST, SHED_RETRY_AFTER } from '@/server/botLimit';
+import { bareSearchRetryAfter, botRetryAfter, chinaRetryAfter, ipRetryAfter, isChineseAddress, isExemptCrawler, localeMismatch, mismatchRetryAfter, pinRetryAfter, PREFETCH_COST, searchRetryAfter, SHED_RETRY_AFTER } from '@/server/botLimit';
 import AdFreeSubscription from '@/server/model/adFreeSubscription';
 import PremiumSubscription from '@/server/model/premiumSubscription';
 import HeavyUserPlan from '@/server/model/heavyUserPlan';
@@ -151,7 +151,11 @@ async function gated(request: NextRequest, action: 'issue' | 'strip' | 'blocked'
 // limit just waits.
 // A paid plan: ad-free (which includes the heavy-use plan and the bundle) or Premium.
 async function isPaidUser(userId: number): Promise<boolean> {
-  return (await AdFreeSubscription.isActive(userId).catch(() => false)) || (await PremiumSubscription.status(userId).then((s) => s.active).catch(() => false));
+  const [adFree, premium] = await Promise.all([
+    AdFreeSubscription.isActive(userId).catch(() => false),
+    PremiumSubscription.isActive(userId).catch(() => false),
+  ]);
+  return adFree || premium;
 }
 
 function tooManyRequests(request: NextRequest, wait: number, light: boolean, region = false): NextResponse {
@@ -218,6 +222,10 @@ export async function proxy(request: NextRequest) {
   const userAgent = request.headers.get('user-agent');
   const bot = identifyBot(userAgent);
   BotVisit.record(bot, userAgent, pathname);
+  // Only recognized search/social/AI/SEO crawlers or uptime monitors are
+  // treated as exempt bots below; untrusted scripts (`curl`, `Python`, empty UA,
+  // generic unknown `*bot*` UAs) go through the normal cookie gate & IP limits.
+  const exemptBot = isExemptCrawler(bot);
   // AI crawlers, scrapers and Applebot have per-bot and shared rate limits
   // (src/server/botLimit.ts), and are turned away while the server is
   // struggling; Google's crawlers are held to 60 a minute then. Other search
@@ -238,7 +246,7 @@ export async function proxy(request: NextRequest) {
     const gate = cookieGate({
       path: splitLocale(pathname).path,
       method: request.method,
-      bot: !!bot,
+      bot: exemptBot,
       signedIn: !!session,
       hasGateCookie: gateClient != null,
       hasGateParam: request.nextUrl.searchParams.has(GATE_PARAM),
@@ -247,13 +255,13 @@ export async function proxy(request: NextRequest) {
     if (gate !== 'pass') return gated(request, gate);
     // Each cookie's own pin budget (botLimit.pinRetryAfter): signed-in users
     // and admins have their own, and named bots theirs.
-    if (gateClient && !bot && !session && /^\/pin\/\d+(?:\/|$)/.test(splitLocale(pathname).path)) {
+    if (gateClient && !exemptBot && !session && /^\/pin\/\d+(?:\/|$)/.test(splitLocale(pathname).path)) {
       const prefetching = request.headers.has('next-router-prefetch') || request.headers.get('purpose') === 'prefetch';
       const wait = pinRetryAfter(gateClient, Date.now(), prefetching ? PREFETCH_COST : 1);
       if (wait != null) return signInForMore(request, wait);
     }
     // Searches with a query have their own budget per cookie.
-    if (gateClient && !bot && !session && request.method === 'GET' && splitLocale(pathname).path === '/search' && request.nextUrl.searchParams.has('q')) {
+    if (gateClient && !exemptBot && !session && request.method === 'GET' && splitLocale(pathname).path === '/search' && request.nextUrl.searchParams.has('q')) {
       const prefetching = request.headers.has('next-router-prefetch') || request.headers.get('purpose') === 'prefetch';
       const wait = searchRetryAfter(gateClient, Date.now(), prefetching ? PREFETCH_COST : 1);
       if (wait != null) return signInForMore(request, wait);
@@ -264,7 +272,7 @@ export async function proxy(request: NextRequest) {
       }
     }
   }
-  if (retryAfter == null && !bot && !session?.admin && !isLimitExempt(pathname)) {
+  if (retryAfter == null && !exemptBot && !session?.admin && !isLimitExempt(pathname)) {
     const address = request.headers.get('x-forwarded-for')?.split(',').pop()?.trim() ?? '';
     // Visitors from Chinese address ranges: 60 different addresses a minute
     // between them (botLimit.chinaRetryAfter). Signed-in users with a paid plan
@@ -282,7 +290,7 @@ export async function proxy(request: NextRequest) {
   }
   // A Chinese-language browser on a page in another language shares one small
   // bucket while the server sheds load (botLimit.mismatchRetryAfter).
-  if (retryAfter == null && !bot && !session && request.method === 'GET' && !isLimitExempt(pathname)) {
+  if (retryAfter == null && !exemptBot && !session && request.method === 'GET' && !isLimitExempt(pathname)) {
     if (localeMismatch(request.headers.get('accept-language'), splitLocale(pathname).locale)) {
       const wait = mismatchRetryAfter();
       if (wait != null) return tooManyRequests(request, wait, true);
@@ -332,8 +340,8 @@ export async function proxy(request: NextRequest) {
   // when they first view a pin), else address and user agent.
   const vid = request.cookies.get('vid')?.value;
   const viewer = session ? `u:${session.id}` : vid ? `v:${vid}` : `ip:${request.headers.get('x-forwarded-for')?.split(',').pop()?.trim() ?? ''}|${userAgent ?? ''}`;
-  if (counted && isLandingPath(path) && (await LandingVisit.firstToday(viewer, `page\n${path}`))) {
-    LandingVisit.record(path, referrerSource(request.headers.get('referer'), request.nextUrl.host));
+  if (counted && isLandingPath(path)) {
+    LandingVisit.recordIfFirstToday(viewer, path, referrerSource(request.headers.get('referer'), request.nextUrl.host));
   }
 
   const pin = await checkPinPath(request, path, locale);
@@ -342,7 +350,7 @@ export async function proxy(request: NextRequest) {
   const pinId = counted ? pinIdOfPath(path) : null;
   if (pinId) {
     const from = landingReferrerPath(request.headers.get('referer'), request.nextUrl.host, (p) => splitLocale(p).path);
-    if (from && (await LandingVisit.firstToday(viewer, `pin\n${pinId}`))) LandingVisit.recordClick(from, pinId);
+    if (from) LandingVisit.recordClickIfFirstToday(viewer, from, pinId);
   }
   const topic = await checkTopicPath(request, path, locale);
   if (topic) return topic;
@@ -403,10 +411,10 @@ async function checkPinPath(request: NextRequest, path: string, locale: Locale):
 }
 
 export const config = {
-  // Everything but route handlers, build assets and the files in public/.
+  // Everything but exempt route handlers, build assets and static files in public/.
   // robots.txt and sitemap.xml are let in for the bot count and nothing else.
   matcher: [
-    '/((?!_next/|auth/|logout|og/|embed/|upload/|pin-not-found|sw\\.js|manifest\\.webmanifest|icons/|favicon\\.ico|apple-touch-icon\\.png|ads\\.txt|ads/|platforms/|restaurant-images/|privacy\\.html|termsofservice\\.html).*)',
+    '/((?!_next/|\\.well-known/|api/(?:billing|bundle|premium|users|admin|advertise|auth|digest|push|scrape|ebay)(?:/|$)|auth/|logout|og/|embed/|upload/|pin-not-found|sw\\.js|manifest\\.webmanifest|icons/|favicon\\.ico|apple-touch-icon[^/]*\\.png|ads\\.txt|ads/|platforms/|restaurant-images/|privacy\\.html|termsofservice\\.html|[^/]+\\.(?:png|jpg|jpeg|gif|webp|avif|svg|ico|woff2?|css|map)$).*)',
   ],
 };
 

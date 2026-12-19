@@ -71,8 +71,18 @@ function Special({ special }: { special: RestaurantSpecial }) {
 
 // Curated branch-specific information. Missing information is a verification
 // gap, not a claim that a venue has no menu or offers.
-export async function PinRestaurantMenu({ pinId, sourceUrl, today }: { pinId: number; sourceUrl: string | null | undefined; today: string }) {
-  const profile = await restaurantMenuProfileFor(sourceUrl);
+export async function PinRestaurantMenu({
+  pinId,
+  sourceUrl,
+  today,
+  preloadedProfile,
+}: {
+  pinId: number;
+  sourceUrl: string | null | undefined;
+  today: string;
+  preloadedProfile?: Awaited<ReturnType<typeof restaurantMenuProfileFor>>;
+}) {
+  const profile = preloadedProfile !== undefined ? preloadedProfile : await restaurantMenuProfileFor(sourceUrl);
   if (!profile) return null;
   const menus = profile.menus.filter((menu) => menu.items.length || menu.pages?.length || menu.coverage === 'link');
   if (!menus.length) return null;

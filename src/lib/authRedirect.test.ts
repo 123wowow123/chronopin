@@ -24,6 +24,9 @@ describe('afterLoginPath', () => {
     expect(afterLoginPath('https://example.com')).toBe('/');
     expect(afterLoginPath('//example.com')).toBe('/');
     expect(afterLoginPath('/\\example.com')).toBe('/');
+    expect(afterLoginPath('/\t/example.com')).toBe('/');
+    expect(afterLoginPath('/\n/example.com')).toBe('/');
+    expect(afterLoginPath('/\r/example.com')).toBe('/');
   });
 });
 

@@ -12,7 +12,7 @@ const BASE = 'https://www.chronopin.com';
 const dry = process.argv.includes('--dry');
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-let token = fs.readFileSync(path.join(REPO, '.scrape', 'admin.token'), 'utf8').trim();
+const token = fs.readFileSync(path.join(REPO, '.scrape', 'admin.token'), 'utf8').trim();
 
 async function api(method: string, p: string, body?: unknown): Promise<any> {
   for (let i = 1; ; i++) {

@@ -254,7 +254,9 @@ export function SearchResults({
   // The server renders a within:me search without a position, so it is empty:
   // the page is fetched again here once the browser has one.
   useEffect(() => {
-    if (nearMe) reload(sortBy, postedWithin, startSpan);
+    if (!nearMe) return;
+    const id = window.setTimeout(() => reload(sortBy, postedWithin, startSpan), 0);
+    return () => window.clearTimeout(id);
     // Once per search; the filters reload it themselves.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [nearMe, query]);

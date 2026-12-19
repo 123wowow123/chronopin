@@ -9,7 +9,14 @@ import {
   useState,
   type ReactNode,
 } from 'react';
-import { type MusicRankingEntry, SEED_MUSIC_RANKINGS, getLandingPageOrderedRankings } from '@/lib/music';
+import type { MusicRankingEntry } from '@/lib/music';
+
+let defaultPlaylistPromise: Promise<MusicRankingEntry[]> | null = null;
+function loadDefaultPlaylist(): Promise<MusicRankingEntry[]> {
+  return (defaultPlaylistPromise ??= import('@/lib/music').then(
+    ({ SEED_MUSIC_RANKINGS, getLandingPageOrderedRankings }) => getLandingPageOrderedRankings(SEED_MUSIC_RANKINGS),
+  ));
+}
 
 export type PlaybackMode = 'preview' | 'full';
 
@@ -112,9 +119,7 @@ export function MusicPlayerProvider({ children }: { children: ReactNode }) {
   const [isMuted, setIsMuted] = useState(false);
   const [playbackMode, setPlaybackMode] = useState<PlaybackMode>('preview');
   const [showFullPlayer, setShowFullPlayer] = useState(false);
-  const [playlist, setPlaylist] = useState<MusicRankingEntry[]>(() =>
-    getLandingPageOrderedRankings(SEED_MUSIC_RANKINGS),
-  );
+  const [playlist, setPlaylist] = useState<MusicRankingEntry[]>([]);
   const [continuePlaying, setContinuePlayingState] = useState<boolean>(() => {
     if (typeof window !== 'undefined') {
       try {
@@ -367,6 +372,10 @@ export function MusicPlayerProvider({ children }: { children: ReactNode }) {
 
     if (queue && queue.length > 0) {
       setPlaylist(queue);
+    } else if (playlistRef.current.length === 0) {
+      void loadDefaultPlaylist().then((loaded) => {
+        setPlaylist((prev) => (prev.length ? prev : loaded));
+      });
     }
 
     stopFallback();
@@ -433,6 +442,11 @@ export function MusicPlayerProvider({ children }: { children: ReactNode }) {
   const playFullTrack = useCallback((track?: MusicRankingEntry) => {
     const target = track || currentTrack;
     if (!target) return;
+    if (playlistRef.current.length === 0) {
+      void loadDefaultPlaylist().then((loaded) => {
+        setPlaylist((prev) => (prev.length ? prev : loaded));
+      });
+    }
 
     if (audioRef.current) {
       audioRef.current.pause();

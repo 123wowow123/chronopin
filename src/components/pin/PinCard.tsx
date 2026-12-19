@@ -44,6 +44,26 @@ import { isPredictedPin, PREDICTED_TAG, UPDATED_WITHIN_MS } from '@/lib/tags';
 
 const CARD_SIZES = '(max-width: 640px) 100vw, 448px';
 
+let sharedCardResizeObserver: ResizeObserver | null = null;
+const cardResizeCallbacks = new WeakMap<Element, () => void>();
+
+function observeCardResize(el: Element, callback: () => void): () => void {
+  if (typeof ResizeObserver === 'undefined') return () => {};
+  if (!sharedCardResizeObserver) {
+    sharedCardResizeObserver = new ResizeObserver((entries) => {
+      for (const entry of entries) {
+        cardResizeCallbacks.get(entry.target)?.();
+      }
+    });
+  }
+  cardResizeCallbacks.set(el, callback);
+  sharedCardResizeObserver.observe(el);
+  return () => {
+    cardResizeCallbacks.delete(el);
+    sharedCardResizeObserver?.unobserve(el);
+  };
+}
+
 // How recent a pin's newest update must be for its card to say UPDATED.
 
 
@@ -102,9 +122,7 @@ export function PinCard({
     if (!el) return;
     const check = () => setOverflowing(el.scrollHeight > el.clientHeight + 1);
     check();
-    const observer = new ResizeObserver(check);
-    observer.observe(el);
-    return () => observer.disconnect();
+    return observeCardResize(el, check);
   }, []);
 
   const company = pin.company ? (

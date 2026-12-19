@@ -59,8 +59,30 @@ import type User from '@/server/model/user';
 // and does not fail the pin.
 export type CreatePinOptions = { noBrowser?: boolean; prebuilt?: PrebuiltWiki[]; report?: { wikis?: PrebuiltResult[] } };
 
+export function validatePinLinks(pin: Pin): string | undefined {
+  if (pin.sourceUrl != null && String(pin.sourceUrl).trim() !== '') {
+    if (typeof pin.sourceUrl !== 'string' || !/^https?:\/\//i.test(pin.sourceUrl.trim())) {
+      return 'sourceUrl must be an http(s) link';
+    }
+  }
+  for (const merchant of pin.merchants ?? []) {
+    if (merchant?.url != null && String(merchant.url).trim() !== '') {
+      if (typeof merchant.url !== 'string' || !/^https?:\/\//i.test(merchant.url.trim())) {
+        return 'Merchant URL must be an http(s) link';
+      }
+    }
+  }
+  return undefined;
+}
+
 export async function createPin(body: Record<string, any>, user: User, { noBrowser = false, prebuilt, report }: CreatePinOptions = {}) {
   const pin = new Pin(body);
+  // API callers cannot supply identity ids or audit timestamps (prevents
+  // Pin_id_seq exhaustion via advanceIdSequence and timestamp forgery).
+  (pin as { id?: number }).id = undefined;
+  pin.utcCreatedDateTime = undefined;
+  pin.utcUpdatedDateTime = undefined;
+  pin.utcDeletedDateTime = undefined;
   const stocks = parseScrapedStocks(body.stocks);
   const competitors = parseScrapedCompetitors(body.competitors);
   const tags = parseTags(body.tags);
@@ -70,6 +92,7 @@ export async function createPin(body: Record<string, any>, user: User, { noBrows
   pin.longFormSummary = citePostedSummary(pin.longFormSummary, pin.sourceUrl, pin.references) ?? pin.longFormSummary;
   pin.setUser(user);
   const problem =
+    validatePinLinks(pin) ??
     (typeof score === 'string' ? score : undefined) ??
     PinReference.problem(pin.references) ??
     PinRating.problem(pin.ratings) ??

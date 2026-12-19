@@ -314,7 +314,7 @@ export function TravelView({
             </div>
 
             {featured && (featuredPic?.thumbName || featuredPic?.originalUrl) ? (
-              <LandingMediaGallery name={featured.productName ?? featured.title} href={pinPath(featured)} media={featured.media} className={`${styles.featured} ${styles.landingHero}`}>
+              <LandingMediaGallery priority name={featured.productName ?? featured.title} href={pinPath(featured)} media={featured.media} className={`${styles.featured} ${styles.landingHero}`}>
                 <div className={`${styles.featuredShade} ${styles.deepShade}`} />
                 <span className={styles.featuredBadge}>{t('guides.products.selection', { site: siteName.toUpperCase() })}</span>
                 <div className={styles.featuredCopy}>

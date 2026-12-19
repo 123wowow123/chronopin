@@ -17,8 +17,11 @@ let timer: ReturnType<typeof setTimeout> | null = null;
 const today = () => new Date().toISOString().slice(0, 10);
 
 // Today's hashes already known, so a repeat costs no query. Cleared when the
-// UTC day turns over.
+// UTC day turns over, and bounded so rotating-IP bot traffic cannot grow Node
+// heap without bound across a 24-hour window.
+const MAX_SEEN = 50_000;
 let seenDay = '';
+let cleanedDay = '';
 const seen = new Set<string>();
 
 export default class LandingVisit {
@@ -33,18 +36,36 @@ export default class LandingVisit {
     }
     const hash = createHmac('sha256', config.secrets.session).update(`${day}\n${viewer}\n${what}`).digest('hex');
     if (seen.has(hash)) return false;
+    if (seen.size >= MAX_SEEN) {
+      seen.delete(seen.values().next().value!);
+    }
     seen.add(hash);
+    if (day !== cleanedDay) {
+      cleanedDay = day;
+      void db.query(`DELETE FROM "LandingSeen" WHERE "day" < $1::date - 1`, [day]).catch(() => undefined);
+    }
     try {
       const rows = await db.query(
-        `WITH "old" AS (DELETE FROM "LandingSeen" WHERE "day" < $1::date - 1)
-         INSERT INTO "LandingSeen" ("day", "hash") VALUES ($1::date, $2) ON CONFLICT DO NOTHING RETURNING "hash"`,
+        `INSERT INTO "LandingSeen" ("day", "hash") VALUES ($1::date, $2) ON CONFLICT DO NOTHING RETURNING "hash"`,
         [day, hash],
       );
       return rows.length > 0;
     } catch (err) {
-      console.log('LandingSeen failed:', err instanceof Error ? err.message : err);
+      console.error('LandingSeen failed:', err instanceof Error ? err.message : err);
       return true;
     }
+  }
+
+  static recordIfFirstToday(viewer: string, path: string, source: string): void {
+    void LandingVisit.firstToday(viewer, `page\n${path}`).then((first) => {
+      if (first) LandingVisit.record(path, source);
+    });
+  }
+
+  static recordClickIfFirstToday(viewer: string, fromPath: string, pinId: number): void {
+    void LandingVisit.firstToday(viewer, `pin\n${pinId}`).then((first) => {
+      if (first) LandingVisit.recordClick(fromPath, pinId);
+    });
   }
 
   static record(path: string, source: string): void {

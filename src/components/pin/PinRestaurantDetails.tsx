@@ -1,27 +1,33 @@
 import Anchor from '@/components/ui/Anchor';
 import { restaurantPhoneHref, type RestaurantDetails } from '@/lib/restaurantDetails';
-import { contentForSource } from '@/server/model/restaurantContent';
-import { specialVenueForSource } from '@/server/model/restaurantSpecialVenue';
+import { restaurantPinDataFor } from '@/server/services/restaurantContent';
 import styles from './RestaurantDetails.module.css';
 import { RestaurantPriceRange } from './RestaurantPriceRange';
 
-export async function PinRestaurantDetails({ sourceUrl, name, isRestaurant, priceRange }: {
+export async function PinRestaurantDetails({
+  sourceUrl,
+  name,
+  isRestaurant,
+  priceRange,
+  preloadedDetails,
+  preloadedPriceRange,
+}: {
   sourceUrl: string | null | undefined;
   name: string;
   isRestaurant: boolean | undefined;
   priceRange?: string;
+  preloadedDetails?: RestaurantDetails | null;
+  preloadedPriceRange?: string;
 }) {
-  const content = await contentForSource(sourceUrl);
-  const specialVenue = !content?.profile.details ? await specialVenueForSource(sourceUrl) : null;
-  const details: RestaurantDetails | undefined = content?.profile.details ?? (specialVenue ? {
-    pinSourceUrl: specialVenue.profile.pinSourceUrl,
-    name: specialVenue.profile.name,
-    websiteUrl: specialVenue.profile.websiteUrl ?? null,
-    phone: null,
-    checkedAt: specialVenue.profile.checkedAt,
-    openingHours: [],
-  } : undefined);
-  priceRange = content?.profile.tile?.priceRange ?? priceRange;
+  let details: RestaurantDetails | undefined;
+  if (preloadedDetails !== undefined) {
+    details = preloadedDetails ?? undefined;
+    priceRange = preloadedPriceRange ?? priceRange;
+  } else if (sourceUrl?.trim()) {
+    const loaded = await restaurantPinDataFor(sourceUrl);
+    details = loaded.details;
+    priceRange = loaded.priceRange ?? priceRange;
+  }
   if (!isRestaurant && !details) return null;
   return (
     <section id="restaurant-details" aria-labelledby="restaurant-details-title" lang="en" className={styles.pane}>

@@ -40,11 +40,15 @@ export default function ConstructionPage({ searchParams }: Props) {
   );
 }
 
+function currentEpochMs(): number {
+  return Date.now();
+}
+
 async function Construction({ searchParams }: Props) {
   await connection();
   const t = await getT();
   const params = await searchParams;
-  const now = Date.now();
+  const now = currentEpochMs();
   const thisYear = new Date(now).getUTCFullYear();
   const asked = Number(params.year);
   const year = Number.isInteger(asked) && asked >= 1900 && asked <= thisYear + 50 ? asked : thisYear;

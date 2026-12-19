@@ -9,7 +9,7 @@ const FILL: CSSProperties = { position: 'absolute', inset: 0, width: '100%', hei
 // A stored restaurant/landing photo from its Azure renditions
 // (src/lib/preparedImage.ts). Anything without renditions, or whose
 // rendition fails to load (not made yet), renders through next/image as before.
-export function PreparedImage({ src, alt, sizes, className, fill = false, width, height, draggable, widths = PREPARED_WIDTHS }: {
+export function PreparedImage({ src, alt, sizes, className, fill = false, width, height, draggable, widths = PREPARED_WIDTHS, priority = false }: {
   src: string;
   alt: string;
   sizes: string;
@@ -19,6 +19,7 @@ export function PreparedImage({ src, alt, sizes, className, fill = false, width,
   height?: number;
   draggable?: boolean;
   widths?: readonly number[];
+  priority?: boolean;
 }) {
   const [failed, setFailed] = useState(false);
   const prepared = failed ? null : preparedSources(src, widths);
@@ -29,8 +30,8 @@ export function PreparedImage({ src, alt, sizes, className, fill = false, width,
   }, [markFailed]);
   if (!prepared) {
     return fill
-      ? <Image src={src} alt={alt} fill sizes={sizes} className={className} draggable={draggable} />
-      : <Image src={src} alt={alt} width={width!} height={height!} sizes={sizes} className={className} draggable={draggable} />;
+      ? <Image src={src} alt={alt} fill sizes={sizes} priority={priority} className={className} draggable={draggable} />
+      : <Image src={src} alt={alt} width={width!} height={height!} sizes={sizes} priority={priority} className={className} draggable={draggable} />;
   }
   return (
     // eslint-disable-next-line @next/next/no-img-element -- prepared renditions live in Azure
@@ -42,7 +43,8 @@ export function PreparedImage({ src, alt, sizes, className, fill = false, width,
       alt={alt}
       width={fill ? undefined : width}
       height={fill ? undefined : height}
-      loading="lazy"
+      loading={priority ? 'eager' : 'lazy'}
+      fetchPriority={priority ? 'high' : undefined}
       decoding="async"
       draggable={draggable}
       className={className}

@@ -34,8 +34,11 @@ export async function restaurantGuideDetails(restaurants: Restaurant[], tops: To
     const tagKids = pin.tags?.some((tag) => /^(?:kids?|family|children)(?: friendly)?$/i.test(tag));
     result[pin.id] = { rating, ...(pin.latitude != null && pin.longitude != null ? { location: { latitude: pin.latitude, longitude: pin.longitude } } : {}), ...(tagKids ? { kidsFriendly: true } : {}) };
   }
+  const contentByKey = new Map(content.map((record) => [restaurantSourceKey(record.profile.pinSourceUrl), record] as const));
+  const venueByKey = new Map(venues.map((v) => [restaurantSourceKey(v.profile.pinSourceUrl), v] as const));
   for (const source of sources) {
-    const record = content.find((record) => restaurantSourceKey(record.profile.pinSourceUrl) === restaurantSourceKey(source.source ?? ''));
+    const srcKey = restaurantSourceKey(source.source ?? '');
+    const record = srcKey ? contentByKey.get(srcKey) : undefined;
     const detailsProfile = record?.profile.details ?? (source.source ? restaurantDetailsFor(source.source) : undefined);
     const tileProfile = record?.profile.tile;
     const allMenus = record?.profile.menu?.menus ?? (source.source ? restaurantMenuFor(source.source)?.menus : undefined) ?? [];
@@ -45,7 +48,7 @@ export async function restaurantGuideDetails(restaurants: Restaurant[], tops: To
     if (kidsFriendly !== undefined) {
       result[source.id] = { ...result[source.id], kidsFriendly };
     }
-    const profile = venues.find((v) => restaurantSourceKey(v.profile.pinSourceUrl) === restaurantSourceKey(source.source ?? ''))?.profile;
+    const profile = srcKey ? venueByKey.get(srcKey)?.profile : undefined;
     // An iconic-dish, food-truck or food-court card shows the restaurant's own photos (the pin's media, cover first) and
     // any iconic dish's photos last; every other dish photo stays on its menu item.
     const iconicImages = tileProfile?.iconicDish || tileProfile?.foodTruck || tileProfile?.foodCourt

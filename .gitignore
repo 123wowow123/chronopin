@@ -15,6 +15,7 @@ next-env.d.ts
 /playwright-report/
 
 .tmp
+/tmp/
 .scrape
 # Pin media belongs in Azure Blob Storage; these are temporary upload caches.
 /public/restaurant-images/

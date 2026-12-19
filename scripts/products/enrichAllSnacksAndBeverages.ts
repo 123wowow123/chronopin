@@ -1272,7 +1272,7 @@ async function main() {
 
   // Load taste.json
   const tastePath = path.resolve('scripts/products/taste.json');
-  let tasteEntries: any[] = JSON.parse(readFileSync(tastePath, 'utf8'));
+  const tasteEntries: any[] = JSON.parse(readFileSync(tastePath, 'utf8'));
 
   for (let i = 0; i < ITEMS.length; i++) {
     const item = ITEMS[i];

@@ -1,8 +1,9 @@
-// Who is making a request. The session is a JWT (HS256, { id, role }) in the
-// `token` cookie - the same token the Express app issued, so people stay
-// signed in across the switch. An Authorization: Bearer header or an
-// ?access_token= query parameter also works, for scripts and API testing.
+// Who is making a request. The session is a JWT (HS256, { id, role, ph }) in
+// the `token` cookie - the same token the Express app issued, so people stay
+// signed in across the switch. An Authorization: Bearer header also works,
+// for scripts and API testing.
 
+import { createHmac } from 'node:crypto';
 import { jwtVerify, SignJWT } from 'jose';
 import { cookies } from 'next/headers';
 import config from './config';
@@ -11,13 +12,38 @@ import { HttpError } from './util/httpError';
 
 export const TOKEN_COOKIE = 'token';
 const TOKEN_TTL_SECONDS = 60 * 60 * 5;
+const MAX_REVOKED_ENTRIES = 10_000;
 
 const secret = new TextEncoder().encode(config.secrets.session);
 
-export async function signToken(id: number, role?: string): Promise<string> {
+function passwordFingerprint(passwordHash: string | null | undefined): string {
+  return createHmac('sha256', config.secrets.session)
+    .update(passwordHash || 'no-password')
+    .digest('hex')
+    .slice(0, 16);
+}
+
+function passwordChangedMap(): Map<number, number> {
+  const g = globalThis as unknown as { __chronopinPwdChangedAt?: Map<number, number> };
+  return (g.__chronopinPwdChangedAt ??= new Map<number, number>());
+}
+
+export function notePasswordChanged(userId: number): void {
+  const map = passwordChangedMap();
+  map.delete(userId);
+  map.set(userId, Math.floor(Date.now() / 1000));
+  if (map.size > MAX_REVOKED_ENTRIES) {
+    map.delete(map.keys().next().value!);
+  }
+}
+
+export async function signToken(id: number, role?: string, passwordHash?: string | null): Promise<string> {
   const payload: Record<string, unknown> = { id };
   if (role) {
     payload.role = role;
+  }
+  if (passwordHash !== undefined) {
+    payload.ph = passwordFingerprint(passwordHash);
   }
   return new SignJWT(payload)
     .setProtectedHeader({ alg: 'HS256', typ: 'JWT' })
@@ -42,11 +68,6 @@ export function tokenCookie(token: string) {
 
 async function tokenFrom(request?: Request): Promise<string | undefined> {
   if (request) {
-    const url = new URL(request.url);
-    const accessToken = url.searchParams.get('access_token');
-    if (accessToken) {
-      return accessToken;
-    }
     const authorization = request.headers.get('authorization');
     if (authorization?.startsWith('Bearer ') && authorization.length > 'Bearer '.length) {
       return authorization.slice('Bearer '.length);
@@ -55,11 +76,16 @@ async function tokenFrom(request?: Request): Promise<string | undefined> {
   return (await cookies()).get(TOKEN_COOKIE)?.value;
 }
 
-async function verify(token: string): Promise<{ id: number } | null> {
+async function verify(token: string): Promise<{ id: number; ph?: string; iat?: number } | null> {
   try {
     const { payload } = await jwtVerify(token, secret, { algorithms: ['HS256'] });
     const id = Number(payload.id);
-    return Number.isInteger(id) ? { id } : null;
+    if (!Number.isInteger(id)) return null;
+    return {
+      id,
+      ph: typeof payload.ph === 'string' ? payload.ph : undefined,
+      iat: typeof payload.iat === 'number' ? payload.iat : undefined,
+    };
   } catch {
     return null;
   }
@@ -74,7 +100,12 @@ export async function sessionOf(token: string | undefined): Promise<{ id: number
   try {
     const { payload } = await jwtVerify(token, secret, { algorithms: ['HS256'] });
     const id = Number(payload.id);
-    return Number.isInteger(id) ? { id, admin: payload.role === 'admin' } : null;
+    if (!Number.isInteger(id)) return null;
+    const changedAt = passwordChangedMap().get(id);
+    if (changedAt != null && (typeof payload.iat !== 'number' || payload.iat < changedAt)) {
+      return null;
+    }
+    return { id, admin: payload.role === 'admin' };
   } catch {
     return null;
   }
@@ -92,7 +123,16 @@ export async function getUser(request?: Request): Promise<User | null> {
     return null;
   }
   const { user } = await User.getById(claims.id);
-  return user ?? null;
+  if (!user) {
+    return null;
+  }
+  if (claims.ph !== undefined) {
+    if (claims.ph !== passwordFingerprint(user.password)) return null;
+  } else {
+    const changedAt = passwordChangedMap().get(user.id);
+    if (changedAt != null && (claims.iat == null || claims.iat < changedAt)) return null;
+  }
+  return user;
 }
 
 // The signed-in user, or a 401.

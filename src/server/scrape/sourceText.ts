@@ -5,6 +5,7 @@ import { clinicalTrialsId, fetchClinicalTrial } from './clinicalTrials';
 import { fetchPdfText, looksLikePdf } from './pdfText';
 import { fetchPodcastTranscript } from './podcast';
 import { fetchTranscript } from './transcript';
+import { assertSafeFetchUrl, guardBrowserPage, readResponseBuffer, safeFetch } from '../util/safeUrl';
 
 export type { SourceKind };
 
@@ -89,7 +90,10 @@ export function decodeBody(body: Buffer, contentType: string): string {
 
 // A plain fetch first, which serves most articles; the browser only for pages
 // that build themselves with script.
+const MAX_SOURCE_BYTES = 25 * 1024 * 1024;
+
 async function pageText(url: string): Promise<SourceText> {
+  url = (await assertSafeFetchUrl(url)).toString();
   if (AUDIO_PATH.test(new URL(url).pathname)) {
     throw new Error('Audio files are not transcribed; link the episode page instead');
   }
@@ -100,9 +104,8 @@ async function pageText(url: string): Promise<SourceText> {
   if (clinicalTrialsId(url)) return fetchClinicalTrial(url);
   let fetched: SourceText | undefined;
   try {
-    const res = await fetch(url, {
+    const res = await safeFetch(url, {
       headers: { 'user-agent': USER_AGENT, accept: 'text/html,application/xhtml+xml,text/plain;q=0.9,*/*;q=0.5' },
-      redirect: 'follow',
       signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
     });
     if (res.ok) {
@@ -113,11 +116,11 @@ async function pageText(url: string): Promise<SourceText> {
       // common. Anything that is not a web page gets its bytes read once and
       // handed over if they begin %PDF.
       if (!/html|text\/plain/i.test(type)) {
-        const body = Buffer.from(await res.arrayBuffer());
+        const body = await readResponseBuffer(res, MAX_SOURCE_BYTES);
         if (looksLikePdf(body)) return fetchPdfText(url, body);
         throw new Error(`Unsupported content type ${type || 'unknown'} at ${url}`);
       }
-      const body = decodeBody(Buffer.from(await res.arrayBuffer()), type);
+      const body = decodeBody(await readResponseBuffer(res, MAX_SOURCE_BYTES), type);
       if (/html/i.test(type)) {
         const text = htmlToText(body);
         // Only when the rendered markup gave almost nothing: on a normal page
@@ -169,12 +172,14 @@ export function looksBlocked(text: string): boolean {
 const CHALLENGE_WAIT_MS = 12000;
 
 async function renderedText(url: string): Promise<SourceText> {
+  url = (await assertSafeFetchUrl(url)).toString();
   const browser = await launchBrowser();
   try {
     const [page] = await browser.pages();
     page.setDefaultNavigationTimeout(NAVIGATION_WAIT_MS);
     // Cloudflare holds "HeadlessChrome"; the same browser named plainly is let through.
     await page.setUserAgent((await browser.userAgent()).replace('HeadlessChrome', 'Chrome'));
+    await guardBrowserPage(page);
     try {
       await page.goto(url);
     } catch (err) {

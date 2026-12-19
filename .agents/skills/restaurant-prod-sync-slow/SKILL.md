@@ -682,3 +682,93 @@ Owner: "use open table for now ... and others", then "go ahead with Google Maps"
 - Saved: Cafe Cruz Monterey Bay Crispy Calamari, Uncle Yu's Lemon Chicken, Nobu Dallas Wagyu Dumplings, The Nash Texas Style Tater Tots, Eugene's Boudin balls, Haywire Mini Elk Tacos,
   Delucca Dallas Nutella pizza, Freda's Seafood Gumbo.
 - No usable quote: Neighborhood Services (Deviled Eggs, Meatballs), Uchi Houston (items have no chip), Nobu "Yellowtail Jalapeno Roll" (reviews name the sashimi dish, not the roll).
+
+### Gap inventory and non-Yelp press round (2026-12-19): 0 saved
+- Dry run of both sync scripts over austin, columbus, dallas, houston, san-diego, san-jose: 0 to copy (prod already has everything local has).
+- Local specials, food only (drink words dropped): 22,706 items, 15,256 without a photo, 22,382 without a review. Biggest: san-diego 2,875, Sapporo 2,536, Tokyo 1,806, Fukuoka 1,494, Nagoya 1,436, Osaka 1,378. Many "gaps" are wines, beers, cocktails and happy-hour lines (Farmer & the Seahorse: 30 of 34 photo gaps are drinks).
+- Yelp gallery fetch returned 403 on the first page (needs the owner to clear it in Chrome); the run was stopped, not bypassed.
+- Press-first round (Waverly Cardiff, Brigantine Del Mar, Tom Ham's Lighthouse, Vigilucci's): nothing attachable. Ranch & Coast (2025) praises dishes absent from Waverly's record; Coast News Brig (2012) and San Diego Reader Tom Ham's (2014) predate 2018; Infatuation Waverly has no dish verdicts; San Diego Magazine 403s the fetch tool. Search for Vigilucci's returned only OpenTable/DoorDash listings.
+
+### Google Maps, Phoenix + Seattle (2026-12-19): 2 reviews on prod, no block
+- Saved with `mapsReviewSave.py` (Maps search URL as source): White Chocolate Grill Scottsdale (prod 302) `AZ Egg Rolls` "The egg rolls were fantastic" (jack petty); Toulouse Petit (prod 236) `True French Onion Soup Lyonnaise` "The French onion soup was very good, good depth of beefy flavor." (Charissa Gascho).
+- No usable chip/highlight match: Salty's on Alki (chips: view, prime rib, crab, chowder, halibut, calamari; gaps are Dock Burger and Cajun Prawns; its "Cup of Seafood Chowder" is not "clam chowder"), Goldfinch Tavern ("Goldfinch chowder" vs chip "clam chowder": not proven the same dish), Belmont Kitchen Scottsdale (chips short rib, empanadas, sea bass; gaps are quesabirria, arancini).
+- Gap ranking per region: `restaurant-specials?region=<slug>&limit=1000` on prod, drop drink words, sort by food items without photo. Roka Akor, Lure, Il Segreto, Capital Grille, Macintosh, Neb, IL BISTRO, RockCreek are mostly drinks: skip.
+- Not yet checked: Phoenix Cooper's Hawk x3 (chain sliders/quesadilla), Elliott's Steakhouse, Tonto Bar & Grill; Seattle 2120, Le Coin, Kisaku, Sugo, John Howie Steak, Beardslee. Next cities by gap size: miami, philadelphia, chicago, new-york, los-angeles, hangzhou/beijing/shanghai (Maps in Chinese).
+
+### Google Maps reviews, Miami / New York / Philadelphia / Chicago start (2026-12-19): 5 more reviews (7 for the day), no block
+- Saved (all `mapsReviewSave.py`, Maps search URL as source): Amal Miami (prod 666) `Truffle Rakakat` ("the Truffle Rakakat completely stole the show for me", Carelis Enriquez) and `Kibbeh` ("The kibbeh however was good", Sergine Myrtil); Nusr-Et Miami (846) `Authentic Baklava (walnut)` (somar.irw89); Gage & Tollner (133) both `Daily Selection of East Coast Oysters` items ("Oysters ice cold and fresh.", Alec Nadeau).
+- Checked, no chip matched a gap item: Tin Tin, R House Wynwood, Bulla Coral Gables, Socarrat Nolita (chip "Gambas Al Ajillo with Garlic" belongs to the Midtown East gap, check venue 72), Amada PHL (chip "bacon wrapped dates" vs gap `Datiles`: not proven the same).
+- Not reached: Pisco y Nazca x2, Bulla Doral/Aventura, Earls, Cooper's Hawk Dania, Steak 38, Takumi, Piccolo x2, Rosalie, Sor Ynez, Estia, Seasons 52, Maple & Ash Eight Bar, Basant, Kie-Gol-Lanee, Avli x2, Tanta, El Che, RPM Steak, Calle Dao, Socarrat Midtown East, Sea Salt, Barbounia, The Consulate, Il Mulino Prime, Morton's, Flex Mussels, Boqueria.
+- **Per-venue routine that works (2 calls, ~50 s):** `navigate` to the Maps search URL, then one `javascript_tool` call that (a) defines `window.scan(gapNames, addrRegex)`: wait 10 s, click the Reviews tab, wait 6 s, read the `button[role=radio]` topic chips, click each chip whose words are all inside a gap item name, collect `div[data-review-id]` cards' sentences around the chip word; (b) runs it un-awaited into `window.SRES`; (c) polls `SRES` up to ~40 s. A single call over 45 s times out the renderer. Serving the helper from `127.0.0.1` via `fetch` HANGS on Maps (page blocks it), and the `#searchboxinput` box is absent on a place page, so paste the helper inline and `navigate` for each venue.
+- Yield: about 1 review per 2 venues. Menu-tab photo pairing by ancestor text failed at Amal (label not adjacent to the image), so photos need a screenshot check or are skipped.
+
+### Google Maps PHOTO gaps, reliable pairing (2026-12-19, Chicago): 1 photo on prod
+Owner (2026-12-19): "try to fill in photo gaps". Method that works (3 to 4 calls per venue, no block):
+1. **Gap list:** prod `restaurant-specials?region=<slug>&limit=1000`; food items with no `image` (drop drinks, wine, "(all)" bundles). Chicago photo gaps are mostly drinks and bundles; real dish candidates were few.
+2. `navigate` to `https://www.google.com/maps/search/<name>+<street address>+<city>` and confirm the address.
+3. One `javascript_tool` call, un-awaited, polled (a call over 45 s times out): wait 10 s, click the `[role=tab]` starting "Menu", wait 7 s, then read tiles with
+   `[...document.querySelectorAll('button[aria-label]')]` that hold an `img` whose `src` contains `grass-cs`, skipping `aria-label` "Photo n of m".
+   **The tile's own button `aria-label` is the dish label, so pairing is exact** (the old ancestor-`innerText` heuristic mispaired). Image URL = `img.src.split('=')[0]`
+   (no query string, so the tool prints it). Match a gap item only when the normalised token set equals the label's (ignore parentheses, "the/and/with/a/of", plural s).
+   Near names are not matches: "King Crab Roll" is not "King Crab Hand Roll"; "Chicken Skewers" is not "Anticucho de Pollo"; "Ceviche de Camaron Tostada" is not "Ceviche de Camarón".
+4. `curl -o <scratch>/ph/<venue>/<item>.jpg "<url>=w1000"` and **view** it (Read tool). Reject half-eaten food, other dishes, crowded frames.
+5. Apply: `python3 scripts/restaurants/yelpDishes/gmapsApply.py <region> <prodSpecialsId> "<venue filter>" "<maps url>" <folder> "<item>=<jpg>=<maps label>" [--apply]`
+   (dry run first). **Trap:** for a region with no `.scrape/menu-photo-gaps-<region>.json` (Chicago, New York, Miami, Philadelphia, Phoenix, Seattle, ...)
+   its `syncPhotosToProd.py` step copies nothing and the prod readback prints `None`. Then run, with the manifest the helper wrote
+   (ids are already prod ids): `python3 scripts/restaurants/yelpDishes/applyReviewed.py .scrape/gmaps-2026-12-19/manifest-<folder>.json .scrape/gmaps-2026-12-19/uploads-<folder>.jsonl`
+   (dry run) then the same with `--apply`, and read the item back from prod (`image.src` on `chronopin.blob.core.windows.net`).
+6. Done: Nic + Junior's (prod 556) `Steak Tartare Toast`.
+- Checked, no exact match: Eight Bar at Maple & Ash (labels "King Crab Roll", "Wagyu Jalapeño Roll"), Kie-Gol-Lanee Uptown (labels "Quesdailla Huitlacoche", "Ceviche de Camaron Tostada", "Black Beans"), Tanta (Chicken Skewers, Veggie Chaufa; gaps were Yuquitas Huancaina and Anticucho de Pollo).
+- Reviews at Tanta: chip "empanadas" only gave multi-dish sentences ("lamb chops were tender, empanadas tender", "beef empanadas, and honestly, everything ... cooked perfectly"): not saved.
+- Not reached in Chicago: Basant, Avli x3, Spice by CMB, RPM Steak (Westholme Wagyu Cheesesteak), Lil' Ba-Ba-Reeba, Capital Grille, Ramen-San, El Che.
+
+### Chicago Google Maps pass finished (2026-12-19): 3 reviews + 1 photo more (day total 11 reviews, 2 photos)
+- Reviews saved (`mapsReviewSave.py`): RPM Steak (prod 516) `RPM Steak Frites` ("a steak frites, which was very good", Jack H); El Che (519) `Empanada - Italian Beef or Spinach & Provolone` ("empanadas, which were crisp and delicious", Sabrina Majeed); Avli Taverna Lincoln Park (526) `Zucchini Chips` ("They are sliced so thin and fried so perfectly", Jordan Gary).
+- Photo: Basant Modern Indian (546) `Chai Tai` (exact Maps tile label; cocktail photo viewed, no faces). With Nic + Junior's Steak Tartare Toast that is 2 Chicago photos. Applied through `gmapsApply.py` then `applyReviewed.py` against prod (Chicago has no gaps file).
+- Checked, nothing usable: Spice by CMB (chip "fritters" only in multi-dish lists), Lil' Ba-Ba-Reeba (deviled egg only in a list), Tanta, Eight Bar, Kie-Gol-Lanee.
+- **Chip-match trap:** the scan's token test (all chip words inside the item name) can match a different dish: chip "steak frites" also hit El Che's `Steak Sandwich & Frites`, a sandwich. Read the item before saving.
+- Single combined helper for one navigate + one call: `window.both(photoGaps, reviewGaps, addressRegex)` = pscan (Menu tile `aria-label` exact match) then the Reviews chip scan, un-awaited into `window.BRES`, polled; print only `hits`, `labels`, `chips` and the first 230 characters of each sentence (the tool truncates long output).
+- Not done in Chicago: Avli on The Park and Avli River North (own Maps listings needed; reviews do not transfer between branches), The Capital Grille (generic labels), Ramen-San (toppings, not dishes).
+
+### Philadelphia + New York Google Maps pass (2026-12-19): 8 reviews + 5 photos (day total 19 reviews, 7 photos), no block
+- **Photos (exact Maps tile label, viewed, applied via `gmapsApply.py` + `applyReviewed.py` to prod):** Takumi Bistro & Bar Wayne (prod 712) Spicy Kani Salad; Amada Radnor (691) Tortilla Espanola (tilted shot with a leftover plate behind it, accepted); Sor Ynez (714) Tamal oaxaqueno (label "Tamal Oaxaqueno"); Socarrat Midtown East (72) Calamar a la Plancha and Tortilla Española (label compare is accent-insensitive: normalise with NFD).
+- **Reviews (`mapsReviewSave.py`):** Sor Ynez `Fish taco (2)` ("The fish tacos had fresh ingredients, was flavorful and balanced"); Rosalie `Arancini` ("The arancini was delicious and so flavorful."); Estia Taverna Marlton (681) both `Seasonal oysters on the half shell` items ("The oysters were fresh and sweet.") and `Fried Calamari` ("My favorite appetizer would be fried calamari."); Flex Mussels UES (62) `Parma mussels & fries`; Sea Salt (63) `Baby Chicken Kebab` ("The chicken was super tender and juicy"); The Consulate UWS (45) `Escargot (6 pcs)` ("Escargot I’d order again.").
+- No usable match: Steak 38 Tabernacle (chip "prime rib" is not "Prime Rib Flatbread"), Barbounia (Spicy feta only inside a multi-dish sentence), Sea Salt Tuna Tartare (two dishes in one sentence), Flex Mussels Thai mussels (two-dish and ambiguous sentences).
+- Not reached: Philadelphia Amada PHL tortilla/croquetas (own listing, no exact label), Piccolo Doylestown + Newtown, Seasons 52 KOP, Black Powder, Capital Grille Newtown; New York Calle Dao, Il Mulino Prime, Morton's, Boqueria x2, Gage & Tollner other items, Socarrat Nolita (checked earlier, nothing).
+- Use `.normalize('NFD').replace(/[\u0300-\u036f]/g,'')` in both the tile and chip normalisers, otherwise Spanish/Peruvian names with accents do not match.
+
+### Miami / Philadelphia / New York remainder (2026-12-19): 3 reviews + 2 photos (day total 22 reviews, 9 photos)
+- **401 mid-run:** `gmapsApply.py` died with HTTP 401 (prod token expired after about 5 hours). Ran `.agents/skills/admin-login-refresh/scripts/refresh_admin_login.sh` and re-ran the same command; nothing had been written.
+- Photos (viewed, Maps tile label exact): Bulla Gastrobar Aventura (prod 865) `Carpaccio de Salmón*` and `Truffle Carbonara*` (item names keep the asterisk; pass them exactly). Rejected on sight: Boqueria UES Serrano Ham Grilled Cheese (a chimichurri sandwich with glasses and napkins behind it, dish not clear).
+- Reviews: Boqueria UES (76) `Classic Churros` (mixed, "two tiny churros (one churro per person) and really watery chocolate dip", Rullyann Dharma); Il Mulino Prime SoHo (73) `Tuna Tartare` ("the hands down the best Tuna Tartare", Alyssa Aksy); Calle Dao Bryant Park (132) `Oysters` ("They were very fresh and medium sized!", Steph W).
+- No usable match: Pisco y Nazca Kendall and Doral (chip "tostones" is pork tostones, not "Two Tostones"), Bulla Doral (its Maps labels differ from the gap items; Aventura's listing is a different set), Seasons 52 KOP, S3 Fort Lauderdale (only multi-dish lists).
+- Not checked, low odds (gap items are happy-hour bundles or chain-wide generic names): Piccolo Trattoria Doylestown + Newtown, Black Powder Tavern, The Capital Grille Newtown, Morton's Midtown, Earls Miami Worldcenter, Cooper's Hawk Dania Beach, Boqueria West 40th, Steak 38. Retry only with a specific dish in mind.
+
+## Phoenix + Seattle continuation (2026-12-19)
+
+Google Maps, same routine. Saved on prod (readback verified): Duke's Green Lake (214) and Bellevue (222) `Dungeness Crab "Un"Cake` reviews, Half Shell (232) `Oysters` review, John Howie Steak Bellevue (237) photos for Smash Sliders, Cajun Buttermilk Picnic Chicken and USDA Prime Beef Bacon Cheeseburger (gmapsApply readback prints None for Seattle, so applyReviewed.py was run against prod). Skipped: John Howie "truffle fries" chip (generic praise, not the exact dish). Remaining Seattle/Phoenix venues are listed in the scratchpad rank-ps.json.
+
+### Phoenix + Seattle finished (2026-12-19)
+
+Venue-by-venue pass over every food-gap venue in both cities. Saved on prod:
+- Reviews: Half Shell Oysters (232), Le Coin Trevor Cove oysters (249), Artusi Meatball (208), Barolo Rigatoni (212), Duke's Lake Union Un"Cake + Clam Chowder (238), Koko's Carnitas tacos (247), Kisaku Chirashi (745), Greene House Kobe Burger + Crispy Calamari (281), The Collins Oysters (320).
+- Photos: 2120 Flat Iron Steak Frites (223), Seastar California Roll (218), Artusi Pasta della Sera + Chop Salad (208), Sugo Pork Gyoza (246), Kisaku Chirashi/Tempura Udon/Bento (745), Copper & Sage Kale Salad (780), The Collins Oysters (320), Cooper's Hawk Scottsdale Arancini (304).
+- Nothing usable: Volterra, Osteria La Spiga, Momiji, Earls Bellevue, Mamma Melina, Elliott's, Tonto, The Americano, Craft 64, Culinary Dropout, Olive & Ivy, Roka Akor (matching sentences praised several dishes at once, so the one-dish rule excluded them).
+- Rejected photos: 2120 Belgian Frites (sauces eaten), Cooper's Hawk Smashed Sliders (showed a chicken sandwich).
+
+Tricks learned: store the `window.both` source in `localStorage` once (`claudeSrc`); it survives Maps navigations, so each venue is `navigate` then `(0,eval)(localStorage.getItem('claudeSrc'))` plus one `window.run(PH, RV, addrRegex)` call. The quote budget is 25 words per source URL: shorten a second quote for the same venue rather than reusing the URL. applyReviewed.py refusing "Refusing to replace an existing photo" after gmapsApply means the photo already synced; not an error.
+
+### Miami + Philadelphia leftovers (2026-12-19)
+
+Checked on Maps: Earls Worldcenter (654) and Dadeland (667), Cooper's Hawk Dania (663), Black Powder Tavern (701), Piccolo Doylestown (694) and Newtown (705), Capital Grille Newtown (674), King of Prussia (677), Cherry Hill (678), Philadelphia (673). **Saved: 0.** Reviews that matched only praised several dishes together or a different dish (generic NY strip, entree lamb chops, "mozzarella wrapped in prosciut" truncated). Photos rejected: Dania "Smashed Sliders" (fried chicken sliders), Black Powder Brussels sprouts (dark, half eaten), Piccolo Doylestown "Piccolo Salad" (looks like a Caesar). Capital Grille Newtown "Parmesan Truffle Fries" photo existed but that record has no such gap. Not run: Cooper's Hawk Doral, Capital Grille Ft Lauderdale and Morton's Coral Gables have no food gaps listed. Miami Maps loads slowly: poll `window.BRES` again if the first call returns null.
+
+### Boqueria West + Morton's Midtown (2026-12-19)
+- Boqueria West 40th (158): Maps Menu tab had no tile matching any gap dish; chips matched no gap item. Saved 0.
+- Morton's Midtown (47): saved the "Parmesan truffle matchstick fries" photo (Maps label "Matchstick Parmesan & Truffle Fries"; clear, uneaten). Review chips only matched multi-dish or steak-only sentences (filet mignon vs. the petite filet sandwiches). gmapsApply printed "Verified ... 47 1 photos" itself, so applyReviewed was not needed.
+
+### Austin / Columbus / Dallas / Houston / San Diego / San Jose first pass (2026-12-19)
+Gap lists: recompute from `GET /api/admin/restaurant-specials?region=<slug>&limit=1000`, dropping drink categories and drink-word item names (beer names still slip through). Many "gaps" are bundles ("Soup and Salad", "Lunch Combos", weekday specials) and are skipped.
+- Saved on prod: Hyde Park Prime Columbus (559) Wagyu Beef Carpaccio photo; reviews: Freda's (352) Crab Cake, Chez Zee (347) Fried Pickles, The Kitchen Austin (384) Ceviche*, Federal Grill Downtown (479) Bang Bang Shrimp + Cheeseburger Eggrolls, Mezzanotte (811) Wedge Salad + Pumpkin Ravioli (mixed, honest).
+- Checked, nothing usable: North Italia Austin, ATX Cocina, Casa Do Brasil Austin, Guest House Austin, Roaring Fork, Comedor, Nobu Dallas, Capital Grille Dallas (entree-vs-happy-hour trap again), Guard and Grace, Duke's La Jolla.
+- Not run: rest of Austin/Dallas/Houston lists, Tom Ham's, Romanella, Cafe Cruz, Uncle Yu's and the rest of San Diego (243 venues with gaps).
+- Tool-output trap: the Chrome JS tool blocks results ("Cookie/query string data") when review text contains `=`, `&` or `?`; sanitise snippets with a regex, and print hits/labels and `res` in separate calls. Gap names with parentheses never match a tile, so strip the parenthetical before passing them to `both`.

@@ -3,11 +3,65 @@
 import { isIP } from 'node:net';
 import { unstable_rethrow } from 'next/navigation';
 import type { NextRequest } from 'next/server';
+import { siteUrl } from '@/lib/appConfig';
 import type BasePins from './model/basePins';
 import { HttpError } from './util/httpError';
 import log from './util/log';
+import { redactUrlSecrets } from './util/safeUrl';
 
 export { HttpError };
+
+const MUTATING_METHODS = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
+const CSRF_EXEMPT_PATHS = new Set([
+  '/api/billing/webhook',
+  '/api/ebay/account-deletion',
+  '/auth/apple/callback',
+  '/auth/digest-unsubscribe',
+]);
+
+// Verifies browser Origin / Sec-Fetch-Site headers on cookie-authenticated
+// state-changing requests to block cross-site and subdomain CSRF.
+function verifySameOriginMutation(maybeRequest: unknown): void {
+  if (!(maybeRequest instanceof Request)) return;
+  if (!MUTATING_METHODS.has(maybeRequest.method.toUpperCase())) return;
+  // Bearer-token API callers (CLI scripts, jobs) do not rely on ambient cookies.
+  if (maybeRequest.headers.get('authorization')?.startsWith('Bearer ')) return;
+  let pathname = '';
+  let reqHost = '';
+  try {
+    const u = new URL(maybeRequest.url);
+    pathname = u.pathname;
+    reqHost = u.host;
+  } catch {
+    return;
+  }
+  if (CSRF_EXEMPT_PATHS.has(pathname)) return;
+
+  const secFetchSite = maybeRequest.headers.get('sec-fetch-site')?.toLowerCase();
+  if (secFetchSite === 'cross-site') {
+    throw new HttpError(403, 'Cross-origin request blocked');
+  }
+  const origin = maybeRequest.headers.get('origin');
+  if (!origin) return;
+  if (origin === 'null') {
+    throw new HttpError(403, 'Cross-origin request blocked');
+  }
+  let originHost: string;
+  try {
+    originHost = new URL(origin).host;
+  } catch {
+    throw new HttpError(403, 'Invalid Origin header');
+  }
+  const canonicalHost = new URL(siteUrl).host;
+  const forwardedHost = maybeRequest.headers.get('x-forwarded-host')?.split(',')[0].trim() || maybeRequest.headers.get('host');
+  const allowedHosts =
+    process.env.NODE_ENV === 'production'
+      ? new Set([canonicalHost])
+      : new Set([canonicalHost, reqHost, ...(forwardedHost ? [forwardedHost] : [])]);
+  if (!allowedHosts.has(originHost)) {
+    throw new HttpError(403, 'Cross-origin request blocked');
+  }
+}
 
 // JSON through JSON.stringify, so the models' toJSON (which drops nulls,
 // private fields and password hashes) always applies.
@@ -27,6 +81,7 @@ export function noContent(status = 204): Response {
 export function route<Args extends unknown[]>(fn: (...args: Args) => Promise<Response>) {
   return async (...args: Args): Promise<Response> => {
     try {
+      verifySameOriginMutation(args[0]);
       return await fn(...args);
     } catch (err) {
       // Next.js signals dynamic rendering, redirects and notFound() by throwing.
@@ -37,8 +92,14 @@ export function route<Args extends unknown[]>(fn: (...args: Args) => Promise<Res
         }
         return new Response(err.message, { status: err.status });
       }
-      log.error('route error:', err instanceof Error ? err.stack || err.message : err);
-      return new Response(err instanceof Error ? err.message : 'Internal Server Error', { status: 500 });
+      log.error('route error:', err instanceof Error ? redactUrlSecrets(err.stack || err.message) : err);
+      const body =
+        process.env.NODE_ENV === 'production'
+          ? 'Internal Server Error'
+          : err instanceof Error
+            ? redactUrlSecrets(err.message)
+            : 'Internal Server Error';
+      return new Response(body, { status: 500 });
     }
   };
 }
@@ -54,9 +115,20 @@ export function intParam(value: string): number {
 }
 
 export async function readJson<T = Record<string, any>>(request: Request): Promise<T> {
+  const text = await request.text();
+  if (!text.trim()) return {} as T;
+  const contentType = (request.headers.get('content-type') ?? '').toLowerCase();
+  const isFormSubmission =
+    contentType.includes('application/x-www-form-urlencoded') || contentType.includes('multipart/form-data');
+  const isBrowserRequest = request.headers.has('origin') || request.headers.has('sec-fetch-site');
+  if (
+    isFormSubmission ||
+    (isBrowserRequest && contentType && !contentType.includes('application/json') && !contentType.includes('+json'))
+  ) {
+    throw new HttpError(415, 'Content-Type must be application/json');
+  }
   try {
-    const text = await request.text();
-    return (text ? JSON.parse(text) : {}) as T;
+    return JSON.parse(text) as T;
   } catch {
     throw new HttpError(400, 'Request body is not valid JSON');
   }
@@ -71,9 +143,13 @@ export function clientIp(request: NextRequest): string | null {
   return ip && isIP(ip) ? ip : null;
 }
 
-// The URL this request came in on, as the client sees it. Behind the
-// Kubernetes load balancer the scheme arrives in X-Forwarded-Proto.
+// The URL this request came in on, as the client sees it. In production,
+// always return the canonical siteUrl so forged Host / X-Forwarded-Host
+// headers cannot poison auth or billing redirects.
 export function publicOrigin(request: NextRequest): string {
+  if (process.env.NODE_ENV === 'production') {
+    return siteUrl;
+  }
   const proto = request.headers.get('x-forwarded-proto')?.split(',')[0].trim() || request.nextUrl.protocol.replace(':', '');
   const host = request.headers.get('x-forwarded-host') || request.headers.get('host') || request.nextUrl.host;
   return `${proto}://${host}`;

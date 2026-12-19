@@ -81,7 +81,6 @@ import { hasPlace } from '@/lib/places';
 import { affiliateUrl, isAmazonStoreUrl } from '@/lib/affiliate';
 import { shopLinks } from '@/lib/shopping';
 import { restaurantOpenTableUrl } from '@/lib/restaurantDetails';
-import { contentForSource } from '@/server/model/restaurantContent';
 import { StoreLogo } from '@/components/pin/StoreLogo';
 import { streamingService, watchOrder } from '@/lib/streaming';
 import { isWordmark, StreamingLogo } from '@/components/pin/StreamingLogo';
@@ -99,7 +98,7 @@ import { PinPhotos } from '@/components/pin/PinPhotos';
 import { PinReviews } from '@/components/pin/PinReviews';
 import { PinCriticReviews } from '@/components/pin/PinCriticReviews';
 import { isReviewable } from '@/lib/userReviews';
-import { restaurantMenuProfileFor } from '@/server/services/restaurantContent';
+import type { RestaurantPinData } from '@/server/services/restaurantContent';
 import { PinSuggest } from '@/components/pin/PinSuggest';
 import { PinMapLoader } from '@/components/pin/PinMapLoader';
 import { PinMediaFrame } from '@/components/pin/PinMedia';
@@ -144,7 +143,7 @@ import { WATER_BASIS_WORDS, coolingSegments, powerSourceSegments, datacenterSear
 import type { PinCandidateJson } from '@/lib/candidates';
 import type { PinCompetitorJson } from '@/lib/competitors';
 import type { PinJson } from '@/lib/types';
-import { companyWebsite, duplicateGroupPins, pinById, pinTranslatedLocales, pinCandidates, pinCompetitors, pinEventInfo, pinPower, pinEnergy, pinDatacenter, pinProject, pinPurpose, pinProTips, pinDam, pinMarketImpact, pinForecast, pinHasSiteShape, pinPerf, pinCarPerf, pinGasCarPerf, pinGamePerf, pinAircraftPerf, pinVideoPerf, pinLlmPerf, pinModelTraining, pinServiceStatus, pinDining, pinFactory, pinIndustries, pinHotel, pinCriticReviews, pinGameInfo, pinSteamApps, pinSales, pinTaste, pinComments, pinUpdates, threadPins, pinCompanyHub, timelineVideo, adPlacements, adsenseSlots, hideThinPins, pinAlternateNames } from '@/server/services/pages';
+import { companyWebsite, duplicateGroupPins, pinById, pinTranslatedLocales, pinCandidates, pinCompetitors, pinEventInfo, pinPower, pinEnergy, pinDatacenter, pinProject, pinPurpose, pinProTips, pinDam, pinMarketImpact, pinForecast, pinHasSiteShape, pinPerf, pinCarPerf, pinGasCarPerf, pinGamePerf, pinAircraftPerf, pinVideoPerf, pinLlmPerf, pinModelTraining, pinServiceStatus, pinDining, pinFactory, pinRestaurantData, pinIndustries, pinHotel, pinCriticReviews, pinGameInfo, pinSteamApps, pinSales, pinTaste, pinComments, pinUpdates, threadPins, pinCompanyHub, timelineVideo, adPlacements, adsenseSlots, hideThinPins, pinAlternateNames } from '@/server/services/pages';
 import { soft } from '@/server/util/soft';
 import { viewerTimeZone, viewerUser } from '@/server/viewer';
 import { getLocale, getT } from '@/lib/i18n/server';
@@ -205,9 +204,13 @@ async function PinContent({ params, searchParams }: Pick<Props, 'params' | 'sear
     notFound();
   }
   const autoplay = query?.autoplay === '1' || query?.play === '1';
+  const isFoodPin = Boolean(pin.categories?.includes('Food'));
+  // Load curated restaurant menu & visit details once (cached) and only for Food pins.
+  const restaurantData: RestaurantPinData =
+    isFoodPin && pin.sourceUrl ? await soft(pinRestaurantData(pin.id, pin.sourceUrl), {}, 'pinRestaurantData') : {};
   // The dishes and drinks on the pin's menus, for tagging them on readers' photos.
-  const menuItemNames = pin.categories?.includes('Food')
-    ? [...new Set(((await restaurantMenuProfileFor(pin.sourceUrl))?.menus ?? []).flatMap((menu) => menu.items.map((item) => item.name)))]
+  const menuItemNames = isFoodPin
+    ? [...new Set((restaurantData.menuProfile?.menus ?? []).flatMap((menu) => menu.items.map((item) => item.name)))]
     : [];
   // What changed since it was posted: the pin shows the newest, and these say
   // how it got there. An event people can attend also carries its host's
@@ -238,7 +241,7 @@ async function PinContent({ params, searchParams }: Pick<Props, 'params' | 'sear
     soft(pinTaste(pin.id), null, 'pinTaste'),
     soft(pinCarPerf(pin.id), null, 'pinCarPerf'),
     soft(pinGasCarPerf(pin.id), null, 'pinGasCarPerf'),
-    soft(pinGamePerf(pin.id), null, 'pinGamePerf'),
+    pin.categories?.includes('Gaming') ? soft(pinGamePerf(pin.id), null, 'pinGamePerf') : null,
     soft(pinAircraftPerf(pin.id), null, 'pinAircraftPerf'),
     soft(pinVideoPerf(pin.id), null, 'pinVideoPerf'),
     soft(pinLlmPerf(pin.id), null, 'pinLlmPerf'),
@@ -287,7 +290,7 @@ async function PinContent({ params, searchParams }: Pick<Props, 'params' | 'sear
           stretches that row, not the gap between article and references. */}
       <div data-pin-grid className="grid grid-cols-[minmax(0,1fr)] gap-8 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:grid-rows-[auto_1fr] lg:gap-10">
         <article className="lg:col-start-1 lg:row-start-1">
-          <PinBody pin={pin} timeZone={timeZone} t={t} eventInfo={eventInfo} power={power} energy={energy} datacenter={datacenter} modelTraining={modelTraining} project={project} purpose={purpose} proTips={proTips} dam={dam} marketImpact={marketImpact} forecast={forecast} venue={venue} candidates={candidates} competitors={competitors} isHotel={!!hotel} costEstimated={hasEstimatedCost(factory)} costWholeProject={hasWholeProjectCost(factory)} autoplay={autoplay} buildMilestones={factory?.milestones} timeline={timelineSpan(perf)} electionPerf={electionPerf} missed={missedDates(pin, updates)} steamPlayers={!!steamApps.length} />
+          <PinBody pin={pin} timeZone={timeZone} t={t} eventInfo={eventInfo} power={power} energy={energy} datacenter={datacenter} modelTraining={modelTraining} project={project} purpose={purpose} proTips={proTips} dam={dam} marketImpact={marketImpact} forecast={forecast} venue={venue} candidates={candidates} competitors={competitors} isHotel={!!hotel} costEstimated={hasEstimatedCost(factory)} costWholeProject={hasWholeProjectCost(factory)} autoplay={autoplay} buildMilestones={factory?.milestones} timeline={timelineSpan(perf)} electionPerf={electionPerf} missed={missedDates(pin, updates)} steamPlayers={!!steamApps.length} restaurantData={restaurantData} />
         </article>
 
         <aside data-pin-side className="min-w-0 lg:col-start-2 lg:row-span-2 lg:row-start-1">
@@ -449,6 +452,7 @@ async function PinBody({
   electionPerf,
   steamPlayers,
   missed,
+  restaurantData,
 }: {
   pin: PinJson;
   timeZone: string;
@@ -478,6 +482,7 @@ async function PinBody({
   steamPlayers: boolean;
   // The dates a delayed pin has left behind, for the countdown bar.
   missed?: string[];
+  restaurantData: RestaurantPinData;
 }) {
   const hasCoordinates = pin.latitude != null && pin.longitude != null;
   // A datacenter figure searches for the pins at least that size (mw:>=100).
@@ -510,8 +515,7 @@ async function PinBody({
   ) : null;
   const dateRanges = pinDateRanges(pin, timeZone);
   const shop = isRestaurant ? [] : shopLinks(pin);
-  const restaurantContent = isRestaurant ? await contentForSource(pin.sourceUrl) : null;
-  const openTableUrl = isRestaurant ? restaurantOpenTableUrl(undefined, pin.place?.reservationUrl || restaurantContent?.profile.details?.reservationUrl) : null;
+  const openTableUrl = isRestaurant ? restaurantOpenTableUrl(undefined, pin.place?.reservationUrl || restaurantData.details?.reservationUrl) : null;
   const listingKind = isRestaurant ? null : listingKindOf(pin);
   // The map labels the place itself; the text is only for an address it cannot draw.
   const locationText = pin.address && !hasCoordinates ? pin.address : null;
@@ -835,7 +839,7 @@ async function PinBody({
             <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
               <h2 className="text-xs font-semibold tracking-wider text-subtle uppercase">Dam specs</h2>
               <div className="flex items-center gap-2">
-                <a href="/dams" className="rounded-full bg-raised px-2.5 py-0.5 text-xs font-medium text-link ring-1 ring-line ring-inset transition-colors hover:bg-raised-2 hover:no-underline">All US dams</a>
+                <Link href="/dams" className="rounded-full bg-raised px-2.5 py-0.5 text-xs font-medium text-link ring-1 ring-line ring-inset transition-colors hover:bg-raised-2 hover:no-underline">All US dams</Link>
                 {dam.sourceUrl ? (
                   <a href={dam.sourceUrl} rel="noopener nofollow" target="_blank" className="inline-flex items-center gap-1 rounded-full bg-raised px-2.5 py-0.5 text-xs font-medium text-link ring-1 ring-line ring-inset transition-colors hover:bg-raised-2 hover:no-underline">
                     Source
@@ -867,8 +871,24 @@ async function PinBody({
 
       {modelTraining ? <PinModelTraining training={modelTraining} className="mt-3" /> : null}
 
-      <PinRestaurantMenu pinId={pin.id} sourceUrl={pin.sourceUrl} today={dayKeyIn(new Date(), 'America/Los_Angeles')} />
-      <PinRestaurantDetails sourceUrl={pin.sourceUrl} name={pin.company || pin.title} isRestaurant={isRestaurant} priceRange={pin.restaurantPriceRange} />
+      {restaurantData.menuProfile ? (
+        <PinRestaurantMenu
+          pinId={pin.id}
+          sourceUrl={pin.sourceUrl}
+          today={dayKeyIn(new Date(), 'America/Los_Angeles')}
+          preloadedProfile={restaurantData.menuProfile}
+        />
+      ) : null}
+      {isRestaurant || restaurantData.details ? (
+        <PinRestaurantDetails
+          sourceUrl={pin.sourceUrl}
+          name={pin.company || pin.title}
+          isRestaurant={isRestaurant}
+          priceRange={pin.restaurantPriceRange}
+          preloadedDetails={restaurantData.details ?? null}
+          preloadedPriceRange={restaurantData.priceRange}
+        />
+      ) : null}
 
       {pin.user?.id && pin.user.userName ? (
         <div className="surface mt-6 flex flex-wrap items-center justify-between gap-3 px-4 py-3">

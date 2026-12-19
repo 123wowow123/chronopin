@@ -122,7 +122,7 @@ export function CompanyHubView({
           <aside aria-label={t(page.upcoming[0] ? 'topic.upcoming' : 'topic.past')} className="self-start rounded-xl border border-line bg-panel p-4 shadow-sm">
             <p className="text-xs font-semibold tracking-wide text-subtle uppercase">{t(page.upcoming[0] ? 'topic.upcoming' : 'topic.past')}</p>
             <div className="group mt-2">
-              <LandingMediaGallery name={spotlight.title} href={pinPath(spotlight)} media={spotlight.media} className="overflow-hidden rounded-lg" />
+              <LandingMediaGallery priority name={spotlight.title} href={pinPath(spotlight)} media={spotlight.media} className="overflow-hidden rounded-lg" />
               <Link href={pinPath(spotlight)} className="mt-3 block hover:no-underline">
                 <span className="block text-xs font-medium text-subtle"><PinDate pin={spotlight} timeZone={timeZone} t={t} /></span>
                 <span className="mt-0.5 block text-base leading-snug font-semibold text-ink group-hover:text-link">{spotlight.title}</span>

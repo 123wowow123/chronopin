@@ -28,6 +28,7 @@ import { citePostedSummary } from '@/server/extract/references';
 import { authoredScore } from '@/server/extract/pinSentiment';
 import PinSentiment from '@/server/model/pinSentiment';
 import { restaurantPreviewPin } from '@/server/services/restaurantPreview';
+import { validatePinLinks } from '@/server/services/createPin';
 
 type Ctx = RouteContext<'/api/pins/[id]'>;
 
@@ -64,6 +65,9 @@ const update = route(async (request: NextRequest, ctx: Ctx) => {
 
   const body = await readJson(request);
   const pin = new Pin(body);
+  pin.utcCreatedDateTime = existing.utcCreatedDateTime;
+  delete pin.utcUpdatedDateTime;
+  delete pin.utcDeletedDateTime;
   // Tickers in the body are added, never replace the pin's (pin page edits
   // them); leaving them out changes nothing.
   const stocks = parseScrapedStocks(body.stocks);
@@ -76,7 +80,11 @@ const update = route(async (request: NextRequest, ctx: Ctx) => {
   pin.categories = bodyCategories(body, tags);
   // Citations written [S] and [n] become links to the source and references.
   pin.longFormSummary = citePostedSummary(pin.longFormSummary, pin.sourceUrl, pin.references) ?? pin.longFormSummary;
-  const referenceProblem = (typeof score === 'string' ? score : undefined) ?? PinReference.problem(pin.references) ?? delayProblem(pin);
+  const referenceProblem =
+    validatePinLinks(pin) ??
+    (typeof score === 'string' ? score : undefined) ??
+    PinReference.problem(pin.references) ??
+    delayProblem(pin);
   if (referenceProblem) {
     throw new HttpError(400, referenceProblem);
   }

@@ -117,6 +117,17 @@ if (!g.__chronopinPinListeners) {
   pinEvents.on('update', syncSearch('upsert'));
   pinEvents.on('remove', syncSearch('remove'));
 
+  // Keep "PinAddressPlace" (0199) in step on writes so read requests to
+  // /api/pins/place-counts never have to scan the whole "Pin" table.
+  const syncPlace = (pin: Row) => {
+    if (!pin?.id) return;
+    import('./model/pins')
+      .then(({ default: Pins }) => Pins.syncPinPlace(Number(pin.id)))
+      .catch((err) => log.warn(`place sync failed for pin ${pin.id}:`, (err as Error).message));
+  };
+  pinEvents.on('save', syncPlace);
+  pinEvents.on('update', syncPlace);
+
   // Long-form summary, kept up with the pin's links after the request has
   // been answered: each link gets a wiki, and the summary is rebuilt from
   // those when a link comes or goes (services/sourceWiki.ts).

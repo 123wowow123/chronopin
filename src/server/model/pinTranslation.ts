@@ -122,9 +122,18 @@ export function translatesAll(pin: Partial<Record<TranslatedField, unknown>>, ro
 }
 
 export default class PinTranslation {
-  static async forPins(pinIds: number[], locale: string): Promise<Map<number, PinTranslationRow>> {
+  static async forPins(
+    pinIds: number[],
+    locale: string,
+    fields: readonly TranslatedField[] = TRANSLATED_FIELDS,
+  ): Promise<Map<number, PinTranslationRow>> {
     if (!pinIds.length) return new Map();
-    const rows = await db.query<PinTranslationRow>(`SELECT ${COLUMNS} FROM "PinTranslation" WHERE "pinId" = ANY($1::int[]) AND "locale" = $2`, [pinIds, locale]);
+    const wanted = new Set<TranslatedField>(['title', ...fields]);
+    const cols = `"pinId", "locale", ${[...wanted].map((f) => `"${f}"`).join(', ')}, "sourceHash", "fieldHashes", "utcCreatedDateTime", "utcUpdatedDateTime"`;
+    const rows = await db.query<PinTranslationRow>(
+      `SELECT ${cols} FROM "PinTranslation" WHERE "pinId" = ANY($1::int[]) AND "locale" = $2`,
+      [pinIds, locale],
+    );
     return new Map(rows.map((row) => [row.pinId, row]));
   }
 
