@@ -81,6 +81,11 @@
 .countryNav a:hover { color:var(--text); background:var(--paper-raised); }
 .countryNav a:focus-visible { outline-offset:-4px; }
 @media(max-width:760px) { .countryNav { font-size:12px; } }
+.stateNav { position:relative; display:flex; gap:2px; overflow-x:auto; scrollbar-width:thin; padding-top:6px; font-size:12px; border-bottom:1px solid var(--rule); }
+.stateNav a { flex:none; white-space:nowrap; padding:8px 10px; border-bottom:2px solid transparent; color:var(--soft); }
+.stateNav a[aria-current='location'] { border-bottom-color:var(--green); color:var(--text); font-weight:700; }
+.stateNav a:hover { color:var(--text); background:var(--paper-raised); }
+.stateNav a:focus-visible { outline-offset:-4px; }
 .cityNav { position:relative; display:flex; flex-wrap:nowrap; gap:8px; overflow-x:auto; scrollbar-width:thin; padding:14px 0 8px; font-size:12px; }
 .cityNav a { flex:none; white-space:nowrap; padding:8px 12px; border:1px solid var(--rule); border-radius:4px; }
 .cityNav a[aria-current='page'] { background:var(--text); color:var(--paper); }

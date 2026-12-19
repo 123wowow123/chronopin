@@ -627,3 +627,58 @@ not only English.
 - **Block:** a `/biz/` page loaded, then `/search` and `/biz_photos` returned 403 / a blank "yelp.com" page after ~3 loads, both via script `fetch` (4.5 s apart) and via `navigate`. Owner: "go slower next time". Pace 15-30 s per page, use `navigate`, test one page first, never loop searches, stop at the first 403 and wait for the owner to clear it in Chrome.
 - Chrome tools say "extension not connected" until the owner reconnects it; check `tabs_context_mcp` first.
 - Admin tokens expire overnight: run `admin-login-refresh` before any local/prod API call.
+
+## Google Maps menu photos (2026-12-19, San Jose): works while Yelp is blocked
+Owner: "use open table for now ... and others", then "go ahead with Google Maps". OpenTable galleries give only generic captions ("Interior"), no dish names: skip.
+- Per venue, one Chrome tab, ~2 min, 25-30 s pause between venues, no block seen:
+  1. `navigate` to `https://www.google.com/maps/search/<name>+<street address>+<city>`; confirm the address in the page text equals the pin's.
+  2. `javascript_tool`: click `[role=tab]` whose text starts with "Menu", wait ~7 s.
+  3. Read `document.body.innerText` from "Highlights" (the item names), and collect `img` with `src` containing `grass-cs` (menu thumbnails;
+     pair each with the first short ancestor `innerText`; the 8 "Popular" images have no label, they follow the Highlights order).
+  4. Match the names to the prod gap items (food only, exact dish, not a different portion: "Cioppino" is not "Baby Cioppino").
+  5. Download `<src before '='>=w1000` with curl, one per 4 s, and VIEW every photo. The Popular order is not reliable: a Peking Chicken
+     slot held a Kung Pao-style stir-fry (rejected).
+  6. Upload with `uploadDishPhotos.ts auto <folder>/<file>`, write the manifest by hand (credit `Google Maps contributor photo`,
+     sourceUrl = the maps search URL, one entry per menu label that holds the item), `applyReviewed.py --local --apply`,
+     then `syncPhotosToProd.py <region> --only "<venue>" --delay 8` dry run and `--apply`; read the item back from prod.
+- Result: Uncle Yu's Lemon Chicken (1), Cafe Cruz Calamari, Chop Salad, Artichoke Hearts (3). No match at Il Porcino, San Agus,
+  Pasta's Trattoria, Ettan, The Pressroom (their Maps dishes differ from the OpenTable gap items). Skipped Vito's (catch of the day),
+  Willow Street (combos), Mantra (buffet): not dish-level. Evidence `.scrape/gmaps-2026-12-19/`.
+- Cookie banners and `[BLOCKED: Cookie/query string data]` tool output: strip `?query` from printed URLs; do not accept cookies.
+
+### Google Maps run, Austin / Dallas / Houston (2026-12-19): 4 more photos, about 45 venues checked
+- Added: Nobu Dallas Fresh Oysters (specials 431), Delucca Dallas Cupping Pepperoni (433), Uchi Houston Nasu nigiri (16), Eugene's Peel and eat Gulf shrimp (469).
+  With San Jose (4) that is 8 photos on prod today. No block from Google Maps or Azure; about 25 s per venue (12 s page wait, 8 s menu wait, navigate in between).
+- **Helper:** `scripts/restaurants/yelpDishes/gmapsApply.py <region> <specialsId> "<venue filter>" <maps url> <folder> "<item>=<viewed jpg>=<maps label>" [--apply]`
+  uploads to Azure, writes the manifest, saves locally, syncs that venue to prod (8 s delay) and prints the prod readback. Dry run without `--apply`.
+- **Do not trust the Popular order:** the 8 unlabeled "Popular" images do not follow the Highlights names (Haywire "Mini Elk Tacos" slot held a buffet crab dip; Nobu salmon slot held eggplant miso).
+- **Labeled images can also pair wrong:** Grotto's "Crab Claws" label returned a fried calamari plate. The ancestor-text pairing is a heuristic: view every photo, and reject any whose dish is not the label.
+- Rejected on sight: half-eaten slices (Delucca Four Cheeses, Nutella), a crab cake with a wine bottle and diners dominating the frame (Arthur's Addison).
+- Address check caught Saint Ann (Maps 2501 N Harwood vs pin 2550 Harry Hines): skip. Same-chain pins (Capital Grille) need the branch's own listing; a generic "Lamb Chops" label is not the "Porcini-Rubbed Lollipop Lamb Chops".
+- Yield is about 1 photo per 8-10 venues because Maps lists ~20 dishes while the gap lists hold happy-hour bundles ("Appetizers (all)"), generic add-ons and daily specials. Reviews or Yelp (once unblocked) cover more.
+- No match (names differ or no dish photo): Austin Chez Zee, Freda's, Swift's Attic, Comedor, The Kitchen, ATX Cocina, Haywire (Mini Elk Tacos held, photo not found), Roaring Fork, Casa do Brasil, North Italia, Uchiko, Peached Tortilla; Dallas 12 Cuts, Nuri, Capital Grille, Saint Ann, Yardbird, Mignon, The Saint, The Finch, Eataly, Arthur's; Houston Guard and Grace, Jonathan's The Rub, Federal Grill, Tobiuo, Potente, The Audrey, Grotto, Churrascos, Kitchen Rumors.
+- Not yet checked: Austin Casa Bianca, Nômadé, Guest House, L'Oca d'Oro, TenTen, Devil May Care, The Grove x2, CARVE x2; Dallas Neighborhood Services, Cane Rosso x2, Pie Tap x2, Campisi's, Dakota's; Houston Capital Grille x2, Federal Grill Downtown, Jonathan's East End, Hearsay, The Nash, Warehouse 72, Daily Gather, Mezzanotte, Chama Gaucha, Flora, Birraporetti's.
+
+### Google Maps, second pass over the unchecked list (2026-12-19): 3 more photos
+- Added: Neighborhood Services Oak Lawn Quarter Pounder (specials 420; background diners out of focus, no faces, accepted), The Nash Shrimp Diablo and Arancini (481). Day total 11 photos on prod via Maps (San Jose 4, Dallas 3, Houston 4).
+- No match: Austin Casa Bianca, Nomade, L'Oca d'Oro, TenTen, Devil May Care, The Guest House; Dallas Campisi's, Cane Rosso White Rock; Houston Hearsay, Warehouse 72, Daily Gather, Mezzanotte, Jonathan's East End, Casa do Brasil Houston.
+- Skipped on purpose (gap items are bundles, add-ons or combos, not dishes): CARVE x2, The Grove x2, Pie Tap x2, Dakota's, Cane Rosso Deep Ellum, Chama Gaucha, Flora, Birraporetti's, Federal Grill Downtown (Hedwig had none of its sliders), Capital Grille x3 (Maps "Lamb Chops" is not the porcini-rubbed lollipop chops).
+- Everything on the three regions' Maps-checkable list is now done; more photos need Yelp or a different source.
+- Tooling: do not print `location.href` from `javascript_tool` (the tool blocks output holding query strings); a blocked run still executes, re-read with a second call.
+
+### Google Maps reviews (2026-12-19): 8 dish reviews on prod, no block
+- Method (about 1.5 min per venue, one tab, no block): `navigate` to the Maps search URL, wait 12 s, click the `[role=tab]` whose text starts with "Reviews", wait 7 s.
+  The topic chips (`button[role=radio]`, e.g. "calamari 27", "lemon chicken 7") list the dishes reviewers mention. Click a chip matching a prod item that has no review,
+  wait 5 s, then read `div[data-review-id]` cards (dedupe by id; name `.d4r55`, date `.rsqaWe`, text `.wiI7pd`) and keep only the sentence naming the dish.
+  Scroll `div.m6QErb.DxyBCb.kA9KIf.dS8AEf` to load more cards.
+- Save with `scripts/restaurants/yelpDishes/mapsReviewSave.py <specialsId> "<exact item>" "<verbatim quote>" "<reviewer>" "<maps search url>" [--apply]`
+  (provider "Google Maps", title "<venue> — Google Maps review by <name>", publishedDate null because Maps only shows "3 years ago", checkedAt today, straight to prod).
+  Check the printed prod readback list: use the helper loop over the ids afterwards.
+- **One review per item per source URL** (a second quote from the same URL replaces the first) and **25 words per source URL**: the venue-level Maps URL therefore carries
+  one or two quotes. The helper counts what prod already holds for that URL.
+- Quote rules held: an opinion about that exact dish, not a two-dish sentence (Neighborhood Services "deviled eggs and crispy asparagus are fantastic apps" skipped), not a plain
+  description ("a classic dish"), pick the moderate review when the venue is mixed (Uncle Yu's Lemon Chicken: "The lemon chicken was good"), keep a mild criticism when it is the honest one
+  (Eugene's boudin balls "decent ... a little more crispier").
+- Saved: Cafe Cruz Monterey Bay Crispy Calamari, Uncle Yu's Lemon Chicken, Nobu Dallas Wagyu Dumplings, The Nash Texas Style Tater Tots, Eugene's Boudin balls, Haywire Mini Elk Tacos,
+  Delucca Dallas Nutella pizza, Freda's Seafood Gumbo.
+- No usable quote: Neighborhood Services (Deviled Eggs, Meatballs), Uchi Houston (items have no chip), Nobu "Yellowtail Jalapeno Roll" (reviews name the sashimi dish, not the roll).

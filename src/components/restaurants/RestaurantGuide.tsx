@@ -75,7 +75,12 @@ export function RestaurantGuide({ summary, initialView, initialPages, availableR
   const countryNav = useRef<HTMLElement>(null);
   const cityNav = useRef<HTMLElement>(null);
   const viewNav = useRef<HTMLElement>(null);
-  const cities = availableRegions.filter((city) => city.country === selectedCountry);
+  const countryRegions = availableRegions.filter((city) => city.country === selectedCountry);
+  // States keep first-seen order, which follows the west-to-east city order.
+  const states: string[] = [...new Set(countryRegions.map((city) => city.state))];
+  const selectedState = states.includes(region.state) ? region.state : states[0];
+  const cities = countryRegions.filter((city) => city.state === selectedState);
+  const stateNav = useRef<HTMLElement>(null);
   const { counts } = summary;
   const views = VIEWS.filter((view) => counts[view.key] > 0);
   // Empty tabs stay hidden; old links fall back to a populated view.
@@ -105,6 +110,12 @@ export function RestaurantGuide({ summary, initialView, initialPages, availableR
   }, [selectedCountry]);
 
   useEffect(() => {
+    const nav = stateNav.current;
+    const selected = nav?.querySelector<HTMLElement>('[aria-current="location"]');
+    if (nav && selected) nav.scrollLeft = selected.offsetLeft - (nav.clientWidth - selected.clientWidth) / 2;
+  }, [selectedState]);
+
+  useEffect(() => {
     const revealSelected = () => {
       const nav = cityNav.current;
       const selected = nav?.querySelector<HTMLElement>('[aria-current="page"]');
@@ -113,7 +124,7 @@ export function RestaurantGuide({ summary, initialView, initialPages, availableR
     revealSelected();
     window.addEventListener('resize', revealSelected);
     return () => window.removeEventListener('resize', revealSelected);
-  }, [region.slug, selectedCountry]);
+  }, [region.slug, selectedCountry, selectedState]);
 
   useEffect(() => {
     const revealSelected = () => {
@@ -147,7 +158,14 @@ export function RestaurantGuide({ summary, initialView, initialPages, availableR
           </nav>
         </div>
 
-        <nav ref={cityNav} className={styles.cityNav} aria-label={`${selectedCountry} restaurant guide cities`}>
+        {states.length > 1 && <nav ref={stateNav} className={styles.stateNav} aria-label={`${selectedCountry} restaurant guide states`}>
+          {states.map((state) => {
+            const firstCity = countryRegions.find((city) => city.state === state)!;
+            return <Link key={state} href={`/restaurants/${state === selectedState ? region.slug : firstCity.slug}`} aria-current={state === selectedState ? 'location' : undefined}>{state}</Link>;
+          })}
+        </nav>}
+
+        <nav ref={cityNav} className={styles.cityNav} aria-label={`${selectedState}, ${selectedCountry} restaurant guide cities`}>
           {cities.map((city) => <CityGuideLink key={city.slug} slug={city.slug} name={city.name} current={city.slug === region.slug} />)}
         </nav>
 

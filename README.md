@@ -518,3 +518,4 @@ James Beard Foundation Awards
 change top restaurant tab to Awarded winning or Awarded for desktop and mobile labels and add restaurant respectively
 eg: James Beard Foundation Awards, michelin star
 
+for restaurant landing page add a State layer to the cascading menu selection
