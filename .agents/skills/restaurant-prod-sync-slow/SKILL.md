@@ -618,3 +618,12 @@ not only English.
   language without switching domains; read `p[class*=comment] span[lang]`.
 - 2026-12-14 first run: 66 venues, about 30 minutes, no block, 22 candidates, 6 saved (French, Spanish, Dutch, Japanese). Japanese and
   Chinese Yelp reviews are mostly pre-2018 or do not name the dish, so expect little from those cities.
+
+## San Jose gap list and Yelp block (2026-12-19)
+- Dry runs of `syncPhotosToProd.py` / `syncReviewsToProd.py` over san-jose, austin, columbus, dallas, houston, miami and san-diego copied 0 (sync is not research).
+- San Jose prod gaps (food items without photo, specials ids equal local ids): Cafe Cruz 257 (19), Uncle Yu's 751 (11), Il Porcino Fremont 757 (9), San Agus 269 (5), Pasta's Trattoria Pleasanton 752 (4), Vito's 753, Willow Street Los Gatos 754, Pressroom 10, Ettan 762, Mantra 758. Rebuild from `GET /api/admin/restaurant-specials?region=san-jose` on prod.
+- Venue sites had no dish photos (Cafe Cruz text-only, San Agus logos/beer list); most pins only have an OpenTable URL. Yelp is the only route.
+- Yelp slug known: `uncle-yus-at-the-vineyard-livermore`. Other slugs not yet looked up.
+- **Block:** a `/biz/` page loaded, then `/search` and `/biz_photos` returned 403 / a blank "yelp.com" page after ~3 loads, both via script `fetch` (4.5 s apart) and via `navigate`. Owner: "go slower next time". Pace 15-30 s per page, use `navigate`, test one page first, never loop searches, stop at the first 403 and wait for the owner to clear it in Chrome.
+- Chrome tools say "extension not connected" until the owner reconnects it; check `tabs_context_mcp` first.
+- Admin tokens expire overnight: run `admin-login-refresh` before any local/prod API call.

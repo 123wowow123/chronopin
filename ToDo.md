@@ -462,6 +462,14 @@ Synced `5` venues (`8` newly priced items across `USD` and `JPY`) to local and p
 
 ## All-cities menu photo and review inventory — updated November 20, 2026
 
+**December 17 — San Antonio and Austin** — Verified 43 updates across 11 production menus. Six newly sourced photos and four existing photos filled 12 entries. Placed 24 distinct excerpts on 31 entries. All 40 photo files passed public checks. No Chronopin rate limits at 15-second spacing. [Report and sources](.scrape/menu-sync-2026-11-29/large-dec17x/round.md) · [Remaining gaps](.scrape/menu-sync-2026-11-29/large-dec17x/gaps.md)
+
+**December 17 — Los Angeles and San Jose** — Verified 43 updates across 11 production menus. Seven newly sourced photos and 11 existing photos filled 19 entries. Placed 17 distinct excerpts on 24 entries. All 72 photo files passed public checks. No Chronopin rate limits at 15-second spacing. [Report and sources](.scrape/menu-sync-2026-11-29/large-dec17w/round.md) · [Remaining gaps](.scrape/menu-sync-2026-11-29/large-dec17w/gaps.md)
+
+**December 17 — Oʻahu, San Diego and Orlando** — Verified 44 updates across 12 production menus. Two new menu photos and eight existing photos filled 12 entries. Placed 23 distinct excerpts on 32 entries. All 40 photo files passed public checks. No Chronopin rate limits at 15-second spacing. [Report and sources](.scrape/menu-sync-2026-11-29/large-dec17v/round.md) · [Remaining gaps](.scrape/menu-sync-2026-11-29/large-dec17v/gaps.md)
+
+**December 17 — Houston and Dallas area** — Verified 45 updates across 11 production menus. Reused 17 same-restaurant photos and placed 21 distinct excerpts on 28 entries. All 68 photo files passed public checks. No Chronopin rate limits at 15-second spacing. [Report and sources](.scrape/menu-sync-2026-11-29/large-dec17u/round.md) · [Remaining gaps](.scrape/menu-sync-2026-11-29/large-dec17u/gaps.md)
+
 **December 17 — Atlanta and Nashville** — Verified 37 updates across nine production menus. Reused 23 same-restaurant photos and placed 13 distinct excerpts on 14 entries. All 92 photo files passed public checks. No Chronopin rate limits at 15-second spacing. [Report and sources](.scrape/menu-sync-2026-11-29/large-dec17t/round.md) · [Remaining gaps](.scrape/menu-sync-2026-11-29/large-dec17t/gaps.md)
 
 **December 17 — Philadelphia** — Verified 37 updates across nine production menus. Reused 17 same-restaurant photos across 21 entries and added 13 distinct excerpts to 16 entries. All 68 photo files passed public checks. No Chronopin rate limits at 15-second spacing. [Report and sources](.scrape/menu-sync-2026-11-29/large-dec17s/round.md) · [Remaining gaps](.scrape/menu-sync-2026-11-29/large-dec17s/gaps.md)
