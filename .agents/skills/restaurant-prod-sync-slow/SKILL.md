@@ -831,3 +831,18 @@ Gap lists regenerated from fresh prod into `scratchpad/rank7.json`; `js.py <id>`
 - Saved: nothing. Fish City Grill (428) Crispy Calamari photo rejected: it carries a photographer's watermark across the top. Dakota's and Winsome Prime had no Maps menu data.
 - Diminishing returns: the remaining Dallas/Houston/Austin venues have 1-4 gaps each, mostly bundles or drinks, and the last 12 venues produced 4 saves. Stop here unless new gaps appear after prod changes; re-run the rank7 generation first.
 - Unchecked: Cane Rosso x2, Hudson House Addison, Corrientes 348, Doughbird, Culpepper, SER; Houston Marigold, Kitchen Rumors, Casa Do Brasil, Chama Gaucha, Uchi, Potente; Austin Bulevar, Nômadé, Peached Tortilla, TenTen, Kitsu Nori, Uchiko, Carve x2.
+
+### Dallas/Houston/Austin pass 3 (2026-12-19)
+- Saved: nothing. Kitchen Rumors, Bulevar and Nômadé returned n=0 hits, 0 reviews on Maps (no menu data). Across passes 2 and 3 that is 6 venues with 0 saves.
+- Conclusion: Maps is exhausted for these three regions; remaining venues have 1-4 gaps and rarely any Maps menu tab. Only Yelp (after the owner clears the bot check) is likely to add more.
+
+### Yelp retry (2026-12-19)
+- After the owner said the check was cleared, `/search` and `/biz/<slug>` loaded, but `fetch('/biz_photos/fredas-seafood-grille-austin-4?tab=food&start=0')` returned 403 and navigating to that URL gave a blank page titled "yelp.com". The matcher stopped on its first page (no pages read, nothing saved). The bot check appears to be per path family: ask the owner to open a `biz_photos` page in Chrome and clear it there, then re-run.
+- The CORS helper for pasting the matcher: `scratchpad/cors.py` serves `srv/m.js` on 127.0.0.1:8765; kill it afterwards (done).
+- Owner feedback 2026-12-19: Yelp blocked again right after the retry. Next Yelp run must be much slower: no matcher gallery scans back to back, 30-60 s between any two Yelp requests, one venue per session burst, stop at the first 403 and do not retry until the owner says it is cleared.
+
+## Yelp blocks: how to behave (2026-12-19)
+- Yelp blocked twice in one day: after ~3 page loads, and again right after the owner cleared it (the very first `biz_photos` fetch returned 403, and navigating to it gave a blank page titled "yelp.com").
+- Rules: never run the gallery matcher straight after a clear; wait 30-60 s between any two Yelp requests (search, `/biz`, `biz_photos`, review pages); one venue per burst; stop at the first 403 or blank page and do not retry or work around it; tell the owner and wait for them to say it is cleared. Do the cheap checks first (search page, one `/biz` page) and only then one gallery page.
+- A clear can be per path family: if `/search` and `/biz` load but `biz_photos` 403s, ask the owner to open a `biz_photos` page and clear it there.
+- Prefer Google Maps (25-50 s per venue, never blocked) and menu portals; Yelp is the last resort.
