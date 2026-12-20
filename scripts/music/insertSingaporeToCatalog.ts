@@ -3,7 +3,7 @@ import path from 'path';
 import { SINGAPORE_TRACKS } from './createSingaporePins';
 
 const REPO = process.cwd();
-const catalogJsonPath = path.join(REPO, 'src/lib/musicCatalog.json');
+const catalogJsonPath = path.join(REPO, '.scrape/musicCatalog.json');
 const catalogTsPath = path.join(REPO, 'src/lib/musicCatalog.ts');
 const ytPath = path.join(REPO, 'scripts/music/musicYoutubeMap.json');
 const audioPath = path.join(REPO, 'scripts/music/musicAudioPreviews.json');

@@ -35,7 +35,7 @@ async function api(method: string, p: string, body?: unknown): Promise<any> {
 }
 
 async function main() {
-  const catalog: { id: string; sourceUrl: string }[] = JSON.parse(fs.readFileSync(path.join(REPO, 'src/lib/musicCatalog.json'), 'utf8'));
+  const catalog: { id: string; sourceUrl: string }[] = JSON.parse(fs.readFileSync(path.join(REPO, '.scrape/musicCatalog.json'), 'utf8'));
   const pinIds: Record<string, number> = JSON.parse(fs.readFileSync(path.join(REPO, 'scripts/music/musicPinIds.json'), 'utf8'));
   const wikis: { url: string }[] = JSON.parse(fs.readFileSync(path.join(REPO, 'scripts/music/musicWikis.json'), 'utf8'));
   const wikiUrls = new Set(wikis.map((w) => w.url));

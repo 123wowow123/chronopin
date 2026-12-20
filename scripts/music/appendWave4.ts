@@ -3,7 +3,7 @@ import path from 'path';
 import { type MusicRankingEntry } from '../../src/lib/music';
 
 const enrichedPath = path.resolve(process.cwd(), 'scripts/music/wave4Enriched.json');
-const catalogJsonPath = path.resolve(process.cwd(), 'src/lib/musicCatalog.json');
+const catalogJsonPath = path.resolve(process.cwd(), '.scrape/musicCatalog.json');
 const catalogTsPath = path.resolve(process.cwd(), 'src/lib/musicCatalog.ts');
 const previewsPath = path.resolve(process.cwd(), 'scripts/music/musicAudioPreviews.json');
 const ytPath = path.resolve(process.cwd(), 'scripts/music/musicYoutubeMap.json');

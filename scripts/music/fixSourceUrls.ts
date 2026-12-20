@@ -4,7 +4,7 @@ import { execSync } from 'child_process';
 import { type MusicRankingEntry } from '../../src/lib/music';
 
 const REPO = process.cwd();
-const catalogJsonPath = path.join(REPO, 'src/lib/musicCatalog.json');
+const catalogJsonPath = path.join(REPO, '.scrape/musicCatalog.json');
 const catalogTsPath = path.join(REPO, 'src/lib/musicCatalog.ts');
 const pinIdsPath = path.join(REPO, 'scripts/music/musicPinIds.json');
 
@@ -120,7 +120,7 @@ export async function main() {
     console.log(`  [Pin #${f.pinId} - ${f.id}] ${f.title}: ${f.oldUrl} -> ${f.newUrl}`);
   }
 
-  // Update src/lib/musicCatalog.json
+  // Update .scrape/musicCatalog.json
   fs.writeFileSync(catalogJsonPath, JSON.stringify(catalog, null, 2) + '\n');
   console.log(`Updated ${catalogJsonPath}`);
 

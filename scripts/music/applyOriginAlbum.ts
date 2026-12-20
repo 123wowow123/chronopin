@@ -5,7 +5,7 @@ import path from 'path';
 import { ORIGIN_BY_CODE } from '../../src/lib/musicOrigins';
 
 const R = (f: string) => path.resolve(process.cwd(), f);
-const catalog: any[] = JSON.parse(fs.readFileSync(R('src/lib/musicCatalog.json'), 'utf8'));
+const catalog: any[] = JSON.parse(fs.readFileSync(R('.scrape/musicCatalog.json'), 'utf8'));
 const cache = JSON.parse(fs.readFileSync(R('scripts/music/originAlbum.json'), 'utf8'));
 const overridesPath = R('scripts/music/originOverrides.json');
 // { "<artist lowercased primary>" | "<entry id>": { code, area?, album?: false } }
@@ -45,7 +45,7 @@ for (const e of catalog) {
   }
 }
 
-fs.writeFileSync(R('src/lib/musicCatalog.json'), JSON.stringify(catalog, null, 2) + '\n');
+fs.writeFileSync(R('.scrape/musicCatalog.json'), JSON.stringify(catalog, null, 2) + '\n');
 fs.writeFileSync(
   R('src/lib/musicCatalog.ts'),
   `import { type MusicRankingEntry } from './music';\n\nexport const RAW_SEED_MUSIC_RANKINGS: MusicRankingEntry[] = ${JSON.stringify(catalog, null, 2)};\n`,
@@ -67,7 +67,7 @@ console.log({ entries: catalog.length, missingOrigin, noAlbum, partial });
     }
   }
   let n = 0;
-  const cat: any[] = JSON.parse(fs.readFileSync(R('src/lib/musicCatalog.json'), 'utf8'));
+  const cat: any[] = JSON.parse(fs.readFileSync(R('.scrape/musicCatalog.json'), 'utf8'));
   for (const e of cat) {
     const o = outs[e.id];
     if (!o) continue;
@@ -95,7 +95,7 @@ console.log({ entries: catalog.length, missingOrigin, noAlbum, partial });
       e.album.stats = { certifications: a.certifications ?? [], units: a.units ?? null, peak: a.peak ?? null, sourceUrl: a.sourceUrl };
     }
   }
-  fs.writeFileSync(R('src/lib/musicCatalog.json'), JSON.stringify(cat, null, 2) + '\n');
+  fs.writeFileSync(R('.scrape/musicCatalog.json'), JSON.stringify(cat, null, 2) + '\n');
   fs.writeFileSync(
     R('src/lib/musicCatalog.ts'),
     `import { type MusicRankingEntry } from './music';\n\nexport const RAW_SEED_MUSIC_RANKINGS: MusicRankingEntry[] = ${JSON.stringify(cat, null, 2)};\n`,

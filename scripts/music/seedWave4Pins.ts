@@ -8,7 +8,7 @@ const escapeHtml = (value: string) =>
   value.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
 
 export async function run() {
-  const catalogPath = path.resolve(process.cwd(), 'src/lib/musicCatalog.json');
+  const catalogPath = path.resolve(process.cwd(), '.scrape/musicCatalog.json');
   const catalog: MusicRankingEntry[] = JSON.parse(fs.readFileSync(catalogPath, 'utf8'));
 
   console.log(`Processing seeding for ${catalog.length} music entries...`);

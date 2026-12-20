@@ -4,7 +4,7 @@ import { execSync } from 'child_process';
 import { type MusicRankingEntry } from '../../src/lib/music';
 
 const REPO = process.cwd();
-const catalogJsonPath = path.resolve(REPO, 'src/lib/musicCatalog.json');
+const catalogJsonPath = path.resolve(REPO, '.scrape/musicCatalog.json');
 const pinIdsPath = path.resolve(REPO, 'scripts/music/musicPinIds.json');
 
 function sqlEscape(str: string): string {

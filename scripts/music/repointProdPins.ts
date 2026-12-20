@@ -1,4 +1,4 @@
-// Re-points the music-ranking pins on prod to the audited catalog (src/lib/musicCatalog.json):
+// Re-points the music-ranking pins on prod to the audited catalog (.scrape/musicCatalog.json):
 // title, text, source, date, tags, reference and artwork. A GET -> modify -> PUT?lightweight=1 round
 // trip per pin (no wiki/Chromium listeners on the VM). Resumable via the progress file.
 //   npx tsx scripts/music/repointProdPins.ts [--dry] [--only us-2026-1,ca-2025-1] [--limit 5]
@@ -109,7 +109,7 @@ export function buildFields(song: MusicRankingEntry) {
 }
 
 async function main() {
-  const catalog: MusicRankingEntry[] = JSON.parse(fs.readFileSync(path.join(REPO, 'src/lib/musicCatalog.json'), 'utf8'));
+  const catalog: MusicRankingEntry[] = JSON.parse(fs.readFileSync(path.join(REPO, '.scrape/musicCatalog.json'), 'utf8'));
   const pinIds: Record<string, number> = JSON.parse(fs.readFileSync(path.join(REPO, 'scripts/music/musicPinIds.json'), 'utf8'));
   const progress: Record<string, number | string> = fs.existsSync(PROGRESS_FILE) ? JSON.parse(fs.readFileSync(PROGRESS_FILE, 'utf8')) : {};
   let token = await getAdminToken();

@@ -2,7 +2,7 @@ import fs from 'fs';
 import path from 'path';
 import { type MusicRankingEntry } from '../../src/lib/music';
 
-const catalogJsonPath = path.resolve(process.cwd(), 'src/lib/musicCatalog.json');
+const catalogJsonPath = path.resolve(process.cwd(), '.scrape/musicCatalog.json');
 const catalogTsPath = path.resolve(process.cwd(), 'src/lib/musicCatalog.ts');
 
 async function sleep(ms: number) {

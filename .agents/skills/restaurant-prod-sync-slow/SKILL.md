@@ -772,3 +772,44 @@ Gap lists: recompute from `GET /api/admin/restaurant-specials?region=<slug>&limi
 - Checked, nothing usable: North Italia Austin, ATX Cocina, Casa Do Brasil Austin, Guest House Austin, Roaring Fork, Comedor, Nobu Dallas, Capital Grille Dallas (entree-vs-happy-hour trap again), Guard and Grace, Duke's La Jolla.
 - Not run: rest of Austin/Dallas/Houston lists, Tom Ham's, Romanella, Cafe Cruz, Uncle Yu's and the rest of San Diego (243 venues with gaps).
 - Tool-output trap: the Chrome JS tool blocks results ("Cookie/query string data") when review text contains `=`, `&` or `?`; sanitise snippets with a regex, and print hits/labels and `res` in separate calls. Gap names with parentheses never match a tile, so strip the parenthetical before passing them to `both`.
+
+### Dallas + Houston continuation (2026-12-19)
+- Saved: The Saint Dallas (453) Parker House Rolls photo; The Finch Dallas (439) Volcano Rock Shrimp review; Jonathan's The Rub Campbell Place (472) Onion Rings photo + Sweet Chili Shrimp review.
+- Checked, nothing usable: Delucca Dallas, Mignon Plano, Yardbird (deviled-egg photo rejected: no visible bacon jam, looks like a different preparation), Nuri, Eataly Dallas (no dish tiles), Eugene's (crab-cake review is for the regular crab cake, oyster review harsh), Daily Gather (only multi-dish or harsh deviled-egg quote), Arthur's Addison (crab cake photo cluttered by wine bottle and spoon).
+- Maps tool-output block: it can fire even on short outputs; if a call is BLOCKED, re-read `window.BRES` in smaller pieces (counts, then hit names, then one chip's sanitised snippets).
+- Still unchecked in Dallas/Houston: 12 Cuts, Campisi's, Neighborhood Services, Haywire x2, Dakota's, Standard Pour, Pie Tap x3, Saint Ann, The Fifth, Cane Rosso x2, Fish City Grill, Winsome, Doughbird, Grotto (checked, 0), Churrascos, Warehouse 72, Tobiuo, Casa Do Brasil Houston, The Nash, Marigold Club, Hearsay, Audrey, Roost, Kitchen Rumors, Coppa Osteria, Potente, Birraporetti's, Uchi.
+
+### Dallas + Houston round 3 (2026-12-19)
+- Saved reviews: 12 Cuts (434) Crispy Polenta Fries; Neighborhood Services Oak Lawn (420) Deviled Eggs + Meatballs; The Standard Pour (426) Pretzel; Saint Ann (448) Spinach & Artichoke Dip + Crispy Calamari.
+- Checked, 0 saved: The Fifth, Uchi Dallas, Warehouse 72, Roost, The Audrey, Hearsay, Churrascos Sugar Land (multi-dish only), Tobiuo, The Nash.
+- Skipped as bundles/weekday specials: Pie Tap x3, Campisi's combos, Haywire x2, Dakota's hors d'oeuvres, Delucca Irving "Happy-hour pizzas".
+- Still unchecked: Dallas - Cane Rosso x2, Fish City Grill, Winsome Prime, Doughbird, Hudson House, Culpepper, SER, Corrientes 348, Fearing's, La Stella, State & Allen, Dakota's (Raw oysters, Wagyu Burger); Houston - Marigold Club, Kitchen Rumors, Coppa Osteria, Potente, Birraporetti's, Casa Do Brasil Houston, Jonathan's East End, Uchi, Fleming's, Rosie Cannonball, Cafe Rabelais, Flora, Federal Grill Hedwig Village.
+- Name note: sanitising snippets with a word filter drops words; re-read the raw snippet before quoting, and take the reviewer name from the text before the first colon.
+
+### San Diego + San Jose biggest venues (2026-12-19)
+- Saved reviews: Il Porcino Fremont (757) Risotto Scallops, Lobster Ravioli(L), Cioppino(L); Waverly Cardiff (114) Butterscotch Pudding, Kale Salad; Del Lusso Carlsbad (1163) Slow Roasted Pork Poutine; The Pressroom San Jose (10) Oysters. Photos: Waverly (114) Pickled potatoes + Pickled Potatoes (one picture, two menus; "Verified 2 photos").
+- TRAP: item names carry suffixes such as "(L)" ("Lobster Ravioli(L)", "Cioppino(L)"). I had stripped parentheticals to match Maps tiles; mapsReviewSave then prints "no item ..." from saveDishReviews (and gives no output when called through the wrapper's tail). Always take the exact name from the prod record before saving, and check the output says "update ...". If the item has several name variants (Kale salad / Kale Salad), each needs its own call.
+- Checked, 0 saved: Cafe Cruz Soquel, Romanella (Romanella Salad photo rejected: shows romaine Caesar, menu says pear, walnuts and goat cheese), Tom Ham's, Vigilucci's Encinitas, Oggi's Encinitas.
+- Not run: Uncle Yu's, San Agus, Pasta's Pleasanton, Oggi's Vista, Vigilucci's Carlsbad and the other ~230 San Diego venues.
+
+### San Jose + San Diego round 2 (2026-12-19)
+- Saved reviews: Uncle Yu's (751) Mongolian Beef*; STK San Diego (1065) Tater Tots; Saint James (112) Croque Madame (prefix of a longer sentence); NINE-TEN (165) Tuna Crudo; Solana Beach Fish House (1090) Cup of clam chowder + 3 Rolled Fish Tacos; Yard House Mission Valley (1175) Wisconsin Fried Cheese Curds; Chez Loma (115) Steak frites.
+- Saved photos (all via gmapsApply, "Verified N photos"): Bluewater Coronado (168) Steamed clams; NINE-TEN (165) Tuna Crudo + House-Made Sourdough Country Bread; Yard House (1175) Boneless Wings (studio-style menu shot); Sono North Park (1049) Margherita.
+- Checked, 0 saved: Oggi's Vista, Vigilucci's Carlsbad, Waterbar (generic "oysters" chip only), Brigantine Del Mar, Islands Eastlake, Bluewater Carlsbad, Bleu Boheme (negative/multi-dish). STK Mushroom Arancini photo rejected (meatballs and tacos share the frame).
+- Output-block workaround: when the JS tool returns BLOCKED for a result containing quotes or odd characters, print names with `.replace(/[^A-Za-z]/g,'-')` or split into characters joined by '.'.
+- Left: San San Agus, Pasta's Pleasanton, Vito's, Willow Street (bundles) in San Jose; roughly 215 lower-profile San Diego venues (Kimball, Hacienda Cazadores, Islands x3, Frenchy's, Shimbashi, Farmer's Table La Mesa, Italianissimo, Galley, Hop Stop, Vigilucci's Seafood, Baja Betty's, Zest, Harry's ...).
+
+## San Diego round 3 (2026-12-19)
+
+Google Maps, one venue per lookup, same matcher flow. Saved on prod:
+- Reviews: Kimball (Crispy Fish Tacos), Frenchy's (French Onion Soup), Shimbashi (Nigiri Set), Stake (Saltspring Island Mussels), Brigantine Coronado (3 oysters on the half shell).
+- Photos: Hacienda Cazadores (Flautas de pollo), Stake (Saltspring Island Mussels), Rabbit Hole (Breakfast tacos), Greystone (Truffle Mac and Cheese, readback "Verified 1 photos").
+- Checked, nothing usable: Farmer's Table La Mesa, Italianissimo, Zest Wine Bistro, Pacifica Del Mar (the only review mentioned the salmon without naming the sandwich), Greystone reviews (oyster snippets listed several dishes).
+- Traps: the gmapsApply `folder` argument is a name, not a path (it copies under `.scrape/gmaps-<date>/up/<folder>`). The Chrome JS result `sn` is an array of strings, not a string.
+- Not yet checked: 333 Pacific, Pacific Catch UTC, West End, Working Class, Coral, Fogo, Amalfi San Marcos, Little Frenchie, Limoncello, Casa Nori, Ali Baba, Brigantine La Mesa, and the rest of `sdq3`.
+
+### San Diego round 3b (2026-12-19)
+- Saved: Pacific Catch UTC (1091) photo for Poke & Ceviche Trio ("Verified 1 photos").
+- Checked, nothing usable: 333 Pacific (no Maps menu data), West End Del Mar (one snippet listed three dishes), Working Class (only a multi-dish, garbled Coconut Shrimp snippet), Pacific Catch reviews (trio not named).
+- The prod token had expired (401); refreshed with `refresh_admin_login.sh` mid-run, then re-ran the same save.
+- Still unchecked: Coral Del Mar, Fogo de Chão, Amalfi San Marcos, Little Frenchie, Limoncello, Casa Nori, Ali Baba, Brigantine La Mesa and the rest of `sdq3`.

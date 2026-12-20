@@ -6,7 +6,7 @@ import { buildFields } from './repointProdPins';
 
 const REPO = process.cwd();
 const token = fs.readFileSync(path.join(REPO, '.scrape', 'admin.token'), 'utf8').trim();
-const catalog: any[] = JSON.parse(fs.readFileSync(path.join(REPO, 'src/lib/musicCatalog.json'), 'utf8'));
+const catalog: any[] = JSON.parse(fs.readFileSync(path.join(REPO, '.scrape/musicCatalog.json'), 'utf8'));
 const wikis: any[] = JSON.parse(fs.readFileSync(path.join(REPO, 'scripts/music/musicWikis.json'), 'utf8'));
 const pinIdsPath = path.join(REPO, 'scripts/music/musicPinIds.json');
 const pinIds: Record<string, number> = JSON.parse(fs.readFileSync(pinIdsPath, 'utf8'));

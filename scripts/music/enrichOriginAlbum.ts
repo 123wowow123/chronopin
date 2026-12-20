@@ -6,7 +6,7 @@ import dns from 'dns';
 
 dns.setDefaultResultOrder('ipv4first');
 
-const catalogPath = path.resolve(process.cwd(), 'src/lib/musicCatalog.json');
+const catalogPath = path.resolve(process.cwd(), '.scrape/musicCatalog.json');
 const cachePath = path.resolve(process.cwd(), 'scripts/music/originAlbum.json');
 const UA = 'ChronoPinMusicResearch/1.0 (https://www.chronopin.com)';
 

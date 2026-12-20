@@ -5,7 +5,7 @@ import { type MusicRankingEntry } from '../../src/lib/music';
 const REPO = process.cwd();
 const TOKEN_FILE = path.join(REPO, '.scrape', 'admin.token');
 const PROGRESS_FILE = path.join(REPO, '.scrape', 'prod-batches', 'music-2026-10-16', 'media-updated.json');
-const catalogJsonPath = path.resolve(REPO, 'src/lib/musicCatalog.json');
+const catalogJsonPath = path.resolve(REPO, '.scrape/musicCatalog.json');
 const pinIdsPath = path.resolve(REPO, 'scripts/music/musicPinIds.json');
 
 async function sleep(ms: number) {
