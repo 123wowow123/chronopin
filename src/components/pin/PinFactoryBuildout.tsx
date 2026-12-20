@@ -1,3 +1,4 @@
+import { StageTrail } from './StageTrail';
 import type { Translator } from '@/lib/i18n/translate';
 import { factoryBuildoutMetrics, hasFactoryBuildout, type FactoryBreakdownLine, type PinFactoryJson } from '@/lib/pinFactory';
 import { FactorySource } from './FactorySource';
@@ -134,18 +135,11 @@ export function PinFactoryBuildout({ factory, t, className = '' }: { factory: Pi
           <p className="text-xs text-muted">{factory.sector} · {t('pin.factory.checked', { date: factory.assessmentDate })}</p>
         </div>
         {/* Highlight only the reported stage; earlier stages are not asserted as independently verified. */}
-        <ol className="mt-4 grid grid-cols-4 text-center text-[11px] leading-tight" aria-label={t('pin.factory.metric.stage')}>
-          {STAGES.map((stage, i) => {
-            const current = factory.status === stage;
-            return (
-              <li key={stage} aria-current={current ? 'step' : undefined} className="relative flex flex-col items-center gap-1.5 px-0.5">
-                {i > 0 ? <span aria-hidden className="absolute start-[-50%] top-[7px] h-0.5 w-full bg-raised-2" /> : null}
-                <span aria-hidden className={`relative z-10 size-4 rounded-full border-2 ${current ? 'border-link bg-link ring-4 ring-raised-2' : 'border-raised-2 bg-raised'}`} />
-                <span className={current ? 'font-semibold text-link' : i < reached ? 'text-muted' : 'text-muted opacity-70'}>{t(`pin.factory.${stage}`)}</span>
-              </li>
-            );
-          })}
-        </ol>
+        <StageTrail
+          stages={STAGES.map(stage => t(`pin.factory.${stage}`))}
+          current={reached}
+          label={t('pin.factory.metric.stage')}
+        />
         <p className="mt-3 text-[11px] text-muted">{t('pin.factory.buildoutNote')}</p>
         <dl className="mt-4 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
           {metrics.map(metric => (

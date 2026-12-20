@@ -112,7 +112,8 @@ describe('nearest restaurant guide', () => {
     expect(nearestRestaurantRegion({ latitude: 32.8, longitude: -117.2 }).slug).toBe('san-diego');
     expect(nearestRestaurantRegion({ latitude: 37.35, longitude: -121.95 }).slug).toBe('san-jose');
     expect(nearestRestaurantRegion({ latitude: 40.73, longitude: -73.9 }).slug).toBe('new-york');
-    expect(nearestRestaurantRegion({ latitude: 45.52, longitude: -122.68 }).slug).toBe('seattle');
+    expect(nearestRestaurantRegion({ latitude: 45.52, longitude: -122.68 }).slug).toBe('portland');
+    expect(nearestRestaurantRegion({ latitude: 47.25, longitude: -122.44 }).slug).toBe('seattle');
   });
   it('falls back to San Diego for absent or invalid coordinates', () => {
     for (const place of [null, undefined, { latitude: NaN, longitude: 0 }, { latitude: 91, longitude: 0 }]) {

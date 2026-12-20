@@ -1,3 +1,4 @@
+import { StageTrail } from './StageTrail';
 import { CitedText } from "@/components/pin/CitedText";
 import type { Evidence } from "@/lib/referenceConfidence";
 import type { Translator } from "@/lib/i18n/translate";
@@ -240,45 +241,7 @@ function Timeline({
         {table.title}
       </h2>
       {stages.length ? (
-        <ol
-          className="mt-4 grid text-center text-[11px] leading-tight"
-          style={{
-            gridTemplateColumns: `repeat(${stages.length}, minmax(0, 1fr))`,
-          }}
-        >
-          {stages.map((stage, i) => {
-            const current = i === base.current;
-            return (
-              <li
-                key={stage}
-                aria-current={current ? "step" : undefined}
-                className="relative flex flex-col items-center gap-1.5 px-0.5"
-              >
-                {i > 0 ? (
-                  <span
-                    aria-hidden
-                    className="absolute start-[-50%] top-[7px] h-0.5 w-full bg-raised-2"
-                  />
-                ) : null}
-                <span
-                  aria-hidden
-                  className={`relative z-10 size-4 rounded-full border-2 ${current ? "border-link bg-link ring-4 ring-raised-2" : "border-raised-2 bg-raised"}`}
-                />
-                <span
-                  className={
-                    current
-                      ? "font-semibold text-link"
-                      : (base.current ?? 0) > i
-                        ? "text-muted"
-                        : "text-muted opacity-70"
-                  }
-                >
-                  {stage}
-                </span>
-              </li>
-            );
-          })}
-        </ol>
+        <StageTrail stages={stages} current={base.current} />
       ) : null}
       <ol className="mt-4 ms-1.5 border-s-2 border-raised-2">
         {table.rows.map(([date, label, status, source], i) => {
