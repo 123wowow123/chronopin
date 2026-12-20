@@ -6,7 +6,7 @@ import Link from '@/components/ui/Link';
 import { useMusicPlayer } from './MusicPlayerContext';
 import { useT } from '@/lib/client/i18n';
 import type { MessageKey } from '@/lib/i18n/translate';
-import { type MusicRankingEntry } from '@/lib/music';
+import { type MusicRankingEntry } from '@/lib/musicClient';
 import { pinPath } from '@/lib/seo';
 
 interface Props {

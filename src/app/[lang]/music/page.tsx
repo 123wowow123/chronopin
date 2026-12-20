@@ -4,7 +4,7 @@ import { Suspense } from 'react';
 import { MusicRankingView } from '@/components/music/MusicRankingView';
 import { siteName } from '@/lib/appConfig';
 import { alternates, getT } from '@/lib/i18n/server';
-import { MIN_INDEXED_RANKINGS, musicRankings } from '@/server/services/music';
+import { MIN_INDEXED_RANKINGS, leanMusicRankings } from '@/server/services/music';
 import { siteCardImages } from '@/server/services/shareCard';
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -12,7 +12,7 @@ export async function generateMetadata(): Promise<Metadata> {
   const t = await getT();
   const TITLE = t('guides.music.title');
   const DESCRIPTION = t('guides.music.description', { site: siteName });
-  const rankings = await musicRankings(t.locale);
+  const rankings = await leanMusicRankings(t.locale);
   const images = await siteCardImages();
   const links = await alternates('/music');
   return {
@@ -57,7 +57,7 @@ async function MusicContent() {
   const t = await getT();
   const TITLE = t('guides.music.title');
   const DESCRIPTION = t('guides.music.description', { site: siteName });
-  const rankings = await musicRankings(t.locale);
+  const rankings = await leanMusicRankings(t.locale);
 
   return (
     <MusicRankingView

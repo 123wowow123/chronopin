@@ -9,7 +9,7 @@ import { UserAvatar } from '@/components/ui/UserAvatar';
 import { hrefKeepingDate, hrefNearDay } from '@/lib/client/returnSpot';
 import { useSession } from '@/lib/client/session';
 import { AuthLink, LogoutLink } from './AuthLink';
-import { NotificationBell, WeatherButton } from './NotificationBell';
+import { NotificationBell, WeatherButton } from './NavbarBells';
 import { searchHref, WATCHED } from './SearchBox';
 import { WatchAlerts } from './WatchAlerts';
 import { MessengerButton } from '@/components/messages/Messenger';

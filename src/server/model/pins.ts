@@ -23,7 +23,7 @@ import { rubricYearClause } from '../util/rubricSearch';
 import { expandTagGroups } from '../util/tagNames';
 import { restaurantTimelineClause } from '../util/restaurantTimeline';
 import type { CarPerfTerm, DayBound, DiningTerm, DelayBound, HotelTerm, PersonAxisBound, RatingBound, TasteTerm } from '../util/searchQuery';
-import { PIN_REACTIONS, myPinReaction } from './pinReactionSql';
+import { myPinReaction, pinReactionsFor } from './pinReactionSql';
 
 // A pin "p"'s categories (its category tags, 0043), the main one first, and
 // the main one alone.
@@ -257,8 +257,8 @@ export default class Pins extends BasePins<Pin> {
     return rows.map((r) => r.id);
   }
 
-  static queryByIds(ids: number[]) {
-    return queryPinByIds(ids).then((res) => new Pins(res));
+  static queryByIds(ids: number[], options?: { includeSummary?: boolean }) {
+    return queryPinByIds(ids, options?.includeSummary).then((res) => new Pins(res));
   }
 
   // The ids of every pin in the thread around pinId, pinId itself included.
@@ -269,22 +269,14 @@ export default class Pins extends BasePins<Pin> {
   // The thread around a pin: its whole tree, top pin first, each pin's
   // responses under it (see queryThreadOrder). Two steps, as a page and a
   // search take: the thread is walked on "Pin", then those pins are read out
-  // of the view by id. Joining the view to the walk instead left Postgres
-  // building all of it - every pin's references, ratings, views and duplicate
-  // group - before keeping the handful the thread names: 44ms to answer with
-  // a single pin.
+  // of the view by id without TOASTed `longFormSummary` or full `references`.
   static async getThreadPins(pinId: number) {
     const order = await queryThreadOrder(pinId);
     if (!order.length) {
       return new Pins({ pins: [], queryCount: 0 });
     }
     const rows = await db.query(
-      `
-      SELECT "Pin".*, ${PIN_REACTIONS}
-      FROM "PinBaseCache" AS "Pin"
-      WHERE "Pin"."id" = ANY($1::integer[])
-        AND "Pin"."utcDeletedDateTime" IS NULL
-      ORDER BY "Pin"."id", "Pin"."Media.id", "Pin"."Merchant.id"`,
+      selectCardsFromPinIds(`ORDER BY "Pin"."id", "Pin"."Media.id", "Pin"."Merchant.id"`, false),
       [order.map((o) => o.id)],
     );
     const place = new Map(order.map((o) => [o.id, o]));
@@ -1113,15 +1105,52 @@ async function queryInitialPage(
   };
 }
 
-function queryPinByIds(ids: number[]): Promise<PageResult> {
-  return db
-    .query(
-      `
-    SELECT "Pin".*, ${PIN_REACTIONS}
+// Every PinBaseCache column except TOASTed `longFormSummary` and full
+// `references`, used by card-grid and thread loaders (`queryByIds` and
+// `getThreadPins`) so list pages never decompress megabytes of article HTML.
+const CARD_CACHE_COLUMNS = `
+  ${PAGE_BASE_COLUMNS},
+  "Pin"."utcDeletedDateTime",
+  "Pin"."awards",
+  "Pin"."flightPath",
+  "Pin"."marketVolumeAt",
+  "Pin"."allDayStated",
+  "Pin"."place",
+  "Pin"."series",
+  "Pin"."productName",
+  "Pin"."Media.weight"`;
+
+function selectCardsFromPinIds(orderClause: string, includeSummary = false): string {
+  return `
+    WITH "picked" ("id") AS MATERIALIZED (
+      SELECT DISTINCT unnest($1::integer[])
+    ),
+    "per_pin" AS MATERIALIZED (
+      SELECT
+        "pk"."id",
+        ${leanReferences('pk')} AS "references",
+        ${pinReactionsFor('pk')}
+      FROM "picked" AS "pk"
+    )
+    SELECT
+      ${CARD_CACHE_COLUMNS}${includeSummary ? ',\n      "Pin"."longFormSummary"' : ''},
+      "per_pin"."references",
+      "per_pin"."reactions"
     FROM "PinBaseCache" AS "Pin"
+    JOIN "per_pin" ON "per_pin"."id" = "Pin"."id"
     WHERE "Pin"."id" = ANY($1::integer[])
       AND "Pin"."utcDeletedDateTime" IS NULL
-    ORDER BY "Pin"."utcStartDateTime", "Pin"."id", "Pin"."Media.id", "Pin"."Merchant.id"`,
+    ${orderClause}`;
+}
+
+function queryPinByIds(ids: number[], includeSummary = false): Promise<PageResult> {
+  if (!ids.length) return Promise.resolve({ pins: [], queryCount: 0 });
+  return db
+    .query(
+      selectCardsFromPinIds(
+        `ORDER BY "Pin"."utcStartDateTime", "Pin"."id", "Pin"."Media.id", "Pin"."Merchant.id"`,
+        includeSummary,
+      ),
       [ids],
     )
     .then(result);

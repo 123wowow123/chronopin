@@ -499,9 +499,6 @@ research Missing restaurant menu pictures and reviews online for gaps on prod. R
 
 
 
-add restaurant tabs like the san diego ones to supported city
-
-
 
 any referenal programs that can be signed up to make money
 

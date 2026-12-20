@@ -148,7 +148,7 @@ services:
       [
         'sh',
         '-c',
-        'mkdir -p /out/_next && cp -r /app/.next/static /out/_next/ && find /out/_next/static -type f -mtime +30 -delete 2>/dev/null || true',
+        'mkdir -p /out/_next && cp -r /app/.next/static /out/_next/ && find /out/_next/static -type f -mtime +30 -delete 2>/dev/null || true && find /out/_next/static -type d -empty -delete 2>/dev/null || true',
       ]
     volumes:
       - next-static:/out

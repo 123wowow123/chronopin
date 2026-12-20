@@ -116,7 +116,7 @@ export async function companyPage(slug: string, locale: Locale = DEFAULT_LOCALE)
         }
       : null;
   const [hubResult, page] = await Promise.all([
-    hubId ? Pins.queryByIds([hubId]) : Promise.resolve(null),
+    hubId ? Pins.queryByIds([hubId], { includeSummary: true }) : Promise.resolve(null),
     topicPins(row.name, ids, index, locale, { company: row.name }),
   ]);
   const hubRow = hubResult?.pins[0] ?? null;

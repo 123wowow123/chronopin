@@ -177,17 +177,26 @@ export async function travelShelves(locale: Locale = DEFAULT_LOCALE): Promise<Tr
       pin.priceUpperBound,
     );
 
+    const hasQuoteOrBasis = Boolean(hotel.reviews?.length || hotel.basis);
     const {
       longFormSummary: _longFormSummary,
       references: _references,
       dateConfidenceReasoning: _dateConfidenceReasoning,
       delayReasoning: _delayReasoning,
+      tags: _tags,
+      categories: _categories,
+      merchants: _merchants,
+      reactions: _reactions,
+      duplicateGroup: _duplicateGroup,
+      address: _address,
+      description,
       ...leanPin
     } = pin;
 
     resortsById.set(id, {
       ...leanPin,
-      hotel,
+      ...(hasQuoteOrBasis ? {} : { description }),
+      hotel: hotel.reviews?.length ? { ...hotel, basis: null } : hotel,
       rubricScore,
       acclaimLabel: label,
       destination,

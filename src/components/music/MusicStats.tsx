@@ -1,4 +1,4 @@
-import type { MusicRankingEntry } from '@/lib/music';
+import type { MusicRankingEntry } from '@/lib/musicClient';
 import { getT } from '@/lib/i18n/server';
 
 // Billboard-style stat block: the song's chart run on the left, the album's sales on the right.

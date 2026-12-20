@@ -7,6 +7,7 @@ import type { MediumJson } from '@/lib/types';
 import {
   filterAndGroupMusicRankings,
   SEED_MUSIC_RANKINGS,
+  stripMusicAlbumTracks,
   type ContinentGroup,
   type MusicRankingEntry,
 } from '@/lib/music';
@@ -121,6 +122,10 @@ export async function musicRankings(_locale: Locale = DEFAULT_LOCALE): Promise<M
     // If database lookup is unavailable (e.g. during build phase), return seed items
     return SEED_MUSIC_RANKINGS;
   }
+}
+
+export async function leanMusicRankings(locale: Locale = DEFAULT_LOCALE): Promise<MusicRankingEntry[]> {
+  return stripMusicAlbumTracks(await musicRankings(locale));
 }
 
 export async function groupedMusicRankings(options: {

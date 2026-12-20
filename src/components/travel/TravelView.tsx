@@ -39,6 +39,8 @@ function picture(media: PinJson['media']) {
   };
 }
 
+const TRAVEL_PAGE_SIZE = 18;
+
 export const ACTIVITY_FILTERS: { id: string; icon: IconName }[] = [
   { id: 'all', icon: 'compass' },
   { id: 'Kids', icon: 'smile' },
@@ -250,6 +252,26 @@ export function TravelView({
     const seasonMonths = selectedSeason !== 'all' ? (activeSeason.months as readonly number[]) : null;
     return sortTravelResorts(list, sortOrder, seasonMonths, viewerOrigin);
   }, [activeShelfId, allResorts, shelves, selectedActivity, selectedSeason, activeSeason, sortOrder, viewerOrigin]);
+
+  const filterKey = `${activeShelfId}|${selectedSeason}|${selectedActivity}|${sortOrder}|${viewerOrigin?.latitude ?? ''},${viewerOrigin?.longitude ?? ''}`;
+  const [grown, setGrown] = useState<{ key: string; n: number }>({ key: '', n: TRAVEL_PAGE_SIZE });
+  const sentinelRef = useRef<HTMLDivElement>(null);
+  const shown = grown.key === filterKey ? grown.n : TRAVEL_PAGE_SIZE;
+  const visibleResorts = useMemo(() => displayedResorts.slice(0, shown), [displayedResorts, shown]);
+  const hasMore = shown < displayedResorts.length;
+
+  useEffect(() => {
+    const node = sentinelRef.current;
+    if (!hasMore || !node) return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((e) => e.isIntersecting)) setGrown({ key: filterKey, n: shown + TRAVEL_PAGE_SIZE });
+      },
+      { rootMargin: '800px 0px' },
+    );
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [hasMore, shown, filterKey]);
 
   // Count of properties in prime season for current season
   const primeCount = useMemo(() => {
@@ -571,7 +593,7 @@ export function TravelView({
 
             {/* Resort Cards Grid */}
             <AdFilledGrid
-              cards={displayedResorts.map((resort) => (
+              cards={visibleResorts.map((resort) => (
                 <ResortCard
                   key={resort.id}
                   resort={resort}
@@ -585,6 +607,7 @@ export function TravelView({
                 />
               ))}
             />
+            {hasMore && <div ref={sentinelRef} className="h-4" aria-hidden="true" />}
           </section>
 
           {/* Editorial Note & Rubric Methodology */}

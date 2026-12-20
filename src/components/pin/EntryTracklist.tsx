@@ -4,7 +4,7 @@ import { albumTrackEntry } from "@/components/music/AlbumTracklist";
 import { useMusicPlayer } from "@/components/music/MusicPlayerContext";
 import { useT } from "@/lib/client/i18n";
 import type { PinCandidateJson } from "@/lib/candidates";
-import type { MusicRankingEntry } from "@/lib/music";
+import type { MusicRankingEntry } from "@/lib/musicClient";
 import type { MessageKey } from "@/lib/i18n/translate";
 
 // The entries as the tracks of one album, so each row plays through the same

@@ -20,7 +20,7 @@ import { useSession } from '@/lib/client/session';
 import { AuthLink, LogoutLink } from './AuthLink';
 import { DrawerHighlights } from './DrawerHighlights';
 import { SwitchMark, useWatchedToggle, ViewSwitch } from './NavMenu';
-import { DrawerNotifications, DrawerWeather } from './NotificationBell';
+import { DrawerNotifications, DrawerWeather } from './NavbarBells';
 import { useT } from '@/lib/client/i18n';
 import { isRtl } from '@/lib/i18n/config';
 

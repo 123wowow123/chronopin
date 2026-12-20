@@ -12,7 +12,7 @@ import {
   getAvailableYears,
   originOf,
   type MusicRankingEntry,
-} from '@/lib/music';
+} from '@/lib/musicClient';
 import { useMusicPlayer } from './MusicPlayerContext';
 import { AlbumTracklist } from './AlbumTracklist';
 import { useIntlLocale, useT } from '@/lib/client/i18n';

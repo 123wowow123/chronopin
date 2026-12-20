@@ -9,13 +9,14 @@ import {
   useState,
   type ReactNode,
 } from 'react';
-import type { MusicRankingEntry } from '@/lib/music';
+import type { MusicRankingEntry } from '@/lib/musicClient';
 
 let defaultPlaylistPromise: Promise<MusicRankingEntry[]> | null = null;
 function loadDefaultPlaylist(): Promise<MusicRankingEntry[]> {
-  return (defaultPlaylistPromise ??= import('@/lib/music').then(
-    ({ SEED_MUSIC_RANKINGS, getLandingPageOrderedRankings }) => getLandingPageOrderedRankings(SEED_MUSIC_RANKINGS),
-  ));
+  return (defaultPlaylistPromise ??= fetch('/api/music/playlist')
+    .then((res) => (res.ok ? res.json() : { playlist: [] }))
+    .then((data: { playlist?: MusicRankingEntry[] }) => (Array.isArray(data.playlist) ? data.playlist : []))
+    .catch(() => []));
 }
 
 export type PlaybackMode = 'preview' | 'full';

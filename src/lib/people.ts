@@ -115,8 +115,8 @@ export type ContributionImpact = {
 // Every axis reads "more = more of that thing": a long Misconduct spoke is more
 // documented misconduct, not a better score, which is why the shape has no
 // ideal and no total.
-export const OCTAGON_AXES = ['education', 'wealth', 'position', 'standing', 'health', 'misconduct', 'social', 'economic'] as const;
-export type OctagonAxis = (typeof OCTAGON_AXES)[number];
+import { OCTAGON_AXES, type OctagonAxis } from './octagonAxes';
+export { OCTAGON_AXES, type OctagonAxis };
 
 export type PhaseAxis = {
   score: number;

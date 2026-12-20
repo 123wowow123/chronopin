@@ -173,7 +173,7 @@
 // the end of the query follows it: company:'McDonald's' is one company.
 
 import { compareDayKeys, nextDayKey } from '@/lib/format';
-import { OCTAGON_AXES, type OctagonAxis } from '@/lib/people';
+import { OCTAGON_AXES, type OctagonAxis } from '@/lib/octagonAxes';
 import { isPlatformKey, platformFromName } from '@/lib/gameInfo';
 import { TASTE_KEYS, type TasteAxis } from '@/lib/pinTaste';
 import { CAR_PERF_KEYS, type CarPerfAxis } from '@/lib/pinCarPerf';

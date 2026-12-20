@@ -215,7 +215,7 @@ export async function regionalRestaurants(city: string): Promise<{ restaurants: 
   const rows = await db.query<{ id: number }>(
     `SELECT "p"."id" FROM "Pin" AS "p" WHERE ${REGIONAL_OPENINGS} ORDER BY "p"."utcStartDateTime", "p"."id"`, [city, openingSources],
   );
-  let pins = rows.length ? toJson<PinJson[]>((await Pins.queryByIds(rows.map((row) => row.id))).pins) : [];
+  let pins = rows.length ? toJson<PinJson[]>((await Pins.queryByIds(rows.map((row) => row.id), { includeSummary: true })).pins) : [];
   const previewSnapshot = process.env.NODE_ENV === 'development' && !pins.length && city === 'San Diego';
   // Local data predates the published batch. Production always uses live pins,
   // including deletions and new regional openings, never this preview snapshot.

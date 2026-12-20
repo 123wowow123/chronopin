@@ -1105,6 +1105,81 @@ const CURATED_LINKS: { href: string; label: string; icon: IconName }[] = [
   { href: '/music', label: 'Music', icon: 'music' },
 ];
 
+export function WeatherPopover({ onClose }: { onClose: () => void }) {
+  const panel = usePanelWidth(true);
+  const trades = usePublicTrades(true);
+  const { weather } = useFormattedLocalWeather();
+  const t = useT();
+  return (
+    <div style={panel} className="floating absolute end-3 top-full sm:end-5 z-50 mt-2 flex max-h-[calc(100dvh-5rem)] w-[44rem] max-w-[calc(100vw-1rem)] flex-col overflow-hidden">
+      <LocalWeatherRow className="shrink-0" />
+      {/* Only what is under the weather row scrolls, as under the bell's heading. */}
+      <div className="min-h-0 overflow-y-auto scroll-thumb">
+        <HoroscopeRow className="border-t border-line" onNavigate={onClose} />
+        <div className="peer border-b border-line empty:hidden"><NotificationItems {...trades} guest onNavigate={onClose} /></div>
+        <ul className={`pt-1.5 ${weather ? 'peer-empty:border-t peer-empty:border-line' : ''}`}>
+          <li className="px-1.5">
+            <Link href="/people" onClick={onClose} className="flex items-center gap-3 rounded-lg px-2.5 py-2 text-sm font-medium text-ink hover:bg-raised hover:no-underline">
+              <Icon name="users" className="size-4 text-muted" />
+              People
+            </Link>
+          </li>
+          <li className="px-1.5">
+            <Link href="/forecasts" onClick={onClose} className="flex items-center gap-3 rounded-lg px-2.5 py-2 text-sm font-medium text-ink hover:bg-raised hover:no-underline">
+              <Icon name="trending-up" className="size-4 text-muted" />
+              {t('nav.forecasts')}
+            </Link>
+          </li>
+          <li className="px-1.5">
+            <Link href="/trades" onClick={onClose} className="flex items-center gap-3 rounded-lg px-2.5 py-2 text-sm font-medium text-ink hover:bg-raised hover:no-underline">
+              <Icon name="trending-up" className="size-4 text-muted" />
+              {t('notifications.tradesToday')}
+            </Link>
+          </li>
+        </ul>
+        <div className="px-4 pt-2.5 pb-1 text-[11px] font-semibold tracking-wider text-subtle uppercase">Curated</div>
+        <ul className="pb-1.5">
+          {CURATED_LINKS.map((item) => (
+            <li key={item.href} className="px-1.5">
+              <Link href={item.href} onClick={onClose} className="flex items-center gap-3 rounded-lg px-2.5 py-2 text-sm font-medium text-ink hover:bg-raised hover:no-underline">
+                <Icon name={item.icon} className="size-4 text-muted" />
+                {item.label}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </div>
+  );
+}
+
+export function DrawerTradesBody({ onNavigate }: { onNavigate?: () => void }) {
+  const trades = usePublicTrades(true);
+  return (
+    <div className="px-2 pb-2.5">
+      <NotificationItems {...trades} guest controlled onNavigate={onNavigate} />
+    </div>
+  );
+}
+
+export function NotificationPopover({ onClose }: { onClose: () => void }) {
+  const panel = usePanelWidth(true);
+  const list = useNotificationList(true);
+  const t = useT();
+  return (
+    <div style={panel} className="floating absolute end-3 top-full sm:end-5 z-50 mt-2 max-h-[calc(100dvh-5rem)] w-[44rem] max-w-[calc(100vw-1rem)] overflow-y-auto scroll-thumb">
+      <LocalWeatherRow className="border-b border-line" />
+      <HoroscopeRow className="border-b border-line" onNavigate={onClose} />
+      <PremiumRow className="border-b border-line" onNavigate={onClose} />
+      <Link href="/notifications" onClick={onClose} className="group/head flex items-center justify-between border-b border-line px-4 py-2.5 text-sm font-semibold text-ink hover:bg-raised hover:no-underline">
+        {t('notifications.title')}
+        <Icon name="back" className="size-4 rotate-180 text-subtle transition-transform group-hover/head:translate-x-0.5 rtl:rotate-0 rtl:group-hover/head:-translate-x-0.5" />
+      </Link>
+      <NotificationItems {...list} onNavigate={onClose} />
+    </div>
+  );
+}
+
 // In the bell's place for visitors who are not signed in (lg and up): the
 // weather icon, with the weather row in a panel under it. Keep the menu
 // accessible even when weather or location is unavailable.
