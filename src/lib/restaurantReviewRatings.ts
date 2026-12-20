@@ -1,4 +1,5 @@
-import type { RestaurantDishReview } from './restaurantMenus';
+import { menuNoteRating, type MenuNoteRating, type RestaurantDishReview, type RestaurantMenu } from './restaurantMenuHelpers';
+export { menuNoteRating, type MenuNoteRating };
 
 // Editorial estimates from the saved excerpts, not scores published by their sources.
 // Descriptions without an assessment deliberately have no estimate.
@@ -1225,6 +1226,7 @@ const estimates: Record<string, number> = {
 };
 
 export function inferredReviewRating(review: RestaurantDishReview): number | null {
+  if (review.inferredRating !== undefined) return review.inferredRating;
   const quote = review.quote.trim();
   return Object.hasOwn(estimates, quote) ? estimates[quote] : null;
 }
@@ -1234,15 +1236,19 @@ export function inferredMenuItemRating(reviews: RestaurantDishReview[] = []): nu
   return ratings.length ? ratings.reduce((total, rating) => total + rating, 0) / ratings.length : null;
 }
 
-// A menu item note can carry a saved snapshot such as "★ 5.0 average of 5 Yelp
-// reviews that mention it (read December 12, 2026)". The menu shows that as a
-// star and number, so the sentence is split off the note.
-const NOTE_RATING = /★\s*(\d(?:\.\d)?)\s+average of (\d+) ([A-Za-z]+) reviews? that mention(?:s)? it(?: \(read ([^)]+)\))?\.?/;
-export type MenuNoteRating = { rating: number; count: number; provider: string; readDate?: string };
-export function menuNoteRating(note: string | undefined): { rating: MenuNoteRating | null; text: string } {
-  const match = note ? NOTE_RATING.exec(note) : null;
-  if (!note || !match) return { rating: null, text: note ?? '' };
-  const rating = Number(match[1]);
-  if (!(rating >= 0 && rating <= 5)) return { rating: null, text: note };
-  return { rating: { rating, count: Number(match[2]), provider: match[3], readDate: match[4] }, text: note.replace(match[0], '').replace(/\s{2,}/g, ' ').trim() };
+export function attachInferredMenuRatings(menus: RestaurantMenu[]): RestaurantMenu[] {
+  return menus.map((menu) => ({
+    ...menu,
+    items: menu.items.map((item) => {
+      if (!item.reviews?.length) return item;
+      let changed = false;
+      const reviews = item.reviews.map((review) => {
+        const rating = inferredReviewRating(review);
+        if (rating == null || review.inferredRating === rating) return review;
+        changed = true;
+        return { ...review, inferredRating: rating };
+      });
+      return changed ? { ...item, reviews } : item;
+    }),
+  }));
 }

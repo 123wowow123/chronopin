@@ -21,6 +21,7 @@ import { analyticsScript } from '@/lib/analytics';
 import { siteName, siteUrl } from '@/lib/appConfig';
 import { isRtl, languageTag, localeOr, LOCALES } from '@/lib/i18n/config';
 import { getMessages } from '@/lib/i18n/messages';
+import { rootClientMessages } from '@/lib/i18n/clientMessages';
 import { alternates, getT } from '@/lib/i18n/server';
 import { DEFAULT_SITE_VERIFICATION, type SiteVerificationSetting } from '@/lib/siteVerification';
 import { themeScript } from '@/lib/theme';
@@ -137,7 +138,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
         >
           {t('nav.skipToContent')}
         </Anchor>
-        <I18nProvider locale={locale} messages={messages}>
+        <I18nProvider locale={locale} messages={rootClientMessages(messages)}>
           <MusicPlayerProvider>
             <NavigationProgressBar />
             {/* It reads the admin's ad placements from the database, which a prerendered page (the About page) cannot at build time: a per-request hole, holding the bar's height meanwhile. */}

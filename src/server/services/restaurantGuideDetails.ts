@@ -3,6 +3,7 @@ import { restaurantPinPhotos } from './restaurantPhotos';
 import * as db from '@/server/db';
 import { listSpecialVenues } from '@/server/model/restaurantSpecialVenue';
 import { restaurantDishImages, restaurantMenuFor, restaurantSourceKey } from '@/lib/restaurantMenus';
+import { attachInferredMenuRatings } from '@/lib/restaurantReviewRatings';
 import { restaurantDetailsFor } from '@/lib/restaurantDetails';
 import { listRestaurantContent } from '@/server/model/restaurantContent';
 import { restaurantRating, type RestaurantDetails } from '@/lib/restaurantSort';
@@ -62,7 +63,7 @@ export async function restaurantGuideDetails(restaurants: Restaurant[], tops: To
     // Match native pin precedence without discarding later dishes or menus.
     const mergedMenus = new Map((record?.profile.menu?.menus ?? []).map((menu) => [menu.label, menu]));
     for (const menu of profile?.menus ?? []) mergedMenus.set(menu.label, menu);
-    const menus = [...mergedMenus.values()].filter((menu) => menu.items.length || menu.pages?.length || menu.coverage === 'link');
+    const menus = attachInferredMenuRatings([...mergedMenus.values()].filter((menu) => menu.items.length || menu.pages?.length || menu.coverage === 'link'));
     result[source.id] = { ...result[source.id], menus };
     if (!profile) continue;
     const venueKids = profile.menus?.some(hasKidsMenu);

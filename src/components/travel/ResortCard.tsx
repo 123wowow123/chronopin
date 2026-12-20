@@ -11,7 +11,7 @@ import { useT } from '@/lib/client/i18n';
 import type { MessageKey } from '@/lib/i18n/translate';
 import { pinPath } from '@/lib/seo';
 import type { HotelReview } from '@/lib/pinHotel';
-import { getResortPricePerNight, type TravelResortPin } from '@/lib/travel';
+import { fallbackPricePerNight, type TravelResortPin } from '@/lib/travelClient';
 import { distanceKm, formatDistance } from '@/lib/distance';
 import { usesImperial } from '@/lib/weather';
 import type { ViewerPlace } from '@/lib/client/viewerPlace';
@@ -81,8 +81,7 @@ export function ResortCard({
   const name = resort.productName ?? resort.title;
   const blurb = resortBlurb(resort);
   const hotel = resort.hotel;
-  const price = resort.pricePerNight ?? getResortPricePerNight(
-    resort.id,
+  const price = resort.pricePerNight ?? fallbackPricePerNight(
     resort.priceLowerBound ?? resort.price,
     resort.priceCurrency,
     resort.priceUpperBound,

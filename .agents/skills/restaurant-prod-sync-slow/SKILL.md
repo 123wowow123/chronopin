@@ -813,3 +813,21 @@ Google Maps, one venue per lookup, same matcher flow. Saved on prod:
 - Checked, nothing usable: 333 Pacific (no Maps menu data), West End Del Mar (one snippet listed three dishes), Working Class (only a multi-dish, garbled Coconut Shrimp snippet), Pacific Catch reviews (trio not named).
 - The prod token had expired (401); refreshed with `refresh_admin_login.sh` mid-run, then re-ran the same save.
 - Still unchecked: Coral Del Mar, Fogo de Chão, Amalfi San Marcos, Little Frenchie, Limoncello, Casa Nori, Ali Baba, Brigantine La Mesa and the rest of `sdq3`.
+
+### San Diego round 3c (2026-12-19)
+- Saved: nothing. Checked Coral Del Mar (skewers snippets name many dishes or are complaints), Little Frenchie and Fogo de Chão (no Maps menu data), Brigantine La Mesa (oyster snippets don't name the oyster shooters).
+- Yield on the long tail of San Diego is now very low (0 of 4 venues). Remaining: Amalfi San Marcos, Limoncello, Casa Nori, Ali Baba and the rest of `sdq3`.
+
+## Dallas/Houston/Austin leftovers (2026-12-19)
+
+Gap lists regenerated from fresh prod into `scratchpad/rank7.json`; `js.py <id>` prints the Maps URL and the matcher call with drink-like names filtered out (wine/beer lines in a menu leak into the gap list otherwise).
+- Saved reviews: Jonathan's East End (480, Peruvian Ceviche), Federal Grill Hedwig (488, Bang Bang Shrimp), Coppa Osteria (814, Hazelnut Chocolate Cake).
+- Saved photo: Grotto Houston (485, Mussels Marechiaro, readback shows the blob URL).
+- Checked, nothing usable: Flora (multi-dish snippets), Swift's Attic and Casa Bianca (no single-dish quote), Grotto reviews (multi-dish).
+- Trap: Coppa's prod item name carries a description in parentheses ("Hazelnut Chocolate Cake (hazelnut gelato, ...)"); the first save printed nothing until I used the full name.
+- Still unchecked: Houston Marigold Club, Kitchen Rumors, Casa Do Brasil, Chama Gaucha, Uchi, Potente; Dallas Dakota's, Cane Rosso x2, Fish City Grill, Hudson House, Winsome Prime, Corrientes 348, Doughbird, Culpepper, SER; Austin Bulevar, Nômadé, Peached Tortilla, TenTen, Kitsu Nori, Uchiko, Carve x2.
+
+### Dallas leftovers pass 2 (2026-12-19)
+- Saved: nothing. Fish City Grill (428) Crispy Calamari photo rejected: it carries a photographer's watermark across the top. Dakota's and Winsome Prime had no Maps menu data.
+- Diminishing returns: the remaining Dallas/Houston/Austin venues have 1-4 gaps each, mostly bundles or drinks, and the last 12 venues produced 4 saves. Stop here unless new gaps appear after prod changes; re-run the rank7 generation first.
+- Unchecked: Cane Rosso x2, Hudson House Addison, Corrientes 348, Doughbird, Culpepper, SER; Houston Marigold, Kitchen Rumors, Casa Do Brasil, Chama Gaucha, Uchi, Potente; Austin Bulevar, Nômadé, Peached Tortilla, TenTen, Kitsu Nori, Uchiko, Carve x2.

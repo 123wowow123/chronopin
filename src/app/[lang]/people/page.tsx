@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { connection } from 'next/server';
 import { Suspense } from 'react';
 import { PeopleDirectory, type DirectoryGroup } from '@/components/person/PeopleDirectory';
+import { I18nScope } from '@/components/I18nScope';
 import { siteName } from '@/lib/appConfig';
 import { alternates, getT } from '@/lib/i18n/server';
 import { foldRoles, isFormer, isPolitical, PERSON_ROLES, type PersonRole } from '@/lib/people';
@@ -102,8 +103,8 @@ async function People() {
   const tabs: DirectoryGroup[] = [{ key: 'all', heading: t('person.all'), people: everyone }, ...groups];
   const defaultKey = 'all';
   return (
-    <>
+    <I18nScope namespaces={['person', 'profile']}>
       <PeopleDirectory groups={tabs} defaultKey={defaultKey} title={t('person.indexTitle')} description={t('person.indexDescription', { site: siteName })} />
-    </>
+    </I18nScope>
   );
 }

@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { SearchResults } from '@/components/timeline/SearchResults';
+import { I18nScope } from '@/components/I18nScope';
 import { dayKeyIn, monthDayOf } from '@/lib/format';
 import { DEFAULT_POSTED_WITHIN, spanFromParam } from '@/lib/postedSpan';
 import { toCardPins } from '@/lib/sanitize';
@@ -39,7 +40,9 @@ export async function generateMetadata({ searchParams }: Props): Promise<Metadat
 export default function SearchPage({ searchParams }: Props) {
   return (
     <main>
-      <Results searchParams={searchParams} />
+      <I18nScope namespaces={['person', 'election']}>
+        <Results searchParams={searchParams} />
+      </I18nScope>
     </main>
   );
 }

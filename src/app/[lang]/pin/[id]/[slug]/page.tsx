@@ -143,7 +143,7 @@ import { WATER_BASIS_WORDS, coolingSegments, powerSourceSegments, datacenterSear
 import type { PinCandidateJson } from '@/lib/candidates';
 import type { PinCompetitorJson } from '@/lib/competitors';
 import type { PinJson } from '@/lib/types';
-import { companyWebsite, duplicateGroupPins, pinById, pinTranslatedLocales, pinCandidates, pinCompetitors, pinEventInfo, pinPower, pinEnergy, pinDatacenter, pinProject, pinPurpose, pinProTips, pinDam, pinMarketImpact, pinForecast, pinHasSiteShape, pinPerf, pinCarPerf, pinGasCarPerf, pinGamePerf, pinAircraftPerf, pinVideoPerf, pinLlmPerf, pinModelTraining, pinServiceStatus, pinDining, pinFactory, pinRestaurantData, pinIndustries, pinHotel, pinCriticReviews, pinGameInfo, pinSteamApps, pinSales, pinTaste, pinComments, pinUpdates, threadPins, pinCompanyHub, timelineVideo, adPlacements, adsenseSlots, hideThinPins, pinAlternateNames } from '@/server/services/pages';
+import { companyWebsite, duplicateGroupPins, EMPTY_PIN_ENRICHMENT, pinById, pinEnrichmentBundle, pinTranslatedLocales, pinServiceStatus, pinRestaurantData, pinIndustries, pinComments, threadPins, pinCompanyHub, timelineVideo, adPlacements, adsenseSlots, hideThinPins } from '@/server/services/pages';
 import { soft } from '@/server/util/soft';
 import { viewerTimeZone, viewerUser } from '@/server/viewer';
 import { getLocale, getT } from '@/lib/i18n/server';
@@ -218,48 +218,63 @@ async function PinContent({ params, searchParams }: Pick<Props, 'params' | 'sear
   const event = isAttendableEvent(pin);
   // A museum or park sells admission, not a dated event: same ticket panel.
   const venue = !event && isTicketedVenue(pin);
-  const [updates, timeZone, organizerUrl, eventInfo, power, energy, datacenter, project, purpose, proTips, dam, marketImpact, forecast, hasSiteShape, perf, gameInfo, sales, taste, carPerf, gasCarPerf, gamePerf, aircraftPerf, videoPerf, llmPerf, modelTraining, dining, factory, industries, hotel, criticReviews, candidates, competitors, ads, adsense, viewer, alternateNames, serviceStatus, steamApps] = await Promise.all([
-    soft(pinUpdates(pin.id), [], 'pinUpdates'),
+  const isGamingPin = Boolean(pin.categories?.includes('Gaming'));
+  const [
+    enrichment,
+    timeZone,
+    organizerUrl,
+    industries,
+    ads,
+    adsense,
+    viewer,
+    serviceStatus,
+  ] = await Promise.all([
+    soft(pinEnrichmentBundle(pin.id, t.locale, { gaming: isGamingPin }), EMPTY_PIN_ENRICHMENT, 'pinEnrichmentBundle'),
     viewerTimeZone(),
     (event || venue) && pin.companyId ? companyWebsite(pin.companyId) : null,
-    // Any pin may carry a hand-entered reading (a Food pin for a wine expo), so
-    // the panel does not wait on the category; the Event markup still does.
-    soft(pinEventInfo(pin.id), null, 'pinEventInfo'),
-    soft(pinPower(pin.id), null, 'pinPower'),
-    soft(pinEnergy(pin.id), null, 'pinEnergy'),
-    soft(pinDatacenter(pin.id), null, 'pinDatacenter'),
-    soft(pinProject(pin.id), null, 'pinProject'),
-    soft(pinPurpose(pin.id), null, 'pinPurpose'),
-    soft(pinProTips(pin.id, t.locale), [], 'pinProTips'),
-    soft(pinDam(pin.id), null, 'pinDam'),
-    soft(pinMarketImpact(pin.id), null, 'pinMarketImpact'),
-    soft(pinForecast(pin.id), null, 'pinForecast'),
-    soft(pinHasSiteShape(pin.id), false, 'pinHasSiteShape'),
-    soft(pinPerf(pin.id), null, 'pinPerf'),
-    pin.categories?.includes('Gaming') ? soft(pinGameInfo(pin.id), null, 'pinGameInfo') : null,
-    soft(pinSales(pin.id), [], 'pinSales'),
-    soft(pinTaste(pin.id), null, 'pinTaste'),
-    soft(pinCarPerf(pin.id), null, 'pinCarPerf'),
-    soft(pinGasCarPerf(pin.id), null, 'pinGasCarPerf'),
-    pin.categories?.includes('Gaming') ? soft(pinGamePerf(pin.id), null, 'pinGamePerf') : null,
-    soft(pinAircraftPerf(pin.id), null, 'pinAircraftPerf'),
-    soft(pinVideoPerf(pin.id), null, 'pinVideoPerf'),
-    soft(pinLlmPerf(pin.id), null, 'pinLlmPerf'),
-    soft(pinModelTraining(pin.id), null, 'pinModelTraining'),
-    soft(pinDining(pin.id), null, 'pinDining'),
-    soft(pinFactory(pin.id), null, 'pinFactory'),
     soft(pinIndustries(pin.id, [...(pin.categories ?? []), ...(pin.tags?.map((tag) => tag.name) ?? [])], pin.title), [], 'pinIndustries'),
-    soft(pinHotel(pin.id), null, 'pinHotel'),
-    soft(pinCriticReviews(pin.id), null, 'pinCriticReviews'),
-    soft(pinCandidates(pin.id), [], 'pinCandidates'),
-    soft(pinCompetitors(pin.id), [], 'pinCompetitors'),
     adPlacements(),
     adsenseSlots(),
     viewerUser(),
-    soft(pinAlternateNames(pin.id), [], 'pinAlternateNames'),
-    pin.categories?.includes('AI Models') || pin.tags?.some((tag) => tag.name === 'AI Models') ? soft(pinServiceStatus(pin.id, pin.title), null, 'pinServiceStatus') : PRODUCT_STATUS_TITLE.test(pin.title) ? soft(pinServiceStatus(pin.id, pin.title, false), null, 'pinServiceStatus') : null,
-    pin.categories?.includes('Gaming') ? soft(pinSteamApps(pin.id), [], 'pinSteamApps') : [],
+    pin.categories?.includes('AI Models') || pin.tags?.some((tag) => tag.name === 'AI Models')
+      ? soft(pinServiceStatus(pin.id, pin.title), null, 'pinServiceStatus')
+      : PRODUCT_STATUS_TITLE.test(pin.title)
+        ? soft(pinServiceStatus(pin.id, pin.title, false), null, 'pinServiceStatus')
+        : null,
   ]);
+  const {
+    updates,
+    eventInfo,
+    power,
+    energy,
+    datacenter,
+    project,
+    purpose,
+    proTips,
+    dam,
+    marketImpact,
+    forecast,
+    hasSiteShape,
+    perf,
+    gameInfo,
+    sales,
+    taste,
+    carPerf,
+    gasCarPerf,
+    gamePerf,
+    aircraftPerf,
+    videoPerf,
+    llmPerf,
+    modelTraining,
+    dining,
+    factory,
+    hotel,
+    criticReviews,
+    candidates,
+    competitors,
+    alternateNames,
+    steamApps,
+  } = enrichment;
   // Google ads only for a viewer old enough, like the Amazon ones.
   const google = adsenseAllowed(ageOn(viewer?.birthday)) ? adsense : {};
   // An AI model pin gets the cost/quality chart; the chart asks for its own data.

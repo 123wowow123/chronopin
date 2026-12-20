@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { connection } from 'next/server';
 import { Suspense } from 'react';
 import { ConstructionExplorer } from '@/components/construction/ConstructionExplorer';
+import { I18nScope } from '@/components/I18nScope';
 import Link from '@/components/ui/Link';
 import { siteName } from '@/lib/appConfig';
 import { alternates, getT } from '@/lib/i18n/server';
@@ -35,7 +36,9 @@ export async function generateMetadata({ searchParams }: Props): Promise<Metadat
 export default function ConstructionPage({ searchParams }: Props) {
   return (
     <Suspense fallback={<div className="mx-auto h-[70vh] max-w-[120rem] animate-pulse rounded-xl bg-panel" aria-busy="true" />}>
-      <Construction searchParams={searchParams} />
+      <I18nScope namespaces={['guides']}>
+        <Construction searchParams={searchParams} />
+      </I18nScope>
     </Suspense>
   );
 }

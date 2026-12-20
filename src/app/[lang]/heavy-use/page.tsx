@@ -7,6 +7,7 @@ import { getUser } from '@/server/auth';
 import HeavyUserPlan from '@/server/model/heavyUserPlan';
 import { stripeConfigured } from '@/server/stripe';
 import { HeavyPlans } from './HeavyPlans';
+import { I18nScope } from '@/components/I18nScope';
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getT();
@@ -29,6 +30,7 @@ export default async function HeavyUse({ searchParams }: { searchParams: Promise
     text: t(`heavy.perk${n}Text` as MessageKey),
   }));
   return (
+    <I18nScope namespaces={['heavy']}>
     <main className="mx-auto max-w-5xl px-1.5 pt-6 pb-20 sm:px-6">
       <section className="relative mb-12 overflow-hidden rounded-2xl border border-line bg-raised px-6 py-12 text-center sm:px-12 sm:py-16">
         <div aria-hidden className="pointer-events-none absolute -top-24 -right-24 size-72 rounded-full bg-accent/15 blur-3xl" />
@@ -105,5 +107,6 @@ export default async function HeavyUse({ searchParams }: { searchParams: Promise
         </dl>
       </section>
     </main>
+    </I18nScope>
   );
 }

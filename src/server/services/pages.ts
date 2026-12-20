@@ -9,6 +9,7 @@ import { forecastSlugsForNames } from '../model/industryForecast';
 // own words.
 
 import { cacheLife, cacheTag } from 'next/cache';
+import * as db from '../db';
 import { getPersonalBag, getSliderTyping, getAdPlacements, getAdsenseSlots, getHideThinPins, getTimelineVideo } from '../model/appSetting';
 import Company from '../model/company';
 import Favorite from '../model/favorite';
@@ -796,4 +797,263 @@ export async function pinRestaurantData(id: number, sourceUrl: string) {
   cacheTag(TAGS.pin(id), TAGS.restaurantContent);
   const { restaurantPinDataFor } = await import('./restaurantContent');
   return restaurantPinDataFor(sourceUrl);
+}
+
+export type PinEnrichmentBundle = {
+  updates: PinUpdateJson[];
+  eventInfo: PinEventInfoJson | null;
+  power: PinPowerJson | null;
+  energy: PinEnergyJson | null;
+  datacenter: PinDatacenterJson | null;
+  project: PinProjectJson | null;
+  purpose: PinPurposeJson | null;
+  proTips: PinProTipJson[];
+  dam: PinDamJson | null;
+  marketImpact: PinMarketImpactJson | null;
+  forecast: PinForecastJson | null;
+  hasSiteShape: boolean;
+  perf: PinPerfJson | null;
+  gameInfo: PinGameInfoJson | null;
+  sales: PinSalesJson[];
+  taste: PinTasteJson | null;
+  carPerf: PinCarPerfJson | null;
+  gasCarPerf: PinGasCarPerfJson | null;
+  gamePerf: PinGamePerfJson | null;
+  aircraftPerf: PinAircraftPerfJson | null;
+  videoPerf: PinVideoPerfJson | null;
+  llmPerf: PinLlmPerfJson | null;
+  modelTraining: PinModelTrainingJson | null;
+  dining: PinDiningJson | null;
+  factory: Awaited<ReturnType<typeof factoryForPin>>;
+  hotel: PinHotelJson | null;
+  criticReviews: PinCriticReviewsJson | null;
+  candidates: PinCandidateJson[];
+  competitors: PinCompetitorJson[];
+  alternateNames: AlternateNameJson[];
+  steamApps: SteamApp[];
+};
+
+export const EMPTY_PIN_ENRICHMENT: PinEnrichmentBundle = {
+  updates: [],
+  eventInfo: null,
+  power: null,
+  energy: null,
+  datacenter: null,
+  project: null,
+  purpose: null,
+  proTips: [],
+  dam: null,
+  marketImpact: null,
+  forecast: null,
+  hasSiteShape: false,
+  perf: null,
+  gameInfo: null,
+  sales: [],
+  taste: null,
+  carPerf: null,
+  gasCarPerf: null,
+  gamePerf: null,
+  aircraftPerf: null,
+  videoPerf: null,
+  llmPerf: null,
+  modelTraining: null,
+  dining: null,
+  factory: null,
+  hotel: null,
+  criticReviews: null,
+  candidates: [],
+  competitors: [],
+  alternateNames: [],
+  steamApps: [],
+};
+
+// Consolidates 31 cold pin-page enrichment lookups into a single indexed
+// presence probe SQL query (1 pool checkout, <1 ms), loading rows only for the
+// 1-3 domain tables actually populated on this pin, and storing a single
+// 'use cache' entry instead of ~30 null entries per pin.
+export async function pinEnrichmentBundle(
+  id: number,
+  locale: Locale = 'en',
+  { gaming = false }: { gaming?: boolean } = {},
+): Promise<PinEnrichmentBundle> {
+  'use cache';
+  cacheLife('hours');
+  const [present] = await db.query<{
+    updates: boolean;
+    eventInfo: boolean;
+    power: boolean;
+    energy: boolean;
+    datacenter: boolean;
+    project: boolean;
+    purpose: boolean;
+    proTips: boolean;
+    dam: boolean;
+    marketImpact: boolean;
+    forecast: boolean;
+    hasSiteShape: boolean;
+    perf: boolean;
+    gameInfo: boolean;
+    sales: boolean;
+    taste: boolean;
+    carPerf: boolean;
+    gasCarPerf: boolean;
+    gamePerf: boolean;
+    aircraftPerf: boolean;
+    videoPerf: boolean;
+    llmPerf: boolean;
+    modelTraining: boolean;
+    dining: boolean;
+    factory: boolean;
+    hotel: boolean;
+    criticReviews: boolean;
+    candidates: boolean;
+    competitors: boolean;
+    steamApps: boolean;
+  }>(
+    `SELECT
+       EXISTS (SELECT 1 FROM "PinUpdate" WHERE "pinId" = $1) AS "updates",
+       EXISTS (SELECT 1 FROM "PinEventInfo" WHERE "pinId" = $1) AS "eventInfo",
+       EXISTS (SELECT 1 FROM "PinPower" WHERE "pinId" = $1) AS "power",
+       EXISTS (SELECT 1 FROM "PinEnergy" WHERE "pinId" = $1) AS "energy",
+       EXISTS (SELECT 1 FROM "PinDatacenter" WHERE "pinId" = $1) AS "datacenter",
+       EXISTS (SELECT 1 FROM "PinProject" WHERE "pinId" = $1) AS "project",
+       EXISTS (SELECT 1 FROM "PinPurpose" WHERE "pinId" = $1) AS "purpose",
+       EXISTS (SELECT 1 FROM "PinProTip" WHERE "pinId" = $1) AS "proTips",
+       EXISTS (SELECT 1 FROM "PinDam" WHERE "pinId" = $1) AS "dam",
+       EXISTS (SELECT 1 FROM "PinMarketImpact" WHERE "pinId" = $1) AS "marketImpact",
+       EXISTS (SELECT 1 FROM "PinForecast" WHERE "pinId" = $1) AS "forecast",
+       EXISTS (SELECT 1 FROM "PinSiteShape" WHERE "pinId" = $1) AS "hasSiteShape",
+       EXISTS (SELECT 1 FROM "PinPerf" WHERE "pinId" = $1) AS "perf",
+       ($2::boolean AND EXISTS (SELECT 1 FROM "PinGameInfo" WHERE "pinId" = $1)) AS "gameInfo",
+       EXISTS (SELECT 1 FROM "PinSales" WHERE "pinId" = $1) AS "sales",
+       EXISTS (SELECT 1 FROM "PinTaste" WHERE "pinId" = $1) AS "taste",
+       EXISTS (SELECT 1 FROM "PinCarPerf" WHERE "pinId" = $1) AS "carPerf",
+       EXISTS (SELECT 1 FROM "PinGasCarPerf" WHERE "pinId" = $1) AS "gasCarPerf",
+       ($2::boolean AND EXISTS (SELECT 1 FROM "PinGamePerf" WHERE "pinId" = $1)) AS "gamePerf",
+       EXISTS (SELECT 1 FROM "PinAircraftPerf" WHERE "pinId" = $1) AS "aircraftPerf",
+       EXISTS (SELECT 1 FROM "PinVideoPerf" WHERE "pinId" = $1) AS "videoPerf",
+       EXISTS (SELECT 1 FROM "PinLlmPerf" WHERE "pinId" = $1) AS "llmPerf",
+       EXISTS (SELECT 1 FROM "PinModelTraining" WHERE "pinId" = $1) AS "modelTraining",
+       EXISTS (SELECT 1 FROM "PinDining" WHERE "pinId" = $1) AS "dining",
+       EXISTS (SELECT 1 FROM "PinFactory" WHERE "pinId" = $1) AS "factory",
+       EXISTS (SELECT 1 FROM "PinHotel" WHERE "pinId" = $1) AS "hotel",
+       EXISTS (SELECT 1 FROM "PinCriticReview" WHERE "pinId" = $1) AS "criticReviews",
+       EXISTS (SELECT 1 FROM "PinCandidate" WHERE "pinId" = $1) AS "candidates",
+       EXISTS (SELECT 1 FROM "PinCompetitor" WHERE "pinId" = $1) AS "competitors",
+       ($2::boolean AND EXISTS (SELECT 1 FROM "PinSteamApp" WHERE "pinId" = $1)) AS "steamApps"`,
+    [id, gaming],
+  );
+  if (!present) {
+    cacheTag(TAGS.pin(id));
+    return EMPTY_PIN_ENRICHMENT;
+  }
+
+  const [
+    rawUpdates,
+    eventInfo,
+    power,
+    energy,
+    datacenter,
+    project,
+    purpose,
+    proTips,
+    dam,
+    marketImpact,
+    forecast,
+    perf,
+    gameInfo,
+    sales,
+    taste,
+    carPerf,
+    gasCarPerf,
+    gamePerf,
+    aircraftPerf,
+    videoPerf,
+    llmPerf,
+    modelTraining,
+    dining,
+    factory,
+    hotel,
+    criticReviews,
+    candidates,
+    competitors,
+    alternateNames,
+    steamApps,
+  ] = await Promise.all([
+    present.updates ? PinUpdate.forPin(id) : Promise.resolve([]),
+    present.eventInfo ? eventInfoForPin(id) : Promise.resolve(null),
+    present.power ? powerForPin(id) : Promise.resolve(null),
+    present.energy ? energyForPin(id) : Promise.resolve(null),
+    present.datacenter ? datacenterForPin(id) : Promise.resolve(null),
+    present.project ? projectForPin(id) : Promise.resolve(null),
+    present.purpose ? purposeForPin(id) : Promise.resolve(null),
+    present.proTips ? proTipsForPin(id, locale) : Promise.resolve([]),
+    present.dam ? damForPin(id) : Promise.resolve(null),
+    present.marketImpact ? marketImpactForPin(id) : Promise.resolve(null),
+    present.forecast ? forecastForPin(id) : Promise.resolve(null),
+    present.perf ? perfForPin(id) : Promise.resolve(null),
+    present.gameInfo ? gameInfoForPin(id) : Promise.resolve(null),
+    present.sales ? salesForPin(id) : Promise.resolve([]),
+    present.taste ? tasteForPin(id) : Promise.resolve(null),
+    present.carPerf ? carPerfForPin(id) : Promise.resolve(null),
+    present.gasCarPerf ? gasCarPerfForPin(id) : Promise.resolve(null),
+    present.gamePerf ? gamePerfForPin(id) : Promise.resolve(null),
+    present.aircraftPerf ? aircraftPerfForPin(id) : Promise.resolve(null),
+    present.videoPerf ? videoPerfForPin(id) : Promise.resolve(null),
+    present.llmPerf ? llmPerfForPin(id) : Promise.resolve(null),
+    present.modelTraining ? modelTrainingForPin(id) : Promise.resolve(null),
+    present.dining ? diningForPin(id) : Promise.resolve(null),
+    present.factory ? factoryForPin(id) : Promise.resolve(null),
+    present.hotel ? hotelForPin(id) : Promise.resolve(null),
+    present.criticReviews ? criticReviewsForPin(id) : Promise.resolve(null),
+    present.candidates ? candidatesForPin(id) : Promise.resolve([]),
+    present.competitors ? competitorsForPin(id) : Promise.resolve([]),
+    alternateNamesForPin(id),
+    present.steamApps ? steamAppsForPin(id) : Promise.resolve([]),
+  ]);
+
+  cacheTag(
+    TAGS.pin(id),
+    ...candidates.flatMap((c) => (c.work ? [TAGS.pin(c.work.id)] : [])),
+    ...competitors.flatMap((c) => (c.pin ? [TAGS.pin(c.pin.id)] : [])),
+  );
+
+  const updates = rawUpdates.map((update) => ({
+    ...update,
+    changes: update.changes.map(updateChange),
+  }));
+
+  return {
+    updates,
+    eventInfo,
+    power,
+    energy,
+    datacenter,
+    project,
+    purpose,
+    proTips,
+    dam,
+    marketImpact,
+    forecast,
+    hasSiteShape: present.hasSiteShape,
+    perf,
+    gameInfo,
+    sales,
+    taste,
+    carPerf,
+    gasCarPerf,
+    gamePerf,
+    aircraftPerf,
+    videoPerf,
+    llmPerf,
+    modelTraining,
+    dining,
+    factory,
+    hotel,
+    criticReviews,
+    candidates,
+    competitors,
+    alternateNames,
+    steamApps,
+  };
 }

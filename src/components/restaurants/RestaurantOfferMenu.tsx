@@ -4,10 +4,14 @@ import { useId, useState } from 'react';
 import Image from 'next/image';
 import Anchor from '@/components/ui/Anchor';
 import { RestaurantMenuTabs } from '@/components/pin/RestaurantMenuTabs';
-import { menuNoteRating } from '@/lib/restaurantReviewRatings';
 import { MenuItemReviews } from '@/components/pin/MenuItemReviews';
 import { isDrinkCategory } from '@/lib/menuCategories';
-import { restaurantMenuAmount, restaurantMenuCategories, type RestaurantMenu } from '@/lib/restaurantMenus';
+import {
+  menuNoteRating,
+  restaurantMenuAmount,
+  restaurantMenuCategories,
+  type RestaurantMenu,
+} from '@/lib/restaurantMenuHelpers';
 import styles from './RestaurantGuide.module.css';
 
 export function RestaurantOfferMenu({ menu, restaurant, pinId, specials = true, preferDrinks = false }: { menu?: RestaurantMenu; pinId?: number | null; restaurant: string; specials?: boolean; preferDrinks?: boolean }) {

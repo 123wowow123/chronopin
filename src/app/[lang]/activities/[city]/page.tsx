@@ -3,10 +3,12 @@ import { connection } from 'next/server';
 import { notFound } from 'next/navigation';
 import { Suspense } from 'react';
 import { ActivitiesView } from '@/components/activities/ActivitiesView';
-import { activityCity } from '@/lib/activities';
+import { ACTIVITY_RADII_KM, activitiesNearCity, activityCity } from '@/lib/activities';
 import { getT } from '@/lib/i18n/server';
 import { activityPins } from '@/server/services/activities';
 import { activityDescription, activityMetadata } from '../shared';
+
+const MAX_CITY_RADIUS_KM = Math.max(...ACTIVITY_RADII_KM);
 
 type Params = Promise<{ city: string }>;
 
@@ -31,6 +33,18 @@ async function ActivityCity({ params }: { params: Params }) {
   if (!known) notFound();
   await connection();
   const t = await getT();
-  const pins = await activityPins(t.locale);
-  return <ActivitiesView pins={pins} cityFilter={known.slug} serverNow={new Date().toISOString()} title={t('guides.activities.titleCity', { city: known.name })} description={activityDescription(t, known.slug)} path={`/activities/${known.slug}`} />;
+  const allPins = await activityPins(t.locale);
+  const availableCitySlugs = [...new Set(allPins.map((p) => p.activity.citySlug))];
+  const cityPins = activitiesNearCity(allPins, known, MAX_CITY_RADIUS_KM);
+  return (
+    <ActivitiesView
+      pins={cityPins}
+      availableCitySlugs={availableCitySlugs}
+      cityFilter={known.slug}
+      serverNow={new Date().toISOString()}
+      title={t('guides.activities.titleCity', { city: known.name })}
+      description={activityDescription(t, known.slug)}
+      path={`/activities/${known.slug}`}
+    />
+  );
 }

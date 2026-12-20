@@ -1,7 +1,7 @@
 import type { Translator } from '@/lib/i18n/translate';
 import type { Evidence } from '@/lib/referenceConfidence';
 import { HOTEL_AXES, HOTEL_KEYS, HOTEL_MAX, hasHotel, type HotelAxis, type PinHotelJson } from '@/lib/pinHotel';
-import type { PricePerNight } from '@/lib/travel';
+import type { PricePerNight } from '@/lib/travelClient';
 import { Cite } from './PinTaste';
 import { RefineLink } from './RefineLink';
 import { ReviewList } from './ReviewList';

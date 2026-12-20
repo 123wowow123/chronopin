@@ -70,6 +70,7 @@ async function askDevicePosition(): Promise<{ latitude: number; longitude: numbe
 
 export function ActivitiesView({
   pins,
+  availableCitySlugs,
   cityFilter,
   serverNow,
   title,
@@ -77,6 +78,7 @@ export function ActivitiesView({
   path,
 }: {
   pins: ActivityPin[];
+  availableCitySlugs?: readonly string[];
   cityFilter: string | null;
   serverNow: string;
   title: string;
@@ -100,7 +102,10 @@ export function ActivitiesView({
   }, []);
 
   const router = useRouter();
-  const cityTabSlugs = useMemo(() => new Set(pins.map((p) => p.activity.citySlug)), [pins]);
+  const cityTabSlugs = useMemo(
+    () => new Set(availableCitySlugs ?? pins.map((p) => p.activity.citySlug)),
+    [availableCitySlugs, pins],
+  );
   // Landing on the all-cities page opens the viewer's own city when there is a
   // guide for it, every visit. Choosing "All cities" in the nav sets STAY_KEY,
   // which skips the redirect for that one visit.
@@ -207,7 +212,7 @@ export function ActivitiesView({
     return 0;
   });
 
-  const cityTabs = ACTIVITY_CITIES.filter((c) => pins.some((p) => p.activity.citySlug === c.slug));
+  const cityTabs = ACTIVITY_CITIES.filter((c) => cityTabSlugs.has(c.slug));
   const placeName = city ? ga('placeCity', { city: city.name }) : ga('placeAll');
 
   const collection = {

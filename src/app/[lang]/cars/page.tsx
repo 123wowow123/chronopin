@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { connection } from 'next/server';
 import { Suspense } from 'react';
 import { ProductsView } from '@/components/products/ProductsView';
+import { I18nScope } from '@/components/I18nScope';
 import { siteName } from '@/lib/appConfig';
 import { alternates, getT } from '@/lib/i18n/server';
 import { MIN_INDEXED_CARS } from '@/lib/products';
@@ -31,7 +32,9 @@ export async function generateMetadata(): Promise<Metadata> {
 export default function CarsPage() {
   return (
     <Suspense fallback={<div className="mx-auto h-[70vh] max-w-7xl animate-pulse rounded-xl bg-panel" aria-busy="true" />}>
-      <Cars />
+      <I18nScope namespaces={['guides']}>
+        <Cars />
+      </I18nScope>
     </Suspense>
   );
 }

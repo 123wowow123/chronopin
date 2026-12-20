@@ -6,8 +6,21 @@ import { PreparedImage } from '@/components/ui/PreparedImage';
 import Anchor from '@/components/ui/Anchor';
 import { useMenuItemReviewSummary } from '@/lib/client/menuItemReviewSummaries';
 import { Icon } from '@/components/ui/Icon';
-import { restaurantDishImages, type RestaurantMenuItem } from '@/lib/restaurantMenus';
-import { inferredMenuItemRating, inferredReviewRating, menuNoteRating } from '@/lib/restaurantReviewRatings';
+import {
+  menuNoteRating,
+  restaurantDishImages,
+  type RestaurantDishReview,
+  type RestaurantMenuItem,
+} from '@/lib/restaurantMenuHelpers';
+
+function clientReviewRating(review: RestaurantDishReview): number | null {
+  return review.inferredRating ?? null;
+}
+
+function clientMenuItemRating(reviews: RestaurantDishReview[] = []): number | null {
+  const ratings = reviews.map(clientReviewRating).filter((r): r is number => r != null);
+  return ratings.length ? ratings.reduce((total, r) => total + r, 0) / ratings.length : null;
+}
 import { PinMediaFrame } from './PinMedia';
 import { PinReviews } from './PinReviews';
 import styles from './RestaurantMenu.module.css';
@@ -19,13 +32,13 @@ export function MenuItemReviews({ pinId, item, children, gallery = [], photoOnly
   const [open, setOpen] = useState(false);
   const summary = useMenuItemReviewSummary(pinId, item.name.trim());
   const count = (item.reviews?.length ?? 0) + (summary?.count ?? 0);
-  const estimates = (item.reviews ?? []).map(inferredReviewRating).filter((r): r is number => r != null);
+  const estimates = (item.reviews ?? []).map(clientReviewRating).filter((r): r is number => r != null);
   const readerCount = summary?.average == null ? 0 : summary.count;
   const fill: 'empty' | 'half' | 'solid' = readerCount && estimates.length ? 'half' : readerCount ? 'solid' : 'empty';
   const noted = menuNoteRating(item.note).rating;
   const rating = readerCount && estimates.length
     ? (summary!.average! * readerCount + estimates.reduce((t, r) => t + r, 0)) / (readerCount + estimates.length)
-    : summary?.average ?? inferredMenuItemRating(item.reviews) ?? noted?.rating ?? null;
+    : summary?.average ?? clientMenuItemRating(item.reviews) ?? noted?.rating ?? null;
   const label = rating != null ? rating === noted?.rating && !readerCount && !estimates.length
     ? `${item.name}: ${rating.toFixed(1)} out of 5, the average of ${noted.count} ${noted.provider} reviews that mention it${noted.readDate ? ` (read ${noted.readDate})` : ''}`
     : fill === 'half'
@@ -102,7 +115,7 @@ function ReviewDialog({ dialogRef, heading, item: initialItem, gallery, pinId, o
       {item.reviews?.length ? <ul className={styles.reviewSources}>{item.reviews.map((review) => <li key={review.sourceUrl} className={styles.reviewSourceCard}>
         <div className={styles.reviewSourceHeader}>
           <div className={styles.reviewSourceMeta}><span>{review.provider}</span>{review.publishedDate && <time dateTime={review.publishedDate}>{review.publishedDate}</time>}</div>
-          <InferredRatingBadge rating={inferredReviewRating(review)} />
+          <InferredRatingBadge rating={clientReviewRating(review)} />
         </div>
         <blockquote>“{review.quote}”</blockquote>
         <Anchor href={review.sourceUrl} target="_blank" rel="noopener noreferrer" className={styles.reviewSourceLink}><span>{review.title}</span><span aria-hidden="true">↗</span></Anchor>

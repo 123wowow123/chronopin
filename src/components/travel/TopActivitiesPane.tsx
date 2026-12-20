@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { Icon } from '@/components/ui/Icon';
 import { useT } from '@/lib/client/i18n';
 import type { MessageKey } from '@/lib/i18n/translate';
-import type { ResortActivity } from '@/lib/travel';
+import type { ResortActivity } from '@/lib/travelClient';
 
 export function TopActivitiesPane({
   activities,

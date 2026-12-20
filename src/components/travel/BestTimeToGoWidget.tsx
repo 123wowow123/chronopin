@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Icon } from '@/components/ui/Icon';
 import { useIntlLocale, useT } from '@/lib/client/i18n';
 import type { MessageKey } from '@/lib/i18n/translate';
-import { formatMonthRange, type BestTimeToGo } from '@/lib/travel';
+import { formatMonthRange, type BestTimeToGo } from '@/lib/travelClient';
 
 export function BestTimeToGoWidget({
   timing,

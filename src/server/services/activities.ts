@@ -38,7 +38,23 @@ export async function activityPins(locale: Locale = DEFAULT_LOCALE): Promise<Act
     const pin = id ? pinById.get(id) : undefined;
     // A translated pin gives the card its name and summary in the page's language;
     // the catalog's own words (venue, cost note, trip plan) stay as written.
-    if (pin) result.push({ ...pin, activity: pin.translatedTo ? { ...activity, name: pin.title.split(' — ')[0] || activity.name, description: pin.description || activity.description } : activity });
+    // Strip detail-page-only longFormSummary/references/reasoning before
+    // crossing the RSC -> Client boundary on /activities and /activities/[city].
+    if (pin) {
+      const {
+        longFormSummary: _longFormSummary,
+        references: _references,
+        dateConfidenceReasoning: _dateConfidenceReasoning,
+        delayReasoning: _delayReasoning,
+        ...leanPin
+      } = pin;
+      result.push({
+        ...leanPin,
+        activity: pin.translatedTo
+          ? { ...activity, name: pin.title.split(' — ')[0] || activity.name, description: pin.description || activity.description }
+          : activity,
+      });
+    }
   }
   return result;
 }

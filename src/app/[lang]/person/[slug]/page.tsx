@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { notFound, permanentRedirect } from 'next/navigation';
 import { Suspense } from 'react';
 import { PersonView } from '@/components/person/PersonView';
+import { I18nScope } from '@/components/I18nScope';
 import { siteName } from '@/lib/appConfig';
 import { localizePath } from '@/lib/i18n/config';
 import { alternates, getT } from '@/lib/i18n/server';
@@ -46,7 +47,9 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default function PersonRoute({ params }: Props) {
   return (
     <Suspense fallback={<div className="mx-auto h-[70vh] max-w-7xl animate-pulse rounded-xl bg-panel" aria-busy="true" />}>
-      <PersonContent params={params} />
+      <I18nScope namespaces={['person']}>
+        <PersonContent params={params} />
+      </I18nScope>
     </Suspense>
   );
 }

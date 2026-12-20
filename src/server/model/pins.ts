@@ -35,7 +35,9 @@ const RELATED_MAX_TAG_PINS = 1500;
 
 // A pin on the Curated pages: a product with a ProductBlurb, or a Top
 // Restaurants one. tag:Curated searches it (the card's CURATED pill).
-const CURATED = `(EXISTS (SELECT 1 FROM "ProductBlurb" AS "b" WHERE "b"."pinId" = "Pin"."id") OR EXISTS (SELECT 1 FROM "PinTag" AS "t" WHERE "t"."pinId" = "Pin"."id" AND "t"."name" = 'Top Restaurants'))`;
+const curatedFor = (as: string) =>
+  `(EXISTS (SELECT 1 FROM "ProductBlurb" AS "b" WHERE "b"."pinId" = "${as}"."id") OR EXISTS (SELECT 1 FROM "PinTag" AS "t" WHERE "t"."pinId" = "${as}"."id" AND "t"."name" = 'Top Restaurants'))`;
+const CURATED = curatedFor('Pin');
 
 // How far from a storm track a pin still counts as under within:pin:<storm>.
 const WITHIN_TRACK_M = 300_000;
@@ -339,11 +341,10 @@ export default class Pins extends BasePins<Pin> {
       return new Pins({ pins: [], queryCount: 0 });
     }
     const rows = await db.query(
-      `
-      SELECT ${PAGE_COLUMNS}
-      FROM "PinBaseCache" AS "Pin"
-      WHERE "Pin"."id" = ANY($2::integer[])
-      ORDER BY "Pin"."id", "Pin"."Media.id", "Pin"."Merchant.id"`,
+      selectPageFromPinIds(
+        '$2::integer[]',
+        `ORDER BY "Pin"."id", "Pin"."Media.id", "Pin"."Merchant.id"`,
+      ),
       [userId, ranked.map((r) => r.id)],
     );
     const pins = new Pins({ pins: rows, queryCount: ranked.length });
@@ -885,11 +886,12 @@ const watchedPinIdsOf = (userParam: string, excludePredicted = false) =>
            AND ("pt"."name" = 'Predicted'::citext OR ("p"."dateConfidence" = 'estimated' AND "pt"."name" = 'Prediction Market'::citext))
        WHERE "cf"."utcDeletedDateTime" IS NULL AND "cf"."userId" = ${userParam}`;
 
-// The columns a timeline page returns. Deliberately narrower than "Pin".*:
-// no longFormSummary (detail page only) and no utcDeletedDateTime (always
-// null here), and references only as far as a card reads them. "Media.type"
-// is an integer on this path, as it always has been.
-const PAGE_COLUMNS = `
+// The columns read straight off "PinBaseCache" (1 row per Pin x Media x Merchant).
+// Per-pin subqueries (`references`, `reactions`, `impressionCount`, `curated`,
+// `marketImpact`, `companyMarketCap`, viewer flags) are computed ONCE per
+// distinct pinId in `selectPageFromPinIds` rather than multiplied across every
+// Media x Merchant cartesian row.
+const PAGE_BASE_COLUMNS = `
   "Pin"."id",
   "Pin"."parentId",
   "Pin"."title",
@@ -918,43 +920,19 @@ const PAGE_COLUMNS = `
   "Pin"."delayReasoning",
   "Pin"."episodeCount",
   "Pin"."episodeStatus",
-  -- The dollars on the markets it cites: the bag weight leans on it
-  -- (src/lib/bagSample.ts), so a page of cards has to carry it.
   "Pin"."marketVolume",
   "Pin"."allDay",
   "Pin"."userId",
   "Pin"."utcCreatedDateTime",
   "Pin"."utcUpdatedDateTime",
-  -- Its newest update (PinUpdate, 0081), for the card's UPDATED pill.
-  -- utcUpdatedDateTime is no use there: translations, episode counts and
-  -- summary rebuilds all touch it.
-  (SELECT max("u"."utcCreatedDateTime") FROM "PinUpdate" AS "u" WHERE "u"."pinId" = "Pin"."id") AS "utcLastUpdateDateTime",
-  -- In the curated section (Products: has a ProductBlurb; Restaurants: tagged
-  -- Top Restaurants), for the card's CURATED pill.
-  ${CURATED} AS "curated",
   "Pin"."favoriteCount",
   "Pin"."likeCount",
   "Pin"."rootThread",
-  ${leanReferences('Pin')} AS "references",
   "Pin"."ratings",
   "Pin"."stocks",
   "Pin"."tags",
   "Pin"."viewCount",
-  (SELECT COUNT(*)::integer FROM "PinImpression" AS "i" WHERE "i"."pinId" = "Pin"."id") AS "impressionCount",
-  -- Its company's market value: the bag weight leans on it too.
-  (SELECT "c"."marketCap"::double precision FROM "Company" AS "c" WHERE "c"."id" = "Pin"."companyId") AS "companyMarketCap",
-  -- How far its information can move markets (PinMarketImpact, 0253): the
-  -- bag weight leans on it and the card shows an icon with the reason.
-  (SELECT "m"."weight"::integer FROM "PinMarketImpact" AS "m" WHERE "m"."pinId" = "Pin"."id") AS "marketImpact",
-  (SELECT "m"."reason" FROM "PinMarketImpact" AS "m" WHERE "m"."pinId" = "Pin"."id") AS "marketImpactReason",
-  (SELECT "m"."assets" FROM "PinMarketImpact" AS "m" WHERE "m"."pinId" = "Pin"."id") AS "marketImpactAssets",
   "Pin"."duplicateGroup",
-  EXISTS (SELECT 1 FROM "Favorite" AS "f"
-          WHERE "f"."userId" = $1 AND "f"."pinId" = "Pin"."id" AND "f"."utcDeletedDateTime" IS NULL) AS "hasFavorite",
-  EXISTS (SELECT 1 FROM "Like" AS "l"
-          WHERE "l"."userId" = $1 AND "l"."pinId" = "Pin"."id" AND "l"."utcDeletedDateTime" IS NULL) AS "hasLike",
-  ${PIN_REACTIONS},
-  ${myPinReaction('$1')},
   "Pin"."Media.id",
   "Pin"."Media.thumbName",
   "Pin"."Media.thumbWidth",
@@ -972,6 +950,56 @@ const PAGE_COLUMNS = `
   "Pin"."Merchant.label",
   "Pin"."Merchant.url",
   "Pin"."Merchant.price"`;
+
+function selectPageFromPinIds(idsArrayExpr: string, orderClause: string): string {
+  return `
+    WITH "picked" ("id") AS MATERIALIZED (
+      SELECT DISTINCT unnest(${idsArrayExpr})
+    ),
+    "per_pin" AS MATERIALIZED (
+      SELECT
+        "pk"."id",
+        (SELECT max("u"."utcCreatedDateTime") FROM "PinUpdate" AS "u" WHERE "u"."pinId" = "pk"."id") AS "utcLastUpdateDateTime",
+        ${curatedFor('pk')} AS "curated",
+        ${leanReferences('pk')} AS "references",
+        (SELECT COUNT(*)::integer FROM "PinImpression" AS "i" WHERE "i"."pinId" = "pk"."id") AS "impressionCount",
+        "c"."marketCap"::double precision AS "companyMarketCap",
+        "mi"."weight"::integer AS "marketImpact",
+        "mi"."reason" AS "marketImpactReason",
+        "mi"."assets" AS "marketImpactAssets",
+        EXISTS (SELECT 1 FROM "Favorite" AS "f"
+                WHERE "f"."userId" = $1 AND "f"."pinId" = "pk"."id" AND "f"."utcDeletedDateTime" IS NULL) AS "hasFavorite",
+        EXISTS (SELECT 1 FROM "Like" AS "l"
+                WHERE "l"."userId" = $1 AND "l"."pinId" = "pk"."id" AND "l"."utcDeletedDateTime" IS NULL) AS "hasLike",
+        (SELECT jsonb_object_agg("r"."reaction", "r"."n")
+           FROM (SELECT "lr"."reaction", COUNT(*)::integer AS "n" FROM "Like" AS "lr"
+                 WHERE "lr"."pinId" = "pk"."id" AND "lr"."utcDeletedDateTime" IS NULL
+                 GROUP BY "lr"."reaction") AS "r") AS "reactions",
+        ${myPinReaction('$1', 'pk')}
+      FROM "picked" AS "pk"
+      JOIN "Pin" AS "pr" ON "pr"."id" = "pk"."id"
+      LEFT JOIN "Company" AS "c" ON "c"."id" = "pr"."companyId"
+      LEFT JOIN "PinMarketImpact" AS "mi" ON "mi"."pinId" = "pk"."id"
+    )
+    SELECT
+      ${PAGE_BASE_COLUMNS},
+      "per_pin"."utcLastUpdateDateTime",
+      "per_pin"."curated",
+      "per_pin"."references",
+      "per_pin"."impressionCount",
+      "per_pin"."companyMarketCap",
+      "per_pin"."marketImpact",
+      "per_pin"."marketImpactReason",
+      "per_pin"."marketImpactAssets",
+      "per_pin"."hasFavorite",
+      "per_pin"."hasLike",
+      "per_pin"."reactions",
+      "per_pin"."myReaction"
+    FROM "PinBaseCache" AS "Pin"
+    JOIN "per_pin" ON "per_pin"."id" = "Pin"."id"
+    WHERE "Pin"."id" = ANY(ARRAY(SELECT "id" FROM "picked"))
+    ${orderClause}`;
+}
 
 // One page of the timeline, walking forward (later pins) or backward from
 // (fromDateTime, lastPinId). The whole timeline leaves out pins scored below
@@ -1014,10 +1042,8 @@ function queryPage(
   const direction = queryForward ? 'ASC' : 'DESC';
   return db
     .query(
-      `
-    SELECT ${PAGE_COLUMNS}
-    FROM "PinBaseCache" AS "Pin"
-    WHERE "Pin"."id" = ANY(ARRAY(
+      selectPageFromPinIds(
+        `ARRAY(
       SELECT "p"."id"
       FROM "Pin" AS "p"
       WHERE ("p"."utcStartDateTime", "p"."id") ${after} ($2::timestamptz, $3::integer)
@@ -1029,9 +1055,10 @@ function queryPage(
         AND ${withinRing('p', 7, 8)}
         ${onlyFavorites ? '' : `AND ("p"."id" = $10 OR ${seasonalNearViewer('p', '$1')}) AND ("p"."id" = $10 OR ${restaurantTimelineClause('p', '$9', `($4::timestamptz IS NULL OR ("timelineOther"."utcCreatedDateTime" >= $4 OR EXISTS (SELECT 1 FROM "PinUpdate" AS "pu" WHERE "pu"."pinId" = "timelineOther"."id" AND "pu"."utcCreatedDateTime" >= $4))) AND ${clearsBar('timelineOther', '$6')} AND ${withinRing('timelineOther', 7, 8)}`)})`}
       ORDER BY "p"."utcStartDateTime" ${direction}, "p"."id" ${direction}
-      LIMIT $5))
-    ORDER BY "Pin"."utcStartDateTime" ${direction}, "Pin"."id" ${direction},
+      LIMIT $5)`,
+        `ORDER BY "Pin"."utcStartDateTime" ${direction}, "Pin"."id" ${direction},
       "Pin"."Media.id" ${direction}, "Pin"."Merchant.id" ${direction}`,
+      ),
       [userId, fromDateTime, lastPinId, createdSince || null, pageSize, onlyFavorites ? null : minConfidence, near?.point ?? null, near?.meters ?? null, ...(onlyFavorites ? [] : [timeZone, focusId])],
     )
     .then(result);
@@ -1041,10 +1068,8 @@ function queryPage(
 function queryBetween(start: Date, end: Date, userId: number, limit: number, createdSince: Date | null | undefined, minConfidence: number | null, near?: NearFilter | null): Promise<PageResult> {
   return db
     .query(
-      `
-    SELECT ${PAGE_COLUMNS}
-    FROM "PinBaseCache" AS "Pin"
-    WHERE "Pin"."id" = ANY(ARRAY(
+      selectPageFromPinIds(
+        `ARRAY(
       SELECT "p"."id"
       FROM "Pin" AS "p"
       WHERE "p"."utcStartDateTime" >= $2::timestamptz AND "p"."utcStartDateTime" < $3::timestamptz
@@ -1055,8 +1080,9 @@ function queryBetween(start: Date, end: Date, userId: number, limit: number, cre
         AND ${withinRing('p', 7, 8)}
         AND ${seasonalNearViewer('p', '$1')}
       ORDER BY "p"."utcStartDateTime", "p"."id"
-      LIMIT $5))
-    ORDER BY "Pin"."utcStartDateTime", "Pin"."id", "Pin"."Media.id", "Pin"."Merchant.id"`,
+      LIMIT $5)`,
+        `ORDER BY "Pin"."utcStartDateTime", "Pin"."id", "Pin"."Media.id", "Pin"."Merchant.id"`,
+      ),
       [userId, start, end, createdSince || null, limit, minConfidence, near?.point ?? null, near?.meters ?? null],
     )
     .then(result);

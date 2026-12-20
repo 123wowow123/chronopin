@@ -177,8 +177,16 @@ export async function travelShelves(locale: Locale = DEFAULT_LOCALE): Promise<Tr
       pin.priceUpperBound,
     );
 
+    const {
+      longFormSummary: _longFormSummary,
+      references: _references,
+      dateConfidenceReasoning: _dateConfidenceReasoning,
+      delayReasoning: _delayReasoning,
+      ...leanPin
+    } = pin;
+
     resortsById.set(id, {
-      ...pin,
+      ...leanPin,
       hotel,
       rubricScore,
       acclaimLabel: label,

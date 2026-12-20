@@ -1,4 +1,4 @@
-import { restaurantDishImages, type RestaurantMenuProfile, type RestaurantPhoto } from './restaurantMenus';
+import { restaurantDishImages, type RestaurantMenuProfile, type RestaurantPhoto } from './restaurantMenuHelpers';
 
 export type RestaurantCardPhoto = Pick<RestaurantPhoto, 'src' | 'alt' | 'credit'> & { sourceUrl?: string; originalUrl?: string; caption?: string };
 

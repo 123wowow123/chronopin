@@ -7,6 +7,7 @@ import type { RestaurantContentProfile } from '@/server/restaurantContentValidat
 import { contentForSource } from '@/server/model/restaurantContent';
 import { specialVenueForSource } from '@/server/model/restaurantSpecialVenue';
 import { restaurantSourceKey, type RestaurantMenuProfile } from '@/lib/restaurantMenus';
+import { attachInferredMenuRatings } from '@/lib/restaurantReviewRatings';
 import type { RestaurantDetails } from '@/lib/restaurantDetails';
 
 export type RestaurantPinData = {
@@ -36,11 +37,15 @@ function combineMenuProfile(
   special: Awaited<ReturnType<typeof specialVenueForSource>>,
 ): RestaurantMenuProfile | undefined {
   const ordinary = content?.profile.menu;
-  if (!special) return ordinary ? { ...ordinary, specials: [] } : undefined;
-  if (!ordinary) return special.profile;
+  if (!special) {
+    return ordinary ? { ...ordinary, menus: attachInferredMenuRatings(ordinary.menus), specials: [] } : undefined;
+  }
+  if (!ordinary) {
+    return { ...special.profile, menus: attachInferredMenuRatings(special.profile.menus) };
+  }
   const menus = new Map(ordinary.menus.map((menu) => [menu.label, menu]));
   for (const menu of special.profile.menus) menus.set(menu.label, menu);
-  return { ...ordinary, ...special.profile, menus: [...menus.values()] };
+  return { ...ordinary, ...special.profile, menus: attachInferredMenuRatings([...menus.values()]) };
 }
 
 export async function restaurantPinDataFor(sourceUrl: string | null | undefined): Promise<RestaurantPinData> {

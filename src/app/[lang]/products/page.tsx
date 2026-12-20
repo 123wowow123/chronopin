@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { connection } from 'next/server';
 import { Suspense } from 'react';
 import { ProductsView } from '@/components/products/ProductsView';
+import { I18nScope } from '@/components/I18nScope';
 import { siteName } from '@/lib/appConfig';
 import { alternates, getT } from '@/lib/i18n/server';
 import type { Translator } from '@/lib/i18n/translate';
@@ -37,7 +38,9 @@ export async function generateMetadata(): Promise<Metadata> {
 export default function ProductsPage() {
   return (
     <Suspense fallback={<div className="mx-auto h-[70vh] max-w-7xl animate-pulse rounded-xl bg-panel" aria-busy="true" />}>
-      <Products />
+      <I18nScope namespaces={['guides']}>
+        <Products />
+      </I18nScope>
     </Suspense>
   );
 }

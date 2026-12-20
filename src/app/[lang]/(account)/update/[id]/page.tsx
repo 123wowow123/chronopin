@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { getT, redirect } from '@/lib/i18n/server';
 import { PinForm } from '@/components/forms/PinForm';
+import { I18nScope } from '@/components/I18nScope';
 import { toJson, type PinJson } from '@/lib/types';
 import { requireViewer } from '@/server/guard';
 import Pin from '@/server/model/pin';
@@ -26,5 +27,9 @@ export default async function UpdatePage({ params }: PageProps<'/[lang]/update/[
   if (user.role !== 'admin' && pin.userId !== user.id) {
     await redirect(`/pin/${id}`);
   }
-  return <PinForm mode="edit" pin={toJson<PinJson>(pin)} />;
+  return (
+    <I18nScope namespaces={['form']}>
+      <PinForm mode="edit" pin={toJson<PinJson>(pin)} />
+    </I18nScope>
+  );
 }

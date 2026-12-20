@@ -6,7 +6,7 @@ import Link from '@/components/ui/Link';
 import { Fragment, useMemo, useState } from 'react';
 import { PinThumb } from '@/components/pin/PinThumb';
 import { LOCALES } from '@/lib/i18n/config';
-import en from '@/lib/i18n/messages/en';
+import { useT } from '@/lib/client/i18n';
 import { pinPath } from '@/lib/seo';
 import { TIME_RANGES, timeBuckets, type TimeRange } from '@/lib/timeStats';
 import type { AdPlacementsSetting } from '@/lib/adPlacements';
@@ -42,8 +42,6 @@ const countryName = (code: string | null) => {
 const placeLabel = (c: AdClickRow) => [c.city, c.region, c.country].filter(Boolean).join(', ') || (c.ip ? 'Unplaced' : 'No address');
 const utcTime = (iso: string) => `${iso.slice(0, 10)} ${iso.slice(11, 16)} UTC`;
 const who = (c: AdClickRow) => (c.userId != null ? `u:${c.userId}` : `ip:${c.ip ?? '?'}`);
-const programName = (program: string | null) =>
-  program ? ((en.ads.programs as Record<string, { title: string }>)[program]?.title ?? program) : null;
 const rate = (clicks: number, shown: number) => (shown ? `${((clicks / shown) * 100).toFixed(1)}%` : '–');
 
 type Cell = { shown: number; clicks: number; people: number };
@@ -261,6 +259,8 @@ export function AdCharts({
   serverNow: string;
   placements: AdPlacementsSetting;
 }) {
+  const t = useT();
+  const programName = (program: string | null) => (program ? t.dynamic(`ads.programs.${program}.title`, program) : null);
   const [range, setRange] = useState<TimeRange>('30d');
   const [tip, setTip] = useState<ColumnTip<Bucket> | null>(null);
   const [view, setView] = useState<ChartView>('chart');

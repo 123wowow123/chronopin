@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { CreateForm } from '@/components/forms/CreateForm';
+import { I18nScope } from '@/components/I18nScope';
 import { requireViewer } from '@/server/guard';
 import { getT } from '@/lib/i18n/server';
 
@@ -13,5 +14,9 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function CreatePage() {
   await requireViewer('/create');
-  return <CreateForm />;
+  return (
+    <I18nScope namespaces={['form']}>
+      <CreateForm />
+    </I18nScope>
+  );
 }

@@ -5,6 +5,7 @@ vi.mock('@/lib/client/menuItemReviewSummaries', () => ({ useMenuItemReviewSummar
 vi.mock('./PinReviews', () => ({ PinReviews: () => null }));
 vi.mock('./PinMedia', () => ({ PinMediaFrame: () => null }));
 import { MenuItemReviews } from './MenuItemReviews';
+import { attachInferredMenuRatings } from '@/lib/restaurantReviewRatings';
 beforeEach(() => summary.mockReturnValue({ average: null, count: 0 }));
 it('shows the dish average out of five rather than its review count', () => {
   summary.mockReturnValue({ average: 4.5, count: 12 });
@@ -24,7 +25,8 @@ it('shows only an outlined star for descriptive external excerpts', () => {
   expect(html).not.toContain('/5');
 });
 it('marks estimates from review prose and prefers reader ratings when available', () => {
-  const item = { name: 'Fish', reviews: [{ provider: 'Critic', title: 'Review', sourceUrl: 'https://example.com/', quote: 'The balance was nonexistent for me.', publishedDate: null, checkedAt: '2026-11-07' }] };
+  const [menu] = attachInferredMenuRatings([{ label: 'Menu', url: 'https://example.com/menu', items: [{ name: 'Fish', reviews: [{ provider: 'Critic', title: 'Review', sourceUrl: 'https://example.com/', quote: 'The balance was nonexistent for me.', publishedDate: null, checkedAt: '2026-11-07' }] }] }]);
+  const item = menu.items[0];
   const html = renderToStaticMarkup(<MenuItemReviews pinId={1} item={item} />);
   expect(html).toContain('2.0<small>/5</small>');
   expect(html).not.toContain('≈');

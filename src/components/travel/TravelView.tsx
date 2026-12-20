@@ -11,13 +11,13 @@ import type { PinJson } from '@/lib/types';
 import { LandingMediaGallery } from '@/components/pin/LandingMediaGallery';
 import {
   TRAVEL_SEASONS,
+  fallbackPricePerNight,
   formatMonthRange,
-  getResortPricePerNight,
   sortTravelResorts,
   type TravelResortPin,
   type TravelShelf,
   type TravelSort,
-} from '@/lib/travel';
+} from '@/lib/travelClient';
 import { Icon, type IconName } from '@/components/ui/Icon';
 import { useIntlLocale, useT } from '@/lib/client/i18n';
 import type { MessageKey } from '@/lib/i18n/translate';
@@ -214,8 +214,7 @@ export function TravelView({
     () =>
       featured
         ? (featured.pricePerNight ??
-            getResortPricePerNight(
-              featured.id,
+            fallbackPricePerNight(
               featured.priceLowerBound ?? featured.price,
               featured.priceCurrency,
               featured.priceUpperBound,
