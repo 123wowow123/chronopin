@@ -9,6 +9,7 @@ export { isCurator };
 import { productionWrite } from './productionWrites';
 import { pinMarketRefs } from '@/lib/predictionMarkets';
 import { wallOfText } from '@/lib/wallOfText';
+import { hasEventInfo, type EventInfoFields } from '@/lib/eventInfo';
 
 // The daily jobs save through the app's own HTTP API, as a curator, because a
 // save anywhere else skips the live feed, the search index, the duplicate
@@ -172,7 +173,16 @@ export async function pushEventInfo(pinId: number, reading: { fields: Record<str
   const id = found.rows[0].id;
   const pin = await getPin(id);
   if (!isCurator(pin.user?.userName)) return false;
-  await call('PUT', `/api/pins/${id}/event-info`, { token: await tokenFor(pin.user!.userName), body: { ...reading.fields, source: reading.source, sourceUrl: reading.sourceUrl ?? null } });
+  const path = `/api/pins/${id}/event-info`;
+  const token = await tokenFor(pin.user!.userName);
+  let body: Record<string, unknown> = { ...reading.fields, source: reading.source, sourceUrl: reading.sourceUrl ?? null };
+  if (!hasEventInfo(reading.fields as unknown as EventInfoFields)) {
+    // Nothing was stated: send production's own row back (204 when it has none),
+    // so only its check time moves and an earlier reading is not blanked.
+    const saved = await call<Record<string, unknown> | null>('GET', path, { token });
+    if (saved) body = { ...saved, checkedAt: new Date().toISOString() };
+  }
+  await call('PUT', path, { token, body });
   return true;
 }
 
@@ -219,11 +229,22 @@ export async function pushOutcomePhotos(pinId: number, saved: { label: string; p
 // The server checks ownership and the hash again at the time of the write.
 export async function pushSentiment(pinId: number, sentiment: number, product: string | undefined, scored: SentimentText): Promise<boolean> {
   if (!prodBase()) return false;
-  const pin = await getPin(pinId);
-  if (sentimentHash({ title: pin.title, description: pin.description ?? null }) !== sentimentHash(scored)) return false;
+  // `pinId` is the local id; production's can differ, so match by sourceUrl and then by the scored text.
+  const [local] = await db.query<{ sourceUrl: string | null }>(`SELECT "sourceUrl" FROM "Pin" WHERE "id" = $1 AND "utcDeletedDateTime" IS NULL`, [pinId]);
+  if (!local?.sourceUrl) return false;
+  const found = await call<{ rows: { id: number }[] }>('GET', `/api/admin/db/Pin?sourceUrl=${encodeURIComponent(local.sourceUrl)}&utcDeletedDateTime.null=true&limit=10`, { token: await adminToken('sentiment replay') });
+  let pin: PinJson | undefined;
+  for (const row of found.rows) {
+    const candidate = await getPin(row.id);
+    if (sentimentHash({ title: candidate.title, description: candidate.description ?? null }) === sentimentHash(scored)) {
+      pin = candidate;
+      break;
+    }
+  }
+  if (!pin) return false;
   const result = await call<{ saved: number; refused: { id: number; reason: string }[] }>('PUT', '/api/pins/sentiments', {
     token: isCurator(pin.user?.userName) ? await tokenFor(pin.user!.userName) : await adminToken('routine sentiment maintenance'),
-    body: [{ id: pinId, sentiment, textHash: sentimentHash(scored), ...(product !== undefined ? { product } : {}) }],
+    body: [{ id: pin.id, sentiment, textHash: sentimentHash(scored), ...(product !== undefined ? { product } : {}) }],
   });
   return result.saved === 1;
 }

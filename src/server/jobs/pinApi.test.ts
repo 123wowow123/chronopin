@@ -34,9 +34,24 @@ describe('writing to production', () => {
       return new Response(JSON.stringify(body), { status: 200 });
     });
 
-    expect(await pushEventInfo(5, { fields: {}, source: 'claude' })).toBe(true);
+    expect(await pushEventInfo(5, { fields: { performers: [], lowPrice: 10 }, source: 'claude' })).toBe(true);
     expect(urls).toContain('PUT https://prod.example/api/pins/9/event-info');
     expect(urls.some((u) => u.includes('/api/pins/5'))).toBe(false);
+  });
+
+  it('resends prod\'s saved row, not blanks, when the pages stated nothing', async () => {
+    process.env.JOBS_PROD_BASE = 'https://prod.example';
+    process.env.JOBS_PROD_SESSION_SECRET = 'prod-secret';
+    vi.mocked(db.query).mockImplementation(async (sql: string) => (sql.includes('"sourceUrl"') ? [{ sourceUrl: 'https://event.example/a' }] : [{ id: 1 }]) as never);
+    const puts: any[] = [];
+    vi.stubGlobal('fetch', async (url: string, init: any) => {
+      if (init.method === 'PUT') puts.push(JSON.parse(init.body));
+      const body = url.includes('/api/admin/db/Pin') ? { rows: [{ id: 9 }] } : url.endsWith('/event-info') ? { ticketUrl: 'https://tickets.example', source: 'claude' } : { id: 9, title: 'T', user: { userName: '@TechDesk' } };
+      return new Response(JSON.stringify(body), { status: 200 });
+    });
+    expect(await pushEventInfo(5, { fields: { performers: [] }, source: 'claude' })).toBe(true);
+    expect(puts[0]).toMatchObject({ ticketUrl: 'https://tickets.example', source: 'claude' });
+    expect(puts[0].checkedAt).toBeTruthy();
   });
 
   it('needs the prod secret alongside the address', () => {
@@ -51,16 +66,18 @@ describe('writing to production', () => {
     const calls: { method: string; url: string; auth?: string; body?: any }[] = [];
     vi.stubGlobal('fetch', async (url: string, init: any) => {
       calls.push({ method: init.method, url, auth: init.headers.Authorization, body: init.body && JSON.parse(init.body) });
-      const body = init.method === 'GET' ? { id: 5, title: 'T', description: 'D', user: { userName: '@TechDesk' }, references: [], media: [] } : { saved: 1, refused: [] };
+      const body = url.includes('/api/admin/db/Pin') ? { rows: [{ id: 9 }] } : init.method === 'GET' ? { id: 9, title: 'T', description: 'D', user: { userName: '@TechDesk' }, references: [], media: [] } : { saved: 1, refused: [] };
       return new Response(JSON.stringify(body), { status: 200 });
     });
+
+    vi.mocked(db.query).mockResolvedValue([{ id: 1, sourceUrl: 'https://event.example/a' }] as never);
 
     expect(await pushSentiment(5, 0.4, 'Widget', { title: 'T', description: 'D' })).toBe(true);
     const put = calls.find((c) => c.method === 'PUT')!;
     expect(put.url).toBe('https://prod.example/api/pins/sentiments');
     expect(put.auth).toMatch(/^Bearer ey/);
     expect(put.auth).not.toContain('local-token');
-    expect(put.body).toEqual([{ id: 5, sentiment: 0.4, product: 'Widget', textHash: sentimentHash({ title: 'T', description: 'D' }) }]);
+    expect(put.body).toEqual([{ id: 9, sentiment: 0.4, product: 'Widget', textHash: sentimentHash({ title: 'T', description: 'D' }) }]);
     expect(productionWrite).toHaveBeenCalledTimes(1);
 
     calls.length = 0;
@@ -71,26 +88,27 @@ describe('writing to production', () => {
   it('sends an explicitly empty product and honors a server-side text-change refusal', async () => {
     process.env.JOBS_PROD_BASE = 'https://prod.example';
     process.env.JOBS_PROD_SESSION_SECRET = 'prod-secret';
-    const fetch = vi.fn(async (_url: string, init: any) => new Response(JSON.stringify(init.method === 'GET'
-      ? { id: 5, title: 'T', description: 'D', user: { userName: '@TechDesk' } }
+    vi.mocked(db.query).mockResolvedValue([{ id: 1, sourceUrl: 'https://event.example/a' }] as never);
+    const fetch = vi.fn(async (url: string, init: any) => new Response(JSON.stringify(url.includes('/api/admin/db/Pin') ? { rows: [{ id: 9 }] } : init.method === 'GET'
+      ? { id: 9, title: 'T', description: 'D', user: { userName: '@TechDesk' } }
       : { saved: 0, refused: [{ id: 5, reason: 'text changed' }] })));
     vi.stubGlobal('fetch', fetch);
     expect(await pushSentiment(5, 0, '', { title: 'T', description: 'D' })).toBe(false);
-    expect(JSON.parse(fetch.mock.calls[1][1].body)[0].product).toBe('');
-    expect(fetch).toHaveBeenCalledTimes(2);
+    expect(JSON.parse(fetch.mock.calls[2][1].body)[0].product).toBe('');
+    expect(fetch).toHaveBeenCalledTimes(3);
   });
 
   it('uses admin fallback for non-curator sentiment while retaining hash checks', async () => {
     process.env.JOBS_PROD_BASE = 'https://prod.example';
     process.env.JOBS_PROD_SESSION_SECRET = 'prod-secret';
-    vi.mocked(db.query).mockResolvedValue([{ id: 1 }]);
-    const fetcher = vi.fn(async (_url: string, init: any) => new Response(JSON.stringify(init.method === 'GET'
-      ? { id: 5, title: 'T', description: 'D', user: { id: 99, userName: '@Owner' } }
+    vi.mocked(db.query).mockResolvedValue([{ id: 1, sourceUrl: 'https://event.example/a' }] as never);
+    const fetcher = vi.fn(async (url: string, init: any) => new Response(JSON.stringify(url.includes('/api/admin/db/Pin') ? { rows: [{ id: 9 }] } : init.method === 'GET'
+      ? { id: 9, title: 'T', description: 'D', user: { id: 99, userName: '@Owner' } }
       : { saved: 1, refused: [] })));
     vi.stubGlobal('fetch', fetcher);
     expect(await pushSentiment(5, 0, '', { title: 'T', description: 'D' })).toBe(true);
-    expect(fetcher.mock.calls[1][1].headers.Authorization).toMatch(/^Bearer ey/);
-    expect(JSON.parse(fetcher.mock.calls[1][1].body)[0].textHash).toBe(sentimentHash({ title: 'T', description: 'D' }));
+    expect(fetcher.mock.calls[2][1].headers.Authorization).toMatch(/^Bearer ey/);
+    expect(JSON.parse(fetcher.mock.calls[2][1].body)[0].textHash).toBe(sentimentHash({ title: 'T', description: 'D' }));
     expect(productionWrite).toHaveBeenCalledOnce();
   });
 

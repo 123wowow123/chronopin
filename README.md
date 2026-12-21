@@ -507,7 +507,8 @@ add to restaurant tab food courts like the one in san diego to all cities
 
 
 
-get Missing restaurant menu pictures and reviews on prod slowly so rate limits of site does not trigger
+get Missing restaurant menu pictures gaps and reviews on prod slowly so rate limits of site does not trigger
+
 
 add filter for restaurant for
 James Beard Foundation Awards
