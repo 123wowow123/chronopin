@@ -1225,3 +1225,15 @@ Never save a hotlinked `resizer.otstatic.com` URL as a venue `photo.src`: `next.
 - Local tab counts (Top / Just opened / Specials next): Savannah 9/1/2, Santa Fe 11/0/1, Buenos Aires 10/1/1, Marrakech 8/1/0, Edinburgh 8/1/0, Florence 10/3/0 (+1 food court), Venice 11/3/0, Athens 8/0/0, Dubai 11/1/0, Hanoi 10/1/1. Coming soon is empty everywhere (no dated future opening with a primary source).
 - **Production:** not pushed. The content APIs reject these slugs until the code is deployed; then refresh the token (`admin-login-refresh`), pilot one slug per city, then `build.py --prod` one city at a time in the background.
 - **Traps:** the API rejects `£`/`₫` in `tile.priceRange`, so price tiers are relative `$` symbols (prices stay in local currency in the items); Nominatim misses many non-US addresses, so `geo.json` holds hand-set OSM points; a second usage-limit stop happened with three agents, so run one or two at a time.
+
+### Tourist-city batch 2 on production (2026-12-20)
+
+After the code deploy, all 10 batch-2 cities (savannah, santa-fe, edinburgh, athens, florence, venice, buenos-aires, marrakech, dubai, hanoi) were pushed with `build.py --prod`, one city at a time with a 20 s gap (pilot: Savannah's Mrs. Wilkes, pin 22784, native page checked). Production Top/Just-opened counts match local. Hanoi's push timed out once (urlopen); a rerun finished it with no duplicates. Prod ids are in each dir's `prod_ids.json`. Translations are left to the translation agent.
+
+### Tourist-city batch 3 (2026-12-21, local only until deployed)
+
+Regions added: milan, cape-town, lima, rio-de-janeiro (dirs `.scrape/<slug>-guide-2026-12-21/`). Local ids: Cape Town pins 22189-22201 / content 2919-2931 (Top 11, new 2); Milan 22202-22216 / 2932-2946 (Top 11, new 4); Lima 22217-22227 / 2947-2957 (Top 11, new 0); Rio 22228-22240 / 2958-2969, venue 1581 (Top 9, new 3, specials-next 1). Coming soon is empty in all four. Most heritage dates are founding-year `estimated`. Held venues are in each NOTES.md. Prod push needs the code deploy first, then the same per-city `build.py --prod` flow as batch 2 (a urlopen timeout is safe to rerun).
+
+### Tourist-city batch 4 (2026-12-21, local only until deployed)
+
+Regions added: reykjavik, bali, minneapolis, salt-lake-city (dirs `.scrape/<slug>-guide-2026-12-21/`). Local ids: Reykjavik pins 22241-22253 / content 2970-2982 (Top 10, new 2, 1 food court); Bali 22254-22267 / 2983-2996 (Top 10, new 4); Minneapolis 22268-22282 / 2997-3011, venues 1582-1584 (Top 10, new 5); Salt Lake City 22283-22296 / 3012-3024, venue 1585 (Top 10, new 3). Coming soon is empty in all four. Prod push needs the code deploy first (batch 3 too), then the per-city `build.py --prod` flow.
