@@ -73,8 +73,10 @@ async function HomeTimeline({ searchParams }: Pick<Props, 'searchParams'>) {
   const focusId = Number(first(params.pin));
   const focusPin = Number.isInteger(focusId) && focusId > 0 ? await pinById(focusId, t.locale) : null;
   // The pin is what was asked for: a posting window that would hide it opens
-  // as All instead (the slider and the URL say so).
-  const since = focusPin && postedWithin ? resolveCreatedSince({ created_within: postedWithin }) : null;
+  // as All instead (the slider and the URL say so). Only when the window was
+  // not in the URL: one the reader set (the slider writes it beside ?pin=)
+  // is theirs, and a reload must keep it rather than reset it to All.
+  const since = focusPin && postedWithin && first(params.posted) === undefined ? resolveCreatedSince({ created_within: postedWithin }) : null;
   if (since && focusPin?.utcCreatedDateTime && new Date(focusPin.utcCreatedDateTime) < since) {
     postedWithin = null;
   }
