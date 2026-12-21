@@ -14,6 +14,7 @@ description: >-
 | --- | --- |
 | `Data Centers` | `Data Center`, `Data Centre`, `Data Centres`, `DataCenter`, `DataCenters` |
 | `United States` | `UnitedStates` |
+| `Spin-off` | `Spinoff`, `Spin-Off` (merged on production 2026-12-20, 15 pins) |
 
 Longer tags that contain these words are separate tags and stay as they are (`AI Data Centers`,
 `AI Data Center Legislation`).

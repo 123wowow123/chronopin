@@ -75,6 +75,8 @@ const TAG_ALIASES: Record<string, string> = {
   datacenter: 'Data Centers',
   datacenters: 'Data Centers',
   unitedstates: 'United States',
+  spinoff: 'Spin-off',
+  'spin-off': 'Spin-off',
 };
 
 export const canonicalTag = (name: string): string => TAG_ALIASES[name.toLowerCase()] ?? name;

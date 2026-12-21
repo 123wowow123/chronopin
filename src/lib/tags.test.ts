@@ -326,11 +326,14 @@ describe('merged tag spellings', () => {
     expect(cleanTag('Data Centre')).toBe('Data Centers');
     expect(uniqueTags(['DataCenter', 'Data Centres', 'UnitedStates'])).toEqual(['Data Centers', 'United States']);
     expect(cleanTag('AI Data Center Legislation')).toBe('AI Data Center Legislation');
+    expect(uniqueTags(['Spinoff', 'Spin-Off', 'Spin-off'])).toEqual(['Spin-off']);
   });
 
   it('moves an old tag URL, never the kept one', () => {
     expect(movedTagSlug('data-center')).toBe('data-centers');
     expect(movedTagSlug('unitedstates')).toBe('united-states');
+    expect(movedTagSlug('spinoff')).toBe('spin-off');
+    expect(movedTagSlug('spin-off')).toBeNull();
     expect(movedTagSlug('data-centers')).toBeNull();
     expect(movedTagSlug('anime')).toBeNull();
   });
