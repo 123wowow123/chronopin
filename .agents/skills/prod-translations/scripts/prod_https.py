@@ -14,6 +14,7 @@ The mangled-row repair prep (prepare_mangled_rows_for_repair) and the full audit
 """
 import hashlib
 import json
+import os
 import re
 import urllib.error
 import urllib.parse
@@ -21,11 +22,24 @@ import urllib.request
 from typing import Callable, Dict, List, Optional, Set
 
 BASE = 'https://www.chronopin.com'
-TRACK_TEXT = 'Translations completed using Gemini 4 Hydrogen (Medium).'
-TRACK_BODY = ('Translations completed using Gemini 4 Hydrogen (Medium) across 15 target locales '
-              '(es, fr, de, ja, zh, ko, hi, ar, th, it, ru, pt, ms, vi, id).')
-TRACK_TAGS = ['translation', 'gemini-4-hydrogen-medium']
-GENERATED_BY = 'gemini-4-hydrogen-medium/translations'
+LOCALE_LIST = 'es, fr, de, ja, zh, ko, hi, ar, th, it, ru, pt, ms, vi, id'
+NOTE_PREFIX = 'Translations completed using '
+
+
+def tracking(method: str) -> dict:
+    """Wiki attribution for how rows were produced: 'google' (NMT), or 'llm' (--apply), where the model
+    is named by the TRANSLATE_MODEL env var."""
+    if method == 'google':
+        name, tag = 'Google Translate', 'google-translate'
+    else:
+        name = os.environ.get('TRANSLATE_MODEL', '').strip() or 'an LLM worker'
+        tag = re.sub(r'[^a-z0-9.]+', '-', name.lower()).strip('-')[:64]
+    return {
+        'text': f'{NOTE_PREFIX}{name}.',
+        'body': f'{NOTE_PREFIX}{name} across 15 target locales ({LOCALE_LIST}).',
+        'tags': ['translation', tag],
+        'by': f'{tag}/translations'[:64],
+    }
 
 
 class Api:
@@ -89,11 +103,12 @@ def _alive_pin_ids(api: Api, ids: List[int]) -> Set[int]:
 
 
 # ---------------------------------------------------------------- wiki attribution
-def record_wiki_tracking(api: Api, ids: List[int]) -> None:
+def record_wiki_tracking(api: Api, ids: List[int], method: str) -> None:
     """Same effect as the SQL version: SourceWiki attribution only; never touches Pin text, never marks
     an unbuilt source ready or bumps wikiVersion."""
     if not ids:
         return
+    note = tracking(method)
     print(f'Recording translation tracking in SourceWiki for {len(ids)} pin(s) (HTTPS)...')
     for pid in ids:
         pins = api.rows('Pin', **{'id': pid})
@@ -111,7 +126,7 @@ def record_wiki_tracking(api: Api, ids: List[int]) -> None:
                 else:
                     created = api.call('POST', '/api/admin/db/Source', {
                         'urlKey': key, 'url': src, 'kind': 'web', 'status': 'pending',
-                        'generatedBy': GENERATED_BY, 'wikiVersion': 0})
+                        'generatedBy': note['by'], 'wikiVersion': 0})
                     source_id = created['rows'][0]['id']
                 summary = (pin.get('longFormSummary') or '').strip()
                 src_row = api.rows('Source', **{'id': source_id})[0]
@@ -132,15 +147,19 @@ def record_wiki_tracking(api: Api, ids: List[int]) -> None:
             api.call('POST', '/api/admin/db/SourceWiki', {
                 'sourceId': sid, 'parentId': None, 'position': 0, 'type': 'Web Page',
                 'title': src_row.get('title') or pin.get('title') or 'Source',
-                'summary': TRACK_TEXT, 'body': TRACK_BODY, 'tags': TRACK_TAGS})
+                'summary': note['text'], 'body': note['body'], 'tags': note['tags']})
         elif root and not has_translation:
             kids = [w['position'] for w in wikis if w['parentId'] == root['id']]
             api.call('POST', '/api/admin/db/SourceWiki', {
                 'sourceId': sid, 'parentId': root['id'], 'position': 1 + (max(kids) if kids else 0),
                 'type': 'Metadata', 'title': 'Translations',
-                'summary': TRACK_TEXT, 'body': TRACK_BODY, 'tags': TRACK_TAGS})
+                'summary': note['text'], 'body': note['body'], 'tags': note['tags']})
+        for w in wikis:
+            if w['summary'].startswith(NOTE_PREFIX) and w['summary'] != note['text']:
+                api.call('PATCH', f"/api/admin/db/SourceWiki/{w['id']}",
+                         {'summary': note['text'], 'body': note['body'], 'tags': note['tags']})
         if not src_row.get('generatedBy'):
-            api.call('PATCH', f'/api/admin/db/Source/{sid}', {'generatedBy': GENERATED_BY})
+            api.call('PATCH', f'/api/admin/db/Source/{sid}', {'generatedBy': note['by']})
         want = max(src_row['wikiVersion'], 1)
         if (pin.get('longFormSummary') or '').strip() and (primary.get('summarizedWikiVersion') is None
                                                           or primary['summarizedWikiVersion'] < want):

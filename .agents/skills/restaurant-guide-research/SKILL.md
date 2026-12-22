@@ -1257,3 +1257,9 @@ Pushed to prod the same day: 48 venues (La Dolce Vita and Eem left local only); 
 34 specials venues and 23 iconic flags added locally. Each build dir's `NOTES.md` has ids and held offers. Push: `build.py --prod --only <special slug>`, then `iconic.py --prod` in the dirs with a non-empty `iconic_changes.json` (prague, istanbul, dubai, lima, rio, marrakech, venice, cape-town). Do not full-rerun `build.py` (it restamps checked dates). Iconic marking needs only `tile.iconicDish`, the item flag and the `Iconic Dish` pin tag: never overwrite `tile.recognition`, which holds Michelin and other awards.
 
 Pushed to prod 2026-12-22: 28 specials venues and all 23 iconic flags, no retries. Left local only (inferred or unofficial details): milos-athens, kiosk-budapest, n28-wine-and-kitchen, la-menagere, hotel-b-bar, il-ridotto.
+
+### Just opened and Food courts pass (2026-12-22, local only until the owner asks for the push)
+
+Just opened filled for Budapest, Bangkok, Santa Fe, Athens, Lima (plus 2 Athens specials); Food courts for 24 cities (Venice has no food hall). Local pins 22387-22436. Push only new slugs with `build.py --prod --only <slug>`. Weak before push: Marrakech Jemaa el-Fna (dated 1070, the square's age), Charleston City Market (mostly crafts), Rio Feira de São Cristóvão (2016-2023 stall lists), Cancún Mercado 28 (thin), Bali Gianyar (stall data predates the 2024 move).
+
+Pushed to prod 2026-12-22: 46 of the 50 entries with `--only` (one 502 retry on San Telmo). Left local only: jemaa-el-fna-food-stalls, charleston-city-market, feira-de-sao-cristovao, pasar-senggol-gianyar.

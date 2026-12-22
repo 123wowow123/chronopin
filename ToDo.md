@@ -2562,3 +2562,11 @@ Batch folder (gitignored): `.scrape/prod-batches/cleanview-2026-10-14/`. Source:
 ### December 22, 2026 sync completed at 10:32 PST
 - Verified 32 restaurants across 14 regions and 210 menu items on local and production. Added 8 photos (83 to 91) and 31 review excerpts (76 to 107). All eight public images passed checks. Confirmed the spicy shrimp review on Jenny’s Shrimp’s public page. No pending updates or production rate-limit responses. Sources in .scrape/slow-dec22d/results.md.
 - Cape Town’s first production read timed out before any write. Retried only this venue at 30 seconds per production request and verified the single revision change. Refresh inventories and credentials as needed next time, keep at least 15 seconds before each production request and 120 seconds between regions. Skip blocked sources.
+
+### December 22, 2026 sync completed at 11:52 PST
+- Verified 30 restaurants across 14 regions and 90 menu items on local and production. Added 7 photos (39 to 46) and 31 review excerpts (22 to 53). All seven public images passed checks. Verified Red Iguana’s Killer Nachos review on its public page. No pending updates or production rate-limit responses. Sources in .scrape/slow-dec22e/results.md.
+- Used 30 seconds before every production API request and 120 seconds between regions. Refresh inventories before the next round. Skip Brix Barbecue at 1012 S Main, Fort Worth. The location closed and the three uploaded photo candidates were left unused. No listing status changes.
+
+### December 22, 2026 sync completed at 13:07 PST
+- Verified 30 restaurants across 10 regions and 190 menu items locally and on production. Added 8 photos (70 to 78) and 28 review excerpts (63 to 91). All eight public images passed checks. Confirmed Pecan Lodge’s Two Meat Plate excerpt on the public page. Sources in .scrape/slow-dec22f/results.md.
+- Waited 30 seconds before each production API request and 120 seconds between regions. Rechecked Budapest 3157 after a connection timeout, retried the missing save and confirmed one revision increase. No pending updates or production rate-limit responses. Refresh inventories and check Portland, Oregon next.

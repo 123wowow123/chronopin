@@ -20,6 +20,8 @@ This skill provides the automated workflow, validation checks, and operational g
 >
 > **It belongs ONLY in the internal pin wiki (`SourceWiki`).**
 >
+> **The note names the method actually used:** the scripts write `Google Translate` on the NMT path and, for `--apply`, the model named in the `TRANSLATE_MODEL` env var (set it when applying worker output).
+>
 > Public pin content is customer-facing. Appending attribution to `longFormSummary` renders tracking text in the live article body on `chronopin.com`.
 
 ---

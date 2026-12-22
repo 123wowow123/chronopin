@@ -83,6 +83,10 @@ slot's note. Only one run may be open at a time and a run left open past 3 hours
    **Every note starts with OKF frontmatter** (`type: Log`, `title`, `description`, `tags`, `generated`; copy the
    header of the previous run note) or `npx vitest run src/lib/okfLint.test.ts` fails. Run that test before finishing.
 
+**`update_pin` can write production only (run 119, 2026-12-22):** after editing with it, read the same pin on
+local and production; copy the changed fields to local with a whole-pin `PUT` when local is behind. Match by
+`sourceUrl` (ids can differ) and do not copy `parentId`.
+
 ## Do the recommended option (owner, 2026-12-15)
 
 Don't finish a run by asking which way to go: apply the recommended option and report it. Scope and limits:

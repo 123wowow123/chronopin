@@ -209,7 +209,7 @@ def target_fields_for(pin: dict, locale: str) -> List[str]:
         return [f for f in FIELDS if f in changed and pin.get(f)]
     return [f for f in FIELDS if pin.get(f)]
 
-def record_wiki_tracking(ids: List[int]):
+def record_wiki_tracking(ids: List[int], method: str):
     """
     Records translation tracking notes strictly in SourceWiki under each pin's backing source.
     - NEVER touches Pin.longFormSummary or Pin.description.
@@ -221,6 +221,11 @@ def record_wiki_tracking(ids: List[int]):
     if not ids:
         return
     ids_str = ', '.join(str(i) for i in ids)
+    import prod_https
+    note = prod_https.tracking(method)
+    def q(value: str) -> str:
+        return "'" + value.replace("'", "''") + "'"
+
     sql = f"""
 -- Compute canonical urlKey matching src/lib/citations.ts for pins with sourceUrl
 CREATE TEMP TABLE target_pin_urls AS
@@ -248,7 +253,7 @@ SELECT
   btrim(u."sourceUrl"),
   'web',
   'pending',
-  'gemini-4-hydrogen-medium/translations',
+  {q(note['by'])},
   0
 FROM target_pin_urls u
 WHERE u."urlKey" != ''
@@ -295,9 +300,9 @@ SELECT
   sw.next_pos,
   'Metadata',
   'Translations',
-  'Translations completed using Gemini 4 Hydrogen (Medium).',
-  'Translations completed using Gemini 4 Hydrogen (Medium) across 15 target locales (es, fr, de, ja, zh, ko, hi, ar, th, it, ru, pt, ms, vi, id).',
-  ARRAY['translation'::varchar, 'gemini-4-hydrogen-medium'::varchar]
+  {q(note['text'])},
+  {q(note['body'])},
+  ARRAY[{q(note['tags'][0])}::varchar, {q(note['tags'][1])}::varchar]
 FROM (
   SELECT 
     sw_root."sourceId" AS id_source,
@@ -320,9 +325,9 @@ SELECT
   0,
   'Web Page',
   COALESCE(pps.source_title, pps.pin_title, 'Source'),
-  'Translations completed using Gemini 4 Hydrogen (Medium).',
-  'Translations completed using Gemini 4 Hydrogen (Medium) across 15 target locales (es, fr, de, ja, zh, ko, hi, ar, th, it, ru, pt, ms, vi, id).',
-  ARRAY['translation'::varchar, 'gemini-4-hydrogen-medium'::varchar]
+  {q(note['text'])},
+  {q(note['body'])},
+  ARRAY[{q(note['tags'][0])}::varchar, {q(note['tags'][1])}::varchar]
 FROM (
   SELECT DISTINCT ON ("sourceId") "sourceId", pin_title, source_title
   FROM target_primary_sources
@@ -331,9 +336,18 @@ WHERE NOT EXISTS (
   SELECT 1 FROM "SourceWiki" sw WHERE sw."sourceId" = pps."sourceId"
 );
 
+-- A note from an earlier run by another method is replaced with this run's
+UPDATE "SourceWiki" sw
+SET "summary" = {q(note['text'])}, "body" = {q(note['body'])},
+    "tags" = ARRAY[{q(note['tags'][0])}::varchar, {q(note['tags'][1])}::varchar]
+FROM (SELECT DISTINCT "sourceId" FROM target_primary_sources) pps
+WHERE sw."sourceId" = pps."sourceId"
+  AND sw."summary" LIKE 'Translations completed using %'
+  AND sw."summary" <> {q(note['text'])};
+
 -- Record generatedBy without marking unbuilt sources as 'ready' or bumping wikiVersion from 0
 UPDATE "Source" s
-SET "generatedBy" = COALESCE(s."generatedBy", 'gemini-4-hydrogen-medium/translations')
+SET "generatedBy" = COALESCE(s."generatedBy", {q(note['by'])})
 FROM (SELECT DISTINCT "sourceId" FROM target_primary_sources) pps
 WHERE s.id = pps."sourceId";
 
@@ -352,8 +366,7 @@ WHERE ps."pinId" = pps."pinId"
     try:
         run_prod_sql(sql)
     except SqlUnavailable:
-        import prod_https
-        prod_https.record_wiki_tracking(https_api(), ids)
+        prod_https.record_wiki_tracking(https_api(), ids, method)
 
 def _extract_mkewbc_text(inner: list, locale: str) -> Optional[str]:
     try:
@@ -813,7 +826,7 @@ def sync_pin_chunk(due_pins: List[dict]) -> int:
     print(f"Active target locales requiring updates: {active_locales}")
 
     # Record tracking strictly in SourceWiki
-    record_wiki_tracking([p['id'] for p in due_pins])
+    record_wiki_tracking([p['id'] for p in due_pins], 'google')
 
     # Translate in parallel across active locales
     all_rows: List[dict] = []
@@ -1050,7 +1063,7 @@ def apply_translations_file(apply_path: str):
         if valid_pt:
             pt_pin_ids = sorted({r['pinId'] for r in valid_pt if r.get('pinId')})
             if pt_pin_ids:
-                record_wiki_tracking(pt_pin_ids)
+                record_wiki_tracking(pt_pin_ids, 'llm')
             saved_pt = push_pro_tip_translations(token, valid_pt)
             print(f"Applied {saved_pt} / {len(valid_pt)} validated pro-tip rows from {apply_path}.")
 
@@ -1097,7 +1110,7 @@ def apply_translations_file(apply_path: str):
         print("No valid rows to apply.")
         return
 
-    record_wiki_tracking(sorted({r['pinId'] for r in valid_rows}))
+    record_wiki_tracking(sorted({r['pinId'] for r in valid_rows}), 'llm')
     saved = push_translations(token, valid_rows)
     print(f"Applied {saved} / {len(valid_rows)} validated rows from {apply_path}.")
 
@@ -1435,7 +1448,7 @@ def sync_panel_chunk(panel_pins: List[dict], locale_filter: Optional[str] = None
             print(f"  [PinPerf] ERROR saving pin {pid}: HTTP {e.code}: {err_body}")
 
     if saved_pins:
-        record_wiki_tracking([item['pinId'] for item in panel_pins])
+        record_wiki_tracking([item['pinId'] for item in panel_pins], 'google')
     return saved_pins
 
 def fetch_due_pro_tips(
@@ -1623,7 +1636,7 @@ def sync_pro_tip_chunk(pro_tips: List[dict], locale_filter: Optional[str] = None
         print("No valid pro-tip translation rows generated for chunk.")
         return 0
 
-    record_wiki_tracking(pin_ids)
+    record_wiki_tracking(pin_ids, 'google')
     token = ensure_admin_token()
     saved = push_pro_tip_translations(token, all_rows)
     print(f"Successfully saved {saved} / {len(all_rows)} pro-tip translation rows on production.")
