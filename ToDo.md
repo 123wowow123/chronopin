@@ -2481,3 +2481,60 @@ Batch folder (gitignored): `.scrape/prod-batches/cleanview-2026-10-14/`. Source:
 - 2026-12-20 Charleston production pass — added 3 photos and 6 dish reviews at Leon’s Oyster Shop (2898) and Lewis Barbecue (2899). Both public pages and complete profile readbacks verified. These two menus now have 4/12 photo fields populated and 6/12 items reviewed. No pending verified additions. Evidence in `.scrape/nola-dec20/`. Check Lewis’s existing sliced brisket photo (appears to show nachos) before replacing. Sausage photo ambiguous between two varieties. Continue Charleston with Husk, then New Orleans.
 
 - 2026-12-20 slow restaurant sync, 13:22 PT. Austin +1 photo and +2 reviews, Scottsdale +3 photos and +1 review, Aventura +3 photos. Six full production readbacks verified, 0 pending in this batch. KG BBQ public pilot passed with cookies after a 10-minute pause. Evidence in `.scrape/ny-dec20e/audit.md`. Next Miami lead is Bulla Coral Gables, where the new flatbread differs from the saved recipe. Separate discovery stopped at 564/1423 on Naver 429. Leave blocked sources on hold.
+
+### Restaurant menu sync, December 21, 2026
+- Verified 11 production profiles in San Diego County and New York. Added 12 distinct photos to 13 menu entries and two dish excerpts from one Pacific Catch DoorDash review (19 words). NINE-TEN pin 20518 showed both photos. No pending writes or rate-limit responses. Snapshot plus readbacks covered 70,106 menu entries, 27,468 with photos and 5,168 with reviews. Evidence in `.scrape/slow-dec21/report.txt`.
+- Next check Flagstaff for individually labelled photos of Atria crab tortellini, Tinderbox steelhead trout, Tourist Home breakfast burrito and Pompette poulet rôti and steak frites. Existing local images are generic or show multiple plates. Guaca-Poke still needs a direct review source. Keep Yelp on hold.
+
+### Savannah menu sync, December 21, 2026
+- Eight local and production profiles verified, 52 items. Photos rose from 5 to 9 and reviewed dishes from 0 to 13. Public pin 22787 showed both images and three review excerpts. Historical images from Southern Kissed (2021) and PureWow (2017) carry dates. No pending writes. Evidence in `.scrape/slow-dec21b/report.txt`.
+- Remaining Savannah gaps include 43 items without photos and 39 without reviews. Leopold’s site and Toast returned 403, so those requests stopped. Skip the Wilkes group shot and unlabelled Vic’s gallery. Next check Denver for captioned dish photos and exact reviews.
+
+### Denver menu sync, December 21, 2026
+- Verified seven local and production profiles, 45 menu entries. Added five distinct photos and nine review excerpts. Coverage rose from 2 to 7 photographed and 1 to 10 reviewed entries. Public Casa Bonita pin 22727 showed three images and two excerpts. No pending writes. Evidence in `.scrape/slow-dec21c/report.txt`.
+- Held watermarked Buckhorn photos and ambiguous oyster portions. Stopped image requests to Travel with Wendy Plummer and DiningOut after 403s. Next check Portland or New Orleans for exact dish photos and reviews.
+
+### New Orleans menu sync, December 21, 2026
+- Verified 10 local and production profiles covering 42 items. Photos increased from 11 to 16 and reviewed items from 0 to 14. Verified the Bananas Foster image and excerpt on public pin 22673. No pending writes. Evidence in `.scrape/slow-dec21d/report.txt`.
+- Held Mother’s debris biscuit because the menu item is a po’ boy. Daughter’s menu and Eater returned 403s, so direct requests stopped. Daughter’s lasagna review came from the matching OpenTable location. Galatoire’s only item was a generic menu. Next check Portland.
+
+### Large restaurant menu round, December 21, 2026
+- Verified 21 local and production profiles. Portland added 3 photos and 7 review excerpts across 6 venues, Santa Fe 3 and 10 across 9, Charleston 7 and 9 across 6. In the 84 entries audited, photo coverage rose from 15 to 28 and review coverage from 7 to 33. All 13 unique blobs verified, quote totals within budget, zero pending writes. Public pilot pin 22699. Sources and results in `.scrape/slow-dec21large/results.md`.
+- Leave blocked hosts alone. Hold the Poogan’s shrimp and grits image that shows waffles, the ambiguous Kann dessert, and unconfirmed branch or plate photos. Next check remaining US gaps or newly published cities against fresh production data.
+
+### Minneapolis, Salt Lake City and Reykjavík menu additions, December 21, 2026
+- Verified local and production saves for 25 restaurants. Minneapolis added 5 photos and 15 review excerpts, Salt Lake City 5 and 8, Reykjavík 4 and 8. Across 120 items, photographed dishes increased from 21 to 35 and reviewed dishes from 1 to 32. The 5-8 Club public pilot showed both additions. All 14 public photo checks passed. Source links and audit evidence are in .scrape/slow-dec21next/results.md and the adjacent readbacks.
+- A connection reset during the Ruth’s Diner readback. The next read confirmed the save without rewriting. Continue with 15 seconds between production requests and two minutes between regions. No Chronopin 429 or 403 responses. Hold the older Pago burger with a different bun and toppings, the Hires cup image and the unavailable radio photo. Leave blocked external sources alone. Refresh before the next US round and check recent guide additions first.
+
+### Five-city menu round, December 21, 2026
+- Verified 26 local and production profiles across 156 items. San Antonio gained 3 reviews, Florence 1 photo and 8 reviews, Venice 1 and 5, Milan 4 and 5, Lima 4 and 8. Photographed items rose from 51 to 61 and reviewed items from 32 to 61. Public Il Latini pilot and all 10 photo checks passed. Evidence and source links in .scrape/slow-dec21west/results.md and adjacent readbacks.
+- Continue 15 seconds before each production request and 120 seconds between cities. No Chronopin rate-limit responses. Avoid the listed 2M Smokehouse website, which redirected to unrelated gambling content. The venue was left unchanged. Hold blocked sources, including direct Tripadvisor image requests. Next refresh U.S. inventory and check recent guides.
+
+### Six-city menu round, December 21, 2026
+- Verified 31 local and production profiles, 14 new photos and 36 new review excerpts. Seattle added 2 photos and 3 excerpts, Edinburgh 1 and 6, Athens 1 and 4, Rio de Janeiro 1 and 7, Cape Town 1 and 9, Dubai 8 and 7. Among 141 items, photo coverage rose from 34 to 48 and review coverage from 2 to 38. All 14 public images passed checks. The Wallingford pilot rendered both additions. Evidence and source links in .scrape/slow-dec21more/results.md and adjacent readbacks.
+- No Chronopin 429 or 403 responses. Keep 15 seconds before production requests and 120 seconds between cities. Avoid blocked external sites. Refresh both inventories before resuming, check U.S. first, then the new local Edinburgh, Athens, Marrakech and Rio restaurants if published.
+
+### 2026-12-21 evening restaurant menu sync
+- Verified all 29 local and production profiles across 161 items. Photo coverage rose from 45 to 55 and review coverage from 16 to 53. Atlanta gained 2 review excerpts, Singapore 2 photos and 5 excerpts, Bali 5 and 8, Athens 4 excerpts, Rio de Janeiro 3 photos and 2 excerpts, Marrakech 12 excerpts and Edinburgh 4 excerpts.
+- All 10 public images passed decoding, dimensions and checksum checks. National Kitchen by Violet Oon showed both additions on its public page. No pending writes or Chronopin 429/403 responses. Sources and audits in .scrape/slow-dec21evening/results.md and adjacent files.
+- Next refresh both inventories and check US gaps first, starting with remaining Atlanta photos. Keep 15 seconds before each production call and two minutes between regions. Skip blocked sources.
+
+### December 21, 2026 night restaurant menu sync
+- Verified 31 restaurants in local and production, with 17 distinct photos and 34 review excerpts added. Across 123 menu items photo coverage rose from 36 to 53 and review coverage from 18 to 52. New Orleans and Savannah each gained 5 excerpts, Amsterdam 2 photos and 1 excerpt, Budapest 7 and 4, Vienna 4 excerpts, Buenos Aires 3, Hanoi 7, Prague 8 photos and 5 excerpts.
+- All 17 public images passed decoding, dimensions and checksum checks. Vleminckx showed the photo and excerpt on the public page. Local session refreshed and one local 400 resolved on retry. No production rate-limit responses or pending operations. Report and readbacks in .scrape/slow-dec21night/results.md and adjacent files.
+- Next refresh both inventories, check US gaps first including remaining New Orleans photos, then Lisbon. Keep 15 seconds before each production request and 120 seconds between regions. Skip blocked external sources.
+
+### December 21, 2026 late restaurant menu sync
+- Verified 30 restaurants locally and in production. Added 11 photos and 34 review excerpts across 215 items. Photo coverage rose from 55 to 66, review coverage from 30 to 64. Denver gained 6 excerpts, Santa Fe 5, Charleston 3, Lisbon 1 photo and 2 excerpts, Berlin 2 and 5, Toronto 4 and 7, Vancouver 4 and 6.
+- Cervejaria Trindade public pilot showed both changes. All 11 public photos passed checks. Full readbacks matched and no changes remain pending. No production 429 or 403. Sources and audits in .scrape/slow-dec21late/results.md and adjacent files.
+- Next refresh inventories, check US gaps including Portland first, then Montreal and newly published profiles if available. Keep 15 seconds before each production request and 120 seconds between cities. Leave blocked external sources alone.
+
+### December 21, 2026 evening sync completed at 20:53 PST
+- Verified all 33 local and production profiles, adding 9 photos and 37 review excerpts across 132 items. Photo coverage rose from 59 to 68, review coverage from 14 to 51. Portland gained 6 excerpts, Flagstaff 2, Montreal 3 photos and 6 excerpts, Osaka 4 and 1, Fukuoka 1 and 4, Rome 4 excerpts, Copenhagen 3, Sydney 3 and Melbourne 1 photo and 8 excerpts.
+- Ganso Hakata Mentaiju public page showed both changes. All 9 images passed checks and all readbacks matched. No pending items or production rate-limit responses. Sources and audit evidence in .scrape/slow-dec21last/results.md and adjacent files.
+- Next refresh both inventories. Check U.S. gaps first including Phoenix, then newly published destinations. Keep 15 seconds before production calls and 120 seconds between regions. Skip blocked sources and ambiguous Flagstaff images.
+
+### December 21, 2026 evening sync completed at 21:44 PST
+- Verified 33 local and production profiles across nine regions. Of 177 menu items, photo coverage rose from 25 to 36 and review coverage from 10 to 46. Added 11 photos and 36 review excerpts.
+- All 11 images passed public download and integrity checks. Parkway Bakery & Tavern showed both a new photo and review on its public page. No pending writes or production rate-limit responses. See .scrape/slow-dec21night2/results.md for sources and regional totals.
+- Refresh inventories and check U.S. gaps first, then new menus including Cancun and Istanbul. Keep 15 seconds before production requests and 120 seconds between regions. Skip blocked sources and ambiguous photos.

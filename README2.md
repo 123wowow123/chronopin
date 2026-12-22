@@ -26,3 +26,6 @@ pass : speed of pass
 
 
 make online play and add leaderboard
+
+
+add skills like double jump

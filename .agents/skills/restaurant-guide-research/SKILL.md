@@ -1237,3 +1237,17 @@ Regions added: milan, cape-town, lima, rio-de-janeiro (dirs `.scrape/<slug>-guid
 ### Tourist-city batch 4 (2026-12-21, local only until deployed)
 
 Regions added: reykjavik, bali, minneapolis, salt-lake-city (dirs `.scrape/<slug>-guide-2026-12-21/`). Local ids: Reykjavik pins 22241-22253 / content 2970-2982 (Top 10, new 2, 1 food court); Bali 22254-22267 / 2983-2996 (Top 10, new 4); Minneapolis 22268-22282 / 2997-3011, venues 1582-1584 (Top 10, new 5); Salt Lake City 22283-22296 / 3012-3024, venue 1585 (Top 10, new 3). Coming soon is empty in all four. Prod push needs the code deploy first (batch 3 too), then the per-city `build.py --prod` flow.
+
+### Tourist-city batches 3 and 4 on production (2026-12-21)
+
+After the code deploy, milan, cape-town, lima, rio-de-janeiro, reykjavik, bali, minneapolis and salt-lake-city were pushed one city at a time with `build.py --prod` (pilot: Savini, pin 22933, native page checked). Production Top/Just-opened counts match local; no retries were needed. Prod ids are in each dir's `prod_ids.json`. Translations are left to the translation agent.
+
+### Top-tab fill for Rio, Marrakech, Edinburgh, Athens (2026-12-21, local and prod)
+
+Each now has 12 Top locally: Rio pins 22297-22299 (content 3025-3027), Marrakech 22300-22303 (3028-3031), Edinburgh 22304-22307 (3032-3035), Athens 22308-22311 (3036-3039). Same build dirs; `build.py --prod` reruns look records up first. Top guide pages hold 10 per offset, so count `total`, not the items on page one. Pushed to prod with `--only` per new slug (prod pins 23052-23066, content 3139-3153); prod totals are 12.
+
+### Top-tab fill, ten more cities (2026-12-21, local and prod)
+
+Each now has 12 Top locally: Cancún pins 22312-22318, Istanbul 22319-22325, Singapore 22326-22332, Budapest 22333-22338, Charleston 22339-22343, Portland 22344-22347, Denver 22348-22351, Prague 22352-22355, New Orleans 22356-22358, Savannah 22359-22361. Push with `--only <slug>` per new slug: `DAY` moved to 2026-12-21, so a full rerun would restamp older entries as checked. Weak before push: Cancún La Dolce Vita (secondary sources only, 1983 from a 2008 blog), Portland Eem (date from a search-result headline).
+
+Pushed to prod the same day: 48 venues (La Dolce Vita and Eem left local only); prod Top is 12 everywhere except Cancún and Portland at 11. Candlenut failed once and succeeded on retry.

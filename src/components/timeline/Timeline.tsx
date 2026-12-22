@@ -61,12 +61,19 @@ type Focus = { id: number; utcStartDateTime: string; allDay?: boolean };
 // day itself rather than its place in the list, so a row stays put as earlier
 // or later days load around it. Never after the last day.
 const AD_EVERY_DAYS = 3;
+const ringShadow = () => `0 0 0 3px ${getComputedStyle(document.documentElement).getPropertyValue('--color-link').trim()}`;
+
+// An outline that stays on a pin card, until it is cancelled.
+function markCard(card: Element) {
+  return card.animate([{ boxShadow: ringShadow() }, { boxShadow: ringShadow() }], { fill: 'forwards' });
+}
+
 // A moment's outline around a pin card, so the eye lands on it after a jump.
 function flashCard(card: Element, delay = 300) {
   if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  const ring = getComputedStyle(document.documentElement).getPropertyValue('--color-link').trim();
+  const ring = ringShadow();
   card.animate(
-    [{ boxShadow: `0 0 0 3px ${ring}` }, { boxShadow: `0 0 0 3px ${ring}`, offset: 0.65 }, { boxShadow: '0 0 0 3px transparent' }],
+    [{ boxShadow: ring }, { boxShadow: ring, offset: 0.65 }, { boxShadow: '0 0 0 3px transparent' }],
     { duration: 3000, delay, easing: 'ease-out' },
   );
 }
@@ -286,8 +293,9 @@ export function Timeline({
   // holds the pages it has scrolled through, so filtering locally would miss
   // pins and page through the unfiltered set. Given a day (from the URL's
   // hash), the page is fetched around that day's start instead of now, and
-  // the timeline opens on it. False when the load failed.
-  const reload = useCallback(async (within: string | null, nextRing: Ring | null, day: string | null = null) => {
+  // the timeline opens on it, unless the caller does its own scrolling
+  // (stay). False when the load failed.
+  const reload = useCallback(async (within: string | null, nextRing: Ring | null, day: string | null = null, stay = false) => {
     const params = new URLSearchParams();
     if (within) params.set('created_within', within);
     ringParams(params, nextRing);
@@ -299,8 +307,10 @@ export function Timeline({
     try {
       const { page, links: pageLinks } = await fetchPage(params.size ? `?${params}` : '');
       if (token !== loadToken.current) return true;
-      scrolledToToday.current = false;
-      dayTarget.current = day;
+      if (!stay) {
+        scrolledToToday.current = false;
+        dayTarget.current = day;
+      }
       setJumped(!!day);
       setPins(page.pins);
       setDateTimes(page.dateTimes);
@@ -697,6 +707,19 @@ export function Timeline({
   // A smooth scroll is dropped when the days around it are still settling, so
   // it is looked at again a few times and redone, until the reader takes over.
   const stopScroll = useRef<() => void>(() => {});
+  // The outline on the card last gone to; it moves on with the next one.
+  const mark = useRef<Animation | null>(null);
+  // A pin far off is jumped to rather than scrolled to, and held there while
+  // the cards and pages around it come in.
+  const heldPin = useRef('');
+  const holdPin = useTodayHold(
+    useCallback(() => {
+      const el = document.getElementById(heldPin.current);
+      if (el) el.scrollIntoView({ block: el.offsetHeight > window.innerHeight * 0.8 ? 'start' : 'center', behavior: 'instant' });
+    }, []),
+  );
+  // The ask whose pin was past the loaded pages, and whether they are in yet.
+  const leap = useRef({ ask: 0, loading: false });
   const scrollToReveal = useCallback((elementId: string) => {
     stopScroll.current();
     const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -716,9 +739,16 @@ export function Timeline({
     };
     // A pin card is outlined at once, so it is already lit as the scroll
     // brings it in (a day stands in for a card folded into a stack, and is
-    // left plain).
+    // left plain). The outline stays until another pin is gone to.
+    mark.current?.cancel();
     const card = elementId.startsWith('pin-') ? document.getElementById(elementId)?.querySelector('article') : null;
-    if (card) flashCard(card, 0);
+    mark.current = card ? markCard(card) : null;
+    const target = document.getElementById(elementId);
+    if (target && Math.abs(target.getBoundingClientRect().top) > window.innerHeight * 2) {
+      heldPin.current = elementId;
+      holdPin();
+      return;
+    }
     go();
     const timers = [400, 800, 1200, 1800, 2500].map((wait) => setTimeout(go, wait));
     const takeovers = ['wheel', 'touchstart', 'pointerdown', 'keydown'] as const;
@@ -728,7 +758,7 @@ export function Timeline({
     };
     takeovers.forEach((type) => window.addEventListener(type, stop, { passive: true }));
     stopScroll.current = stop;
-  }, []);
+  }, [holdPin]);
   useEffect(() => () => stopScroll.current(), []);
   useEffect(() => onRevealPin((asked) => setReveal((last) => ({ ...asked, ask: (last?.ask ?? 0) + 1 }))), []);
   useEffect(() => {
@@ -751,10 +781,26 @@ export function Timeline({
       const wanted = found.filter((p) => p !== null);
       if (!live || !wanted.length) return;
       const day = pinDayKey(wanted[0], timeZone);
+      if (leap.current.ask === ask && leap.current.loading) return;
+      // Past either end of what is loaded: the page around its day is fetched
+      // in one go, and the days between load as the reader scrolls to them.
+      const beyond =
+        bags.length > 0 &&
+        ((!!links.previous && compareDayKeys(day, bags[0].day) < 0) || (!!links.next && compareDayKeys(day, bags[bags.length - 1].day) > 0));
+      if (beyond && leap.current.ask !== ask) {
+        leap.current = { ask, loading: true };
+        void reload(postedWithin, ring, day, true).then(() => {
+          leap.current = { ask, loading: false };
+          // Looked at again, whether or not the load changed anything.
+          setReveal((last) => last && { ...last });
+        });
+        return;
+      }
       const missing = wanted.filter((w) => !pins.some((p) => p.id === w.id));
       if (missing.length) {
-        // Past the loaded end: load on, and this runs again with the page in.
-        if (links.next && bags.length && compareDayKeys(day, bags[bags.length - 1].day) >= 0) void loadMore('next');
+        // On the last day loaded, its page may hold it: load on, and this runs
+        // again with the page in.
+        if (links.next && bags.length && compareDayKeys(day, bags[bags.length - 1].day) === 0) void loadMore('next');
         else setPins((list) => [...list, ...missing]);
         return;
       }
@@ -775,7 +821,7 @@ export function Timeline({
     return () => {
       live = false;
     };
-  }, [reveal, pins, links, bags, timeZone, loadMore, scrollToReveal]);
+  }, [reveal, pins, links, bags, timeZone, loadMore, scrollToReveal, reload, postedWithin, ring]);
 
   // The days at either end of what is loaded, where more pages wait beyond:
   // a page can stop partway through them, so their bags may hold only a few
