@@ -2538,3 +2538,27 @@ Batch folder (gitignored): `.scrape/prod-batches/cleanview-2026-10-14/`. Source:
 - Verified 33 local and production profiles across nine regions. Of 177 menu items, photo coverage rose from 25 to 36 and review coverage from 10 to 46. Added 11 photos and 36 review excerpts.
 - All 11 images passed public download and integrity checks. Parkway Bakery & Tavern showed both a new photo and review on its public page. No pending writes or production rate-limit responses. See .scrape/slow-dec21night2/results.md for sources and regional totals.
 - Refresh inventories and check U.S. gaps first, then new menus including Cancun and Istanbul. Keep 15 seconds before production requests and 120 seconds between regions. Skip blocked sources and ambiguous photos.
+
+### December 21, 2026 sync completed at 22:39 PST
+- Verified 33 restaurants across ten regions, 232 items. Added 9 photos (56 to 65) and 32 review excerpts (49 to 81). Preserved concurrent iconic dish edits. Fred’s Cancún pilot verified on the public page, all public blobs passed checks, no pending operations or production rate-limit responses. Sources in .scrape/slow-dec21night3/results.md.
+- Next refresh inventories and check U.S. gaps including Minneapolis and Washington DC. Skip blocked sources.
+
+### December 21, 2026 sync completed at 23:40 PST
+- Verified 36 restaurants across 14 regions and 329 menu items, adding 9 photos (122 to 131) and 35 review excerpts (81 to 116). All 9 public images passed checks. Bar La Grassa’s public page showed the pappardelle excerpt. No pending writes or production rate-limit responses. See .scrape/slow-dec21night4/results.md.
+- Next refresh credentials as needed and inventories, check US gaps first. Continue with 15 seconds before each production call and 120 seconds between regions. Avoid ambiguous duplicate names such as Union Oyster House crab cakes and skip blocked sources.
+
+### December 22, 2026 sync completed at 07:22 PST
+- Verified 34 restaurant profiles across 11 regions and 280 menu items. Added 11 photos (130 to 141) and 32 review excerpts (97 to 129). Public image checks passed and The Shed’s posole review appeared on its public page. No pending operations or production rate-limit responses. Sources in .scrape/slow-dec22am/results.md.
+- Refresh inventories next and check US gaps first. Keep 15 seconds before production requests and 120 seconds between regions. Skip blocked sources and check branch addresses and existing production media.
+
+### December 22, 2026 sync completed at 08:23 PST
+- Verified 33 restaurants across 13 regions and 196 menu items on local and production. Added 8 photos (71 to 79) and 30 review excerpts (45 to 75). All eight images passed public checks. Verified The Olde Pink House’s soup review on its public page. No pending updates or production rate-limit responses. Sources in .scrape/slow-dec22b/results.md.
+- Refresh inventories before the next round. Keep 15 seconds before each production request and 120 seconds between regions. Lune already had a cruffin photo, so the uploaded seasonal candidate was left unused.
+
+### December 22, 2026 sync completed at 09:19 PST
+- Verified 32 restaurants across 11 regions and 348 menu items on local and production. Added 8 photos (189 to 197) and 33 review excerpts (138 to 171). All eight public images passed checks. Confirmed the Bourbon Bites excerpt on Linda’s La Cantina’s public page. No pending updates or production rate-limit responses. Sources in .scrape/slow-dec22c/results.md.
+- Refresh inventories before the next round. Keep 15 seconds before each production request and 120 seconds between regions. Skip blocked sources. The extra uploaded SumiLicious poutine photo was left unused because the item already had one.
+
+### December 22, 2026 sync completed at 10:32 PST
+- Verified 32 restaurants across 14 regions and 210 menu items on local and production. Added 8 photos (83 to 91) and 31 review excerpts (76 to 107). All eight public images passed checks. Confirmed the spicy shrimp review on Jenny’s Shrimp’s public page. No pending updates or production rate-limit responses. Sources in .scrape/slow-dec22d/results.md.
+- Cape Town’s first production read timed out before any write. Retried only this venue at 30 seconds per production request and verified the single revision change. Refresh inventories and credentials as needed next time, keep at least 15 seconds before each production request and 120 seconds between regions. Skip blocked sources.

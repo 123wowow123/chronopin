@@ -1251,3 +1251,9 @@ Each now has 12 Top locally: Rio pins 22297-22299 (content 3025-3027), Marrakech
 Each now has 12 Top locally: Cancún pins 22312-22318, Istanbul 22319-22325, Singapore 22326-22332, Budapest 22333-22338, Charleston 22339-22343, Portland 22344-22347, Denver 22348-22351, Prague 22352-22355, New Orleans 22356-22358, Savannah 22359-22361. Push with `--only <slug>` per new slug: `DAY` moved to 2026-12-21, so a full rerun would restamp older entries as checked. Weak before push: Cancún La Dolce Vita (secondary sources only, 1983 from a 2008 blog), Portland Eem (date from a search-result headline).
 
 Pushed to prod the same day: 48 venues (La Dolce Vita and Eem left local only); prod Top is 12 everywhere except Cancún and Portland at 11. Candlenut failed once and succeeded on retry.
+
+### Iconic dishes and Specials pass, 17 cities (2026-12-21, local and prod)
+
+34 specials venues and 23 iconic flags added locally. Each build dir's `NOTES.md` has ids and held offers. Push: `build.py --prod --only <special slug>`, then `iconic.py --prod` in the dirs with a non-empty `iconic_changes.json` (prague, istanbul, dubai, lima, rio, marrakech, venice, cape-town). Do not full-rerun `build.py` (it restamps checked dates). Iconic marking needs only `tile.iconicDish`, the item flag and the `Iconic Dish` pin tag: never overwrite `tile.recognition`, which holds Michelin and other awards.
+
+Pushed to prod 2026-12-22: 28 specials venues and all 23 iconic flags, no retries. Left local only (inferred or unofficial details): milos-athens, kiosk-budapest, n28-wine-and-kitchen, la-menagere, hotel-b-bar, il-ridotto.
