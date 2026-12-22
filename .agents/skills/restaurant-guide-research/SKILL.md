@@ -1263,3 +1263,11 @@ Pushed to prod 2026-12-22: 28 specials venues and all 23 iconic flags, no retrie
 Just opened filled for Budapest, Bangkok, Santa Fe, Athens, Lima (plus 2 Athens specials); Food courts for 24 cities (Venice has no food hall). Local pins 22387-22436. Push only new slugs with `build.py --prod --only <slug>`. Weak before push: Marrakech Jemaa el-Fna (dated 1070, the square's age), Charleston City Market (mostly crafts), Rio Feira de São Cristóvão (2016-2023 stall lists), Cancún Mercado 28 (thin), Bali Gianyar (stall data predates the 2024 move).
 
 Pushed to prod 2026-12-22: 46 of the 50 entries with `--only` (one 502 retry on San Telmo). Left local only: jemaa-el-fna-food-stalls, charleston-city-market, feira-de-sao-cristovao, pasar-senggol-gianyar.
+
+## Food trucks: Portland and Denver (2026-12-22)
+
+Local and prod: 8 Portland cart pods (prod pins 23187-23194) and 5 Denver trucks (23195-23199). Held local: `improper-city` (a taproom with visiting trucks, not a truck). Skipped candidates and weak dates are in each city's NOTES.md. Do not link lilamericapdx.com (now redirects to gambling spam).
+
+## Held entries revisited (2026-12-22)
+
+Pushed to prod after new evidence: `kiosk-budapest` (venue 1616), `il-ridotto` (venue 1617), `la-dolce-vita-cancun` (pin 23202), `eem` (pin 23203). These replace their earlier "left local only" notes. Still held: milos-athens, n28-wine-and-kitchen, la-menagere, hotel-b-bar, jemaa-el-fna-food-stalls, charleston-city-market, feira-de-sao-cristovao, pasar-senggol-gianyar, improper-city. What each lacks is in its city NOTES.md.

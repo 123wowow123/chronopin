@@ -2570,3 +2570,7 @@ Batch folder (gitignored): `.scrape/prod-batches/cleanview-2026-10-14/`. Source:
 ### December 22, 2026 sync completed at 13:07 PST
 - Verified 30 restaurants across 10 regions and 190 menu items locally and on production. Added 8 photos (70 to 78) and 28 review excerpts (63 to 91). All eight public images passed checks. Confirmed Pecan Lodge’s Two Meat Plate excerpt on the public page. Sources in .scrape/slow-dec22f/results.md.
 - Waited 30 seconds before each production API request and 120 seconds between regions. Rechecked Budapest 3157 after a connection timeout, retried the missing save and confirmed one revision increase. No pending updates or production rate-limit responses. Refresh inventories and check Portland, Oregon next.
+
+### December 22, 2026 sync completed at 14:26 PST
+- Verified 31 restaurants across 12 regions and 166 menu items locally and on production. Added 7 photos (41 to 48) and 26 review excerpts (67 to 93). All seven public images passed checks. Confirmed Huber’s Roast Young Tom Turkey photo on the public page. Sources in .scrape/slow-dec22g/results.md.
+- Waited 30 seconds before each production API request and 120 seconds between regions. No pending updates or production rate-limit responses. Refresh inventories and check US gaps first, then Buenos Aires. Skip ambiguous branch matches for Bairaktaris and Ya Kun.
