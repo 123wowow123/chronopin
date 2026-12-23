@@ -2594,3 +2594,8 @@ Batch folder (gitignored): `.scrape/prod-batches/cleanview-2026-10-14/`. Source:
 ### December 22, 2026 sync completed at 21:25 PST
 - Verified 32 restaurants across six cities and 782 menu items locally and on production. Added 6 photos (477 to 483) and 29 review excerpts (233 to 262). Confirmed the No Pasa Nada al pastor photo and review on its public page. All six public images passed checks. Sources in .scrape/slow-dec22l/results.md.
 - Waited 30 seconds before production requests and two minutes between cities. No pending updates or production rate-limit responses. Stopped Flickr after a 429 and skipped that photo. Quarter French passed the local image check on retry. Bowens Island’s production readback timed out once and was verified without another write. Refresh inventories and check Miami and Nashville next.
+
+### 2026-12-23 restaurant menu sync (Google Maps only)
+- Checked 21 venues (Miami, Nashville, Boston, Philadelphia, New York). Added 8 photos and 13 review excerpts (15 rows) on 13 venues, local and production, with full readbacks. Cheap Charlie's public page (pin 22104) showed both quotes and the photo.
+- Waited 30 seconds before each production request. No 429 or 403. One 502 on a production write (nothing saved by it; retried once, fine). Sources and before/after copies in .scrape/slow-dec23/.
+- Held: 5 Union Oyster House photos (lunch and dinner rows share one menu and one name); Mr. Pepito's Maps address (3220 NW 2nd Ave) differs from the pin (2731 NE 2nd Ave).

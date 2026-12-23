@@ -846,3 +846,10 @@ Gap lists regenerated from fresh prod into `scratchpad/rank7.json`; `js.py <id>`
 - Rules: never run the gallery matcher straight after a clear; wait 30-60 s between any two Yelp requests (search, `/biz`, `biz_photos`, review pages); one venue per burst; stop at the first 403 or blank page and do not retry or work around it; tell the owner and wait for them to say it is cleared. Do the cheap checks first (search page, one `/biz` page) and only then one gallery page.
 - A clear can be per path family: if `/search` and `/biz` load but `biz_photos` 403s, ask the owner to open a `biz_photos` page and clear it there.
 - Prefer Google Maps (25-50 s per venue, never blocked) and menu portals; Yelp is the last resort.
+
+## Google Maps on guide-tab content records (2026-12-23)
+- These are `restaurant-content` records, so `gmapsApply.py` / `mapsReviewSave.py` (specials only) do not apply. Use `.scrape/slow-dec23/apply2.py` as the pattern: match local by `pinSourceUrl`, add only, 30 s before each production call, readback.
+- Keep each venue's result in `localStorage` and read it in slices of about 950 characters; a browser call over ~45 s times out, so for 12 topic chips use `computer wait` between start and read.
+- Check every quote for auto-translation before saving: a "See original" button means click it and quote the reviewer's own language.
+- Yield: street food venues with a Maps Menu tab gave about 1 photo or quote per venue; delis and bakeries with huge menus gave little (generic "corned beef", "cannoli" chips).
+- A production PUT can return 502; dry-run to see whether it applied before retrying.
