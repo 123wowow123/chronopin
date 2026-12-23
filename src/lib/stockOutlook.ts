@@ -42,3 +42,47 @@ export function outlookProblem(picks: CleanOutlook[]): string | null {
   const symbols = new Set(picks.map((p) => p.symbol));
   return symbols.size !== picks.length ? 'the bullish and bearish stock must differ' : null;
 }
+
+// One stock's run on a side of a past or current week (StockOutlookHistory),
+// with what the price then did.
+export type OutlookRecord = {
+  weekOf: string;
+  side: OutlookSide;
+  symbol: string;
+  name: string | null;
+  rationale: string;
+  evidence: OutlookEvidence[];
+  pickedAt: string;
+};
+
+const newYork = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', hourCycle: 'h23' });
+
+// The stock's move for a pick, as a fraction: from the last close known when it
+// was picked (never earlier than the close before the week's Monday) to the
+// week's last close. A pick made mid-week is not credited with the days already
+// gone. null while no session has closed since. `bars` may be in any order.
+export function pickMove(bars: { day: string; close: number }[], weekOf: string, pickedAt: string): number | null {
+  const parts = Object.fromEntries(newYork.formatToParts(new Date(pickedAt)).map((p) => [p.type, p.value]));
+  const pickDay = `${parts.year}-${parts.month}-${parts.day}`;
+  // Before the 16:00 close, the pick day's own close was not yet known.
+  const known = (day: string) => day < weekOf || day < pickDay || (day === pickDay && Number(parts.hour) >= 16);
+  const sunday = new Date(Date.parse(`${weekOf}T00:00:00Z`) + 6 * 86_400_000).toISOString().slice(0, 10);
+  const sorted = bars.filter((b) => b.day <= sunday).sort((a, b) => a.day.localeCompare(b.day));
+  const base = sorted.filter((b) => known(b.day)).at(-1);
+  const last = sorted.at(-1);
+  if (!base || !last || last.day <= base.day || last.day < weekOf || base.close <= 0) return null;
+  return last.close / base.close - 1;
+}
+
+// Did the price go the way the side said? null while there is no move to judge.
+export function pickHit(side: OutlookSide, move: number | null): boolean | null {
+  if (move == null) return null;
+  return side === 'bullish' ? move > 0 : move < 0;
+}
+
+// A week's forecast percentage counts only if it was saved before that week's
+// Friday close (20:00 UTC, the earlier of the two clock-change offsets): one
+// saved afterwards knew the answer.
+export function forecastInTime(weekOf: string, createdAt: string): boolean {
+  return Date.parse(createdAt) < Date.parse(`${weekOf}T20:00:00Z`) + 4 * 86_400_000;
+}

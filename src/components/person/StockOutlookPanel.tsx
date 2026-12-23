@@ -155,7 +155,10 @@ export function StockOutlookPanel({ className = '' }: { className?: string }) {
           </div>
         ))}
       </div>
-      <p className="border-t border-line px-4 py-2 text-[11px] text-subtle">{t('notifications.outlookNote', { time: updated })}</p>
+      <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 border-t border-line px-4 py-2 text-[11px] text-subtle">
+        <p>{t('notifications.outlookNote', { time: updated })}</p>
+        <Link href="/trades/outlook" className="ms-auto text-xs text-link hover:underline">{t('notifications.outlookHistoryLink')}</Link>
+      </div>
     </section>
   );
 }

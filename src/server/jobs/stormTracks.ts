@@ -36,7 +36,7 @@ const snapshot = (day: string, [lon, lat]: [number, number]) => {
   // Worldview answers 500 for a box past the antimeridian, so slide it back inside.
   const west = Math.max(-180, Math.min(180 - 2 * half, lon - half));
   const bbox = [Math.max(-90, lat - half), west, Math.min(90, lat + half), west + 2 * half].map((n) => n.toFixed(2)).join(',');
-  return `https://wvs.earthdata.nasa.gov/api/v1/snapshot?REQUEST=GetSnapshot&LAYERS=VIIRS_SNPP_CorrectedReflectance_TrueColor&CRS=EPSG:4326&TIME=${day}&BBOX=${bbox}&FORMAT=image/jpeg&WIDTH=1024&HEIGHT=1024`;
+  return `https://wvs.earthdata.nasa.gov/api/v1/snapshot?REQUEST=GetSnapshot&LAYERS=VIIRS_NOAA20_CorrectedReflectance_TrueColor&CRS=EPSG:4326&TIME=${day}&BBOX=${bbox}&FORMAT=image/jpeg&WIDTH=1024&HEIGHT=1024`;
 };
 const isSnapshot = (url: string) => url.startsWith('https://wvs.earthdata.nasa.gov/api/v1/snapshot?');
 

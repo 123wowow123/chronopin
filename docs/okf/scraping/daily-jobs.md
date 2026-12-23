@@ -713,6 +713,10 @@ replaces it. **Trap:** a local "relation StockWeekForecast does not exist" error
 0279 is not applied here: run `npm run create:db` (local only) and save again; the production save
 is separate and was already working.
 
+Every saved pick is also kept in `StockOutlookHistory` (0284), one row per week, side and symbol;
+`/trades/outlook` (linked from the panel) scores each against the price from the last close known
+when it was picked to the week's last close. A forecast percentage saved after that close is not shown.
+
 ### traderPositions
 
 **Reads** `trader_positions_status` (the followed traders: Michael Burry's Cassandra Unchained, HFIR, Shrubstack; positions stored, newest trade date, last 25 positions).

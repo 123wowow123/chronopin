@@ -2574,3 +2574,23 @@ Batch folder (gitignored): `.scrape/prod-batches/cleanview-2026-10-14/`. Source:
 ### December 22, 2026 sync completed at 14:26 PST
 - Verified 31 restaurants across 12 regions and 166 menu items locally and on production. Added 7 photos (41 to 48) and 26 review excerpts (67 to 93). All seven public images passed checks. Confirmed Huber’s Roast Young Tom Turkey photo on the public page. Sources in .scrape/slow-dec22g/results.md.
 - Waited 30 seconds before each production API request and 120 seconds between regions. No pending updates or production rate-limit responses. Refresh inventories and check US gaps first, then Buenos Aires. Skip ambiguous branch matches for Bairaktaris and Ya Kun.
+
+### December 22, 2026 sync completed at 15:52 PST
+- Verified 30 restaurants across 16 regions and 539 menu items locally and on production. Added 6 photos (311 to 317) and 29 review excerpts (169 to 198). All six public images passed checks. Confirmed Regina Pizzeria’s St. Anthony review on the public page. Sources in .scrape/slow-dec22h/results.md.
+- Waited 30 seconds before each production request and 120 seconds between regions. Resumed at Atlanta after an app restart and verified the existing local change without duplicating it. No pending updates or production rate-limit responses. Refresh inventories and check Seattle next.
+
+### December 22, 2026 sync completed at 17:12 PST
+- Verified 31 restaurants across 12 regions and 195 menu items locally and on production. Added 8 photos (74 to 82) and 30 review excerpts (68 to 98). All eight public images passed checks. Confirmed the Hires Big H cherry limeade photo and review on the public page. Sources in .scrape/slow-dec22i/results.md.
+- Waited 30 seconds before each production request and 120 seconds between regions. No pending updates or production rate-limit responses. Refresh inventories and check Seattle and Flagstaff for remaining photo gaps next.
+
+### December 22, 2026 sync completed at 19:04 PST
+- Verified 31 restaurants across 10 regions and 183 menu items locally and on production. Added 9 photos (95 to 104) and 29 review excerpts (70 to 99). All nine images passed public checks. Confirmed the Un Bien Ballard scallop sandwich review on the public page. Sources in .scrape/slow-dec22j/results.md.
+- Waited 30 seconds before each production admin request and two minutes between regional batches. Kann's existing tile image timed out locally, then passed decoding and validation on retry. No pending updates or production rate-limit responses. Refresh inventories and check new Denver and Portland menus next.
+
+### December 22, 2026 sync completed at 20:14 PST
+- Verified 31 restaurants across 9 regions and 131 menu items locally and on production. Added 10 photos (34 to 44) and 32 review excerpts (50 to 82). Confirmed the Cherry Cricket 303 Green Chile Relleno review on the public page. Sources in .scrape/slow-dec22k/results.md.
+- All ten public images passed after retrying one connection reset. Waited 30 seconds before each production admin request and 120 seconds between regions. No pending batch updates or production rate-limit responses. Refresh inventories and check Philadelphia and Chicago next.
+
+### December 22, 2026 sync completed at 21:25 PST
+- Verified 32 restaurants across six cities and 782 menu items locally and on production. Added 6 photos (477 to 483) and 29 review excerpts (233 to 262). Confirmed the No Pasa Nada al pastor photo and review on its public page. All six public images passed checks. Sources in .scrape/slow-dec22l/results.md.
+- Waited 30 seconds before production requests and two minutes between cities. No pending updates or production rate-limit responses. Stopped Flickr after a 429 and skipped that photo. Quarter French passed the local image check on retry. Bowens Island’s production readback timed out once and was verified without another write. Refresh inventories and check Miami and Nashville next.

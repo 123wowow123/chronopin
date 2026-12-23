@@ -1,0 +1,47 @@
+-- Every pick the Notable trades outlook has made (StockOutlook, 0278, keeps only
+-- the current one), so /trades/outlook can show how past weeks' calls fared.
+-- One row per week, side and symbol: "utcPickedDateTime" is when that stock
+-- first took the side that week; a later run keeps it and refreshes the rest.
+CREATE TABLE "StockOutlookHistory" (
+  "weekOf"               date NOT NULL,
+  "side"                 varchar(7) NOT NULL CONSTRAINT "CK_StockOutlookHistory_side" CHECK ("side" IN ('bullish', 'bearish')),
+  "symbol"               varchar(16) NOT NULL,
+  "name"                 varchar(255),
+  "rationale"            text NOT NULL,
+  "evidence"             jsonb NOT NULL DEFAULT '[]'::jsonb,
+  "utcPickedDateTime"    timestamptz NOT NULL DEFAULT now(),
+  "utcGeneratedDateTime" timestamptz NOT NULL DEFAULT now(),
+  PRIMARY KEY ("weekOf", "side", "symbol")
+);
+
+-- The picks saved before this table existed, from the news job's own save calls
+-- (first and latest save of each).
+INSERT INTO "StockOutlookHistory" ("weekOf", "side", "symbol", "name", "rationale", "evidence", "utcPickedDateTime", "utcGeneratedDateTime") VALUES
+  ('2026-12-07', 'bullish', 'AVGO', 'Broadcom', 'Broadcom''s Dec 9 results showed $35.4B revenue and $22.3B of AI chip sales, with $38.7B guided for next quarter. The stock rose on 2x average volume on both Dec 10 and Dec 11 (+8.7% on Dec 11), about 10.6% up over five sessions to a $350.7 close, while the market sold off on Dec 10. A reversal of the AI-financing worry hitting its customers, or a fade of the post-earnings gap, would change the view.',
+   '[{"pinId": 3047, "title": "Broadcom Reports Q4 Fiscal 2026 Results: $35.4B Revenue, AI Chip Sales Up 245%"}, {"pinId": 22052, "title": "Dow Falls 1,587 Points as an AI-Led Sell-Off Hits Wall Street on December 10, 2026"}]'::jsonb, '2026-12-06T21:43:57.384Z', '2026-12-12T02:02:45.579Z'),
+  ('2026-12-07', 'bearish', 'LULU', 'Lululemon', 'Lululemon reports Q3 on Tuesday Dec 8 after the close (call 4:30 p.m. ET), after guiding Q3 revenue down 10% to 11% and full-year revenue down 5% to 7%; shares fell 17% after the September report. Closed Dec 4 at $102.56, down 5% in five sessions and 63% below its 200-week average. Its earnings pin carries negative sentiment (-0.3) against a positive India store opening (+0.5). Another guidance cut or tariff margin pressure extends the slide; a beat on a depressed base could squeeze it higher, which would change the view.',
+   '[{"pinId": 3705, "title": "Lululemon Reports Q3 Fiscal 2026 Results"}, {"pinId": 3891, "title": "Lululemon''s First Store in India Opens at DLF Promenade, New Delhi"}]'::jsonb, '2026-12-06T21:43:57.384Z', '2026-12-08T15:31:12.939Z'),
+  ('2026-12-07', 'bearish', 'ORCL', 'Oracle', 'Oracle reports on Monday Dec 14 after the close. Its last quarter showed $28.5B of capital spending against $23.1B of operating cash flow and a $20B stock sale, and the Dec 4 report that OpenAI''s revenue stalled puts that AI build-out under question. Shares closed Dec 9 at $99.33, about a third below the 200-week average. A strong cloud quarter with firmer funding plans on Dec 14 would change the view.',
+   '[{"pinId": 3271, "title": "Oracle Q2 Fiscal 2027: Revenue Up 38% to $22.1 Billion as Cloud Infrastructure Jumps 146%"}, {"pinId": 21776, "title": "AI Stocks Slide After a Report That OpenAI''s Revenue Stalled Near $50 Billion, 20% Below Plan"}]'::jsonb, '2026-12-09T23:58:18.698Z', '2026-12-09T23:58:18.698Z'),
+  ('2026-12-07', 'bearish', 'NVDA', 'NVIDIA', 'Nvidia''s delayed 10-Q, filed Dec 9, warns that Taiwan export fines could be material, and AI-financing worry drove the Dec 10 sell-off. It closed Dec 11 at $127.41, about 8.2% down over five sessions, with a one-day bounce only. A clear cap on the fine exposure or a sustained rebound in AI names would change the view.',
+   '[{"pinId": 22036, "title": "Nvidia Files Delayed 10-Q Warning of Material Taiwan Export Fines and Cuts Huang''s Salary to $1"}, {"pinId": 22052, "title": "Dow Falls 1,587 Points as an AI-Led Sell-Off Hits Wall Street on December 10, 2026"}, {"pinId": 21776, "title": "AI Stocks Slide After a Report That OpenAI''s Revenue Stalled Near $50 Billion, 20% Below Plan"}]'::jsonb, '2026-12-10T15:15:29.726Z', '2026-12-12T02:02:45.579Z'),
+  ('2026-12-14', 'bullish', 'NFLX', 'Netflix', 'Dec 11 reports say Netflix won US rights to the 2030 and 2034 men''s World Cups for about US$4B, putting live football in every tier. No formal FIFA or Netflix announcement was found as of Dec 14 and the shares gave back part of last week''s rally. A confirmed deal would support the view; rights-cost worry or a renewed AI-led market sell-off would change it.',
+   '[{"pinId": 22085, "title": "Netflix Wins US Rights to the 2030 and 2034 Men''s FIFA World Cups for About $4 Billion"}, {"pinId": 20837, "title": "The Murder of JonBenét Ramsey Premieres on Netflix"}]'::jsonb, '2026-12-13T04:06:20.861Z', '2026-12-14T16:15:27.065Z'),
+  ('2026-12-14', 'bearish', 'ORCL', 'Oracle', 'Oracle reports fiscal Q2 2027 after the close today, Dec 14. Last quarter''s capex of $28.5B outran $23.1B operating cash flow, leaving free cash flow negative, and the Dec 10 AI-led sell-off hit financing-sensitive names; the stock bounced into the report. Beating its 30-34% revenue growth guide with a cleaner cash picture would change the view.',
+   '[{"pinId": 3271, "title": "Oracle Q2 Fiscal 2027: Revenue Up 38% to $22.1 Billion as Cloud Infrastructure Jumps 146%"}, {"pinId": 22052, "title": "Dow Falls 1,587 Points as an AI-Led Sell-Off Hits Wall Street on December 10, 2026"}]'::jsonb, '2026-12-13T04:06:20.861Z', '2026-12-14T16:15:27.065Z'),
+  ('2026-12-14', 'bullish', 'AVGO', 'Broadcom', 'Broadcom''s Dec 9 fiscal Q4 report showed US$35.4B revenue with AI chip sales up 245%, and the shares rose about 12% over five sessions, with heavy-volume up days on Dec 10 and 11. A wider AI-financing sell-off, such as the one that hit Nvidia on Dec 14, or a cut in big customers'' capital spending would change the view.',
+   '[{"pinId": 3047, "title": "Broadcom Reports Q4 Fiscal 2026 Results: $35.4B Revenue, AI Chip Sales Up 245%"}]'::jsonb, '2026-12-15T01:13:26.519Z', '2026-12-15T01:13:26.519Z'),
+  ('2026-12-14', 'bearish', 'NVDA', 'NVIDIA', 'Nvidia''s Dec 9 delayed 10-Q warned of material Taiwan export fines, and Commerce Secretary Lutnick faced Senate Banking on China chip exports on Dec 17. The stock has rebounded about 11% in five sessions to $141.22 with the AI trade, so the bearish case rests on the export fines and the Senate scrutiny; a clear settlement or continued sector strength would change the view.',
+   '[{"pinId": 22036, "title": "Nvidia Files Delayed 10-Q Warning of Material Taiwan Export Fines and Cuts Huang''s Salary to $1"}, {"pinId": 22547, "title": "Commerce Secretary Lutnick Answers Senate Banking Under Oath on Nvidia Chip Exports to China"}, {"pinId": 22073, "title": "Nvidia Says It Will Keep Ownership of AI Systems at Smaller Cloud Providers as Huang Faces House Intelligence"}]'::jsonb, '2026-12-15T01:13:26.519Z', '2026-12-19T03:39:50.137Z'),
+  ('2026-12-14', 'bullish', 'ORCL', 'Oracle', 'Oracle''s fiscal Q2, reported Dec 14, showed revenue up 38% to $22.1B and cloud infrastructure up 146%. The shares jumped about 10% on Dec 15 at 2.8 times average volume and have risen six sessions in a row to $120.46, still below the 200-week average. Doubts about negative free cash flow or reliance on OpenAI returning would change the view.',
+   '[{"pinId": 3271, "title": "Oracle Q2 Fiscal 2027: Revenue Up 38% to $22.1 Billion as Cloud Infrastructure Jumps 146%"}, {"pinId": 22084, "title": "OpenAI Releases GPT-6.3 Astra"}]'::jsonb, '2026-12-16T01:38:00.613Z', '2026-12-19T03:39:50.137Z'),
+  ('2026-12-21', 'bullish', 'ORCL', 'Oracle', 'Oracle''s fiscal Q2 report on Dec 14 showed revenue up 38% to $22.1B and cloud infrastructure up 146%. The stock is about 8% higher over five sessions despite an early dip on Dec 22, and remains some 23% under its 200-week average. Cash-burn worries or a deeper pullback in thin Christmas-week trading would change the view.',
+   '[{"pinId": 3271, "title": "Oracle Q2 Fiscal 2027: Revenue Up 38% to $22.1 Billion as Cloud Infrastructure Jumps 146%"}]'::jsonb, '2026-12-20T19:07:55.312Z', '2026-12-22T15:08:18.370Z'),
+  ('2026-12-21', 'bearish', 'NKE', 'Nike', 'Nike''s Dec 17 report showed revenue down 11% with a high-single-digit sales fall still expected for fiscal 2027. Williams Trading cut it to sell on Dec 21, after a 6.6% drop on Dec 18 on 2.9 times average volume. The stock is about 58% under its 200-week average. The Dec 25 Kobe 6 release is unlikely to change results; a sharp oversold bounce would change the view.',
+   '[{"pinId": 22781, "title": "Nike Q2 Fiscal 2027 Revenue Falls 11% as Greater China Drags; Outlook Reaffirmed"}, {"pinId": 4443, "title": "Nike Kobe 6 Protro “Coals” Releases on Christmas Day"}]'::jsonb, '2026-12-20T19:07:55.312Z', '2026-12-22T15:08:18.370Z')
+ON CONFLICT DO NOTHING;
+
+-- Anything picked since that list was taken.
+INSERT INTO "StockOutlookHistory" ("weekOf", "side", "symbol", "name", "rationale", "evidence", "utcPickedDateTime", "utcGeneratedDateTime")
+SELECT "weekOf", "side", "symbol", "name", "rationale", "evidence", "utcGeneratedDateTime", "utcGeneratedDateTime" FROM "StockOutlook"
+ON CONFLICT ("weekOf", "side", "symbol") DO UPDATE SET "rationale" = EXCLUDED."rationale", "evidence" = EXCLUDED."evidence", "utcGeneratedDateTime" = EXCLUDED."utcGeneratedDateTime";
