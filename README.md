@@ -492,13 +492,6 @@ this will run on 6 am/pm job to refresh information and notify you if updates ar
 generate video on activites / food / stay per city. post to youtube shorts
 
 
-do
-research Missing restaurant menu pictures and reviews online for gaps on prod. Research slowly so rate limits of online site does not trigger
-
-
-
-
-
 
 any referenal programs that can be signed up to make money
 
@@ -506,8 +499,6 @@ add to restaurant tab food courts like the one in san diego to all cities
 
 
 
-
-get Missing restaurant menu pictures gaps and reviews on prod slowly so rate limits of site does not trigger
 
 
 add filter for restaurant for
@@ -519,3 +510,6 @@ eg: James Beard Foundation Awards, michelin star
 
 
 given this weeks pins what industry and ticker is bullish and what is bearish
+
+do
+research Missing restaurant menu pictures and reviews online for gaps on prod. Research slowly so rate limits of online site does not trigger

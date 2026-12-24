@@ -2599,3 +2599,15 @@ Batch folder (gitignored): `.scrape/prod-batches/cleanview-2026-10-14/`. Source:
 - Checked 21 venues (Miami, Nashville, Boston, Philadelphia, New York). Added 8 photos and 13 review excerpts (15 rows) on 13 venues, local and production, with full readbacks. Cheap Charlie's public page (pin 22104) showed both quotes and the photo.
 - Waited 30 seconds before each production request. No 429 or 403. One 502 on a production write (nothing saved by it; retried once, fine). Sources and before/after copies in .scrape/slow-dec23/.
 - Held: 5 Union Oyster House photos (lunch and dinner rows share one menu and one name); Mr. Pepito's Maps address (3220 NW 2nd Ave) differs from the pin (2731 NE 2nd Ave).
+
+#### Later rounds (2026-12-23, batches 3-18)
+- Added 61 dish photos and 21 review excerpts on 58 venues across the US regions, local and production, each save read back.
+- All new images answered HEAD 200. Google Maps only; 30 s before every production request; no 429 or 403.
+- Scripts, sources and before/after copies: .scrape/slow-dec23/ (apply3.py to apply18.py, photos.jsonl; seen.txt lists venues tried near the end).
+- Left: mostly venues with one food gap or only drink gaps, plus a few with two (list with `.scrape/slow-dec23/rest.py` minus seen.txt). Yield at the end was about one photo for every four venues.
+
+#### Batch 19 (2026-12-23 afternoon)
+- Ran the rest of the US queue: 49 of 51 untried venues searched on Google Maps (not Dick's Wallingford or El Gallo Giro; a few pages came back empty).
+- Added 1 dish photo (Tacos Tierra Caliente Breakfast Taco) and 7 review excerpts on 6 venues, local and production, each read back. Pilot checked on pin 21167's public page. No 429 or 403.
+- Rejected 5 matched menu photos as the wrong or unclear dish; held the Tierra Caliente al pastor shot (meat ambiguous).
+- The US venues with a food gap have now had one Google Maps pass. Next round needs a different source (press reviews, venue ordering portals, Yelp once cleared) or the non-US regions. Sources in .scrape/slow-dec23/ (apply19.py, dl22.py).

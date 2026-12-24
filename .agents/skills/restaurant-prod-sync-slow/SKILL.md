@@ -853,3 +853,13 @@ Gap lists regenerated from fresh prod into `scratchpad/rank7.json`; `js.py <id>`
 - Check every quote for auto-translation before saving: a "See original" button means click it and quote the reviewer's own language.
 - Yield: street food venues with a Maps Menu tab gave about 1 photo or quote per venue; delis and bakeries with huge menus gave little (generic "corned beef", "cannoli" chips).
 - A production PUT can return 502; dry-run to see whether it applied before retrying.
+
+### Later rounds (2026-12-23)
+- `.scrape/slow-dec23/apply3.py` is the current pattern (`photos` and `reviews` dicts, parentheses stripped from item names, holds duplicate rows); `dl*.py` downloads 4 s apart and builds a contact sheet.
+- One or two venues per `browser_batch`; on a timeout the scripts still finish, so read `localStorage` `r_<street number>`. Those keys also show which venues were already searched.
+- Common photo rejects: hands or people in frame (crop when the dish survives), two dishes on one table (crop), half-eaten plates, and a Maps dish label on the wrong food (mussels labelled frites, taquitos labelled tamales).
+
+### Batch 19 (2026-12-23): reusable Maps matcher
+- `scripts/restaurants/yelpDishes/gmapsMatch.browser.js` does photos and review chips in one call per venue (usage in its header). Stored in `localStorage` and `eval`ed; results survive a tool timeout. Two venues per `browser_batch` at most.
+- Yield on the last 49 untried US venues: 1 photo and 7 quotes. Menu labels were wrong in 5 of 8 photo matches, so view every one.
+- The US food-gap queue has had one Maps pass; do not rerun it without new gaps.
