@@ -863,3 +863,9 @@ Gap lists regenerated from fresh prod into `scratchpad/rank7.json`; `js.py <id>`
 - `scripts/restaurants/yelpDishes/gmapsMatch.browser.js` does photos and review chips in one call per venue (usage in its header). Stored in `localStorage` and `eval`ed; results survive a tool timeout. Two venues per `browser_batch` at most.
 - Yield on the last 49 untried US venues: 1 photo and 7 quotes. Menu labels were wrong in 5 of 8 photo matches, so view every one.
 - The US food-gap queue has had one Maps pass; do not rerun it without new gaps.
+
+### Non-US Maps round (2026-12-23)
+- Google auto-translates reviews. `gmapsMatch.browser.js` marks them `|TRANSLATED`; never save that text. Click "See original" first (add `for (const b of document.querySelectorAll('div[data-review-id] button')) if (/See original/.test(b.innerText)) b.click();` after the chip click) and quote the original.
+- The `localStorage.cpfn` copy in the owner's Chrome already clicks "See original". Re-store it from the repo file only with that line added.
+- Three venues per `browser_batch` is the most that fits the tool timeout; six timed out (results survive in `localStorage`).
+- `.scrape/world-ownsite-2026-12-23/{jobs.py,dl.py,prep.py,apply.py}` is the content-record pipeline: venue list, 4 s downloads with contact sheet, crop, add-only write with readback. A network timeout mid-run is safe to re-run.

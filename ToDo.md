@@ -2611,3 +2611,8 @@ Batch folder (gitignored): `.scrape/prod-batches/cleanview-2026-10-14/`. Source:
 - Added 1 dish photo (Tacos Tierra Caliente Breakfast Taco) and 7 review excerpts on 6 venues, local and production, each read back. Pilot checked on pin 21167's public page. No 429 or 403.
 - Rejected 5 matched menu photos as the wrong or unclear dish; held the Tierra Caliente al pastor shot (meat ambiguous).
 - The US venues with a food gap have now had one Google Maps pass. Next round needs a different source (press reviews, venue ordering portals, Yelp once cleared) or the non-US regions. Sources in .scrape/slow-dec23/ (apply19.py, dl22.py).
+
+## Menu photos and reviews, non-US round 1 (2026-12-23)
+- Added about 43 dish photos and 20 review quotes, mostly from Google Maps (5 photos from venues' own sites), local and production, each save read back. Scripts and evidence: .scrape/world-ownsite-2026-12-23/.
+- About 95 of 345 non-US venues with a gap searched on Maps. All 345 had the own-site crawl (yield tiny). No 429 or 403 from Maps.
+- Best yield: Canada and Edinburgh. Low where Maps labels dishes in the local language while the menu has English names, and on Asian venues (the matcher reads Latin script only). Next: rest of Milan, Venice, Rio, Marrakech, Cancun, Lima, Budapest, Reykjavik; then fix local-script matching before the Asian cities.

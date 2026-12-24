@@ -5,6 +5,7 @@
 //   eval(localStorage.cpfn); await go(["Dish one","Dish two"], '<street number>')
 // Returns {a: street number seen on the page, p: ["item|photo url"], r: ["item|sentence|reviewer"], c: chips, near: labels}
 // and keeps it in localStorage['r_<street number>'], so a timed-out tool call loses nothing.
+// A review line ending |TRANSLATED is Google's translation: click "See original" and quote the original.
 // At most two venues per browser_batch. Every photo and quote still needs a human check: labels can be wrong.
 window.go = async function (want, num) {
   const zz = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -47,7 +48,8 @@ window.go = async function (want, num) {
         const s = (x.match(/[^.!?\n]+[.!?]*/g) || []).find((z) => t.every((q) => nz(z).includes(q)));
         if (s && s.length < 150 && got < 3) {
           got++;
-          o.r.push(want[k] + '|' + s.trim() + '|' + (d.querySelector('.d4r55')?.innerText || ''));
+          o.r.push(want[k] + '|' + s.trim() + '|' + (d.querySelector('.d4r55')?.innerText || '')
+            + (/See original|Translated by Google/.test(d.innerText) ? '|TRANSLATED' : ''));
         }
       }
     }
