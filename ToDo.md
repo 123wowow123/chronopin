@@ -2616,3 +2616,14 @@ Batch folder (gitignored): `.scrape/prod-batches/cleanview-2026-10-14/`. Source:
 - Added about 43 dish photos and 20 review quotes, mostly from Google Maps (5 photos from venues' own sites), local and production, each save read back. Scripts and evidence: .scrape/world-ownsite-2026-12-23/.
 - About 95 of 345 non-US venues with a gap searched on Maps. All 345 had the own-site crawl (yield tiny). No 429 or 403 from Maps.
 - Best yield: Canada and Edinburgh. Low where Maps labels dishes in the local language while the menu has English names, and on Asian venues (the matcher reads Latin script only). Next: rest of Milan, Venice, Rio, Marrakech, Cancun, Lima, Budapest, Reykjavik; then fix local-script matching before the Asian cities.
+
+## Menu photos and reviews, non-US round 2 (2026-12-23)
+- Added 8 dish photos and 4 review quotes on local and production (Milan, Lima, Marrakech, Istanbul, Prague), each save read back. Google Maps only; no 429 or 403. Cracco's public pin (22937) shows the new photo. Evidence: batches 5 and 6 in .scrape/world-ownsite-2026-12-23/.
+- Searched most unsearched venues in Cancun, Lima, Marrakech, Milan, Rio, Venice, Athens, Florence, Istanbul and Prague. About half the later matches were already filled on production: the queue came from the older .scrape/slow-dec23 cache.
+- Next: rebuild the queue from fresh production reads first, then the remaining non-US cities (Asian cities need local-script dish names in the wanted list; the matcher now reads any script).
+
+## Menu photos and reviews, non-US rounds 3-4 (2026-12-23 night)
+- Queues built from fresh production reads (evidence, queues and scripts: .scrape/world-gmaps-2026-12-23b/). Round 3: all 79 venues in 28 European, Oceanian, Latin American and Southeast Asian cities. Round 4: 55 of 65 East Asian venues, searching local-script dish names too.
+- Added on local and production, each save read back: see batch 7 and 8 logs (apply7.log, apply8.log).
+- Left: 10 mainland China venues (Google Maps returned nothing for the others there). Google Maps is close to exhausted; further gains need Yelp (owner to clear the check), Tabelog/Naver/Dianping-type sources or venues' own menus.
+

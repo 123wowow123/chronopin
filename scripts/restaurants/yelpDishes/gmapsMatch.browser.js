@@ -9,8 +9,9 @@
 // At most two venues per browser_batch. Every photo and quote still needs a human check: labels can be wrong.
 window.go = async function (want, num) {
   const zz = (ms) => new Promise((r) => setTimeout(r, ms));
-  const nz = (s) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\([^)]*\)/g, ' ')
-    .split(/[^a-z0-9]+/).filter((w) => w && !['the', 'and', 'with', 'a', 'of'].includes(w)).map((w) => w.replace(/s$/, ''));
+  // Letters of any script, so Japanese, Chinese, Korean, Thai and Greek dish labels can match.
+  const nz = (s) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').normalize('NFC').toLowerCase().replace(/[(（][^)）]*[)）]/g, ' ')
+    .split(/[^\p{L}\p{M}\p{N}]+/u).filter((w) => w && !['the', 'and', 'with', 'a', 'of'].includes(w)).map((w) => w.replace(/s$/, ''));
   const tab = (n) => [...document.querySelectorAll('[role=tab]')].find((t) => t.innerText.trim().startsWith(n));
   const o = { a: document.body.innerText.includes(num), p: [], r: [], near: [] };
   const W = want.map(nz);
@@ -39,13 +40,18 @@ window.go = async function (want, num) {
       n++;
       chips().find((b) => b.innerText.startsWith(c))?.click();
       await zz(5000);
+      // Show reviews in the reviewer's own language: translated text must never be quoted.
+      for (const b of document.querySelectorAll('div[data-review-id] button')) if (/See original/.test(b.innerText)) b.click();
+      await zz(1000);
       const seen = new Set();
       let got = 0;
       for (const d of document.querySelectorAll('div[data-review-id]')) {
         if (seen.has(d.dataset.reviewId)) continue;
         seen.add(d.dataset.reviewId);
         const x = d.querySelector('.wiI7pd')?.innerText || '';
-        const s = (x.match(/[^.!?\n]+[.!?]*/g) || []).find((z) => t.every((q) => nz(z).includes(q)));
+        // Scripts written without spaces are matched as substrings, other words as whole words.
+        const has = (z, q) => /[\p{sc=Han}\p{sc=Hiragana}\p{sc=Katakana}\p{sc=Hangul}\p{sc=Thai}]/u.test(q) ? z.normalize('NFC').includes(q) : nz(z).includes(q);
+        const s = (x.match(/[^.!?。！？\n]+[.!?。！？]*/g) || []).find((z) => t.every((q) => has(z, q)));
         if (s && s.length < 150 && got < 3) {
           got++;
           o.r.push(want[k] + '|' + s.trim() + '|' + (d.querySelector('.d4r55')?.innerText || '')

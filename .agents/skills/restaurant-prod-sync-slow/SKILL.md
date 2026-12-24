@@ -869,3 +869,15 @@ Gap lists regenerated from fresh prod into `scratchpad/rank7.json`; `js.py <id>`
 - The `localStorage.cpfn` copy in the owner's Chrome already clicks "See original". Re-store it from the repo file only with that line added.
 - Three venues per `browser_batch` is the most that fits the tool timeout; six timed out (results survive in `localStorage`).
 - `.scrape/world-ownsite-2026-12-23/{jobs.py,dl.py,prep.py,apply.py}` is the content-record pipeline: venue list, 4 s downloads with contact sheet, crop, add-only write with readback. A network timeout mid-run is safe to re-run.
+
+### Non-US Maps round 2 (2026-12-23)
+- Unattended loop: from a `google.com/maps` tab, load each venue search in a same-origin iframe, `f.contentWindow.eval(localStorage.cpfn)`, `go(wants, num)`, save to `localStorage`, 20 s between venues; start it on Maps (another origin gives `SecurityError`). About 1.5 minutes per venue; poll the log with background sleeps.
+- `gmapsMatch.browser.js` now matches any script and clicks "See original" itself.
+- Build the wanted list from fresh production reads: a day-old cache sent many searches after dishes already filled.
+- `apply.py` asserts the 25-word budget against quotes already on production and stops the run; shorten the new quote to a verbatim prefix.
+- Hidden tabs slow page timers to a crawl: replace `setTimeout` in the loop and in `cpfn` with a Web Worker timer (about 40 s per venue). Load long job lists with a temporary file input and `file_upload` (the file must be in the session scratchpad). A closed tab loses the loop but not `localStorage`; skip ids already stored to resume.
+- East Asian records keep the local dish name in brackets: search both and map back (`queue2.py` in `.scrape/world-gmaps-2026-12-23b/`). Check the stored `a` flag (street number seen) before writing.
+
+
+### Yelp after a clear (2026-12-23 night)
+- One `navigate` search worked, then an unattended same-origin iframe loop (60 s before each load) was blocked on its first venue; nothing was saved. Do not run unattended Yelp loops; use other sources.

@@ -46,7 +46,7 @@ import { hasEventInfo } from '@/lib/eventInfo';
 import { CURATORS } from './curators';
 import { checkPinHealth, pinsToCheck } from './health';
 import log from '../util/log';
-import { importTrades, prodPeopleByName, recentFilings } from '../services/personTradesImport';
+import { filingBatches, importTrades, prodPeopleByName, recentFilings } from '../services/personTradesImport';
 import { checkTickerAlerts } from '../services/tickerAlerts';
 import { importCampaigns } from '../services/personCampaignsImport';
 import PersonCampaign from '../model/personCampaign';
@@ -1135,8 +1135,8 @@ export const TOOLS: JobTool[] = [
           }
           return [{ ...rest, personId: id }];
         });
-        for (let i = 0; i < filings.length; i += 20) {
-          const r = await personTradesRequest(filings.slice(i, i + 20));
+        for (const batch of filingBatches(filings)) {
+          const r = await personTradesRequest(batch);
           prod.added += r.added;
           prod.missing.push(...r.missing);
         }
