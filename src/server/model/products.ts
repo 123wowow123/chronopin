@@ -7,37 +7,74 @@ import { pinConfidenceOf } from './pins';
 // category or tag. A film, a restaurant or a festival also has a productName
 // (the event's own name), so those tags are left out. A pin with a stored listing (a Merchant row, found or checked
 // by a curator or the scrape) goes first, then one with a curated line
-// (ProductBlurb: the top rated, award winners), then the newest. Only this year's
-// products: released so far or still to come before the year ends.
+// (ProductBlurb: the top rated, award winners), then the newest. One year per
+// shelf: this year's products (released so far or still to come before the year
+// ends) once one of them is out, and last year's until then, so the page is not
+// left empty in January. A shelf with nothing from last year shows this year's.
 const NOT_GOODS = ['Restaurant', 'Restaurant Opening', 'Top Restaurants', 'Movie', 'Festival', 'Conference'];
 
 export type ProductBlurb = { blurb: string; rating: { score: number; max: number; source: string; url: string | null } | null };
 
 export default class Products {
-  static async shelfIds(category: string, limit: number, minConfidence: number | null, exclude: number[] = []): Promise<number[]> {
+  // With a year, that year's products only (the page's year tabs).
+  static async shelfIds(category: string, limit: number, minConfidence: number | null, exclude: number[] = [], year: number | null = null): Promise<number[]> {
     // One pin per product: a launch has a pin for each stage (announced, on
     // sale), and the one with a stored listing, then the newest, stands for it.
     const rows = await db.query<{ id: number }>(
       `
-      SELECT "id" FROM (
-        SELECT DISTINCT ON (lower("p"."productName")) "p"."id", "p"."utcStartDateTime",
+      WITH "candidate" AS (
+        SELECT "p"."id", "p"."productName", "p"."utcStartDateTime",
           EXISTS (SELECT 1 FROM "Merchant" AS "m" WHERE "m"."pinId" = "p"."id") AS "listed",
           EXISTS (SELECT 1 FROM "ProductBlurb" AS "b" WHERE "b"."pinId" = "p"."id") AS "blurbed"
         FROM "Pin" AS "p"
         WHERE "p"."utcDeletedDateTime" IS NULL
           AND ($2::integer IS NULL OR COALESCE(${pinConfidenceOf('p')}, $2) >= $2)
           AND nullif("p"."productName", '') IS NOT NULL
-          AND "p"."utcStartDateTime" >= date_trunc('year', now()) AND "p"."utcStartDateTime" < date_trunc('year', now()) + interval '1 year'
+          AND "p"."utcStartDateTime" >= COALESCE(make_timestamptz($6::integer, 1, 1, 0, 0, 0, 'UTC'), date_trunc('year', now()) - interval '1 year')
+          AND "p"."utcStartDateTime" < COALESCE(make_timestamptz($6::integer + 1, 1, 1, 0, 0, 0, 'UTC'), date_trunc('year', now()) + interval '1 year')
           AND EXISTS (SELECT 1 FROM "PinTagView" AS "c" WHERE "c"."pinId" = "p"."id" AND "c"."kind" <> 'reserved' AND "c"."name" = $1::citext)
           AND NOT EXISTS (SELECT 1 FROM "PinTagView" AS "x" WHERE "x"."pinId" = "p"."id" AND "x"."name" = ANY($4::citext[]))
           AND "p"."id" <> ALL($5::integer[])
-        ORDER BY lower("p"."productName"), "blurbed" DESC, "listed" DESC, "p"."utcStartDateTime" DESC, "p"."id" DESC
+      ), "shown" AS (
+        SELECT CASE
+          WHEN $6::integer IS NOT NULL THEN make_timestamptz($6::integer, 1, 1, 0, 0, 0, 'UTC')
+          WHEN EXISTS (SELECT 1 FROM "candidate" WHERE "utcStartDateTime" >= date_trunc('year', now()) AND "utcStartDateTime" <= now())
+            OR NOT EXISTS (SELECT 1 FROM "candidate" WHERE "utcStartDateTime" < date_trunc('year', now()))
+          THEN date_trunc('year', now())
+          ELSE date_trunc('year', now()) - interval '1 year'
+        END AS "from"
+      )
+      SELECT "id" FROM (
+        SELECT DISTINCT ON (lower("productName")) "id", "utcStartDateTime", "listed", "blurbed"
+        FROM "candidate", "shown"
+        WHERE "utcStartDateTime" >= "shown"."from" AND "utcStartDateTime" < "shown"."from" + interval '1 year'
+        ORDER BY lower("productName"), "blurbed" DESC, "listed" DESC, "utcStartDateTime" DESC, "id" DESC
       ) AS "one"
       ORDER BY "blurbed" DESC, "listed" DESC, "utcStartDateTime" DESC, "id" DESC
       LIMIT $3::integer`,
-      [category, minConfidence, limit, NOT_GOODS, exclude],
+      [category, minConfidence, limit, NOT_GOODS, exclude, year],
     );
     return rows.map((r) => r.id);
+  }
+
+  // The years the page can show a tab for, newest first: those with at least
+  // `min` released products on the shelves.
+  static async years(categories: string[], minConfidence: number | null, min: number, limit: number): Promise<number[]> {
+    const rows = await db.query<{ year: number }>(
+      `
+      SELECT extract(year FROM "p"."utcStartDateTime" AT TIME ZONE 'UTC')::integer AS "year"
+      FROM "Pin" AS "p"
+      WHERE "p"."utcDeletedDateTime" IS NULL
+        AND ($2::integer IS NULL OR COALESCE(${pinConfidenceOf('p')}, $2) >= $2)
+        AND nullif("p"."productName", '') IS NOT NULL
+        AND "p"."utcStartDateTime" <= now()
+        AND EXISTS (SELECT 1 FROM "PinTagView" AS "c" WHERE "c"."pinId" = "p"."id" AND "c"."kind" <> 'reserved' AND "c"."name" = ANY($1::citext[]))
+        AND NOT EXISTS (SELECT 1 FROM "PinTagView" AS "x" WHERE "x"."pinId" = "p"."id" AND "x"."name" = ANY($3::citext[]))
+      GROUP BY 1 HAVING count(DISTINCT lower("p"."productName")) >= $4::integer
+      ORDER BY 1 DESC LIMIT $5::integer`,
+      [categories, minConfidence, NOT_GOODS, min, limit],
+    );
+    return rows.map((r) => r.year);
   }
 
   // pinId -> the pin's "why it is good" line (ProductBlurb, 0142), for those that have one.

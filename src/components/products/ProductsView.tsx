@@ -43,7 +43,7 @@ function blurb(pin: ProductPin): string {
 // The curated products page: the products pins are about, by shelf, each with
 // a short line on why it is good. Every product links to its pin for the dates, the
 // sources and the rest.
-export async function ProductsView({ shelves, title, description, path = '/products', wordmark, eyebrow, heading }: {
+export async function ProductsView({ shelves, title, description, path = '/products', wordmark, eyebrow, heading, years }: {
   shelves: ProductShelf[];
   title: string;
   description: string;
@@ -51,6 +51,8 @@ export async function ProductsView({ shelves, title, description, path = '/produ
   wordmark?: string;
   eyebrow?: string;
   heading?: ReactNode;
+  // One tab per year the page can show; left out, there are none.
+  years?: { year: number; href: string; active: boolean }[];
 }) {
   const t = await getT();
   wordmark ??= t('guides.products.wordmark');
@@ -113,6 +115,18 @@ export async function ProductsView({ shelves, title, description, path = '/produ
             <div className={styles.noFeature}><span aria-hidden="true">✳</span><p>{t('guides.products.emptyFeature')}</p></div>
           )}
         </header>
+
+        {years && years.length > 1 ? (
+          <div className={`${styles.filters} min-w-0 max-w-full overflow-hidden`}>
+            <nav aria-label={t('listing.fields.year')} className={`${styles.statusFilters} flex min-w-0 max-w-full flex-wrap items-center gap-1.5 py-1 border-b-0`}>
+              {years.map((y) => (
+                <Link key={y.year} href={y.href} aria-current={y.active ? 'location' : undefined} className="shrink-0 tabular-nums">
+                  {y.year}
+                </Link>
+              ))}
+            </nav>
+          </div>
+        ) : null}
 
         <ShelfTabs
           tabs={shelves.map((shelf) => ({ id: id(shelf.name), label: t.dynamic(`guides.shelf.${shelf.name}`, shelf.label), count: shelf.pins.length }))}
