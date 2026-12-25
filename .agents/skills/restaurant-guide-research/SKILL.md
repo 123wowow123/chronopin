@@ -1182,17 +1182,22 @@ Round 15 landing-tab verification notes (Nov 23 — San Antonio Iconic dishes 6 
 - **Gaps:** only two food courts (American Eat Co. status unverified, Mercado San Agustín tenants unread); Penelope Pizza downtown, BRAVA and
   Core held (no post-opening evidence); most menus unpriced; no ratings. Revisit Lucky Penny BBQ, which missed its mid-October target.
 
-## Flagstaff guide (2026-12-15, local only until the region is deployed)
-- New region `flagstaff` in `src/lib/restaurants.ts` (west-to-east between `phoenix` and `tucson`); content is admin-API only (no seed JSON).
-  Build: `.scrape/flagstaff-guide-2026-12-15/` (`data.py` + `build.py --local|--prod`, reruns look records up first). 17 local pins (`21928`–`21944`),
-  15 content records (`2664`–`2678`), 4 specials venues (`1565`–`1568`).
-- Local counts: Specials 4, Just opened 2 (Pompette Dec 15, 2026; Brandy's Proper Café Sep 17, 2026), Top 13, Iconic 6.
-- Verified phone numbers and opening hours added across Flagstaff venues, plus verbatim *Sedona Monthly* dish reviews on Shift Kitchen & Bar and Fat Bagels.
+## Flagstaff guide (2026-12-15, updated 2026-12-24 on local + prod)
+- Region `flagstaff` in `src/lib/restaurants.ts` (deployed); content is admin-API only.
+  Build: `.scrape/flagstaff-guide-2026-12-15/` (`build.py` + `round2.py --local|--prod`).
+- Round 2 (2026-12-24, local + prod): added **Annex Cocktail Lounge** (local `22453`/`3154`, prod `23231`/`3262`; 12/14 priced, 3 dish photos), **Biff's Bagels** (local `22454`/`3155`, prod `23232`/`3263`; 10/10 priced), and **Dark Sky Brewing Beer Garden & Atmosphere Kitchen** (local `22455`/`3156`, prod `23233`/`3264`; 9 items) without touching existing Flagstaff records' slow-sync photos/reviews.
+- Round 3 (2026-12-24, local + prod, `round3.py`): added **Karma Sushi Bar Grill** (local `22456`/`3157`/`1622`, prod `23234`/`3265`/`1618`; 11/11 priced + daily 3–6 pm happy hour), **NiMarco's Pizza** (local `22457`/`3158`, prod `23235`/`3266`; 4/4 priced), **Charly's Pub & Grill** (local `22458`/`3159`/`1623`, prod `23236`/`3267`/`1619`; weekend $6 Bloody Mary special), and **Collins Irish Pub & Grill** (local `22459`/`3160`, prod `23237`/`3268`; 7/7 priced).
+- Live counts (Dec 24, 2026): Specials 6, Just opened 1 (Pompette Dec 15; Brandy's Proper Café aged past 90d), Top 20, Iconic 6.
 - **Production:** the content APIs reject `flagstaff` until the code is deployed; after deploy run `build.py --prod --only atria`, check the native
   page, then `build.py --prod`.
 - **Gaps:** no fixed-address permanent food truck park or food court (Wil's Grill is event/catering-only and held); Coming soon empty (Caleb Schiff's
   former-Brix concept has no published 2027 opening date yet). US Census requires `E Historic Route 66` (or `E Santa Fe Ave`) for downtown Route 66
   rooftop geocoding (`110`/`112 E Route 66` otherwise collapse to a Nominatim highway midpoint).
+
+## Tourist food cities batch: Napa, Santa Barbara, Sedona, Asheville (2026-12-24, local only until deployed)
+- Added `napa`, `santa-barbara`, `sedona`, and `asheville` to `src/lib/restaurants.ts` (and fixed pre-existing longitude sort order for `salt-lake-city`, `minneapolis`, `lima`, `reykjavik`), plus test allowlists in `restaurantOffers.test.ts` and `restaurants.test.ts`.
+- Build: `.scrape/tourist-cities-2026-12-24/build.py --local|--prod` (13 local pins `22460`–`22472`, content `3161`–`3173`; Napa 4, Santa Barbara 4, Sedona 2, Asheville 3).
+- **Production:** wait until `src/lib/restaurants.ts` is deployed, then run `build.py --prod --only gotts-roadside-napa`, check the native page, and run `build.py --prod`.
 
 ## Venue photos must be in Azure (2026-12-09)
 

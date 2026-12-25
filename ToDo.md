@@ -2627,3 +2627,18 @@ Batch folder (gitignored): `.scrape/prod-batches/cleanview-2026-10-14/`. Source:
 - Added on local and production, each save read back: see batch 7 and 8 logs (apply7.log, apply8.log).
 - Left: 10 mainland China venues (Google Maps returned nothing for the others there). Google Maps is close to exhausted; further gains need Yelp (owner to clear the check), Tabelog/Naver/Dianping-type sources or venues' own menus.
 
+
+### Menu photos and reviews from non-Yelp sources (2026-12-24)
+- Worked the 64 newer-city venues never scanned on Yelp: venue websites and cited press for all of them, a fresh web search for 35.
+- Added 12 dish photos and 9 review excerpts, local and production, each save read back; new images answer HEAD 200. Yelp untouched.
+- Refused or unreachable (not retried): 403 from some venue sites (Higgins, Tomasita's, Jujube, Leopold's, Daughter's, El Pluche), Minnesota Monthly, Roadfood, Salt Lake Magazine; Star Tribune 429.
+- Second pass the same day: searched 20 more of the other 29 venues; added 3 photos and 5 review excerpts. Totals: 15 photos, 14 excerpts.
+- Chrome visits to sites that had refused the script were stopped by auto mode (unauthorized access); not retried, nothing from them used. Needs the owner's OK to try.
+- Owner OK'd it (2026-12-24): only Leopold's had captioned matches. Saved Rum Bisque; Chrome blocked further downloads, Retried with multiple downloads allowed: saved Savannah Socialite; a later retry also got Savannah Sunshine and Tutti Frutti (on both branches). Totals: 20 photos, 14 excerpts.
+- Scripts and evidence: .scrape/world-ownsite-2026-12-24/.
+
+#### Venues outside the 64 (2026-12-24)
+- Crawled websites and cited press for the other 532 venues with a photo gap (2,233 dishes): captioned candidates for 99 dishes at 61 venues.
+- After viewing them, published 40 dish photos, local and production, confirmed present in both (a 502 interrupted the first apply; resumed).
+- Held 3 whose dish name is on several menu rows: whitefish salad (Famous 4th Street Deli), kalua pig and poi (Helena's). Rejected wrong-venue, stock, mixed and unclear shots.
+- Sites answering 403/429 were dropped. Scripts and evidence: .scrape/world-rest-2026-12-24/ (queue.json, cands.jsonl, imgs.json, apply1.log).
