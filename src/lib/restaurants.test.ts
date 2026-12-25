@@ -102,18 +102,18 @@ describe('nearest restaurant guide', () => {
       expect(nearestRestaurantRegion(region).slug).toBe(slug);
       expect(() => new Intl.DateTimeFormat('en', { timeZone: region.timeZone })).not.toThrow();
     }
-    expect(nearestRestaurantRegion({ latitude: 48.15, longitude: 17.11 }).slug).toBe('vienna');
-    expect(nearestRestaurantRegion({ latitude: 51.45, longitude: -2.59 }).slug).toBe('bath');
+    expect(nearestRestaurantRegion({ latitude: 48.15, longitude: 17.11 }).slug).toBe('bratislava');
+    expect(nearestRestaurantRegion({ latitude: 51.45, longitude: -2.59 }).slug).toBe('bristol');
   });
   it('keeps city navigation ordered from west to east', () => {
     expect(RESTAURANT_REGIONS.map((region) => region.longitude)).toEqual(RESTAURANT_REGIONS.map((region) => region.longitude).toSorted((a, b) => a - b));
   });
   it('chooses the closest supported city, including neighboring cities', () => {
-    expect(nearestRestaurantRegion({ latitude: 32.8, longitude: -117.2 }).slug).toBe('san-diego');
+    expect(nearestRestaurantRegion({ latitude: 32.8, longitude: -117.2 }).slug).toBe('la-jolla');
     expect(nearestRestaurantRegion({ latitude: 37.35, longitude: -121.95 }).slug).toBe('san-jose');
     expect(nearestRestaurantRegion({ latitude: 40.73, longitude: -73.9 }).slug).toBe('new-york');
     expect(nearestRestaurantRegion({ latitude: 45.52, longitude: -122.68 }).slug).toBe('portland');
-    expect(nearestRestaurantRegion({ latitude: 47.25, longitude: -122.44 }).slug).toBe('seattle');
+    expect(nearestRestaurantRegion({ latitude: 47.25, longitude: -122.44 }).slug).toBe('tacoma');
   });
   it('falls back to San Diego for absent or invalid coordinates', () => {
     for (const place of [null, undefined, { latitude: NaN, longitude: 0 }, { latitude: 91, longitude: 0 }]) {
