@@ -37,3 +37,10 @@ API and tables: `docs/okf/api/company-hub.md`. Tesla (hub pin 20728) is the temp
 - Lists (New pins, Trending) fall back to `Company.logoUrl` for a pin with no medium (`PinView.pictures(ids, { companyLogo: true })`, `logo: true`, shown whole on a white tile by `PinThumb`). A real picture always wins, so adding a founding photo replaces the logo automatically.
 - Find photos with the Commons search API (`generator=search&gsrnamespace=6`, generic User-Agent), download `Special:FilePath/<file>?width=1200`, view each, and read the file's licence and author. Record gaps (Lululemon, Xiaomi 2026-11-08: no founding photo found) rather than use a stand-in.
 - Hub pins exist only locally until the owner asks for prod, and prod ids differ. Attach with `scripts/company/founding-media-2026-11-08.mjs` (Azure upload under `company-founding/`, PUT with media, credits restored, expire, readback); copy it and change the jobs list. Credit the author and licence in `authorName`/`authorUrl`.
+
+## Refreshing every hub (2026-12-24: 29 hubs, 128 new pins)
+
+- Snapshot each hub from production (`scripts/prod-sql.sh`), one research agent per 1 to 6 companies drafting JSON only, then one validator and one apply script: `.scrape/hub-refresh-2026-12-24/` (`BRIEF.md`, `validate.py`, `preflight.py`, `srccheck.py`, `apply.py`, `fix_pins.py`).
+- **Edit rows in place** (`/api/admin/db/CompanyProduct`, `CompanyProductPin`), never the hub PUT, then `/api/admin/pins/expire`.
+- Results pins are often still previews after the report date: correct them before the overview cites their figures, then add the segment rows.
+- Put these in the agent brief: references need `confidence`; `longFormSummary` is HTML, not plain text; two new pins cannot share a `sourceUrl` (event roundups such as D23); Wikimedia images 429 when fetched in a burst; agents need their own scratchpad folders (a shared `dump.py` was overwritten).

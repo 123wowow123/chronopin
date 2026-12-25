@@ -103,7 +103,7 @@ describe('nearest restaurant guide', () => {
       expect(() => new Intl.DateTimeFormat('en', { timeZone: region.timeZone })).not.toThrow();
     }
     expect(nearestRestaurantRegion({ latitude: 48.15, longitude: 17.11 }).slug).toBe('vienna');
-    expect(nearestRestaurantRegion({ latitude: 51.45, longitude: -2.59 }).slug).toBe('london');
+    expect(nearestRestaurantRegion({ latitude: 51.45, longitude: -2.59 }).slug).toBe('bath');
   });
   it('keeps city navigation ordered from west to east', () => {
     expect(RESTAURANT_REGIONS.map((region) => region.longitude)).toEqual(RESTAURANT_REGIONS.map((region) => region.longitude).toSorted((a, b) => a - b));

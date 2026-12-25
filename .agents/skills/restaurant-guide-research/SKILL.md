@@ -1199,6 +1199,16 @@ Round 15 landing-tab verification notes (Nov 23 — San Antonio Iconic dishes 6 
 - Build: `.scrape/tourist-cities-2026-12-24/build.py --local|--prod` (13 local pins `22460`–`22472`, content `3161`–`3173`; Napa 4, Santa Barbara 4, Sedona 2, Asheville 3).
 - **Production:** wait until `src/lib/restaurants.ts` is deployed, then run `build.py --prod --only gotts-roadside-napa`, check the native page, and run `build.py --prod`.
 
+## Global tourist food cities large batch (2026-12-24, local only until deployed)
+- Added 10 regions to `src/lib/restaurants.ts` in west-to-east longitude order: `maui`, `cabo-san-lucas`, `oaxaca`, `key-west`, `san-juan`, `san-sebastian`, `lyon`, `bologna`, `naples`, and `chiang-mai` (plus test allowlists).
+- Build: `.scrape/global-batch-2026-12-24/build.py --local|--prod` (12 local pins `22473`–`22484`, content `3174`–`3185`; all 10 cities populated and verified HTTP 200 locally).
+- **Production:** once `src/lib/restaurants.ts` is deployed, pilot `build.py --prod --only mamas-fish-house`, check the native page, then run `build.py --prod`.
+
+## Global tourist food cities large batch 2 (2026-12-24, local only until deployed)
+- Added 10 more regions to `src/lib/restaurants.ts` in west-to-east longitude order: `monterey`, `park-city`, `aspen`, `puerto-vallarta`, `tulum`, `portland-me`, `porto`, `amalfi`, `ho-chi-minh-city`, and `queenstown` (plus test allowlists).
+- Build: `.scrape/global-batch2-2026-12-24/build.py --local|--prod` (12 local pins `22485`–`22496`, content `3186`–`3197`; all 10 cities populated and verified HTTP 200 locally).
+- **Production:** once `src/lib/restaurants.ts` is deployed, pilot `build.py --prod --only old-fishermans-grotto`, check the native page, then run `build.py --prod`.
+
 ## Venue photos must be in Azure (2026-12-09)
 
 Never save a hotlinked `resizer.otstatic.com` URL as a venue `photo.src`: `next.config.ts` does not allow that host, so the card shows a broken image. Upload with `scripts/restaurants/uploadDishPhotos.ts` and keep the OpenTable URL only in `originalUrl`. All cities were repaired on production the same day (680 photos; rerunnable `.scrape/opentable-photofix-2026-12-09/fix.py`, `--local` for the dev database, where only Phoenix is done).
@@ -1276,3 +1286,25 @@ Local and prod: 8 Portland cart pods (prod pins 23187-23194) and 5 Denver trucks
 ## Held entries revisited (2026-12-22)
 
 Pushed to prod after new evidence: `kiosk-budapest` (venue 1616), `il-ridotto` (venue 1617), `la-dolce-vita-cancun` (pin 23202), `eem` (pin 23203). These replace their earlier "left local only" notes. Still held: milos-athens, n28-wine-and-kitchen, la-menagere, hotel-b-bar, jemaa-el-fna-food-stalls, charleston-city-market, feira-de-sao-cristovao, pasar-senggol-gianyar, improper-city. What each lacks is in its city NOTES.md.
+
+## Tourist-city expansion batches (2026-12-24, local only until deploy)
+
+Added **174 tourist & high food-search cities** to `src/lib/restaurants.ts` (307 total restaurant regions, strict west-to-east longitude order; tests passing `42/42`) and saved **230 flagship venues** locally with visually inspected Azure photos:
+- **US 4 cities** (`.scrape/tourist-cities-2026-12-24/build.py`): `napa`, `santa-barbara`, `sedona`, `asheville` — 13 venues (local pins 22460–22472, content 3161–3173), enriched with extra dish photos and verbatim editorial reviews.
+- **Global Batch 1** (`.scrape/global-batch-2026-12-24/build.py`): `maui`, `cabo-san-lucas`, `oaxaca`, `key-west`, `san-juan`, `san-sebastian`, `lyon`, `bologna`, `naples`, `chiang-mai` — 12 venues (local pins 22473–22484, content 3174–3185).
+- **Global Batch 2** (`.scrape/global-batch2-2026-12-24/build.py`): `monterey`, `park-city`, `aspen`, `puerto-vallarta`, `tulum`, `portland-me`, `porto`, `amalfi`, `ho-chi-minh-city`, `queenstown` — 12 venues (local pins 22485–22496, content 3186–3197).
+- **Global Batch 3** (`.scrape/global-batch3-2026-12-24/build.py`): `kauai`, `sonoma`, `bozeman`, `jackson-hole`, `kansas-city`, `memphis`, `newport`, `seville`, `nice`, `santorini` — 11 venues (local pins 22497–22507, content 3198–3208).
+- **Global Batch 4** (`.scrape/global-batch4-2026-12-24/build.py`): `anchorage`, `carmel`, `bend`, `san-miguel-de-allende`, `st-augustine`, `medellin`, `cartagena`, `cusco`, `santiago`, `palermo`, `dubrovnik`, `phuket` — 17 venues (local pins 22508–22524, content 3209–3225).
+- **Global Batch 5** (`.scrape/global-batch5-2026-12-24/build.py`): `whistler`, `banff`, `scottsdale`, `telluride`, `burlington`, `bar-harbor`, `malaga`, `bordeaux`, `valencia`, `zurich`, `munich`, `krakow` — 15 venues (local pins 22525–22539, content 3226–3240).
+- **Global Batch 6** (`.scrape/global-batch6-2026-12-24/build.py`): `kona`, `lake-tahoe`, `vail`, `breckenridge`, `playa-del-carmen`, `st-petersburg`, `sarasota`, `marthas-vineyard`, `nantucket`, `granada`, `bruges`, `salzburg` — 15 venues (local pins 22540–22554, content 3241–3255).
+- **Global Batch 7** (`.scrape/global-batch7-2026-12-24/build.py`): `st-louis`, `madison`, `milwaukee`, `destin`, `louisville`, `cincinnati`, `detroit`, `naples-fl`, `palm-beach`, `pittsburgh`, `annapolis`, `providence` — 16 venues (local pins 22555–22570, content 3256–3271).
+- **Global Batch 8** (`.scrape/global-batch8-2026-12-24/build.py`): `brussels`, `geneva`, `oslo`, `split`, `warsaw`, `helsinki`, `mumbai`, `new-delhi`, `penang`, `kuala-lumpur`, `manila`, `hobart` — 18 venues (local pins 22571–22588, content 3272–3289).
+- **Global Batch 9** (`.scrape/global-batch9-2026-12-24/build.py`): `albuquerque`, `oklahoma-city`, `omaha`, `birmingham`, `indianapolis`, `greenville`, `cleveland`, `durham`, `buffalo`, `raleigh`, `richmond`, `baltimore` — 16 venues (local pins 22589–22604, content 3290–3305).
+- **Global Batch 10** (`.scrape/global-batch10-2026-12-24/build.py`): `bilbao`, `ghent`, `rotterdam`, `marseille`, `turin`, `strasbourg`, `hamburg`, `verona`, `gothenburg`, `ljubljana`, `riga`, `tallinn` — 16 venues (local pins 22605–22620, content 3306–3321).
+- **Global Batch 11** (`.scrape/global-batch11-2026-12-24/build.py`): `mendocino`, `san-luis-obispo`, `sun-valley`, `missoula`, `rapid-city`, `galveston`, `biloxi`, `hilton-head`, `cape-cod`, `galway`, `cork`, `bath` — 14 venues (local pins 22621–22634, content 3322–3335).
+- **Global Batch 12** (`.scrape/global-batch12-2026-12-24/build.py`): `el-paso`, `bentonville`, `chattanooga`, `lexington`, `knoxville`, `charlottesville`, `wilmington`, `hudson`, `saratoga-springs`, `stowe`, `kennebunkport`, `st-johns` — 15 venues (local pins 22635–22649, content 3336–3350).
+- **Global Batch 13** (`.scrape/global-batch13-2026-12-24/build.py`): `bogota`, `montevideo`, `punta-del-este`, `belfast`, `manchester`, `oxford`, `york`, `cambridge`, `antwerp`, `cologne`, `frankfurt`, `jakarta` — 15 venues (local pins 22650–22664, content 3351–3365).
+- **Global Batch 14** (`.scrape/global-batch14-2026-12-24/build.py`): `san-jose-cr`, `panama-city`, `quito`, `mendoza`, `sao-paulo`, `johannesburg`, `doha`, `abu-dhabi`, `muscat`, `colombo`, `kathmandu`, `gold-coast` — 12 venues (local pins 22665–22676, content 3366–3377).
+- **Global Batch 15** (`.scrape/global-batch15-2026-12-24/build.py`): `cairo`, `luang-prabang`, `siem-reap`, `macau`, `nara`, `cairns`, `canberra`, `byron-bay` — 13 venues (local pins 22677–22689, content 3378–3390).
+
+After deploying `src/lib/restaurants.ts` to production, sync all batches with `--prod` on each `build.py`. Translations are left to the translation agent.
