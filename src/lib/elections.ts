@@ -20,7 +20,7 @@ export type ElectionYear = {
     republicans: number;
     independents: number;
     majority: number;
-    estimate: { democrats: number; republicans: number };
+    estimate: { democrats: number; republicans: number } | null;
     projectedWinner: ElectionParty | null;
     democraticFlips: number | null;
     democraticNetGain: number | null;

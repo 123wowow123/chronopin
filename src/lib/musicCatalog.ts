@@ -13,7 +13,8 @@ export const RAW_SEED_MUSIC_RANKINGS: MusicRankingEntry[] = [
     "country": "Canada",
     "countryCode": "CA",
     "countryFlag": "🇨🇦",
-    "sourceUrl": "https://en.wikipedia.org/wiki/List_of_Canadian_Hot_100_number-one_singles_of_2026",
+    "sourceUrl": "https://ca.billboard.com/charts/year-end-2026/top-billboard-canadian-hot-100-songs",
+    "summary": "Ella Langley's Choosin' Texas is No. 1 on the 2026 year-end Billboard Canadian Hot 100.",
     "releaseDate": "2025-10-17",
     "genres": [
       "Country"
@@ -22,13 +23,6 @@ export const RAW_SEED_MUSIC_RANKINGS: MusicRankingEntry[] = [
     "audioUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/38/49/4c/38494cb4-f9e0-1db4-0b84-8c478cb55390/mzaf_4251933786704889664.plus.aac.p.m4a",
     "youtubeId": "nUsrYVxrDwI",
     "youtubeUrl": "https://www.youtube.com/watch?v=nUsrYVxrDwI",
-    "weeksAtNumberOne": 22,
-    "summary": "Ella Langley's \"Choosin' Texas\" has spent the most weeks at number one on the Canadian Hot 100 in 2026 so far (22 weeks through the issue dated October 17, 2026).",
-    "originCountry": "United States",
-    "originCountryCode": "US",
-    "originFlag": "🇺🇸",
-    "originContinent": "North America",
-    "originArea": "Montgomery",
     "album": {
       "title": "Dandelion",
       "kind": "album",
@@ -188,40 +182,40 @@ export const RAW_SEED_MUSIC_RANKINGS: MusicRankingEntry[] = [
       "chart": "Billboard Canadian Hot 100",
       "sourceUrl": "https://en.wikipedia.org/wiki/List_of_Canadian_Hot_100_number-one_singles_of_2026",
       "asOf": "2026-10-17"
-    }
+    },
+    "originCountry": "United States",
+    "originCountryCode": "US",
+    "originFlag": "🇺🇸",
+    "originContinent": "North America",
+    "originArea": "Montgomery"
   },
   {
     "id": "ca-2026-2",
     "year": 2026,
     "rank": 2,
-    "title": "So Easy (To Fall in Love)",
+    "title": "Man I Need",
     "artist": "Olivia Dean",
-    "chartName": "Billboard Canadian Hot 100 (year-to-date points, Acharts.co)",
-    "chartAuthority": "Billboard / Acharts.co (year-to-date compilation)",
+    "chartName": "Billboard Canadian Hot 100",
+    "chartAuthority": "Music Canada / Billboard",
     "continent": "North America",
     "country": "Canada",
     "countryCode": "CA",
     "countryFlag": "🇨🇦",
-    "sourceUrl": "https://acharts.co/canada_singles_top_100/currentyear",
-    "releaseDate": "2025-09-26",
+    "sourceUrl": "https://ca.billboard.com/charts/year-end-2026/top-billboard-canadian-hot-100-songs",
+    "summary": "Olivia Dean's Man I Need is No. 2 on the 2026 year-end Billboard Canadian Hot 100.",
+    "releaseDate": "2025-08-15",
     "genres": [
-      "Soul",
-      "Pop"
+      "Pop",
+      "R&B"
     ],
     "artworkUrl": "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/08/e2/21/08e22164-7c0b-1522-818f-e0e74f62dc49/25UMGIM69703.rgb.jpg/600x600bb.jpg",
-    "audioUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/b3/0a/c0/b30ac06f-1b78-f579-8e72-e2fc9eb3a2c8/mzaf_7319723033619206839.plus.aac.p.m4a",
-    "youtubeId": "3sur4BmjQt8",
-    "youtubeUrl": "https://www.youtube.com/watch?v=3sur4BmjQt8",
-    "summary": "Olivia Dean's So Easy (To Fall in Love) is second on Acharts.co's 2026 year-to-date points tally of the Billboard Canadian Hot 100 (through the chart dated 17 October 2026, week 42); Billboard has not yet published its 2026 year-end list.",
-    "originCountry": "United Kingdom",
-    "originCountryCode": "GB",
-    "originFlag": "🇬🇧",
-    "originContinent": "Europe",
-    "originArea": "United Kingdom",
+    "audioUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/42/bb/5b/42bb5b21-2550-6205-bf3c-334b0e7d6199/mzaf_17462928687872215879.plus.aac.p.m4a",
+    "youtubeId": "oIv_Y2RPQ_A",
+    "youtubeUrl": "https://www.youtube.com/watch?v=oIv_Y2RPQ_A",
     "album": {
       "title": "The Art of Loving",
       "kind": "album",
-      "url": "https://music.apple.com/ca/album/the-art-of-loving/1817609404?uo=4",
+      "url": "https://music.apple.com/us/album/the-art-of-loving/1817609404?uo=4",
       "artworkUrl": "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/08/e2/21/08e22164-7c0b-1522-818f-e0e74f62dc49/25UMGIM69703.rgb.jpg/600x600bb.jpg",
       "releaseDate": "2025-09-26",
       "trackCount": 12,
@@ -299,7 +293,12 @@ export const RAW_SEED_MUSIC_RANKINGS: MusicRankingEntry[] = [
           "durationMs": 126000
         }
       ]
-    }
+    },
+    "originCountry": "United Kingdom",
+    "originCountryCode": "GB",
+    "originFlag": "🇬🇧",
+    "originContinent": "Europe",
+    "originArea": "United Kingdom"
   },
   {
     "id": "ca-2026-3",
@@ -307,13 +306,14 @@ export const RAW_SEED_MUSIC_RANKINGS: MusicRankingEntry[] = [
     "rank": 3,
     "title": "I Just Might",
     "artist": "Bruno Mars",
-    "chartName": "Billboard Canadian Hot 100 (year-to-date points, Acharts.co)",
-    "chartAuthority": "Billboard / Acharts.co (year-to-date compilation)",
+    "chartName": "Billboard Canadian Hot 100",
+    "chartAuthority": "Music Canada / Billboard",
     "continent": "North America",
     "country": "Canada",
     "countryCode": "CA",
     "countryFlag": "🇨🇦",
-    "sourceUrl": "https://acharts.co/canada_singles_top_100/currentyear",
+    "sourceUrl": "https://ca.billboard.com/charts/year-end-2026/top-billboard-canadian-hot-100-songs",
+    "summary": "Bruno Mars' I Just Might is No. 3 on the 2026 year-end Billboard Canadian Hot 100.",
     "releaseDate": "2026-01-09",
     "genres": [
       "Pop",
@@ -323,12 +323,6 @@ export const RAW_SEED_MUSIC_RANKINGS: MusicRankingEntry[] = [
     "audioUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/86/ef/58/86ef584b-cb46-43df-12e3-fce4b436688c/mzaf_10081886156675578892.plus.aac.p.m4a",
     "youtubeId": "mrV8kK5t0V8",
     "youtubeUrl": "https://www.youtube.com/watch?v=mrV8kK5t0V8",
-    "summary": "Bruno Mars' I Just Might is third on Acharts.co's 2026 year-to-date points tally of the Billboard Canadian Hot 100 (through the chart dated 17 October 2026, week 42); Billboard has not yet published its 2026 year-end list.",
-    "originCountry": "United States",
-    "originCountryCode": "US",
-    "originFlag": "🇺🇸",
-    "originContinent": "North America",
-    "originArea": "United States",
     "album": {
       "title": "The Romantic",
       "kind": "album",
@@ -392,7 +386,12 @@ export const RAW_SEED_MUSIC_RANKINGS: MusicRankingEntry[] = [
           "durationMs": 219288
         }
       ]
-    }
+    },
+    "originCountry": "United States",
+    "originCountryCode": "US",
+    "originFlag": "🇺🇸",
+    "originContinent": "North America",
+    "originArea": "United States"
   },
   {
     "id": "us-2026-1",
@@ -400,13 +399,14 @@ export const RAW_SEED_MUSIC_RANKINGS: MusicRankingEntry[] = [
     "rank": 1,
     "title": "Choosin' Texas",
     "artist": "Ella Langley",
-    "chartName": "Luminate Midyear 2026 Top Songs (U.S. on-demand streams)",
-    "chartAuthority": "Luminate",
+    "chartName": "Billboard Hot 100",
+    "chartAuthority": "Billboard / Luminate",
     "continent": "North America",
     "country": "United States",
     "countryCode": "US",
     "countryFlag": "🇺🇸",
-    "sourceUrl": "https://www.artistdirect.com/news/2026-07-17-women-dominate-luminates-2026-midyear-streaming-and-radio-charts",
+    "sourceUrl": "https://en.wikipedia.org/wiki/Billboard_Year-End_Hot_100_singles_of_2026",
+    "summary": "Ella Langley's Choosin' Texas is No. 1 on the 2026 year-end Billboard Hot 100 (tracking 25 October 2025 to 17 October 2026, published 30 November 2026).",
     "releaseDate": "2025-10-17",
     "genres": [
       "Country"
@@ -415,14 +415,6 @@ export const RAW_SEED_MUSIC_RANKINGS: MusicRankingEntry[] = [
     "audioUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/38/49/4c/38494cb4-f9e0-1db4-0b84-8c478cb55390/mzaf_4251933786704889664.plus.aac.p.m4a",
     "youtubeId": "nUsrYVxrDwI",
     "youtubeUrl": "https://www.youtube.com/watch?v=nUsrYVxrDwI",
-    "streamsOrUnits": "nearly 571 million U.S. on-demand streams, Jan-Jun 2026",
-    "weeksAtNumberOne": 24,
-    "summary": "Ella Langley's Choosin' Texas leads Luminate's first-half 2026 U.S. streaming list with nearly 571 million on-demand streams; it also spent 24 non-consecutive weeks atop the Billboard Hot 100 by the 17 October 2026 chart. No year-to-date Billboard Hot 100 ranking is published, so this is Luminate's midyear ranking (report released 15 July 2026).",
-    "originCountry": "United States",
-    "originCountryCode": "US",
-    "originFlag": "🇺🇸",
-    "originContinent": "North America",
-    "originArea": "Montgomery",
     "album": {
       "title": "Dandelion",
       "kind": "album",
@@ -540,7 +532,12 @@ export const RAW_SEED_MUSIC_RANKINGS: MusicRankingEntry[] = [
           "durationMs": 51390
         }
       ]
-    }
+    },
+    "originCountry": "United States",
+    "originCountryCode": "US",
+    "originFlag": "🇺🇸",
+    "originContinent": "North America",
+    "originArea": "Montgomery"
   },
   {
     "id": "us-2026-2",
@@ -548,13 +545,14 @@ export const RAW_SEED_MUSIC_RANKINGS: MusicRankingEntry[] = [
     "rank": 2,
     "title": "Man I Need",
     "artist": "Olivia Dean",
-    "chartName": "Luminate Midyear 2026 Top Songs (U.S. on-demand streams)",
-    "chartAuthority": "Luminate",
+    "chartName": "Billboard Hot 100",
+    "chartAuthority": "Billboard / Luminate",
     "continent": "North America",
     "country": "United States",
     "countryCode": "US",
     "countryFlag": "🇺🇸",
-    "sourceUrl": "https://www.artistdirect.com/news/2026-07-17-women-dominate-luminates-2026-midyear-streaming-and-radio-charts",
+    "sourceUrl": "https://en.wikipedia.org/wiki/Billboard_Year-End_Hot_100_singles_of_2026",
+    "summary": "Olivia Dean's Man I Need is No. 2 on the 2026 year-end Billboard Hot 100.",
     "releaseDate": "2025-08-15",
     "genres": [
       "Pop",
@@ -564,13 +562,6 @@ export const RAW_SEED_MUSIC_RANKINGS: MusicRankingEntry[] = [
     "audioUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/42/bb/5b/42bb5b21-2550-6205-bf3c-334b0e7d6199/mzaf_17462928687872215879.plus.aac.p.m4a",
     "youtubeId": "oIv_Y2RPQ_A",
     "youtubeUrl": "https://www.youtube.com/watch?v=oIv_Y2RPQ_A",
-    "streamsOrUnits": "just over 340 million U.S. on-demand streams, Jan-Jun 2026",
-    "summary": "Olivia Dean's Man I Need is second on Luminate's first-half 2026 U.S. streaming list with just over 340 million on-demand streams (report released 15 July 2026); it peaked at No. 2 on the Billboard Hot 100. No year-to-date Billboard Hot 100 ranking is published, so this is Luminate's midyear ranking.",
-    "originCountry": "United Kingdom",
-    "originCountryCode": "GB",
-    "originFlag": "🇬🇧",
-    "originContinent": "Europe",
-    "originArea": "United Kingdom",
     "album": {
       "title": "The Art of Loving",
       "kind": "album",
@@ -652,172 +643,105 @@ export const RAW_SEED_MUSIC_RANKINGS: MusicRankingEntry[] = [
           "durationMs": 126000
         }
       ]
-    }
+    },
+    "originCountry": "United Kingdom",
+    "originCountryCode": "GB",
+    "originFlag": "🇬🇧",
+    "originContinent": "Europe",
+    "originArea": "United Kingdom"
   },
   {
     "id": "us-2026-3",
     "year": 2026,
     "rank": 3,
-    "title": "Ordinary",
-    "artist": "Alex Warren",
-    "chartName": "Luminate Midyear 2026 Top Songs (U.S. on-demand streams)",
-    "chartAuthority": "Luminate",
+    "title": "I Just Might",
+    "artist": "Bruno Mars",
+    "chartName": "Billboard Hot 100",
+    "chartAuthority": "Billboard / Luminate",
     "continent": "North America",
     "country": "United States",
     "countryCode": "US",
     "countryFlag": "🇺🇸",
-    "sourceUrl": "https://www.billboard.com/music/chart-beat/morgan-wallen-ella-langley-luminate-2026-midyear-rankings-1236294366/",
-    "releaseDate": "2025-02-07",
+    "sourceUrl": "https://en.wikipedia.org/wiki/Billboard_Year-End_Hot_100_singles_of_2026",
+    "summary": "Bruno Mars' I Just Might is No. 3 on the 2026 year-end Billboard Hot 100.",
+    "releaseDate": "2026-01-09",
     "genres": [
-      "Pop"
+      "Pop",
+      "Funk"
     ],
-    "artworkUrl": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/46/78/fb/4678fb84-d19e-f11b-93ff-4dc17660bff8/075679619075.jpg/600x600bb.jpg",
-    "audioUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/f4/2f/82/f42f82e5-e164-dd14-4f9a-2767d0215bae/mzaf_2512873933120069750.plus.aac.p.m4a",
-    "youtubeId": "u2ah9tWTkmk",
-    "youtubeUrl": "https://www.youtube.com/watch?v=u2ah9tWTkmk",
-    "streamsOrUnits": "322.8 million U.S. on-demand audio streams, Jan-Jun 2026",
-    "summary": "Alex Warren's Ordinary is third on Luminate's first-half 2026 list of the most-streamed songs in the U.S. (tracking period 2 January to 2 July 2026), behind Choosin' Texas and Man I Need; no year-to-date Billboard Hot 100 ranking is published.",
+    "artworkUrl": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/ed/46/bf/ed46bf4e-7cb9-965a-54f3-03059977fe6c/075679589293.jpg/600x600bb.jpg",
+    "audioUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/86/ef/58/86ef584b-cb46-43df-12e3-fce4b436688c/mzaf_10081886156675578892.plus.aac.p.m4a",
+    "youtubeId": "mrV8kK5t0V8",
+    "youtubeUrl": "https://www.youtube.com/watch?v=mrV8kK5t0V8",
+    "album": {
+      "title": "The Romantic",
+      "kind": "album",
+      "url": "https://music.apple.com/ca/album/the-romantic/1866732792?uo=4",
+      "artworkUrl": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/ed/46/bf/ed46bf4e-7cb9-965a-54f3-03059977fe6c/075679589293.jpg/600x600bb.jpg",
+      "releaseDate": "2026-02-27",
+      "trackCount": 9,
+      "tracks": [
+        {
+          "n": 1,
+          "title": "Risk It All",
+          "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/61/fc/d7/61fcd7e8-ea20-2f90-3672-09516cd050e6/mzaf_12696195794831485731.plus.aac.p.m4a",
+          "durationMs": 204068
+        },
+        {
+          "n": 2,
+          "title": "Cha Cha Cha",
+          "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/72/83/e1/7283e131-b88c-d161-6530-d756b2787119/mzaf_15828045577199837508.plus.aac.p.m4a",
+          "durationMs": 236560
+        },
+        {
+          "n": 3,
+          "title": "I Just Might",
+          "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/86/ef/58/86ef584b-cb46-43df-12e3-fce4b436688c/mzaf_10081886156675578892.plus.aac.p.m4a",
+          "durationMs": 212974
+        },
+        {
+          "n": 4,
+          "title": "God Was Showing Off",
+          "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/d0/31/e8/d031e83d-4bc6-9568-c923-d58ba0f1cdb7/mzaf_13170809609363391306.plus.aac.p.m4a",
+          "durationMs": 211063
+        },
+        {
+          "n": 5,
+          "title": "Why You Wanna Fight?",
+          "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/09/6b/71/096b71a1-5be9-661f-74c5-9753a4632ef1/mzaf_16809837369639176165.plus.aac.p.m4a",
+          "durationMs": 254360
+        },
+        {
+          "n": 6,
+          "title": "On My Soul",
+          "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/eb/2b/2e/eb2b2eee-27cf-000b-4265-cbcd384a62e6/mzaf_15185023703646674432.plus.aac.p.m4a",
+          "durationMs": 174676
+        },
+        {
+          "n": 7,
+          "title": "Something Serious",
+          "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/e4/a2/41/e4a2419f-adb8-2133-3808-476695e75754/mzaf_461109584977806878.plus.aac.p.m4a",
+          "durationMs": 166459
+        },
+        {
+          "n": 8,
+          "title": "Nothing Left",
+          "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/3f/02/97/3f0297fa-0d7f-0b26-c8cb-69cb0bdac464/mzaf_258214829631887690.plus.aac.p.m4a",
+          "durationMs": 214749
+        },
+        {
+          "n": 9,
+          "title": "Dance With Me",
+          "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/59/fe/16/59fe1631-83ab-35a9-a5ad-e02a9191e3cb/mzaf_17098503520903913423.plus.aac.p.m4a",
+          "durationMs": 219288
+        }
+      ]
+    },
     "originCountry": "United States",
     "originCountryCode": "US",
     "originFlag": "🇺🇸",
     "originContinent": "North America",
-    "originArea": "United States",
-    "album": {
-      "title": "You'll Be Alright, Kid",
-      "kind": "album",
-      "url": "https://music.apple.com/us/album/youll-be-alright-kid/1817735146?uo=4",
-      "artworkUrl": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/c7/1e/c9/c71ec9f8-f6fd-5374-0e5c-3419539618f4/075679607942.jpg/600x600bb.jpg",
-      "releaseDate": "2025-07-18",
-      "trackCount": 21,
-      "tracks": [
-        {
-          "n": 1,
-          "title": "Eternity",
-          "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/03/07/7e/03077eab-29b7-8094-35d0-58a8946b4f42/mzaf_10809461095988930094.plus.aac.p.m4a",
-          "durationMs": 189554
-        },
-        {
-          "n": 2,
-          "title": "The Outside",
-          "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/95/25/68/95256815-0b76-d617-c58f-603397769b1a/mzaf_541626292521069730.plus.aac.p.m4a",
-          "durationMs": 183854
-        },
-        {
-          "n": 3,
-          "title": "First Time On Earth",
-          "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/fb/ad/86/fbad868f-cb6d-3a32-3525-53bb7fd8e09d/mzaf_6350887257206374470.plus.aac.p.m4a",
-          "durationMs": 161053
-        },
-        {
-          "n": 4,
-          "title": "Bloodline (with Jelly Roll)",
-          "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/a4/3b/28/a43b286d-3c4b-b580-7167-161da7354e9b/mzaf_16121258125248690625.plus.aac.p.m4a",
-          "durationMs": 182008
-        },
-        {
-          "n": 5,
-          "title": "Never Be Far",
-          "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/7a/c5/0a/7ac50a01-1308-ba95-09d4-2d0f1ecf1a7f/mzaf_2037596672387032937.plus.aac.p.m4a",
-          "durationMs": 197930
-        },
-        {
-          "n": 6,
-          "title": "Ordinary",
-          "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/0e/3f/34/0e3f3459-29b9-6a9d-d940-4f0bf8cdce46/mzaf_17490795613422835871.plus.aac.p.m4a",
-          "durationMs": 186964
-        },
-        {
-          "n": 7,
-          "title": "Everything",
-          "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/75/54/b0/7554b08c-d69e-c080-c299-ef3ba1e7e46c/mzaf_2395328337352216105.plus.aac.p.m4a",
-          "durationMs": 168057
-        },
-        {
-          "n": 8,
-          "title": "Getaway Car",
-          "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/f1/21/f2/f121f2d9-a56d-4f97-237c-9cfeba6153e2/mzaf_971541048279735893.plus.aac.p.m4a",
-          "durationMs": 184406
-        },
-        {
-          "n": 9,
-          "title": "Who I Am",
-          "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/70/30/d1/7030d197-505e-b36a-5029-b74b3e9dd05f/mzaf_15622616766484242295.plus.aac.p.m4a",
-          "durationMs": 202358
-        },
-        {
-          "n": 10,
-          "title": "You Can't Stop This",
-          "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/eb/a9/fd/eba9fd43-410c-a2a8-e3a7-a039d0d95bda/mzaf_2860387712585200997.plus.aac.p.m4a",
-          "durationMs": 161105
-        },
-        {
-          "n": 11,
-          "title": "On My Mind",
-          "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/c6/23/bb/c623bb5e-e8fd-ae67-20ef-c0c97a55e9c5/mzaf_12067700115457864917.plus.aac.p.m4a",
-          "durationMs": 189557
-        },
-        {
-          "n": 12,
-          "title": "Burning Down",
-          "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/5a/06/a5/5a06a5f6-88ea-9c11-175b-9eadbc18aa77/mzaf_14561883066432832518.plus.aac.p.m4a",
-          "durationMs": 179437
-        },
-        {
-          "n": 13,
-          "title": "Catch My Breath",
-          "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/67/aa/b3/67aab313-9b07-a4a7-a97f-677e41554a88/mzaf_16710250336745343822.plus.aac.p.m4a",
-          "durationMs": 192892
-        },
-        {
-          "n": 14,
-          "title": "Carry You Home",
-          "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/45/58/a5/4558a592-d5be-7d3d-b445-a3c93d975d44/mzaf_5893852219068702190.plus.aac.p.m4a",
-          "durationMs": 166881
-        },
-        {
-          "n": 15,
-          "title": "Troubled Waters",
-          "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/3f/e0/a3/3fe0a3f8-9054-691a-0e28-db25f2656b04/mzaf_8111335565277452111.plus.aac.p.m4a",
-          "durationMs": 197775
-        },
-        {
-          "n": 16,
-          "title": "Heaven Without You",
-          "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/bb/be/94/bbbe9479-4f50-d4fa-9e74-01554098372e/mzaf_4310904201813144110.plus.aac.p.m4a",
-          "durationMs": 202435
-        },
-        {
-          "n": 17,
-          "title": "Before You Leave Me",
-          "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/32/47/65/32476590-01bd-b9ce-436a-3b0e73c4d276/mzaf_10069622588712070899.plus.aac.p.m4a",
-          "durationMs": 176178
-        },
-        {
-          "n": 18,
-          "title": "Save You a Seat",
-          "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/fa/b8/75/fab87528-6089-e758-bcf8-a639f1aff434/mzaf_938625871606971538.plus.aac.p.m4a",
-          "durationMs": 197574
-        },
-        {
-          "n": 19,
-          "title": "Chasing Shadows",
-          "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/9b/ac/85/9bac8536-ece5-4038-ce56-09269db84a73/mzaf_6714630150645202742.plus.aac.p.m4a",
-          "durationMs": 164028
-        },
-        {
-          "n": 20,
-          "title": "Yard Sale",
-          "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/14/63/a0/1463a091-7022-0717-f6ee-42849bada1f1/mzaf_8656566103439415828.plus.aac.p.m4a",
-          "durationMs": 174197
-        },
-        {
-          "n": 21,
-          "title": "You’ll Be Alright, Kid",
-          "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/15/b7/e7/15b7e719-c13b-a2ac-013a-061a0cb6afd7/mzaf_5881351744418051208.plus.aac.p.m4a",
-          "durationMs": 149446
-        }
-      ]
-    }
+    "originArea": "United States"
   },
   {
     "id": "ar-2026-1",
@@ -1562,13 +1486,14 @@ export const RAW_SEED_MUSIC_RANKINGS: MusicRankingEntry[] = [
     "rank": 1,
     "title": "The Fate of Ophelia",
     "artist": "Taylor Swift",
-    "chartName": "GfK Top 100 Singles (H1 2026, year to date)",
+    "chartName": "GfK Top 100 Singles",
     "chartAuthority": "GfK Entertainment / BVMI",
     "continent": "Europe",
     "country": "Germany",
     "countryCode": "DE",
     "countryFlag": "🇩🇪",
-    "sourceUrl": "https://web.de/magazine/unterhaltung/musik/halbjahres-charts-taylor-swift-toten-hosen-42480826",
+    "sourceUrl": "https://www.gfk-entertainment.com/dokumente/2026/Jahrescharts2026_Top10.pdf",
+    "summary": "Taylor Swift's The Fate of Ophelia tops GfK's official German year-end singles chart for 2026 (weeks 50/2025 to 49/2026).",
     "releaseDate": "2025-10-03",
     "genres": [
       "Pop"
@@ -1577,12 +1502,6 @@ export const RAW_SEED_MUSIC_RANKINGS: MusicRankingEntry[] = [
     "audioUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/eb/f7/b2/ebf7b2ce-1b88-3256-d7a1-bdb97cdb9d88/mzaf_11342796757749510764.plus.aac.p.m4a",
     "youtubeId": "ko70cExuzZM",
     "youtubeUrl": "https://www.youtube.com/watch?v=ko70cExuzZM",
-    "summary": "Taylor Swift's The Fate of Ophelia, from The Life of a Showgirl, tops GfK's first-half 2026 German singles chart (year to date through H1, published 8 July 2026); the full 2026 year-end chart is not yet published.",
-    "originCountry": "United States",
-    "originCountryCode": "US",
-    "originFlag": "🇺🇸",
-    "originContinent": "North America",
-    "originArea": "United States",
     "album": {
       "title": "The Life of a Showgirl: The Encore",
       "kind": "album",
@@ -1696,7 +1615,12 @@ export const RAW_SEED_MUSIC_RANKINGS: MusicRankingEntry[] = [
       "chart": "GfK/Offizielle Deutsche Singlecharts",
       "sourceUrl": "https://ppc.land/dai-dai-just-conquered-france-and-germany-at-last/",
       "asOf": "2026-10-17"
-    }
+    },
+    "originCountry": "United States",
+    "originCountryCode": "US",
+    "originFlag": "🇺🇸",
+    "originContinent": "North America",
+    "originArea": "United States"
   },
   {
     "id": "de-2026-2",
@@ -1704,13 +1628,14 @@ export const RAW_SEED_MUSIC_RANKINGS: MusicRankingEntry[] = [
     "rank": 2,
     "title": "Lush Life",
     "artist": "Zara Larsson",
-    "chartName": "GfK Top 100 Singles (H1 2026, year to date)",
+    "chartName": "GfK Top 100 Singles",
     "chartAuthority": "GfK Entertainment / BVMI",
     "continent": "Europe",
     "country": "Germany",
     "countryCode": "DE",
     "countryFlag": "🇩🇪",
-    "sourceUrl": "https://web.de/magazine/unterhaltung/musik/halbjahres-charts-taylor-swift-toten-hosen-42480826",
+    "sourceUrl": "https://www.gfk-entertainment.com/dokumente/2026/Jahrescharts2026_Top10.pdf",
+    "summary": "Zara Larsson's Lush Life is No. 2 on GfK's official German year-end singles chart for 2026.",
     "releaseDate": "2015-06-05",
     "genres": [
       "Pop"
@@ -1719,12 +1644,6 @@ export const RAW_SEED_MUSIC_RANKINGS: MusicRankingEntry[] = [
     "audioUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/77/52/6a/77526a57-f53f-b8ba-bdc7-e74e242c7c55/mzaf_11538198025885549610.plus.aac.p.m4a",
     "youtubeId": "tD4HCZe-tew",
     "youtubeUrl": "https://www.youtube.com/watch?v=tD4HCZe-tew",
-    "summary": "Second on GfK's first-half 2026 singles chart (year to date through H1, published 8 July 2026); the full 2026 year-end chart is not yet published.",
-    "originCountry": "Sweden",
-    "originCountryCode": "SE",
-    "originFlag": "🇸🇪",
-    "originContinent": "Europe",
-    "originArea": "Sweden",
     "album": {
       "title": "So Good",
       "kind": "album",
@@ -1824,148 +1743,122 @@ export const RAW_SEED_MUSIC_RANKINGS: MusicRankingEntry[] = [
           "durationMs": 212553
         }
       ]
-    }
+    },
+    "originCountry": "Sweden",
+    "originCountryCode": "SE",
+    "originFlag": "🇸🇪",
+    "originContinent": "Europe",
+    "originArea": "Sweden"
   },
   {
     "id": "de-2026-3",
     "year": 2026,
     "rank": 3,
-    "title": "Where Is My Husband!",
-    "artist": "RAYE",
-    "chartName": "GfK Top 100 Singles (H1 2026, year to date)",
+    "title": "Golden",
+    "artist": "HUNTR/X, EJAE, Audrey Nuna, Rei Ami & KPop Demon Hunters Cast",
+    "chartName": "GfK Top 100 Singles",
     "chartAuthority": "GfK Entertainment / BVMI",
     "continent": "Europe",
     "country": "Germany",
     "countryCode": "DE",
     "countryFlag": "🇩🇪",
-    "sourceUrl": "https://web.de/magazine/unterhaltung/musik/halbjahres-charts-taylor-swift-toten-hosen-42480826",
-    "releaseDate": "2025-09-19",
+    "sourceUrl": "https://www.gfk-entertainment.com/dokumente/2026/Jahrescharts2026_Top10.pdf",
+    "summary": "Golden, from KPop Demon Hunters, is No. 3 on GfK's official German year-end singles chart for 2026.",
+    "releaseDate": "2025-06-20",
     "genres": [
-      "Pop",
-      "Jazz-pop"
+      "K-pop",
+      "Pop"
     ],
-    "artworkUrl": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/69/10/8a/69108a18-55ec-d774-a653-90b2242733db/199538765458.jpg/600x600bb.jpg",
-    "audioUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/6a/67/70/6a6770b5-4927-7854-5915-56b8c27b5520/mzaf_6725601798761594834.plus.aac.p.m4a",
-    "youtubeId": "rK5TyISxZ_M",
-    "youtubeUrl": "https://www.youtube.com/watch?v=rK5TyISxZ_M",
-    "summary": "Third on GfK's first-half 2026 singles chart (year to date through H1, published 8 July 2026); the full 2026 year-end chart is not yet published.",
-    "originCountry": "United Kingdom",
-    "originCountryCode": "GB",
-    "originFlag": "🇬🇧",
-    "originContinent": "Europe",
-    "originArea": "United Kingdom",
+    "artworkUrl": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/e1/15/42/e1154273-8ecd-5702-e6e6-597f28001681/25UMGIM82363.rgb.jpg/600x600bb.jpg",
+    "audioUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/4a/9d/a1/4a9da1c4-096f-8f45-4a3b-c883c45ca451/mzaf_3059921854949935161.plus.aac.p.m4a",
+    "youtubeId": "BZGuQCvUXIA",
+    "youtubeUrl": "https://www.youtube.com/watch?v=BZGuQCvUXIA",
     "album": {
-      "title": "THIS MUSIC MAY CONTAIN HOPE.",
+      "title": "KPop Demon Hunters (Soundtrack from the Netflix Film)",
       "kind": "album",
-      "url": "https://music.apple.com/de/album/this-music-may-contain-hope/1871085677?uo=4",
-      "artworkUrl": "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/50/05/10/5005106d-bb8a-32db-1172-f18405cf4a46/820200038890.jpg/600x600bb.jpg",
-      "releaseDate": "2026-03-27",
-      "trackCount": 17,
+      "url": "https://music.apple.com/au/album/kpop-demon-hunters-soundtrack-from-the-netflix-film/1820264137?uo=4",
+      "artworkUrl": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/e1/15/42/e1154273-8ecd-5702-e6e6-597f28001681/25UMGIM82363.rgb.jpg/600x600bb.jpg",
+      "releaseDate": "2025-06-20",
+      "trackCount": 12,
       "tracks": [
         {
           "n": 1,
-          "title": "Intro: Girl Under The Grey Cloud.",
-          "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/cc/16/a1/cc16a1d1-b967-4e2f-e3bc-a543c81211d0/mzaf_14681683103604779769.plus.aac.p.m4a",
-          "durationMs": 73249
+          "title": "TAKEDOWN (JEONGYEON, JIHYO, CHAEYOUNG)",
+          "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/cb/b4/69/cbb469fa-3cf8-2ab1-1cfa-03334179f1e9/mzaf_8961451398364908651.plus.aac.p.m4a",
+          "durationMs": 181192
         },
         {
           "n": 2,
-          "title": "I Will Overcome.",
-          "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/9d/60/36/9d60368e-299a-905c-320f-5378166d4346/mzaf_5020014186772064675.plus.aac.p.m4a",
-          "durationMs": 294646
+          "title": "How It’s Done",
+          "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/20/86/a5/2086a5ca-254e-46d6-bdeb-ebcbd4b06602/mzaf_14103626881571120058.plus.aac.p.m4a",
+          "durationMs": 176059
         },
         {
           "n": 3,
-          "title": "Beware.. The South London Lover Boy.",
-          "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/89/1b/22/891b22a5-31f4-e7f7-67d4-c5080de11652/mzaf_427124371567913496.plus.aac.p.m4a",
-          "durationMs": 206122
+          "title": "Soda Pop",
+          "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/9c/77/47/9c77475f-bbd8-a691-d45e-b759a8a52912/mzaf_7746732510469093884.plus.aac.p.m4a",
+          "durationMs": 150686
         },
         {
           "n": 4,
-          "title": "The WhatsApp Shakespeare.",
-          "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/44/21/b6/4421b627-cd98-fa0c-56ab-e49001de638d/mzaf_6826110573771962905.plus.aac.p.m4a",
-          "durationMs": 235512
+          "title": "Golden",
+          "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/4a/9d/a1/4a9da1c4-096f-8f45-4a3b-c883c45ca451/mzaf_3059921854949935161.plus.aac.p.m4a",
+          "durationMs": 194608
         },
         {
           "n": 5,
-          "title": "Winter Woman.",
-          "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/96/d8/2e/96d82ee0-4e10-6568-8355-50d009a999a8/mzaf_18137193457084195324.plus.aac.p.m4a",
-          "durationMs": 260070
+          "title": "Strategy",
+          "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/aa/cd/bb/aacdbbf5-894c-a547-1642-c6805422d877/mzaf_3671953991573159804.plus.aac.p.m4a",
+          "durationMs": 168646
         },
         {
           "n": 6,
-          "title": "Click Clack Symphony. (feat. Hans Zimmer)",
-          "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/41/39/61/413961ee-def9-785d-142f-85c117a2aa82/mzaf_17854222635151302774.plus.aac.p.m4a",
-          "durationMs": 301674
+          "title": "Takedown",
+          "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/a5/d9/34/a5d934a9-289c-98e5-52be-53b5b517ffe7/mzaf_13830787768028450653.plus.aac.p.m4a",
+          "durationMs": 182017
         },
         {
           "n": 7,
-          "title": "I Know You're Hurting.",
-          "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/68/1a/47/681a478e-633c-04d5-f36d-8f5281dd9ef7/mzaf_8870719946852444532.plus.aac.p.m4a",
-          "durationMs": 377004
+          "title": "Your Idol",
+          "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/d8/e7/5e/d8e75ee4-b429-2425-f1b3-e8a5c2d4b204/mzaf_2625132553354081486.plus.aac.p.m4a",
+          "durationMs": 191538
         },
         {
           "n": 8,
-          "title": "Life Boat.",
-          "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/9d/d2/ab/9dd2ab58-8b59-7cec-ee95-11cc6ee3d0f3/mzaf_13996022258156094991.plus.aac.p.m4a",
-          "durationMs": 255639
+          "title": "Free",
+          "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/b1/81/f7/b181f733-01ce-32ce-4844-a89be963c758/mzaf_1213739716850540710.plus.aac.p.m4a",
+          "durationMs": 187964
         },
         {
           "n": 9,
-          "title": "I Hate The Way I Look Today.",
-          "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/ce/9c/6a/ce9c6a06-9535-e694-3c6f-78ee1eb144b9/mzaf_12046907020976272579.plus.aac.p.m4a",
-          "durationMs": 208543
+          "title": "What It Sounds Like",
+          "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/8a/a4/b5/8aa4b5fe-5c6a-35fc-f269-88083a10878d/mzaf_1259387608313569045.plus.aac.p.m4a",
+          "durationMs": 250269
         },
         {
           "n": 10,
-          "title": "Goodbye Henry. (feat. Al Green)",
-          "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/7c/0b/47/7c0b47a1-cc7b-ac60-5803-424fc80ba6b9/mzaf_5878545869822927883.plus.aac.p.m4a",
-          "durationMs": 320434
+          "title": "사랑인가 봐 Love, Maybe",
+          "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/78/84/87/788487ea-f3bc-e554-b40d-5bd0c4cacbe8/mzaf_6103080471638465896.plus.aac.p.m4a",
+          "durationMs": 185653
         },
         {
           "n": 11,
-          "title": "Nightingale Lane.",
-          "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/42/99/90/4299908e-a5b9-2cad-68da-5a56addfce6c/mzaf_17073899823068205928.plus.aac.p.m4a",
-          "durationMs": 302624
+          "title": "오솔길 Path",
+          "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/03/21/30/03213014-86bc-54c5-808c-8e5ca1d8d099/mzaf_14361842090332226480.plus.aac.p.m4a",
+          "durationMs": 221805
         },
         {
           "n": 12,
-          "title": "Skin & Bones.",
-          "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/e4/09/f5/e409f553-2085-2fbd-d16f-7ded54cc9967/mzaf_13338978957264433016.plus.aac.p.m4a",
-          "durationMs": 194670
-        },
-        {
-          "n": 13,
-          "title": "WHERE IS MY HUSBAND!",
-          "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/f2/f9/4c/f2f94ca8-03eb-1283-42a3-d011a96ccd39/mzaf_9601548674983344066.plus.aac.p.m4a",
-          "durationMs": 197143
-        },
-        {
-          "n": 14,
-          "title": "Fields. (feat. Grandad Michael)",
-          "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/c7/ba/77/c7ba7734-93d7-2784-7ee1-eff568c40925/mzaf_18335528018931660698.plus.aac.p.m4a",
-          "durationMs": 250955
-        },
-        {
-          "n": 15,
-          "title": "Joy.",
-          "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/bf/b4/36/bfb43678-ec2f-92e1-ea8c-ee93982290d4/mzaf_10617967012126135327.plus.aac.p.m4a",
-          "durationMs": 263934
-        },
-        {
-          "n": 16,
-          "title": "Happier Times Ahead.",
-          "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/6b/cd/41/6bcd41fc-55ea-53a3-16d3-6042e484b587/mzaf_11790596826047629621.plus.aac.p.m4a",
-          "durationMs": 270152
-        },
-        {
-          "n": 17,
-          "title": "Fin.",
-          "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/91/e4/f9/91e4f954-4c80-ed1b-317d-7f22ab977810/mzaf_3007414188303616344.plus.aac.p.m4a",
-          "durationMs": 387413
+          "title": "Score Suite",
+          "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/63/04/bd/6304bdeb-8d0e-f31c-b79c-eb36c83bdca5/mzaf_15974328548880255042.plus.aac.p.m4a",
+          "durationMs": 180000
         }
       ]
-    }
+    },
+    "originCountry": "United States",
+    "originCountryCode": "US",
+    "originFlag": "🇺🇸",
+    "originContinent": "North America"
   },
   {
     "id": "it-2026-1",
@@ -2998,7 +2891,8 @@ export const RAW_SEED_MUSIC_RANKINGS: MusicRankingEntry[] = [
     "country": "Japan",
     "countryCode": "JP",
     "countryFlag": "🇯🇵",
-    "sourceUrl": "https://www.billboard-japan.com/d_news/detail/161908/2",
+    "sourceUrl": "https://www.billboard-japan.com/d_news/detail/167908/2",
+    "summary": "Kenshi Yonezu's IRIS OUT is No. 1 on Billboard Japan's 2026 year-end Hot 100 (24 November 2025 to 22 November 2026, published 4 December 2026).",
     "releaseDate": "2025-09-15",
     "genres": [
       "J-Pop"
@@ -3007,11 +2901,6 @@ export const RAW_SEED_MUSIC_RANKINGS: MusicRankingEntry[] = [
     "audioUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/90/85/cb/9085cb94-33c8-78bc-b8a6-4750232a210d/mzaf_5526054165895597852.plus.aac.p.m4a",
     "youtubeId": "LmZD-TU96q4",
     "youtubeUrl": "https://www.youtube.com/watch?v=LmZD-TU96q4",
-    "summary": "Billboard Japan's 2026 half-year Hot 100 (tracking 24 Nov 2025 to 24 May 2026, published 5 June 2026) ranks Kenshi Yonezu's Chainsaw Man: Reze Arc theme IRIS OUT first; no full-year 2026 list exists yet.",
-    "originCountry": "Japan",
-    "originCountryCode": "JP",
-    "originFlag": "🇯🇵",
-    "originContinent": "Asia",
     "album": {
       "title": "IRIS OUT",
       "kind": "single",
@@ -3027,7 +2916,11 @@ export const RAW_SEED_MUSIC_RANKINGS: MusicRankingEntry[] = [
           "durationMs": 151573
         }
       ]
-    }
+    },
+    "originCountry": "Japan",
+    "originCountryCode": "JP",
+    "originFlag": "🇯🇵",
+    "originContinent": "Asia"
   },
   {
     "id": "jp-2026-2",
@@ -3041,7 +2934,8 @@ export const RAW_SEED_MUSIC_RANKINGS: MusicRankingEntry[] = [
     "country": "Japan",
     "countryCode": "JP",
     "countryFlag": "🇯🇵",
-    "sourceUrl": "https://www.billboard-japan.com/d_news/detail/161908/2",
+    "sourceUrl": "https://www.billboard-japan.com/d_news/detail/167908/2",
+    "summary": "M!LK's Suki Sugite Metsu is No. 2 on Billboard Japan's 2026 year-end Hot 100.",
     "releaseDate": "2025-10-27",
     "genres": [
       "J-Pop"
@@ -3050,7 +2944,6 @@ export const RAW_SEED_MUSIC_RANKINGS: MusicRankingEntry[] = [
     "audioUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/f0/9d/69/f09d6967-c8fa-a7a5-3fb2-8331c7aa0dee/mzaf_7054323923297483009.plus.aac.p.m4a",
     "youtubeId": "ZVUxJsPfoX8",
     "youtubeUrl": "https://www.youtube.com/watch?v=ZVUxJsPfoX8",
-    "summary": "Billboard Japan's 2026 half-year Hot 100 (24 Nov 2025 to 24 May 2026) ranks M!LK's Suki Sugite Metsu second; year-to-date ranking, not a final year-end chart.",
     "originCountry": "Japan",
     "originCountryCode": "JP",
     "originFlag": "🇯🇵",
@@ -3061,136 +2954,26 @@ export const RAW_SEED_MUSIC_RANKINGS: MusicRankingEntry[] = [
     "id": "jp-2026-3",
     "year": 2026,
     "rank": 3,
-    "title": "lulu.",
-    "artist": "Mrs. GREEN APPLE",
+    "title": "Bakuretsu Aishiteru (爆裂愛してる)",
+    "artist": "M!LK",
     "chartName": "Billboard Japan Hot 100 Year-End",
     "chartAuthority": "Billboard Japan / Oricon",
     "continent": "Asia",
     "country": "Japan",
     "countryCode": "JP",
     "countryFlag": "🇯🇵",
-    "sourceUrl": "https://www.billboard-japan.com/d_news/detail/161908/2",
-    "releaseDate": "2026-01-12",
+    "sourceUrl": "https://www.billboard-japan.com/d_news/detail/167908/2",
+    "summary": "M!LK's Bakuretsu Aishiteru is No. 3 on Billboard Japan's 2026 year-end Hot 100.",
+    "releaseDate": "2026-02-18",
     "genres": [
-      "J-Pop",
-      "Anime"
+      "J-Pop"
     ],
-    "artworkUrl": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/46/8a/7e/468a7ed4-cbbe-3d0e-dde6-9dcdc3792d47/199999553335.png/600x600bb.jpg",
-    "audioUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/1d/9c/f9/1d9cf933-62ec-c1e3-807a-eb228d97efd2/mzaf_18414921213284559975.plus.aac.p.m4a",
-    "youtubeId": "MjeiIal1ZR0",
-    "youtubeUrl": "https://www.youtube.com/watch?v=MjeiIal1ZR0",
-    "summary": "Billboard Japan's 2026 half-year Hot 100 (24 Nov 2025 to 24 May 2026) ranks Mrs. GREEN APPLE's Frieren season 2 opening lulu. third; year-to-date ranking, not a final year-end chart.",
+    "artworkUrl": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/45/b1/53/45b153d5-e943-6cd9-620e-0a4c66b7525b/VEATP-45199.jpg/600x600bb.jpg",
+    "audioUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/cb/c3/54/cbc3541b-2393-5351-15b4-1f7d250944fd/mzaf_9181455807724732503.plus.aac.p.m4a",
     "originCountry": "Japan",
     "originCountryCode": "JP",
     "originFlag": "🇯🇵",
-    "originContinent": "Asia",
-    "originArea": "Japan",
-    "album": {
-      "title": "POPS",
-      "kind": "album",
-      "url": "https://music.apple.com/jp/album/pops/6808172946?uo=4",
-      "artworkUrl": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/d9/cc/da/d9ccdae5-6251-b671-dbf3-5b0508dc52ad/26UM1IM13923.rgb.jpg/600x600bb.jpg",
-      "releaseDate": "2026-09-30",
-      "trackCount": 16,
-      "tracks": [
-        {
-          "n": 1,
-          "title": "Brand New",
-          "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/3b/df/bd/3bdfbd8f-139b-4d5a-1677-8f4356965f7e/mzaf_678771386738917301.plus.aac.p.m4a",
-          "durationMs": 211387
-        },
-        {
-          "n": 2,
-          "title": "共犯",
-          "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/ce/9c/15/ce9c15ce-9a24-7e58-9eaf-78711e5a019f/mzaf_1707437200112881647.plus.aac.p.m4a",
-          "durationMs": 231947
-        },
-        {
-          "n": 3,
-          "title": "シンデレラ",
-          "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/e6/6e/e6/e66ee678-60d3-0591-d338-1e9d65d6f6e6/mzaf_7489127677832868940.plus.aac.p.m4a",
-          "durationMs": 275040
-        },
-        {
-          "n": 4,
-          "title": "本と彗星",
-          "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/44/7d/03/447d034d-49ac-6fb8-ea5a-bb25e9376873/mzaf_13129030456292449770.plus.aac.p.m4a",
-          "durationMs": 316613
-        },
-        {
-          "n": 5,
-          "title": "ア・ポステリオリ",
-          "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/15/6a/84/156a845d-98c7-94d8-d385-5c75a5efb464/mzaf_6084284180588120896.plus.aac.p.m4a",
-          "durationMs": 199960
-        },
-        {
-          "n": 6,
-          "title": "GOOD DAY",
-          "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/02/c8/2e/02c82ec3-48a8-3216-c76a-a1abbd8117fd/mzaf_3588282017306712730.plus.aac.p.m4a",
-          "durationMs": 259133
-        },
-        {
-          "n": 7,
-          "title": "エピソード",
-          "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/8c/b1/cb/8cb1cb4b-b55b-4374-e048-69f835fa8c17/mzaf_12324661593896707900.plus.aac.p.m4a",
-          "durationMs": 257120
-        },
-        {
-          "n": 8,
-          "title": "lulu.",
-          "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/21/40/2d/21402d59-9d02-497d-3a81-d427601a91e6/mzaf_30532317012802434.plus.aac.p.m4a",
-          "durationMs": 272880
-        },
-        {
-          "n": 9,
-          "title": "風と町",
-          "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/51/ac/6c/51ac6c7f-b7e8-a6b4-0bd8-7523a8539242/mzaf_10177621692899265404.plus.aac.p.m4a",
-          "durationMs": 217760
-        },
-        {
-          "n": 10,
-          "title": "Really Really",
-          "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/92/a8/01/92a801c0-0a4c-588d-364e-639853767689/mzaf_14182034208850525402.plus.aac.p.m4a",
-          "durationMs": 186053
-        },
-        {
-          "n": 11,
-          "title": "プロジェクト4",
-          "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/8f/26/7c/8f267c15-eb0b-1572-67d1-cfdb625aac26/mzaf_12173523477272669074.plus.aac.p.m4a",
-          "durationMs": 258347
-        },
-        {
-          "n": 12,
-          "title": "瞞し",
-          "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/92/c5/cd/92c5cded-7c1b-20d8-7e7b-b9e49b4e50ba/mzaf_11174570556998595788.plus.aac.p.m4a",
-          "durationMs": 319653
-        },
-        {
-          "n": 13,
-          "title": "禁じた遊び",
-          "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/8e/bf/bb/8ebfbb73-cb2b-9e4b-246e-aed1ee4f8e38/mzaf_8761603923148390118.plus.aac.p.m4a",
-          "durationMs": 184013
-        },
-        {
-          "n": 14,
-          "title": "Carrying Happiness",
-          "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/6d/c0/15/6dc015f3-012b-ca8d-431c-2599d59a1d9a/mzaf_11499909557737961050.plus.aac.p.m4a",
-          "durationMs": 224067
-        },
-        {
-          "n": 15,
-          "title": "夏の影",
-          "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/52/5a/18/525a182a-1c94-a0eb-5522-3535e8212340/mzaf_11830686942797908100.plus.aac.p.m4a",
-          "durationMs": 249333
-        },
-        {
-          "n": 16,
-          "title": "Variety",
-          "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/9a/e6/4e/9ae64e78-7e48-a3a7-9484-6583d3e0e5d1/mzaf_4349709648499243127.plus.aac.p.m4a",
-          "durationMs": 313093
-        }
-      ]
-    }
+    "originContinent": "Asia"
   },
   {
     "id": "sg-2026-1",
@@ -71212,5 +70995,346 @@ export const RAW_SEED_MUSIC_RANKINGS: MusicRankingEntry[] = [
         }
       ]
     }
+  },
+  {
+    "id": "mx-2026-1",
+    "year": 2026,
+    "rank": 1,
+    "title": "I Just Might",
+    "artist": "Bruno Mars",
+    "chartName": "Monitor Latino Mexico Top 100 (annual General)",
+    "chartAuthority": "Monitor Latino",
+    "continent": "North America",
+    "country": "Mexico",
+    "countryCode": "MX",
+    "countryFlag": "🇲🇽",
+    "sourceUrl": "https://charts.monitorlatino.com/top100/anual/2026/Mexico/General",
+    "summary": "Bruno Mars' I Just Might tops Monitor Latino's 2026 annual General chart for Mexico (1 January to 30 November 2026).",
+    "streamsOrUnits": "580.87M audience impressions (Monitor Latino, Mexico)",
+    "releaseDate": "2026-01-09",
+    "genres": [
+      "Pop",
+      "Funk"
+    ],
+    "artworkUrl": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/ed/46/bf/ed46bf4e-7cb9-965a-54f3-03059977fe6c/075679589293.jpg/600x600bb.jpg",
+    "audioUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/86/ef/58/86ef584b-cb46-43df-12e3-fce4b436688c/mzaf_10081886156675578892.plus.aac.p.m4a",
+    "youtubeId": "mrV8kK5t0V8",
+    "youtubeUrl": "https://www.youtube.com/watch?v=mrV8kK5t0V8",
+    "album": {
+      "title": "The Romantic",
+      "kind": "album",
+      "url": "https://music.apple.com/ca/album/the-romantic/1866732792?uo=4",
+      "artworkUrl": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/ed/46/bf/ed46bf4e-7cb9-965a-54f3-03059977fe6c/075679589293.jpg/600x600bb.jpg",
+      "releaseDate": "2026-02-27",
+      "trackCount": 9,
+      "tracks": [
+        {
+          "n": 1,
+          "title": "Risk It All",
+          "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/61/fc/d7/61fcd7e8-ea20-2f90-3672-09516cd050e6/mzaf_12696195794831485731.plus.aac.p.m4a",
+          "durationMs": 204068
+        },
+        {
+          "n": 2,
+          "title": "Cha Cha Cha",
+          "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/72/83/e1/7283e131-b88c-d161-6530-d756b2787119/mzaf_15828045577199837508.plus.aac.p.m4a",
+          "durationMs": 236560
+        },
+        {
+          "n": 3,
+          "title": "I Just Might",
+          "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/86/ef/58/86ef584b-cb46-43df-12e3-fce4b436688c/mzaf_10081886156675578892.plus.aac.p.m4a",
+          "durationMs": 212974
+        },
+        {
+          "n": 4,
+          "title": "God Was Showing Off",
+          "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/d0/31/e8/d031e83d-4bc6-9568-c923-d58ba0f1cdb7/mzaf_13170809609363391306.plus.aac.p.m4a",
+          "durationMs": 211063
+        },
+        {
+          "n": 5,
+          "title": "Why You Wanna Fight?",
+          "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/09/6b/71/096b71a1-5be9-661f-74c5-9753a4632ef1/mzaf_16809837369639176165.plus.aac.p.m4a",
+          "durationMs": 254360
+        },
+        {
+          "n": 6,
+          "title": "On My Soul",
+          "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/eb/2b/2e/eb2b2eee-27cf-000b-4265-cbcd384a62e6/mzaf_15185023703646674432.plus.aac.p.m4a",
+          "durationMs": 174676
+        },
+        {
+          "n": 7,
+          "title": "Something Serious",
+          "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/e4/a2/41/e4a2419f-adb8-2133-3808-476695e75754/mzaf_461109584977806878.plus.aac.p.m4a",
+          "durationMs": 166459
+        },
+        {
+          "n": 8,
+          "title": "Nothing Left",
+          "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/3f/02/97/3f0297fa-0d7f-0b26-c8cb-69cb0bdac464/mzaf_258214829631887690.plus.aac.p.m4a",
+          "durationMs": 214749
+        },
+        {
+          "n": 9,
+          "title": "Dance With Me",
+          "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/59/fe/16/59fe1631-83ab-35a9-a5ad-e02a9191e3cb/mzaf_17098503520903913423.plus.aac.p.m4a",
+          "durationMs": 219288
+        }
+      ]
+    },
+    "originCountry": "United States",
+    "originCountryCode": "US",
+    "originFlag": "🇺🇸",
+    "originContinent": "North America",
+    "originArea": "United States"
+  },
+  {
+    "id": "mx-2026-2",
+    "year": 2026,
+    "rank": 2,
+    "title": "The Fate of Ophelia",
+    "artist": "Taylor Swift",
+    "chartName": "Monitor Latino Mexico Top 100 (annual General)",
+    "chartAuthority": "Monitor Latino",
+    "continent": "North America",
+    "country": "Mexico",
+    "countryCode": "MX",
+    "countryFlag": "🇲🇽",
+    "sourceUrl": "https://charts.monitorlatino.com/top100/anual/2026/Mexico/General",
+    "summary": "Taylor Swift's The Fate of Ophelia is second on Monitor Latino's 2026 annual chart for Mexico.",
+    "streamsOrUnits": "505.43M audience impressions (Monitor Latino, Mexico)",
+    "releaseDate": "2025-10-03",
+    "genres": [
+      "Pop"
+    ],
+    "artworkUrl": "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/a0/dd/fd/a0ddfd72-ee9e-f046-6466-a5dbefc696fa/26UM1IM21436.rgb.jpg/600x600bb.jpg",
+    "audioUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/eb/f7/b2/ebf7b2ce-1b88-3256-d7a1-bdb97cdb9d88/mzaf_11342796757749510764.plus.aac.p.m4a",
+    "youtubeId": "ko70cExuzZM",
+    "youtubeUrl": "https://www.youtube.com/watch?v=ko70cExuzZM",
+    "album": {
+      "title": "The Life of a Showgirl: The Encore",
+      "kind": "album",
+      "url": "https://music.apple.com/de/album/the-life-of-a-showgirl-the-encore/6814997249?uo=4",
+      "artworkUrl": "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/a0/dd/fd/a0ddfd72-ee9e-f046-6466-a5dbefc696fa/26UM1IM21436.rgb.jpg/600x600bb.jpg",
+      "releaseDate": "2026-09-24",
+      "trackCount": 16,
+      "tracks": [
+        {
+          "n": 1,
+          "title": "The Fate of Ophelia",
+          "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/eb/f7/b2/ebf7b2ce-1b88-3256-d7a1-bdb97cdb9d88/mzaf_11342796757749510764.plus.aac.p.m4a",
+          "durationMs": 226074
+        },
+        {
+          "n": 2,
+          "title": "Elizabeth Taylor",
+          "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/49/3d/0c/493d0c03-5b0d-4b9f-f698-e7df263bb5cb/mzaf_9409567680475091167.plus.aac.p.m4a",
+          "durationMs": 208292
+        },
+        {
+          "n": 3,
+          "title": "Opalite",
+          "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/14/7d/f5/147df55f-3720-dcfe-4e6f-c9b182f58695/mzaf_14172830644190074144.plus.aac.p.m4a",
+          "durationMs": 235356
+        },
+        {
+          "n": 4,
+          "title": "Father Figure",
+          "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/fc/29/b4/fc29b433-71b6-1cd3-9ba0-10e1dffc0993/mzaf_18102172557670490507.plus.aac.p.m4a",
+          "durationMs": 212777
+        },
+        {
+          "n": 5,
+          "title": "Eldest Daughter",
+          "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/07/c9/18/07c91892-55f3-e73f-4d29-57c965060027/mzaf_4191625550161255205.plus.aac.p.m4a",
+          "durationMs": 246356
+        },
+        {
+          "n": 6,
+          "title": "Ruin The Friendship",
+          "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/16/e1/33/16e13354-8618-da02-4ddf-9876dffaf87c/mzaf_4525310309454795642.plus.aac.p.m4a",
+          "durationMs": 220565
+        },
+        {
+          "n": 7,
+          "title": "Actually Romantic",
+          "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/f1/a8/7a/f1a87abd-b233-0a9d-3a48-08a34b875371/mzaf_3644261446541976937.plus.aac.p.m4a",
+          "durationMs": 163700
+        },
+        {
+          "n": 8,
+          "title": "Wi$h Li$t",
+          "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/b5/aa/bd/b5aabd1b-4c73-67d0-9194-4240e6cd1bf1/mzaf_4167170304949464033.plus.aac.p.m4a",
+          "durationMs": 207349
+        },
+        {
+          "n": 9,
+          "title": "Wood",
+          "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/c3/b6/00/c3b600ab-fb66-7bae-c281-913a822e1bca/mzaf_16282284015466376351.plus.aac.p.m4a",
+          "durationMs": 150518
+        },
+        {
+          "n": 10,
+          "title": "CANCELLED!",
+          "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/2a/98/99/2a989917-abd2-e6a1-64c8-2231c253dc62/mzaf_9574230307261908896.plus.aac.p.m4a",
+          "durationMs": 211498
+        },
+        {
+          "n": 11,
+          "title": "Honey",
+          "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/58/0a/79/580a7916-20d1-628a-241f-cb5a152b75e1/mzaf_4197076571568298288.plus.aac.p.m4a",
+          "durationMs": 181535
+        },
+        {
+          "n": 12,
+          "title": "The Life of a Showgirl (feat. Sabrina Carpenter)",
+          "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/c9/d9/dc/c9d9dcb9-1b25-30e3-f69e-f8470ac7e306/mzaf_3101393616735670723.plus.aac.p.m4a",
+          "durationMs": 241767
+        },
+        {
+          "n": 13,
+          "title": "Patient Zero",
+          "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/0b/be/8c/0bbe8c0a-dc77-af41-97a5-c745cc43d38c/mzaf_11790447166833591507.plus.aac.p.m4a",
+          "durationMs": 225868
+        },
+        {
+          "n": 14,
+          "title": "Cleveland!",
+          "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/39/42/5b/39425b91-27b1-4b37-2f57-6f704fa5d8a6/mzaf_158326623628930700.plus.aac.p.m4a",
+          "durationMs": 206165
+        },
+        {
+          "n": 15,
+          "title": "Pink Clouding",
+          "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/1e/88/d5/1e88d560-253f-3fa2-87a0-2f83b9681948/mzaf_11928544907491655022.plus.aac.p.m4a",
+          "durationMs": 190690
+        },
+        {
+          "n": 16,
+          "title": "Babylon",
+          "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/58/f2/54/58f254a3-25aa-0542-bf46-4627c8f2e06b/mzaf_5527018976386911832.plus.aac.p.m4a",
+          "durationMs": 219366
+        }
+      ]
+    },
+    "originCountry": "United States",
+    "originCountryCode": "US",
+    "originFlag": "🇺🇸",
+    "originContinent": "North America",
+    "originArea": "United States"
+  },
+  {
+    "id": "mx-2026-3",
+    "year": 2026,
+    "rank": 3,
+    "title": "So Easy (To Fall in Love)",
+    "artist": "Olivia Dean",
+    "chartName": "Monitor Latino Mexico Top 100 (annual General)",
+    "chartAuthority": "Monitor Latino",
+    "continent": "North America",
+    "country": "Mexico",
+    "countryCode": "MX",
+    "countryFlag": "🇲🇽",
+    "sourceUrl": "https://charts.monitorlatino.com/top100/anual/2026/Mexico/General",
+    "summary": "Olivia Dean's So Easy (To Fall in Love) is third on Monitor Latino's 2026 annual chart for Mexico.",
+    "streamsOrUnits": "502.47M audience impressions (Monitor Latino, Mexico)",
+    "releaseDate": "2025-09-26",
+    "genres": [
+      "Soul",
+      "Pop"
+    ],
+    "artworkUrl": "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/08/e2/21/08e22164-7c0b-1522-818f-e0e74f62dc49/25UMGIM69703.rgb.jpg/600x600bb.jpg",
+    "audioUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/b3/0a/c0/b30ac06f-1b78-f579-8e72-e2fc9eb3a2c8/mzaf_7319723033619206839.plus.aac.p.m4a",
+    "youtubeId": "3sur4BmjQt8",
+    "youtubeUrl": "https://www.youtube.com/watch?v=3sur4BmjQt8",
+    "album": {
+      "title": "The Art of Loving",
+      "kind": "album",
+      "url": "https://music.apple.com/ca/album/the-art-of-loving/1817609404?uo=4",
+      "artworkUrl": "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/08/e2/21/08e22164-7c0b-1522-818f-e0e74f62dc49/25UMGIM69703.rgb.jpg/600x600bb.jpg",
+      "releaseDate": "2025-09-26",
+      "trackCount": 12,
+      "tracks": [
+        {
+          "n": 1,
+          "title": "The Art of Loving (Intro)",
+          "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/76/47/30/764730b9-d557-9461-6df5-a39a9fe82bf3/mzaf_17486685486372164821.plus.aac.p.m4a",
+          "durationMs": 40500
+        },
+        {
+          "n": 2,
+          "title": "Nice To Each Other",
+          "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/d9/ae/f8/d9aef823-263d-bbd0-cd01-97eba4b0900f/mzaf_14298659467220432482.plus.aac.p.m4a",
+          "durationMs": 209000
+        },
+        {
+          "n": 3,
+          "title": "Lady Lady",
+          "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/be/90/2e/be902eec-3bec-e89d-8f0c-3b49f69851bc/mzaf_17638690683305205707.plus.aac.p.m4a",
+          "durationMs": 209000
+        },
+        {
+          "n": 4,
+          "title": "Close Up",
+          "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/93/b5/99/93b59984-029d-d73f-c575-aa21601e4fc7/mzaf_1200742269724092543.plus.aac.p.m4a",
+          "durationMs": 195000
+        },
+        {
+          "n": 5,
+          "title": "So Easy (To Fall In Love)",
+          "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/b3/0a/c0/b30ac06f-1b78-f579-8e72-e2fc9eb3a2c8/mzaf_7319723033619206839.plus.aac.p.m4a",
+          "durationMs": 169000
+        },
+        {
+          "n": 6,
+          "title": "Let Alone The One You Love",
+          "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/76/fd/a7/76fda712-9b17-cb4e-60e1-778722a3699a/mzaf_1878967998753496127.plus.aac.p.m4a",
+          "durationMs": 186000
+        },
+        {
+          "n": 7,
+          "title": "Man I Need",
+          "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/42/bb/5b/42bb5b21-2550-6205-bf3c-334b0e7d6199/mzaf_17462928687872215879.plus.aac.p.m4a",
+          "durationMs": 184000
+        },
+        {
+          "n": 8,
+          "title": "Something Inbetween",
+          "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/32/f1/45/32f14596-37d3-f56d-3c7b-543e1c1d7a50/mzaf_9256344387771548882.plus.aac.p.m4a",
+          "durationMs": 152000
+        },
+        {
+          "n": 9,
+          "title": "Loud",
+          "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/33/d2/64/33d26407-aad4-cf77-6ba6-b073eee6b20c/mzaf_6068675239347555796.plus.aac.p.m4a",
+          "durationMs": 184000
+        },
+        {
+          "n": 10,
+          "title": "Baby Steps",
+          "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/19/5b/c1/195bc137-5328-ff71-57fe-93bc0de164e3/mzaf_4047170032859127297.plus.aac.p.m4a",
+          "durationMs": 197000
+        },
+        {
+          "n": 11,
+          "title": "A Couple Minutes",
+          "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/c3/86/aa/c386aa57-9cd9-42d5-8406-7e805c33119e/mzaf_15443155590438636047.plus.aac.p.m4a",
+          "durationMs": 212000
+        },
+        {
+          "n": 12,
+          "title": "I've Seen It",
+          "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/c9/6e/06/c96e06c5-6032-5ed3-2751-06d81037d7a7/mzaf_12345235615752231810.plus.aac.p.m4a",
+          "durationMs": 126000
+        }
+      ]
+    },
+    "originCountry": "United Kingdom",
+    "originCountryCode": "GB",
+    "originFlag": "🇬🇧",
+    "originContinent": "Europe",
+    "originArea": "United Kingdom"
   }
 ];

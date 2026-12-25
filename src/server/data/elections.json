@@ -2,10 +2,14 @@
  "years": [
   {
    "year": 2026,
+   "pins": {
+    "hub": 1648,
+    "senate": 21052
+   },
    "updated": {
-    "senate": "8:36 AM ET",
-    "house": "8:36 AM ET",
-    "checked": "2026-11-14"
+    "senate": "Dec. 14, 12:59 PM ET",
+    "house": "Dec. 16, 4:40 PM ET",
+    "checked": "2026-12-25"
    },
    "source": {
     "label": "NBC News, data provided by The Associated Press; projections by the NBC News Decision Desk",
@@ -13,7 +17,7 @@
     "houseUrl": "https://www.nbcnews.com/politics/2026-elections/house-results"
    },
    "senate": {
-    "democrats": 55,
+    "democrats": 56,
     "independents": 0,
     "republicans": 44,
     "majority": 51,
@@ -32,30 +36,30 @@
        {
         "name": "Wess",
         "party": "D",
-        "pct": 45.3
+        "pct": 45.2
        }
       ],
-      "pctIn": 99.0,
+      "pctIn": 100.0,
       "winner": "R"
      },
      {
       "state": "Alaska",
       "special": false,
-      "flip": false,
+      "flip": true,
       "candidates": [
        {
         "name": "Peltola",
         "party": "D",
-        "pct": 49.8
+        "pct": 50.1
        },
        {
         "name": "Sullivan",
         "party": "R",
-        "pct": 46.1
+        "pct": 45.8
        }
       ],
-      "pctIn": 96.2,
-      "winner": null
+      "pctIn": 100.0,
+      "winner": "D"
      },
      {
       "state": "Arkansas",
@@ -65,15 +69,15 @@
        {
         "name": "Cotton",
         "party": "R",
-        "pct": 54.3
+        "pct": 54.2
        },
        {
         "name": "Shoffner",
         "party": "D",
-        "pct": 42.4
+        "pct": 42.5
        }
       ],
-      "pctIn": 99.0,
+      "pctIn": 100.0,
       "winner": "R"
      },
      {
@@ -92,7 +96,7 @@
         "pct": 35.0
        }
       ],
-      "pctIn": 99.0,
+      "pctIn": 100.0,
       "winner": "D"
      },
      {
@@ -130,7 +134,7 @@
         "pct": 48.0
        }
       ],
-      "pctIn": 99.0,
+      "pctIn": 100.0,
       "winner": "R"
      },
      {
@@ -149,7 +153,7 @@
         "pct": 41.0
        }
       ],
-      "pctIn": 99.0,
+      "pctIn": 100.0,
       "winner": "D"
      },
      {
@@ -168,7 +172,7 @@
         "pct": 33.6
        }
       ],
-      "pctIn": 99.0,
+      "pctIn": 100.0,
       "winner": "R"
      },
      {
@@ -179,15 +183,15 @@
        {
         "name": "Stratton",
         "party": "D",
-        "pct": 61.9
+        "pct": 62.1
        },
        {
         "name": "Tracy",
         "party": "R",
-        "pct": 36.5
+        "pct": 36.3
        }
       ],
-      "pctIn": 98.2,
+      "pctIn": 99.0,
       "winner": "D"
      },
      {
@@ -198,15 +202,15 @@
        {
         "name": "Turek",
         "party": "D",
-        "pct": 50.6
+        "pct": 50.5
        },
        {
         "name": "Hinson",
         "party": "R",
-        "pct": 46.4
+        "pct": 46.3
        }
       ],
-      "pctIn": 99.0,
+      "pctIn": 100.0,
       "winner": "D"
      },
      {
@@ -217,15 +221,15 @@
        {
         "name": "Hamilton",
         "party": "D",
-        "pct": 51.0
+        "pct": 51.2
        },
        {
         "name": "Marshall",
         "party": "R",
-        "pct": 46.0
+        "pct": 45.8
        }
       ],
-      "pctIn": 98.7,
+      "pctIn": 99.0,
       "winner": "D"
      },
      {
@@ -244,7 +248,7 @@
         "pct": 42.9
        }
       ],
-      "pctIn": 99.0,
+      "pctIn": 100.0,
       "winner": "R"
      },
      {
@@ -263,7 +267,7 @@
         "pct": 49.1
        }
       ],
-      "pctIn": 99.0,
+      "pctIn": 100.0,
       "winner": "R"
      },
      {
@@ -274,15 +278,15 @@
        {
         "name": "Jackson",
         "party": "D",
-        "pct": 53.1
+        "pct": 52.8
        },
        {
         "name": "Collins",
         "party": "R",
-        "pct": 46.9
+        "pct": 47.1
        }
       ],
-      "pctIn": 97.4,
+      "pctIn": 100.0,
       "winner": "D"
      },
      {
@@ -293,15 +297,15 @@
        {
         "name": "Markey",
         "party": "D",
-        "pct": 63.4
+        "pct": 63.7
        },
        {
         "name": "Deaton",
         "party": "R",
-        "pct": 32.1
+        "pct": 31.7
        }
       ],
-      "pctIn": 99.0,
+      "pctIn": 100.0,
       "winner": "D"
      },
      {
@@ -312,15 +316,15 @@
        {
         "name": "El-Sayed",
         "party": "D",
-        "pct": 52.5
+        "pct": 52.6
        },
        {
         "name": "Rogers",
         "party": "R",
-        "pct": 45.5
+        "pct": 45.4
        }
       ],
-      "pctIn": 98.3,
+      "pctIn": 100.0,
       "winner": "D"
      },
      {
@@ -336,10 +340,10 @@
        {
         "name": "Tafoya",
         "party": "R",
-        "pct": 43.6
+        "pct": 43.5
        }
       ],
-      "pctIn": 98.9,
+      "pctIn": 100.0,
       "winner": "D"
      },
      {
@@ -350,15 +354,15 @@
        {
         "name": "Colom",
         "party": "D",
-        "pct": 49.3
+        "pct": 49.4
        },
        {
         "name": "Hyde-Smith",
         "party": "R",
-        "pct": 48.6
+        "pct": 48.5
        }
       ],
-      "pctIn": 99.0,
+      "pctIn": 100.0,
       "winner": "D"
      },
      {
@@ -369,7 +373,7 @@
        {
         "name": "Alme",
         "party": "R",
-        "pct": 48.2
+        "pct": 48.1
        },
        {
         "name": "Bankhead",
@@ -377,7 +381,7 @@
         "pct": 12.3
        }
       ],
-      "pctIn": 99.0,
+      "pctIn": 100.0,
       "winner": "R"
      },
      {
@@ -388,15 +392,15 @@
        {
         "name": "Ricketts",
         "party": "R",
-        "pct": 50.0
+        "pct": 49.8
        },
        {
         "name": "Osborn",
         "party": "I",
-        "pct": 44.1
+        "pct": 44.2
        }
       ],
-      "pctIn": 98.5,
+      "pctIn": 100.0,
       "winner": "R"
      },
      {
@@ -426,15 +430,15 @@
        {
         "name": "Booker",
         "party": "D",
-        "pct": 62.5
+        "pct": 62.6
        },
        {
         "name": "Murphy",
         "party": "R",
-        "pct": 34.9
+        "pct": 34.7
        }
       ],
-      "pctIn": 98.1,
+      "pctIn": 100.0,
       "winner": "D"
      },
      {
@@ -453,7 +457,7 @@
         "pct": 36.7
        }
       ],
-      "pctIn": 98.5,
+      "pctIn": 100.0,
       "winner": "D"
      },
      {
@@ -483,15 +487,15 @@
        {
         "name": "Brown",
         "party": "D",
-        "pct": 50.0
+        "pct": 50.2
        },
        {
         "name": "Husted",
         "party": "R",
-        "pct": 45.2
+        "pct": 44.9
        }
       ],
-      "pctIn": 97.8,
+      "pctIn": 100.0,
       "winner": "D"
      },
      {
@@ -548,7 +552,7 @@
         "pct": 29.3
        }
       ],
-      "pctIn": 99.0,
+      "pctIn": 100.0,
       "winner": "D"
      },
      {
@@ -586,7 +590,7 @@
         "pct": 39.5
        }
       ],
-      "pctIn": 99.0,
+      "pctIn": 100.0,
       "winner": "R"
      },
      {
@@ -605,7 +609,7 @@
         "pct": 42.9
        }
       ],
-      "pctIn": 99.0,
+      "pctIn": 100.0,
       "winner": "R"
      },
      {
@@ -621,10 +625,10 @@
        {
         "name": "Paxton",
         "party": "R",
-        "pct": 43.0
+        "pct": 42.9
        }
       ],
-      "pctIn": 99.0,
+      "pctIn": 100.0,
       "winner": "D"
      },
      {
@@ -635,15 +639,15 @@
        {
         "name": "Warner",
         "party": "D",
-        "pct": 61.5
+        "pct": 61.6
        },
        {
         "name": "Mizusawa",
         "party": "R",
-        "pct": 38.3
+        "pct": 38.1
        }
       ],
-      "pctIn": 99.0,
+      "pctIn": 100.0,
       "winner": "D"
      },
      {
@@ -687,18 +691,15 @@
     ]
    },
    "house": {
-    "democrats": 256,
-    "republicans": 170,
+    "democrats": 260,
+    "republicans": 175,
     "independents": 0,
     "majority": 218,
-    "estimate": {
-     "democrats": 259,
-     "republicans": 176
-    },
+    "estimate": null,
     "projectedWinner": "D",
-    "democraticFlips": 44,
-    "democraticNetGain": 41,
-    "republicanFlips": 44,
+    "democraticFlips": 48,
+    "democraticNetGain": 44,
+    "republicanFlips": 4,
     "battlegrounds": [
      {
       "state": "Arizona",
@@ -725,10 +726,10 @@
       "district": 22,
       "winnerParty": "D",
       "winner": "Villegas",
-      "winnerPct": 67.8,
+      "winnerPct": 68.2,
       "otherParty": "R",
       "other": "Valadao",
-      "otherPct": 32.2
+      "otherPct": 31.8
      },
      {
       "state": "Colorado",
@@ -765,10 +766,10 @@
       "district": 3,
       "winnerParty": "D",
       "winner": "Trone Garriott",
-      "winnerPct": 53.6,
+      "winnerPct": 53.5,
       "otherParty": "R",
       "other": "Nunn",
-      "otherPct": 46.4
+      "otherPct": 46.2
      },
      {
       "state": "Maine",
@@ -815,17 +816,17 @@
       "district": 2,
       "winnerParty": "D",
       "winner": "Powell",
-      "winnerPct": 56.7,
+      "winnerPct": 56.8,
       "otherParty": "R",
       "other": "Harding",
-      "otherPct": 40.7
+      "otherPct": 40.6
      },
      {
       "state": "New Jersey",
       "district": 7,
       "winnerParty": "D",
       "winner": "Bennett",
-      "winnerPct": 57.5,
+      "winnerPct": 57.6,
       "otherParty": "R",
       "other": "Kean Jr.",
       "otherPct": 40.9
@@ -865,20 +866,20 @@
       "district": 7,
       "winnerParty": "D",
       "winner": "Poindexter",
-      "winnerPct": 54.9,
+      "winnerPct": 55.0,
       "otherParty": "R",
       "other": "Miller",
-      "otherPct": 45.1
+      "otherPct": 45.0
      },
      {
       "state": "Ohio",
       "district": 9,
       "winnerParty": "D",
       "winner": "Kaptur",
-      "winnerPct": 52.7,
+      "winnerPct": 53.2,
       "otherParty": "R",
       "other": "Merrin",
-      "otherPct": 47.3
+      "otherPct": 46.7
      },
      {
       "state": "Pennsylvania",
@@ -895,10 +896,10 @@
       "district": 7,
       "winnerParty": "D",
       "winner": "Brooks",
-      "winnerPct": 56.2,
+      "winnerPct": 56.3,
       "otherParty": "R",
       "other": "Mackenzie",
-      "otherPct": 43.8
+      "otherPct": 43.7
      },
      {
       "state": "Pennsylvania",
@@ -955,7 +956,7 @@
       "district": 2,
       "winnerParty": "D",
       "winner": "Luria",
-      "winnerPct": 53.2,
+      "winnerPct": 53.3,
       "otherParty": "R",
       "other": "Kiggans",
       "otherPct": 44.3
@@ -995,8 +996,8 @@
       "state": "Alaska",
       "seats": 1,
       "democrats": 0,
-      "republicans": 0,
-      "uncalled": 1
+      "republicans": 1,
+      "uncalled": 0
      },
      {
       "code": "AZ",
@@ -1019,8 +1020,8 @@
       "state": "California",
       "seats": 52,
       "democrats": 48,
-      "republicans": 3,
-      "uncalled": 1
+      "republicans": 4,
+      "uncalled": 0
      },
      {
       "code": "CO",
@@ -1123,8 +1124,8 @@
       "state": "Louisiana",
       "seats": 6,
       "democrats": 1,
-      "republicans": 3,
-      "uncalled": 2
+      "republicans": 5,
+      "uncalled": 0
      },
      {
       "code": "ME",
@@ -1162,9 +1163,9 @@
       "code": "MN",
       "state": "Minnesota",
       "seats": 8,
-      "democrats": 4,
+      "democrats": 5,
       "republicans": 3,
-      "uncalled": 1
+      "uncalled": 0
      },
      {
       "code": "MS",
@@ -1242,9 +1243,9 @@
       "code": "NC",
       "state": "North Carolina",
       "seats": 14,
-      "democrats": 9,
-      "republicans": 2,
-      "uncalled": 3
+      "democrats": 11,
+      "republicans": 3,
+      "uncalled": 0
      },
      {
       "code": "ND",
@@ -1314,9 +1315,9 @@
       "code": "TN",
       "state": "Tennessee",
       "seats": 9,
-      "democrats": 0,
+      "democrats": 1,
       "republicans": 8,
-      "uncalled": 1
+      "uncalled": 0
      },
      {
       "code": "TX",
@@ -1383,10 +1384,6 @@
       "uncalled": 0
      }
     ]
-   },
-   "pins": {
-    "hub": 1648,
-    "senate": 21052
    }
   }
  ]

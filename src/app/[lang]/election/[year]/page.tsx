@@ -94,7 +94,7 @@ async function ElectionContent({ params }: Pick<Props, 'params'>) {
   const houseLines = [
     e.house.democraticFlips != null ? t('election.democratsFlipped', { count: e.house.democraticFlips }) : '',
     e.house.republicanFlips != null ? t('election.republicansFlipped', { count: e.house.republicanFlips }) : '',
-    t('election.estimate', { d: e.house.estimate.democrats, r: e.house.estimate.republicans }),
+    e.house.estimate ? t('election.estimate', { d: e.house.estimate.democrats, r: e.house.estimate.republicans }) : '',
   ].filter(Boolean);
   const th = 'px-2 py-1.5 text-start text-xs font-semibold text-[var(--soft)]';
   const td = 'px-2 py-1.5 text-sm tabular-nums';
