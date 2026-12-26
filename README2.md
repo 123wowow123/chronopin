@@ -7,3 +7,6 @@ Identify Hornworm on tomato plants
 
 add skills like double jump
 add flying unit for 10% speed boost
+
+
+slot machine that matches spins and matchs on tomes and items
