@@ -291,7 +291,7 @@ export async function saveThumb<T extends { thumbName: string; buffer: Buffer; m
     await uploadSmallThumb(thumb.thumbName, thumb.buffer).catch((err) => log.warn('small-thumb error:', thumb.thumbName, (err as Error).message));
     await uploadCardThumb(thumb.thumbName, thumb.buffer).catch((err) => log.warn('card-thumb error:', thumb.thumbName, (err as Error).message));
     // The WebP sizes pin pages load straight from Azure (src/lib/preparedImage.ts); without them the page falls back to /_next/image.
-    await uploadPreparedRenditions(azureBlob.thumbContainerClient(), thumb.thumbName, thumb.buffer).catch((err) => log.warn('prepared-thumb error:', thumb.thumbName, (err as Error).message));
+    await uploadPreparedRenditions(azureBlob.isR2Enabled() ? null : azureBlob.thumbContainerClient(), thumb.thumbName, thumb.buffer).catch((err) => log.warn('prepared-thumb error:', thumb.thumbName, (err as Error).message));
     return thumb;
   } catch (err) {
     log.error('save-thumb error:', err);

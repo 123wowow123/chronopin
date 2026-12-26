@@ -96,6 +96,13 @@ export const config = {
     connectionString: env('AZURE_STORAGE_CONNECTION_STRING') || '',
   },
 
+  r2: {
+    endpoint: env('R2_ENDPOINT') || '',
+    bucket: env('R2_BUCKET') || '',
+    accessKeyId: env('R2_ACCESS_KEY_ID') || '',
+    secretAccessKey: env('R2_SECRET_ACCESS_KEY') || '',
+  },
+
   faiss: {
     serviceUrl: env('FAISS_URL'),
     // How many of a free-text search's best matches count as its results.

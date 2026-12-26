@@ -32,6 +32,7 @@ const nextConfig: NextConfig = {
     'web-push',
     'date-holidays',
     '@azure/storage-blob',
+    '@aws-sdk/client-s3',
     '@aws-sdk/client-sns',
     '@anthropic-ai/sdk',
   ],

@@ -94,7 +94,7 @@ export function parseSpecialVenue(value: unknown): SpecialVenueInput {
     list(p.photos, 20);
     for (const photo of p.photos) {
       object(photo);
-      check(url(photo.src) && new URL(photo.src).protocol === 'https:' && new URL(photo.src).hostname === 'chronopin.blob.core.windows.net', 'Gallery photos must use Chronopin Azure Blob URLs');
+      check(url(photo.src) && new URL(photo.src).protocol === 'https:' && ['chronopin.blob.core.windows.net', 'img.chronopin.com'].includes(new URL(photo.src).hostname), 'Gallery photos must use Chronopin Azure Blob URLs');
       check(text(photo.alt) && photo.alt.trim() && text(photo.credit) && photo.credit.trim() && url(photo.sourceUrl) && url(photo.originalUrl) && date(photo.checkedAt), 'Invalid gallery photo provenance');
     }
   }

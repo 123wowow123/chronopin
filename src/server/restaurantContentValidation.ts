@@ -77,7 +77,7 @@ export function parseRestaurantContent(value: unknown): RestaurantContentInput {
     for (const key of ['slug', 'name', 'neighborhood', 'cuisine', 'description', 'address', 'recognition', 'priceRange', 'imageCredit']) check(text(t[key]), `Invalid tile ${key}`);
     check(t.slug.trim() && t.name.trim() && url(t.websiteUrl) && date(t.checkedAt), 'Provide tile slug, name, websiteUrl and checkedAt');
     check(t.priceRange === '' || /^\${1,4}$/.test(t.priceRange), 'Invalid priceRange');
-    check(t.image === null || (url(t.image) && new URL(t.image).protocol === 'https:' && new URL(t.image).hostname === 'chronopin.blob.core.windows.net'), 'Tile photos must use verified Chronopin Azure Blob URLs');
+    check(t.image === null || (url(t.image) && new URL(t.image).protocol === 'https:' && ['chronopin.blob.core.windows.net', 'img.chronopin.com'].includes(new URL(t.image).hostname)), 'Tile photos must use verified Chronopin Azure Blob URLs');
     check(t.imageSourceUrl === undefined || url(t.imageSourceUrl), 'Invalid imageSourceUrl');
     if (t.image) check(t.imageCredit.trim() && url(t.imageSourceUrl), 'Photos require credit and imageSourceUrl');
     check(t.imageNote === undefined || t.imageNote === null || text(t.imageNote), 'Invalid imageNote');
@@ -96,7 +96,7 @@ export function parseRestaurantContent(value: unknown): RestaurantContentInput {
         for (const key of ['slug', 'name', 'cuisine', 'description', 'imageCredit']) check(text(s[key]), `Invalid stall ${key}`);
         check(s.slug.trim() && s.name.trim() && !slugs.has(s.slug), 'Stalls need a name and a unique slug');
         slugs.add(s.slug);
-        check(s.image === null || (url(s.image) && new URL(s.image).protocol === 'https:' && new URL(s.image).hostname === 'chronopin.blob.core.windows.net'), 'Stall photos must use verified Chronopin Azure Blob URLs');
+        check(s.image === null || (url(s.image) && new URL(s.image).protocol === 'https:' && ['chronopin.blob.core.windows.net', 'img.chronopin.com'].includes(new URL(s.image).hostname)), 'Stall photos must use verified Chronopin Azure Blob URLs');
         if (s.image) check(s.imageCredit.trim() && url(s.imageSourceUrl), 'Stall photos require credit and imageSourceUrl');
         check(s.websiteUrl === undefined || url(s.websiteUrl), 'Invalid stall websiteUrl');
         check(s.menuLabel === undefined || (p.menu?.menus ?? []).some((m: any) => m.label === s.menuLabel), 'Stall menuLabel must identify a menu');
