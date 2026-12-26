@@ -29,7 +29,7 @@ def main():
     def api(path, method='GET', body=None):
         request = Request(args.base.rstrip('/') + path, method=method,
                           data=json.dumps(body).encode() if body is not None else None,
-                          headers={'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json'})
+                          headers={'User-Agent': 'chronopin-admin-script/1.0', 'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json'})
         for attempt in range(5):
             try:
                 with urlopen(request, timeout=60) as response:

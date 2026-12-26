@@ -18,7 +18,7 @@ ORDER = [('Gaming','@GameDesk'),('Anime','@AnimeDesk'),('Movie','@FilmDesk'),('T
 
 def call(base, tok, method, path, body=None):
     r = urllib.request.Request(base + path, method=method, data=json.dumps(body).encode() if body is not None else None,
-                               headers={'Authorization': 'Bearer ' + tok, 'Content-Type': 'application/json'})
+                               headers={'User-Agent': 'chronopin-admin-script/1.0', 'Authorization': 'Bearer ' + tok, 'Content-Type': 'application/json'})
     t = urllib.request.urlopen(r, timeout=120).read().decode()
     return json.loads(t) if t.strip() else None
 

@@ -261,6 +261,8 @@ Dallas on prod before the round: 613 items, 85 photos, 32 reviews.
 A `nohup ... &` loop dies when its wrapper command exits. Run a long sync/dry-run loop as one `run_in_background` Bash command.
 
 ## Traps
+- Cloudflare in front of www.chronopin.com rejects Python `urllib`'s default User-Agent (403, body `error code: 1010`; seen 2026-12-26).
+  It is not a token or rate problem. Send a named client header such as `User-Agent: chronopin-admin-script/1.0`; do not pose as a browser.
 - Check for an active backing pin before choosing a specials record as the pilot. An enabled specials row can pass
   the admin readback and still be absent from the public guide. Ettan (San Jose guide, specials 762) has this gap.
 - Anonymous rapid `GET /pin/<id>` loops against prod trigger the `?cg=1` crawler guard (403). Verify with the authenticated

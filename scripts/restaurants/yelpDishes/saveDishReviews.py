@@ -13,7 +13,7 @@ a = ap.parse_args(); root = Path(__file__).resolve().parents[3]
 base, tf = ('https://www.chronopin.com', '.scrape/admin.token') if a.prod else ('http://localhost:3000', '.scrape/admin-local.token')
 tok = (root / tf).read_text().strip()
 def api(path, method='GET', body=None):
-    r = Request(base + path, method=method, data=json.dumps(body).encode() if body is not None else None, headers={'Authorization': 'Bearer ' + tok, 'Content-Type': 'application/json'})
+    r = Request(base + path, method=method, data=json.dumps(body).encode() if body is not None else None, headers={'User-Agent': 'chronopin-admin-script/1.0', 'Authorization': 'Bearer ' + tok, 'Content-Type': 'application/json'})
     return json.load(urlopen(r, timeout=90))
 CJK = re.compile(r'[\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af]')
 def word_count(q):

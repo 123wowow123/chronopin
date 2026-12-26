@@ -20,7 +20,7 @@ prod_token = (ROOT / '.scrape/admin.token').read_text().strip()
 
 
 def prod(path):
-    return json.load(urlopen(Request('https://www.chronopin.com' + path, headers={'Authorization': 'Bearer ' + prod_token}), timeout=90))
+    return json.load(urlopen(Request('https://www.chronopin.com' + path, headers={'User-Agent': 'chronopin-admin-script/1.0', 'Authorization': 'Bearer ' + prod_token}), timeout=90))
 
 
 rec = prod(f'/api/admin/restaurant-specials/{vid}')

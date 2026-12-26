@@ -6,7 +6,7 @@ dump, upl = sys.argv[1], sys.argv[2]; DRY = '--apply' not in sys.argv
 tok = open(os.path.join(os.path.dirname(__file__), '../../../.scrape/admin.token')).read().strip()
 def api(path, method='GET', body=None):
     r = urllib.request.Request('https://www.chronopin.com' + path, data=json.dumps(body).encode() if body else None, method=method,
-                               headers={'Authorization': 'Bearer ' + tok, 'Content-Type': 'application/json'})
+                               headers={'User-Agent': 'chronopin-admin-script/1.0', 'Authorization': 'Bearer ' + tok, 'Content-Type': 'application/json'})
     return json.load(urllib.request.urlopen(r, timeout=60))
 up = {}
 for l in open(upl):

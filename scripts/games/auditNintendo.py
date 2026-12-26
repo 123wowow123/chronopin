@@ -22,7 +22,7 @@ ids = [records[g['key']]['id'] for g in catalog['games']]
 
 
 def api(path):
-    with urllib.request.urlopen(urllib.request.Request(base + path, headers={'Authorization': 'Bearer ' + token}), timeout=90) as r:
+    with urllib.request.urlopen(urllib.request.Request(base + path, headers={'User-Agent': 'chronopin-admin-script/1.0', 'Authorization': 'Bearer ' + token}), timeout=90) as r:
         return json.load(r)
 
 

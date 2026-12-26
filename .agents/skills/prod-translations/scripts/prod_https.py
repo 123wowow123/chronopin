@@ -52,7 +52,7 @@ class Api:
         for attempt in range(2):
             req = urllib.request.Request(
                 url, method=method,
-                headers={'Authorization': 'Bearer ' + self._token, 'Content-Type': 'application/json'},
+                headers={'User-Agent': 'chronopin-admin-script/1.0', 'Authorization': 'Bearer ' + self._token, 'Content-Type': 'application/json'},
                 data=json.dumps(body).encode('utf-8') if body is not None else None,
             )
             try:

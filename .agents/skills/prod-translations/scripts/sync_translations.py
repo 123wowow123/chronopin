@@ -97,7 +97,7 @@ def ensure_admin_token() -> str:
         token = token_file.read_text(encoding='utf-8').strip()
         if token:
             try:
-                req = urllib.request.Request(BASE + '/api/users/me', headers={'Authorization': 'Bearer ' + token})
+                req = urllib.request.Request(BASE + '/api/users/me', headers={'User-Agent': 'chronopin-admin-script/1.0', 'Authorization': 'Bearer ' + token})
                 with urllib.request.urlopen(req, timeout=15) as resp:
                     if resp.status == 200:
                         body = json.load(resp)
@@ -179,7 +179,7 @@ def fetch_due_pins(
     while True:
         batch_limit = 1 if (pin_ids and len(pin_ids) == 1) else min(1000, (limit - len(due_pins)) if (limit and not pin_ids) else 1000)
         url = f"{BASE}/api/admin/translations?limit={batch_limit}&after={after}{loc_param}"
-        req = urllib.request.Request(url, headers={'Authorization': 'Bearer ' + token})
+        req = urllib.request.Request(url, headers={'User-Agent': 'chronopin-admin-script/1.0', 'Authorization': 'Bearer ' + token})
         with urllib.request.urlopen(req, timeout=60) as resp:
             batch = json.load(resp).get('pins', [])
         if not batch:
@@ -790,6 +790,7 @@ def push_translations(token: str, all_rows: List[dict]) -> int:
             headers={
                 'Content-Type': 'application/json',
                 'Authorization': 'Bearer ' + token,
+                'User-Agent': 'chronopin-admin-script/1.0',
             }
         )
         with urllib.request.urlopen(req, timeout=60) as resp:
@@ -1524,6 +1525,7 @@ def push_pro_tip_translations(token: str, all_rows: List[dict]) -> int:
             headers={
                 'Content-Type': 'application/json',
                 'Authorization': 'Bearer ' + token,
+                'User-Agent': 'chronopin-admin-script/1.0',
             },
         )
         with urllib.request.urlopen(req, timeout=60) as resp:

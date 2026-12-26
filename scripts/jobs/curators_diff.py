@@ -15,7 +15,7 @@ rows, offset = [], 0
 while True:
     req = urllib.request.Request(
         f'https://www.chronopin.com/api/admin/db/User?userName.like=%25Desk%25&limit=200&offset={offset}',
-        headers={'Authorization': 'Bearer ' + token},
+        headers={'User-Agent': 'chronopin-admin-script/1.0', 'Authorization': 'Bearer ' + token},
     )
     data = json.load(urllib.request.urlopen(req))
     page = data.get('rows', data)

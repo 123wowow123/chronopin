@@ -2642,3 +2642,11 @@ Batch folder (gitignored): `.scrape/prod-batches/cleanview-2026-10-14/`. Source:
 - After viewing them, published 40 dish photos, local and production, confirmed present in both (a 502 interrupted the first apply; resumed).
 - Held 3 whose dish name is on several menu rows: whitefish salad (Famous 4th Street Deli), kalua pig and poi (Helena's). Rejected wrong-venue, stock, mixed and unclear shots.
 - Sites answering 403/429 were dropped. Scripts and evidence: .scrape/world-rest-2026-12-24/ (queue.json, cands.jsonl, imgs.json, apply1.log).
+
+## Menu photo and review gaps, Google Maps pass (2026-12-25/26)
+- Production gap before the pass (drinks excluded): 32,715 menu items with no photo, 50,634 with no review, across 2,650 venues.
+- Searched 208 venues with no dish review (none in mainland China, Japan, Korea, Taiwan, Hong Kong or Bangkok). Added 37 dish photos and 24 dish review excerpts at 34 venues, local and production, each save read back; new images answer HEAD 200. No block from Google Maps; Yelp not used.
+- Removed one excerpt after publishing: Maxwell Food Centre's chicken rice quote had gone onto two rival stalls without saying which it meant.
+- Left: the venues above excluded regions (queue in jobs.json), which need local-script dish names; venues' own sites and local review sources for the rest.
+- Evidence and scripts: .scrape/gaps-2026-12-25/ (apply1-4.log, *.before* backups).
+- Production now answers Python's default User-Agent with Cloudflare 403 "error code: 1010". Fixed the same day: the scripts in scripts/restaurants/yelpDishes/ and .agents/skills/prod-translations/scripts/ now send `User-Agent: chronopin-admin-script/1.0`.

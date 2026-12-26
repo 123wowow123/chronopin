@@ -13,7 +13,7 @@ p.add_argument('--base', default='https://www.chronopin.com'); a = p.parse_args(
 token = (Path(__file__).resolve().parents[2] / '.scrape/admin.token').read_text().strip()
 def api(path, method='GET', body=None):
     r = Request(a.base + path, method=method, data=json.dumps(body).encode() if body is not None else None,
-                headers={'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json'})
+                headers={'User-Agent': 'chronopin-admin-script/1.0', 'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json'})
     return json.load(urlopen(r, timeout=60))
 cat = json.load(open(a.catalog)); rows = api('/api/admin/restaurant-specials')['venues']
 by = {}

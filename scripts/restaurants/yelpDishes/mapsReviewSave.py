@@ -15,7 +15,7 @@ args = [a for a in sys.argv[1:] if a != '--apply']
 apply = '--apply' in sys.argv
 vid, item, quote, who, url = args
 tok = (ROOT / '.scrape/admin.token').read_text().strip()
-rec = json.load(urlopen(Request(f'https://www.chronopin.com/api/admin/restaurant-specials/{vid}', headers={'Authorization': 'Bearer ' + tok}), timeout=60))
+rec = json.load(urlopen(Request(f'https://www.chronopin.com/api/admin/restaurant-specials/{vid}', headers={'User-Agent': 'chronopin-admin-script/1.0', 'Authorization': 'Bearer ' + tok}), timeout=60))
 prof = rec.get('profile', rec)
 used = sum(len(r['quote'].split()) for m in prof['menus'] for i in m['items'] for r in i.get('reviews', []) if r['sourceUrl'] == url)
 if used + len(quote.split()) > 25:

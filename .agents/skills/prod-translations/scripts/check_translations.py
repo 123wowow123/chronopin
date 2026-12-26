@@ -45,7 +45,7 @@ def ensure_admin_token() -> str:
         token = token_file.read_text(encoding='utf-8').strip()
         if token:
             try:
-                req = urllib.request.Request(BASE + '/api/users/me', headers={'Authorization': 'Bearer ' + token})
+                req = urllib.request.Request(BASE + '/api/users/me', headers={'User-Agent': 'chronopin-admin-script/1.0', 'Authorization': 'Bearer ' + token})
                 with urllib.request.urlopen(req, timeout=15) as resp:
                     if resp.status == 200:
                         body = json.load(resp)
@@ -79,7 +79,7 @@ def fetch_due_pins(token: str) -> list:
     after = 0
     while True:
         url = f"{BASE}/api/admin/translations?limit=1000&after={after}"
-        req = urllib.request.Request(url, headers={'Authorization': 'Bearer ' + token})
+        req = urllib.request.Request(url, headers={'User-Agent': 'chronopin-admin-script/1.0', 'Authorization': 'Bearer ' + token})
         with urllib.request.urlopen(req, timeout=60) as resp:
             batch = json.load(resp).get('pins', [])
         if not batch:
@@ -103,7 +103,7 @@ def audit_via_api(name: str, since_days=None):
     """One audit check through GET /api/admin/translations/audit. None when the endpoint is not deployed (404)."""
     token = ensure_admin_token()
     qs = f"?only={name}" + (f"&sinceDays={since_days}" if since_days and name == 'bullets' else '')
-    req = urllib.request.Request(f"{BASE}/api/admin/translations/audit{qs}", headers={'Authorization': 'Bearer ' + token})
+    req = urllib.request.Request(f"{BASE}/api/admin/translations/audit{qs}", headers={'User-Agent': 'chronopin-admin-script/1.0', 'Authorization': 'Bearer ' + token})
     try:
         with urllib.request.urlopen(req, timeout=290) as resp:
             return json.load(resp)['checks'][name]['data']

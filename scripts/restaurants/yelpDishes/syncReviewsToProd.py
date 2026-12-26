@@ -26,7 +26,7 @@ def api(env, path, method='GET', body=None):
         if env == 'prod': time.sleep(a.delay)
         try:
             r = Request(base[env] + path, method=method, data=json.dumps(body).encode() if body is not None else None,
-                        headers={'Authorization': 'Bearer ' + tok[env], 'Content-Type': 'application/json'})
+                        headers={'User-Agent': 'chronopin-admin-script/1.0', 'Authorization': 'Bearer ' + tok[env], 'Content-Type': 'application/json'})
             return json.load(urlopen(r, timeout=90))
         except (TimeoutError, OSError) as e:
             if getattr(e, 'code', None) in (429, 503) and attempt < 5:  # rate limited: back off and slow down for good

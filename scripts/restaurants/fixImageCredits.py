@@ -13,7 +13,7 @@ def api(path, method='GET', body=None):
     for attempt in range(5):
         try:
             r = Request('https://www.chronopin.com' + path, method=method, data=json.dumps(body).encode() if body is not None else None,
-                        headers={'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json'})
+                        headers={'User-Agent': 'chronopin-admin-script/1.0', 'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json'})
             return json.load(urlopen(r, timeout=60))
         except (TimeoutError, OSError) as e:
             if attempt == 4 or e.__class__.__name__ == 'HTTPError': raise

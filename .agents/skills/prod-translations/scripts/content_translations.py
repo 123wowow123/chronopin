@@ -241,7 +241,7 @@ def api(token: str, method: str, path: str, body: Optional[dict] = None) -> dict
             f'{BASE}{path}',
             data=json.dumps(body).encode('utf-8') if body is not None else None,
             method=method,
-            headers={'Authorization': f'Bearer {tok}', 'Content-Type': 'application/json'},
+            headers={'Authorization': f'Bearer {tok}', 'Content-Type': 'application/json', 'User-Agent': 'chronopin-admin-script/1.0'},
         )
         try:
             with urllib.request.urlopen(req, timeout=120) as r:

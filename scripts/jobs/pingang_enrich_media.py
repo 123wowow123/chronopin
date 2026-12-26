@@ -14,7 +14,7 @@ UA = {'User-Agent': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit
 BAD = re.compile(r'logo|favicon|icon|sprite|avatar|placeholder|default[-_]?(share|image)|blank|pixel', re.I)
 
 def call(base, tok, m, path, body=None):
-    r = urllib.request.Request(base + path, method=m, data=json.dumps(body).encode() if body is not None else None, headers={'Authorization': 'Bearer ' + tok, 'Content-Type': 'application/json'})
+    r = urllib.request.Request(base + path, method=m, data=json.dumps(body).encode() if body is not None else None, headers={'User-Agent': 'chronopin-admin-script/1.0', 'Authorization': 'Bearer ' + tok, 'Content-Type': 'application/json'})
     t = urllib.request.urlopen(r, timeout=120).read().decode()
     return json.loads(t) if t.strip() else None
 
@@ -74,13 +74,13 @@ def main():
                 if base == P:
                     f = call(P, pt, 'GET', '/api/admin/db/Pin?sourceUrl=' + urllib.parse.quote(pin['sourceUrl']) + '&utcDeletedDateTime.null=true&limit=2')['rows']
                     if len(f) != 1: log.append((pid, 'prod', 'match', len(f))); continue
-                    cur = json.load(urllib.request.urlopen(f"{P}/api/pins/{f[0]['id']}", timeout=60)); tid = f[0]['id']
+                    cur = json.load(urllib.request.urlopen(urllib.request.Request(f"{P}/api/pins/{f[0]['id']}", headers={'User-Agent': 'chronopin-admin-script/1.0'}), timeout=60)); tid = f[0]['id']
                 else: cur, tid = pin, pid
                 body = {**cur}
                 body['tags'] = [t['name'] for t in cur.get('tags', []) if t.get('source') != 'auto']
                 body['media'] = list(cur.get('media', [])) + [{'type': 1, 'originalUrl': x['originalUrl']} for x in c]
                 call(base, tok, 'PUT', f'/api/pins/{tid}', body)
-                after = json.load(urllib.request.urlopen(f"{base}/api/pins/{tid}", timeout=60))
+                after = json.load(urllib.request.urlopen(urllib.request.Request(f"{base}/api/pins/{tid}", headers={'User-Agent': 'chronopin-admin-script/1.0'}), timeout=60))
                 log.append((pid, 'prod' if base == P else 'local', 'ok', len(after.get('media', [])), after['user']['userName']))
             except Exception as e:
                 log.append((pid, 'prod' if base == P else 'local', 'ERR', str(e)[:120]))

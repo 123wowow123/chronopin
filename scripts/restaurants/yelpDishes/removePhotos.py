@@ -18,7 +18,7 @@ base = 'https://www.chronopin.com' if a.prod else 'http://localhost:3000'
 token = (root / ('.scrape/admin.token' if a.prod else '.scrape/admin-local.token')).read_text().strip()
 def api(path, method='GET', body=None):
     r = Request(base + path, method=method, data=json.dumps(body).encode() if body is not None else None,
-                headers={'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json'})
+                headers={'User-Agent': 'chronopin-admin-script/1.0', 'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json'})
     return json.load(urlopen(r, timeout=60))
 path = f'/api/admin/restaurant-{a.kind}/{a.id}'
 rec = api(path); before = json.loads(json.dumps(rec))
