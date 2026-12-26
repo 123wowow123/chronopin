@@ -15,10 +15,12 @@ export const uploadImageWidth = 1000;
 // Development serves thumbs from the local Azurite emulator; the production
 // blobs the old default pointed at no longer exist. NEXT_PUBLIC_THUMB_URL_PREFIX
 // overrides both, e.g. to test a production build against Azurite.
+const AZURE_BLOB_PREFIX = 'https://chronopin.blob.core.windows.net/thumb/';
+
 export const thumbUrlPrefix =
   process.env.NEXT_PUBLIC_THUMB_URL_PREFIX ||
   (process.env.NODE_ENV === 'production'
-    ? 'https://chronopin.blob.core.windows.net/thumb/'
+    ? 'https://img.chronopin.com/thumb/'
     : 'http://127.0.0.1:10000/devstoreaccount1/thumb/');
 
 export const fbAppId = '560731380662615';
@@ -60,6 +62,9 @@ export function cardThumbName(thumbName: string): string {
 export function blobUrl(nameOrUrl: string | null | undefined): string | undefined {
   if (!nameOrUrl) {
     return undefined;
+  }
+  if (process.env.NODE_ENV === 'production' && nameOrUrl.startsWith(AZURE_BLOB_PREFIX)) {
+    return thumbUrlPrefix + nameOrUrl.slice(AZURE_BLOB_PREFIX.length);
   }
   return nameOrUrl.startsWith('/') || /^https?:\/\//i.test(nameOrUrl) ? nameOrUrl : thumbUrlPrefix + nameOrUrl;
 }

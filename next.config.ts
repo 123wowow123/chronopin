@@ -42,7 +42,8 @@ const nextConfig: NextConfig = {
     // production build in too; never set it in a deployment.
     dangerouslyAllowLocalIP: process.env.NODE_ENV !== 'production' || process.env.ALLOW_LOCAL_IMAGES === '1',
     remotePatterns: [
-      // Production thumbnails and uploads.
+      // Production thumbnails and uploads (Cloudflare CDN + Azure Blob fallback).
+      { protocol: 'https', hostname: 'img.chronopin.com' },
       { protocol: 'https', hostname: 'chronopin.blob.core.windows.net' },
       // Local Azurite emulator (see Docker/docker-compose.dev.yml).
       { protocol: 'http', hostname: '127.0.0.1', port: '10000' },

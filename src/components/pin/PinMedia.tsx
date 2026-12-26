@@ -152,6 +152,7 @@ function ImageMedium({
   const isExternalThumb = Boolean(
     thumb &&
     /^https?:\/\//i.test(thumb) &&
+    !thumb.includes('img.chronopin.com') &&
     !thumb.includes('chronopin.blob.core.windows.net') &&
     !thumb.includes('127.0.0.1:10000'),
   );

@@ -26,9 +26,10 @@ export function preparedName(name: string, width: number): string {
 export function preparedSources(src: string, widths: readonly number[] = PREPARED_WIDTHS): { src: string; srcSet: string } | null {
   const base = [thumbUrlPrefix, PROD_PREFIX].find((prefix) => src.startsWith(prefix));
   if (!base) return null;
+  const outBase = process.env.NODE_ENV === 'production' ? thumbUrlPrefix : base;
   const name = decodeURIComponent(src.slice(base.length).split(/[?#]/)[0]);
   if (!isPreparableName(name)) return null;
-  const url = (width: number) => base + preparedName(name, width).split('/').map(encodeURIComponent).join('/');
+  const url = (width: number) => outBase + preparedName(name, width).split('/').map(encodeURIComponent).join('/');
   const middle = widths.find((width) => width >= 640) ?? widths[widths.length - 1];
   return { src: url(middle), srcSet: widths.map((width) => `${url(width)} ${width}w`).join(', ') };
 }
