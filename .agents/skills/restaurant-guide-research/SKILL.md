@@ -1396,6 +1396,42 @@ Added **541 tourist & high food-search cities** to `src/lib/restaurants.ts` (674
 - **Global Batch 129** (`.scrape/global-batch129-2026-12-24/build.py`): `maratea`, `cetara`, `tivoli` — 3 venues (regions added + Azure photos uploaded).
 - **Global Batch 130** (`.scrape/global-batch130-2026-12-24/build.py`): `folly-beach`, `sullivans-island`, `duck-nc` — 3 venues (regions added + Azure photos uploaded).
 - **Global Batch 132** (`.scrape/global-batch132-2026-12-24/build.py`): `murrells-inlet`, `kitty-hawk`, `albufeira`, `porches-pt`, `obidos` — 5 venues (regions added + Azure photos uploaded).
-- **Global Batch 134** (`.scrape/global-batch134-2026-12-24/build.py`): `fort-walton-beach`, `st-pete-beach`, `crystal-river`, `daytona-beach` — 4 venues (regions added + Azure photos uploaded). Total regions in `src/lib/restaurants.ts`: **850** (**717 newly added cities**, **840 flagship venues** across US-4 + Global Batches 1–134).
+- **Global Batch 134** (`.scrape/global-batch134-2026-12-24/build.py`): `fort-walton-beach`, `st-pete-beach`, `crystal-river`, `daytona-beach` — 4 venues (regions added + Azure photos uploaded).
+- **Global Batch 135** (`.scrape/global-batch135-2026-12-24/build.py`): `guerneville`, `delray-beach` — 2 venues (regions added + Azure photos uploaded).
+- **Global Batch 136** (`.scrape/global-batch136-2026-12-24/build.py`): `kinsale` — 1 venue (region added + Azure photo uploaded).
+- **Global Batch 137** (`.scrape/global-batch137-2026-12-24/build.py`): `coronado`, `fernandina-beach`, `greenwich-ct`, `new-canaan`, `narragansett`, `marblehead` — 6 venues (regions added + Azure photos uploaded).
+- **Global Batch 138** (`.scrape/global-batch138-2026-12-24/build.py`): `cold-spring-ny`, `lake-george` — 2 venues (regions added + Azure photos uploaded).
+- **Global Batch 139** (`.scrape/global-batch139-2026-12-24/build.py`): `san-clemente`, `coral-gables`, `arcachon` — 3 venues (regions added + Azure photos uploaded).
+- **Global Batch 140** (`.scrape/global-batch140-2026-12-24/build.py`): `ketchum`, `cocoa-beach`, `berrima`, `blenheim-nz` — 4 venues (regions added + Azure photos uploaded).
+- **Global Batch 141** (`.scrape/global-batch141-2026-12-24/build.py`): `orange-beach`, `chadds-ford`, `bethany-beach`, `montauk` — 4 venues (regions added + Azure photos uploaded).
+- **Global Batch 142** (`.scrape/global-batch142-2026-12-24/build.py`): `longboat-key`, `marco-island`, `mount-pleasant-sc`, `shelter-island`, `south-kingstown`, `cohasset`, `plymouth-ma`, `vineyard-haven`, `oak-bluffs`, `edgartown` — 10 venues (regions added + Azure photos uploaded).
+- **Global Batch 143** (`.scrape/global-batch143-2026-12-24/build.py`): `haleiwa`, `waimea-hi`, `sitka`, `dunedin-fl`, `stuart-fl` — 5 venues (regions added + Azure photos uploaded).
+- **Global Batch 144** (`.scrape/global-batch144-2026-12-24/build.py`): `wailea` — 1 venue (region added + Azure photo uploaded).
+- **Global Batch 145** (`.scrape/global-batch145-2026-12-24/build.py`): `port-aransas`, `alys-beach`, `rosemary-beach`, `middleburg-va` — 4 venues (regions added + Azure photos uploaded).
+- **Global Batch 146** (`.scrape/global-batch146-2026-12-24/build.py`): `larchmont` — 1 venue (region added + Azure photo uploaded).
+- **Global Batch 147** (`.scrape/global-batch147-2026-12-24/build.py`): `galena-il`, `huntsville`, `morgantown` — 3 venues (regions added + Azure photos uploaded).
+- **Global Batch 148** (`.scrape/global-batch148-2026-12-24/build.py`): `gilbert-az`, `lincoln-ne`, `college-station`, `little-rock`, `jackson-ms`, `montgomery`, `ocala`, `lakeland` — 8 venues (regions added + Azure photos uploaded).
+- **Global Batch 149** (`.scrape/global-batch149-2026-12-24/build.py`): `campbell-ca`, `santa-maria`, `yakima`, `calabasas`, `ogden`, `norman-ok`, `cedar-rapids` — 7 venues (regions added + Azure photos uploaded).
+- **Global Batch 150** (`.scrape/global-batch150-2026-12-24/build.py`): `redding`, `sunnyvale`, `wenatchee`, `kalispell`, `peoria`, `akron` — 6 venues (regions added + Azure photos uploaded).
+- **Global Batch 151** (`.scrape/global-batch151-2026-12-24/build.py`): `norfolk` — 1 venue (region added + Azure photo uploaded).
+- **Global Batch 152** (`.scrape/global-batch152-2026-12-24/build.py`): `st-charles-il`, `lake-forest-il`, `oak-park-il`, `evanston`, `roswell-ga`, `reston`, `falls-church`, `wayne-pa`, `ardmore-pa`, `haddonfield` — 10 venues (regions added + Azure photos uploaded).
+- **Global Batch 153** (`.scrape/global-batch153-2026-12-24/build.py`): `chevy-chase`, `silver-spring`, `columbia-md`, `phoenixville`, `collingswood`, `bernardsville`, `bronxville`, `garden-city-ny`, `stamford`, `huntington-ny`, `swampscott` — 11 venues (regions added + Azure photos uploaded).
+- **Global Batch 154** (`.scrape/global-batch154-2026-12-24/build.py`): `woodinville`, `redmond-wa`, `folsom`, `frisco-co`, `silverthorne`, `branson` — 6 venues (regions added + Azure photos uploaded).
+- **Global Batch 155** (`.scrape/global-batch155-2026-12-24/build.py`): `georgetown-tx`, `mckinney`, `northville`, `hendersonville-nc`, `cleveland-heights`, `sanford-fl`, `davidson-nc`, `cary-nc` — 8 venues (regions added + Azure photos uploaded).
+- **Global Batch 156** (`.scrape/global-batch156-2026-12-24/build.py`): `glen-ellyn`, `hinsdale`, `la-grange-il`, `glencoe-il`, `homewood-al` — 5 venues (regions added + Azure photos uploaded).
+- **Global Batch 157** (`.scrape/global-batch157-2026-12-24/build.py`): `novato`, `woodside-ca`, `portola-valley`, `fullerton`, `scituate` — 5 venues (regions added + Azure photos uploaded).
+- **Global Batch 158** (`.scrape/global-batch158-2026-12-24/build.py`): `port-angeles`, `dundee-or`, `oro-valley`, `cody-wy`, `montrose-co`, `ruidoso`, `morrison-co` — 7 venues (regions added + Azure photos uploaded).
+- **Global Batch 159** (`.scrape/global-batch159-2026-12-24/build.py`): `orcutt`, `encino`, `alhambra` — 3 venues (regions added + Azure photos uploaded).
+- **Global Batch 160** (`.scrape/global-batch160-2026-12-24/build.py`): `smyrna-ga`, `canton-ga`, `dunwoody`, `thomasville-ga`, `valdosta`, `estero`, `winter-haven`, `titusville-fl`, `key-biscayne`, `aventura`, `hollywood-fl`, `pompano-beach`, `deerfield-beach`, `boynton-beach`, `havre-de-grace` — 15 venues (regions added + Azure photos uploaded).
+- **Global Batch 161** (`.scrape/global-batch161-2026-12-24/build.py`): `occoquan`, `rockville`, `suffolk-va`, `yorktown-va`, `edgewater-nj`, `nashua`, `lowell-ma` — 7 venues (regions added + Azure photos uploaded).
+- **Global Batch 162** (`.scrape/global-batch162-2026-12-24/build.py`): `milton-ga`, `pinehurst`, `southern-pines` — 3 venues (regions added + Azure photos uploaded).
+- **Global Batch 163** (`.scrape/global-batch163-2026-12-24/build.py`): `alpine-tx`, `banner-elk`, `camden-sc` — 3 venues (regions added + Azure photos uploaded).
+- **Global Batch 164** (`.scrape/global-batch164-2026-12-24/build.py`): `big-sky`, `shepherdstown`, `chincoteague`, `phoenicia`, `port-washington`, `riverhead`, `northampton`, `gloucester`, `menaggio` — 9 venues (regions added + Azure photos uploaded).
+- **Global Batch 165** (`.scrape/global-batch165-2026-12-24/build.py`): `walnut-creek`, `amarillo`, `ames`, `wayzata`, `tuscaloosa`, `sewickley`, `hershey`, `easton-pa` — 8 venues (regions added + Azure photos uploaded).
+- **Global Batch 166** (`.scrape/global-batch166-2026-12-24/build.py`): `cedar-park`, `san-marcos-tx`, `southlake`, `covington-ky`, `johnson-city` — 5 venues (regions added + Azure photos uploaded).
+- **Global Batch 167** (`.scrape/global-batch167-2026-12-24/build.py`): `bismarck`, `la-crosse`, `baileys-harbor`, `gainesville-fl` — 4 venues (regions added + Azure photos uploaded).
+- **Global Batch 168** (`.scrape/global-batch168-2026-12-24/build.py`): `southampton`, `water-mill`, `east-hampton` (extra flagship), `sandwich-ma`, `wellfleet` — 5 venues (4 new regions added + Azure photos uploaded).
+- **Global Batch 169** (`.scrape/global-batch169-2026-12-24/build.py`): `fremont-ca`, `roseville-ca`, `vestavia-hills` — 3 venues (regions added + Azure photos uploaded).
+- **Global Batch 170** (`.scrape/global-batch170-2026-12-24/build.py`): `tabernash`, `idaho-springs`, `nederland-co`, `monroe-la`, `reading-pa`, `newburgh`, `tanunda` — 7 venues (regions added + Azure photos uploaded). Total regions in `src/lib/restaurants.ts`: **1,041** (**908 newly added cities**, **1,032 flagship venues** across US-4 + Global Batches 1–170).
 
 After deploying `src/lib/restaurants.ts` to production, sync all batches with `--prod` on each `build.py`. Translations are left to the translation agent.
