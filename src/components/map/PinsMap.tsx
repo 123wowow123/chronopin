@@ -786,8 +786,11 @@ export default function PinsMap({ sliderTyping = false, ads = false }: { sliderT
     setStats([]);
 
     const now = new Date();
-    const pastBoundary = past ? offsetDate(now, past, -1) : null;
-    const futureBoundary = future ? offsetDate(now, future, 1) : null;
+    // Bucket map window boundaries to the UTC hour so /api/pins/map URLs are
+    // shared across visitors and cacheable at Cloudflare's edge (1.7 MiB each).
+    const boundaryNow = new Date(Math.floor(now.getTime() / 3_600_000) * 3_600_000);
+    const pastBoundary = past ? offsetDate(boundaryNow, past, -1) : null;
+    const futureBoundary = future ? offsetDate(boundaryNow, future, 1) : null;
     const seen = new Set<number>();
     const markerLabels = pinMarkerLabels(fetchQuery);
 
@@ -1365,11 +1368,12 @@ function useLayerAvailability({ layer, fetchQuery, marketQuery, watched, past, f
   useEffect(() => {
     let cancelled = false;
     const now = new Date();
+    const boundaryNow = new Date(Math.floor(now.getTime() / 3_600_000) * 3_600_000);
     const base = new URLSearchParams({ count: '1' });
     if (fetchQuery) base.set('q', fetchQuery);
     if (watched) base.set('f', 'watch');
-    const from = past ? offsetDate(now, past, -1) : null;
-    const to = future ? offsetDate(now, future, 1) : null;
+    const from = past ? offsetDate(boundaryNow, past, -1) : null;
+    const to = future ? offsetDate(boundaryNow, future, 1) : null;
     if (from) base.set('from', from.toISOString());
     if (to) base.set('to', to.toISOString());
     if (postedWithin) base.set('created_within', postedWithin);
