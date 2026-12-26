@@ -1,7 +1,22 @@
 import { distanceKm, type Place } from './distance';
 
+export type RestaurantRegion = {
+  readonly slug: string;
+  readonly name: string;
+  readonly shortName?: string;
+  readonly label?: string;
+  readonly country: string;
+  readonly state: string;
+  readonly timeZone: string;
+  readonly latitude: number;
+  readonly longitude: number;
+  readonly currency?: string;
+  readonly currencySymbol?: string;
+  readonly description?: string;
+};
+
 // City navigation runs west to east by city-center longitude.
-export const RESTAURANT_REGIONS = [
+export const RESTAURANT_REGIONS: readonly RestaurantRegion[] = [
   { slug: 'kauai', name: 'Kauai', country: 'United States', state: 'Hawaii', timeZone: 'Pacific/Honolulu', latitude: 22.0964, longitude: -159.5261 },
   { slug: 'haleiwa', name: 'Haleiwa', country: 'United States', state: 'Hawaii', timeZone: 'Pacific/Honolulu', latitude: 21.5928, longitude: -158.1034 },
   { slug: 'honolulu', name: 'Honolulu', country: 'United States', state: 'Hawaii', timeZone: 'Pacific/Honolulu', latitude: 21.3099, longitude: -157.8581 },
@@ -1083,7 +1098,7 @@ export const RESTAURANT_REGIONS = [
   { slug: 'waiheke-island', name: 'Waiheke Island', country: 'New Zealand', state: 'Auckland', timeZone: 'Pacific/Auckland', latitude: -36.8, longitude: 175.0833 },
   { slug: 'martinborough', name: 'Martinborough', shortName: 'Martinborough', country: 'New Zealand', state: 'New Zealand', timeZone: 'Pacific/Auckland', latitude: -41.2179, longitude: 175.4581, currency: 'NZD', currencySymbol: 'NZ$' },
   { slug: 'napier', name: 'Napier', country: 'New Zealand', state: 'Hawke\'s Bay', timeZone: 'Pacific/Auckland', latitude: -39.4928, longitude: 176.912 },
-] as const;
+];
 
 // Countries follow their westernmost guide city in the west-to-east region list.
 export const RESTAURANT_COUNTRIES = [...new Set(RESTAURANT_REGIONS.map((region) => region.country))];
