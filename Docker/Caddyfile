@@ -1,3 +1,11 @@
+# Trust Cloudflare edge proxy ranges so X-Forwarded-For preserves the real
+# visitor IP once chronopin.com is proxied through Cloudflare.
+{
+	servers {
+		trusted_proxies static 173.245.48.0/20 103.21.244.0/22 103.22.200.0/22 103.31.4.0/22 141.101.64.0/18 108.162.192.0/18 190.93.240.0/20 188.114.96.0/20 197.234.240.0/22 198.41.128.0/17 162.158.0.0/15 104.16.0.0/13 104.24.0.0/14 172.64.0.0/13 131.0.72.0/22 2400:cb00::/32 2606:4700::/32 2803:f800::/32 2405:b500::/32 2405:8100::/32 2a06:98c0::/29 2c0f:f248::/32
+	}
+}
+
 # HTTPS for chronopin.com. Caddy gets and renews the certificates by itself
 # once the domain's A records point at this VM. The site's own URL is www
 # (NEXT_PUBLIC_SITE_URL), so the bare domain redirects there. Until the DNS
@@ -11,6 +19,7 @@
 # a page would mark a busy but healthy app down.
 (upstreams) {
 	reverse_proxy app:9000 app-next:9000 {
+		header_up X-Forwarded-For {client_ip}
 		lb_policy first
 		lb_try_duration 15s
 		lb_try_interval 250ms
@@ -58,8 +67,9 @@ www.chronopin.com {
 		}
 	}
 	# Hashed static files are about 40% of requests and say nothing about bots
-	# (the page request already does); leaving them out of the JSON access log
-	# saves Caddy a write per file on the CPU-starved VM.
+	# (the page request already does); leaving them (and high-volume anonymous
+	# API/cache probes) out of the JSON access log saves millions of Managed Disk
+	# write operations a month on the VM.
 	log_skip @static
 	# Every page load asks who is signed in (src/lib/client/session.ts) and the
 	# app answers null when the request carries no token cookie and no bearer header:
@@ -70,6 +80,7 @@ www.chronopin.com {
 		not header_regexp Cookie (^|;\s*)token=
 		not header Authorization *
 	}
+	log_skip @anonMe
 	handle @anonMe {
 		header Content-Type "application/json; charset=utf-8"
 		header Cache-Control "no-store"
@@ -82,6 +93,7 @@ www.chronopin.com {
 		method GET
 		path_regexp ^/api/(weather|place|cultural-days|pins/[0-9]+/(weather|site-shape|place|related)|pins/(place-counts|tag-counts))$
 	}
+	log_skip @regional
 	handle @regional {
 		reverse_proxy edgecache:80 app:9000 app-next:9000 {
 			lb_policy first

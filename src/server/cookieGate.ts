@@ -61,7 +61,9 @@ export type GateAction = 'pass' | 'issue' | 'strip' | 'blocked';
 
 export function cookieGate(input: GateInput): GateAction {
   if (input.method !== 'GET' || input.bot || input.signedIn) return 'pass';
-  const gated = /^\/pin\/\d+(?:\/|$)/.test(input.path) || (input.path === '/search' && input.hasQuery);
+  const gated =
+    /^\/(?:pin\/\d+|on-this-day\/[^/]+|tag\/[^/]+|company\/[^/]+|person\/[^/]+)(?:\/|$)/.test(input.path) ||
+    (input.path === '/search' && input.hasQuery);
   if (!gated) return 'pass';
   if (input.hasGateCookie) return input.hasGateParam ? 'strip' : 'pass';
   return input.hasGateParam ? 'blocked' : 'issue';

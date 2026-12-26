@@ -145,8 +145,17 @@ export function botRetryAfter(bot: Bot | null, now = Date.now()): number | null 
 // their page requests were being refused), now the same for every browser.
 export const IP_BURST = 90;
 export const IP_PER_SECOND = 6;
+// Sustained per-address / per-user budget alongside the short-term burst above
+// (2026-12-25: a single scraper IP paced at ~1.6 req/s pulled ~12 GiB/day
+// without ever tripping IP_PER_SECOND = 6). 300 burst + 0.25/s (15 pages/min
+// sustained; prefetches cost 0.25) leaves human browsing untouched while
+// capping single-IP scrapers.
+export const IP_SUSTAINED_BURST = 300;
+export const IP_SUSTAINED_PER_SECOND = 0.25;
 export const LIGHT_BURST = 1_200;
 export const LIGHT_PER_SECOND = 20;
+export const LIGHT_SUSTAINED_BURST = 3_000;
+export const LIGHT_SUSTAINED_PER_SECOND = 2;
 const IP_MAX_ENTRIES = 20_000;
 
 // A link prefetch (cost PREFETCH_COST) is a page's worth of links loading in
@@ -154,23 +163,33 @@ const IP_MAX_ENTRIES = 20_000;
 // `key` is "ip:<address>" or "u:<user id>". Null when the request may go on,
 // else the seconds to wait.
 export const PREFETCH_COST = 0.25;
+type IpBucket = { short: Bucket; sustained: Bucket };
 export function ipRetryAfter(key: string, light = false, now = Date.now(), cost = 1): number | null {
   if (!key || key === 'ip:') return null;
   const burst = light ? LIGHT_BURST : IP_BURST;
   const perSecond = light ? LIGHT_PER_SECOND : IP_PER_SECOND;
-  const g = globalThis as unknown as { __chronopinIpLimits?: Map<string, Bucket> };
+  const sustainedBurst = light ? LIGHT_SUSTAINED_BURST : IP_SUSTAINED_BURST;
+  const sustainedPerSecond = light ? LIGHT_SUSTAINED_PER_SECOND : IP_SUSTAINED_PER_SECOND;
+  const g = globalThis as unknown as { __chronopinIpLimits?: Map<string, IpBucket> };
   const buckets = (g.__chronopinIpLimits ??= new Map());
-  const bucket = buckets.get(key) ?? { tokens: burst, at: now };
-  refill(bucket, now, burst, perSecond);
+  const bucket = buckets.get(key) ?? {
+    short: { tokens: burst, at: now },
+    sustained: { tokens: sustainedBurst, at: now },
+  };
+  refill(bucket.short, now, burst, perSecond);
+  refill(bucket.sustained, now, sustainedBurst, sustainedPerSecond);
   // Re-insert so the map stays in least-recently-used order.
   buckets.delete(key);
   buckets.set(key, bucket);
   if (buckets.size > IP_MAX_ENTRIES) buckets.delete(buckets.keys().next().value!);
-  if (bucket.tokens >= cost) {
-    bucket.tokens -= cost;
+  if (bucket.short.tokens >= cost && bucket.sustained.tokens >= cost) {
+    bucket.short.tokens -= cost;
+    bucket.sustained.tokens -= cost;
     return null;
   }
-  return Math.ceil((cost - bucket.tokens) / perSecond);
+  const shortWait = bucket.short.tokens >= cost ? 0 : Math.ceil((cost - bucket.short.tokens) / perSecond);
+  const sustainedWait = bucket.sustained.tokens >= cost ? 0 : Math.ceil((cost - bucket.sustained.tokens) / sustainedPerSecond);
+  return Math.max(shortWait, sustainedWait);
 }
 
 // A swarm of Chinese-language browsers (2026-10-26: ~1,100 addresses in five

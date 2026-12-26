@@ -45,6 +45,9 @@ const KNOWN: [RegExp, string, BotKind][] = [
   [/ExaBot\/.*https?:\/\/exa\.ai\b/i, 'ExaBot', 'ai'],
   [/KeenableBot/i, 'KeenableBot', 'ai'],
   [/Keenable-User/i, 'Keenable-User', 'ai'],
+  [/Reflectionbot/i, 'Reflectionbot', 'ai'],
+  [/ElevenlabsCrawler/i, 'ElevenlabsCrawler', 'ai'],
+  [/KweluxBot/i, 'KweluxBot', 'ai'],
 
   [/Googlebot-Image/i, 'Googlebot-Image', 'search'],
   [/Googlebot/i, 'Googlebot', 'search'],

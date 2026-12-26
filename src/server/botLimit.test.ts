@@ -117,7 +117,7 @@ describe('botRetryAfter', () => {
   });
 });
 
-import { ipRetryAfter, IP_BURST, LIGHT_BURST, PREFETCH_COST } from './botLimit';
+import { ipRetryAfter, IP_BURST, IP_SUSTAINED_BURST, IP_SUSTAINED_PER_SECOND, LIGHT_BURST, PREFETCH_COST } from './botLimit';
 describe('ipRetryAfter', () => {
   it('lets a burst through, then asks the address to wait', () => {
     const now = 1_000_000;
@@ -125,6 +125,22 @@ describe('ipRetryAfter', () => {
     expect(ipRetryAfter('ip:203.0.113.9', false, now)).toBeGreaterThan(0);
     expect(ipRetryAfter('ip:203.0.113.10', false, now)).toBeNull();
     expect(ipRetryAfter('ip:', false, now)).toBeNull();
+  });
+  it('caps a sustained scraper pacing under the short-term rate', () => {
+    // 1 req/s stays well under IP_PER_SECOND (6/s) but drains the sustained bucket.
+    let t = 5_000_000;
+    let allowed = 0;
+    let wait: number | null = null;
+    for (let i = 0; i < IP_SUSTAINED_BURST * 2; i++) {
+      wait = ipRetryAfter('ip:205.164.33.241', false, t);
+      if (wait != null) break;
+      allowed++;
+      t += 1_000;
+    }
+    expect(allowed).toBeGreaterThanOrEqual(IP_SUSTAINED_BURST);
+    expect(wait).toBeGreaterThan(0);
+    // After refilling 1 sustained token, the next request passes.
+    expect(ipRetryAfter('ip:205.164.33.241', false, t + 1_000 / IP_SUSTAINED_PER_SECOND)).toBeNull();
   });
   it('gives the heavy user plan a looser but real limit', () => {
     const now = 2_000_000;

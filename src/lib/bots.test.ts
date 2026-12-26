@@ -28,6 +28,9 @@ describe('identifyBot', () => {
     expect(identifyBot('Mozilla/5.0 (compatible; Exabot/3.0; +http://www.exabot.com/go/robot)')?.kind).toBe('other');
     expect(identifyBot('Mozilla/5.0 (compatible; Keenable-User/1.0; +https://keenable.ai/bot)')).toEqual({ name: 'Keenable-User', kind: 'ai' });
     expect(identifyBot('keenablebot/1.0')).toEqual({ name: 'KeenableBot', kind: 'ai' });
+    expect(identifyBot('Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko; compatible; Reflectionbot/1.0)')).toEqual({ name: 'Reflectionbot', kind: 'ai' });
+    expect(identifyBot('Mozilla/5.0 (compatible; ElevenlabsCrawler/1.0; +https://elevenlabs.io/docs/bots)')).toEqual({ name: 'ElevenlabsCrawler', kind: 'ai' });
+    expect(identifyBot('KweluxBot/1.0 (+https://kwelux.com/bot)')).toEqual({ name: 'KweluxBot', kind: 'ai' });
     expect(identifyBot('AIONBOT/1.0')).toEqual({ name: 'AionBot', kind: 'other' });
   });
 
