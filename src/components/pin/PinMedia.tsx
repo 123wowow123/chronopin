@@ -161,7 +161,7 @@ function ImageMedium({
     // eslint-disable-next-line @next/next/no-img-element -- an original on an arbitrary host
     <img
       ref={imgRef}
-      src={medium.originalUrl}
+      src={blobUrl(medium.originalUrl) ?? medium.originalUrl}
       alt={title}
       width={width}
       height={height}

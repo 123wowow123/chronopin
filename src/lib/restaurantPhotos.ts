@@ -1,15 +1,21 @@
+import { blobUrl } from './appConfig';
 import { restaurantDishImages, type RestaurantMenuProfile, type RestaurantPhoto } from './restaurantMenuHelpers';
 
 export type RestaurantCardPhoto = Pick<RestaurantPhoto, 'src' | 'alt' | 'credit'> & { sourceUrl?: string; originalUrl?: string; caption?: string };
 
 export function restaurantCardPhotos(photos: (RestaurantCardPhoto | undefined)[]): RestaurantCardPhoto[] {
   const seen = new Set<string>();
-  return photos.filter((photo): photo is RestaurantCardPhoto => {
-    if (!photo?.src || seen.has(photo.src) || (photo.originalUrl && seen.has(photo.originalUrl))) return false;
-    seen.add(photo.src);
+  const out: RestaurantCardPhoto[] = [];
+  for (const photo of photos) {
+    if (!photo?.src) continue;
+    const src = blobUrl(photo.src) ?? photo.src;
+    if (seen.has(src) || (photo.originalUrl && seen.has(photo.originalUrl))) continue;
+    seen.add(src);
     if (photo.originalUrl) seen.add(photo.originalUrl);
-    return true;
-  }).slice(0, 10);
+    out.push(src === photo.src ? photo : { ...photo, src });
+    if (out.length >= 10) break;
+  }
+  return out;
 }
 
 export function restaurantProfilePhotos(profile?: RestaurantMenuProfile): RestaurantCardPhoto[] {

@@ -1,6 +1,7 @@
 // The competing products a product pin lists (PinCompetitor, 0211).
 
 import * as db from '../db';
+import { blobUrl } from '@/lib/appConfig';
 import type { PinCompetitorJson, StoredPinCompetitor } from '@/lib/competitors';
 
 type Row = {
@@ -42,8 +43,8 @@ export async function competitorsForPin(pinId: number): Promise<PinCompetitorJso
     rank: r.rank,
     name: r.name,
     maker: r.maker,
-    pin: r.competitorPinId && r.competitorTitle ? { id: r.competitorPinId, title: r.competitorTitle, thumbName: r.thumbName, originalUrl: r.thumbOriginalUrl } : null,
-    picture: r.pictureUrl ? { url: r.pictureUrl, pageUrl: r.picturePageUrl! } : null,
+    pin: r.competitorPinId && r.competitorTitle ? { id: r.competitorPinId, title: r.competitorTitle, thumbName: r.thumbName, originalUrl: blobUrl(r.thumbOriginalUrl) ?? r.thumbOriginalUrl } : null,
+    picture: r.pictureUrl ? { url: blobUrl(r.pictureUrl) ?? r.pictureUrl, pageUrl: r.picturePageUrl! } : null,
     summary: r.summary,
     sourceUrl: r.sourceUrl,
   }));

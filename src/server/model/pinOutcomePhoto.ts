@@ -7,6 +7,7 @@
 import { createHash } from 'node:crypto';
 import sharp, { type Sharp } from 'sharp';
 import * as db from '../db';
+import { blobUrl } from '@/lib/appConfig';
 import { getBlobUrl, uploadThumb } from '../azureBlob';
 
 export type PhotoKind = 'person' | 'logo' | 'cover';
@@ -26,8 +27,9 @@ export const outcomeKey = (label: string) =>
     .trim()
     .toLowerCase();
 
-export function outcomePhotosForPin(pinId: number): Promise<OutcomePhoto[]> {
-  return db.query<OutcomePhoto>(`SELECT "label", "person", "kind", "imageUrl", "imageSource", "authorName", "authorUrl" FROM "PinOutcomePhoto" WHERE "pinId" = $1`, [pinId]);
+export async function outcomePhotosForPin(pinId: number): Promise<OutcomePhoto[]> {
+  const rows = await db.query<OutcomePhoto>(`SELECT "label", "person", "kind", "imageUrl", "imageSource", "authorName", "authorUrl" FROM "PinOutcomePhoto" WHERE "pinId" = $1`, [pinId]);
+  return rows.map((r) => ({ ...r, imageUrl: blobUrl(r.imageUrl) ?? r.imageUrl }));
 }
 
 // What a saved photo's URL must start with: our own container, never another host.

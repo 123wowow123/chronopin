@@ -1,5 +1,6 @@
 import * as db from '../db';
 import type { Row } from '../db';
+import { blobUrl } from '@/lib/appConfig';
 import { inBackground } from '../background';
 import * as logo from '../companyLogo';
 import { findDescriptions } from '../companyDescription';
@@ -83,7 +84,7 @@ export default class Company {
     target.companyId = company ? company.id : null;
     target.company = company ? company.name : null;
     target.companyWikiUrl = company ? company.wikiUrl : null;
-    target.companyLogoUrl = company ? company.logoUrl : null;
+    target.companyLogoUrl = company ? (blobUrl(company.logoUrl) ?? company.logoUrl) : null;
     return pin;
   }
 
@@ -93,17 +94,18 @@ export default class Company {
   }
 
   // Names and logos for the pin form's company suggestions.
-  static list() {
-    return db.query<{ id: number; name: string; logoUrl: string | null }>(
+  static async list() {
+    const rows = await db.query<{ id: number; name: string; logoUrl: string | null }>(
       `SELECT "id", "name", "logoUrl" FROM "Company" ORDER BY "name"`,
     );
+    return rows.map((r) => ({ ...r, logoUrl: blobUrl(r.logoUrl) ?? r.logoUrl }));
   }
 
   // Companies with a word of their name starting with the typed text, most
   // pins first, for the search suggestions. A company whose pins are all
   // deleted is left out: its company: search would find nothing.
-  static suggest(text: string, limit: number) {
-    return db.query<{ name: string; logoUrl: string | null; count: number }>(
+  static async suggest(text: string, limit: number) {
+    const rows = await db.query<{ name: string; logoUrl: string | null; count: number }>(
       `
       SELECT "Company"."name"::text AS "name", "Company"."logoUrl", COUNT(*)::integer AS "count"
       FROM "Company"
@@ -114,6 +116,7 @@ export default class Company {
       LIMIT $2`,
       [wordStartPattern(text), limit],
     );
+    return rows.map((r) => ({ ...r, logoUrl: blobUrl(r.logoUrl) ?? r.logoUrl }));
   }
 
   // Companies whose logo has not been looked for yet, or every company.

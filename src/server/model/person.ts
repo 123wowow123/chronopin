@@ -5,6 +5,7 @@
 // what a local run sends it (PUT /api/people/:id).
 
 import * as db from '../db';
+import { blobUrl } from '@/lib/appConfig';
 import { topicSlug } from '@/lib/topics';
 import {
   OCTAGON_AXES,
@@ -38,7 +39,9 @@ export default class Person {
   // Everyone, the executive first and then by office and name.
   static async list(): Promise<PersonSummary[]> {
     const rows = await db.query<PersonSummary>(`SELECT ${SUMMARY} FROM "Person"`);
-    return rows.sort((a, b) => ROLE_ORDER[a.role] - ROLE_ORDER[b.role] || a.name.localeCompare(b.name));
+    return rows
+      .map((r) => ({ ...r, photoUrl: blobUrl(r.photoUrl) ?? r.photoUrl }))
+      .sort((a, b) => ROLE_ORDER[a.role] - ROLE_ORDER[b.role] || a.name.localeCompare(b.name));
   }
 
   // People for the search suggestions: a word of their name starting with the
@@ -64,7 +67,7 @@ export default class Person {
        ORDER BY 6 DESC, "pe"."name" LIMIT ${add(limit)}`,
       params,
     );
-    return rows.map((r) => ({ name: r.name, photoUrl: r.photoUrl, line: [r.office, r.party].filter(Boolean).join(' · '), count: r.pins }));
+    return rows.map((r) => ({ name: r.name, photoUrl: blobUrl(r.photoUrl) ?? r.photoUrl, line: [r.office, r.party].filter(Boolean).join(' · '), count: r.pins }));
   }
 
   // The person a person: term names, spelled as their name or their slug (the
@@ -75,7 +78,8 @@ export default class Person {
        FROM "Person" WHERE lower("name") = $1 OR "slug" = $1 LIMIT 1`,
       [term.trim().toLowerCase()],
     );
-    return rows[0] ?? null;
+    const row = rows[0];
+    return row ? { ...row, photoUrl: blobUrl(row.photoUrl) ?? row.photoUrl } : null;
   }
 
   static async idBySlug(slug: string): Promise<number | null> {
@@ -94,8 +98,9 @@ export default class Person {
 
   // The whole page's data, or null when there is no such person.
   static async profile(id: number): Promise<PersonProfile | null> {
-    const [base] = await db.query<Base>(`SELECT ${PROFILE} FROM "Person" WHERE "id" = $1`, [id]);
-    if (!base) return null;
+    const [rawBase] = await db.query<Base>(`SELECT ${PROFILE} FROM "Person" WHERE "id" = $1`, [id]);
+    if (!rawBase) return null;
+    const base = { ...rawBase, photoUrl: blobUrl(rawBase.photoUrl) ?? rawBase.photoUrl };
     const [earnings, contributions, properties, trips, matters, phases, researchNotes] = await Promise.all([
       db.query<PersonEarning & { amount: string | null; amountLow: string | null; amountHigh: string | null }>(
         `SELECT "year", "kind", "label", "amount", "amountLow", "amountHigh", "currency", "sourceUrl", "note"

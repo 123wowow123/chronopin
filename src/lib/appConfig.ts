@@ -68,3 +68,24 @@ export function blobUrl(nameOrUrl: string | null | undefined): string | undefine
   }
   return nameOrUrl.startsWith('/') || /^https?:\/\//i.test(nameOrUrl) ? nameOrUrl : thumbUrlPrefix + nameOrUrl;
 }
+
+// Rewrites legacy Azure Blob Storage thumbnail URLs inside nested JSONB
+// profiles (restaurant menus, specials, tiles) to the Cloudflare R2 CDN
+// prefix in production. No-op in development/test.
+export function rewriteBlobUrlsDeep<T>(value: T): T {
+  if (process.env.NODE_ENV !== 'production' || value == null) return value;
+  if (typeof value === 'string') {
+    return (value.startsWith(AZURE_BLOB_PREFIX) ? thumbUrlPrefix + value.slice(AZURE_BLOB_PREFIX.length) : value) as T;
+  }
+  if (Array.isArray(value)) {
+    return value.map((item) => rewriteBlobUrlsDeep(item)) as T;
+  }
+  if (typeof value === 'object') {
+    const out: Record<string, unknown> = {};
+    for (const [k, v] of Object.entries(value as Record<string, unknown>)) {
+      out[k] = rewriteBlobUrlsDeep(v);
+    }
+    return out as T;
+  }
+  return value;
+}

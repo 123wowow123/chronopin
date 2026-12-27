@@ -1,12 +1,15 @@
 import * as db from '../db';
 import { HttpError } from '../util/httpError';
+import { rewriteBlobUrlsDeep } from '@/lib/appConfig';
 import { restaurantSourceKey } from '@/lib/restaurantMenus';
 import type { RestaurantContentInput } from '../restaurantContentValidation';
 export type RestaurantContent = RestaurantContentInput & { id: number; revision: number; utcUpdatedDateTime: Date };
+const normalize = (row: RestaurantContent): RestaurantContent => ({ ...row, profile: rewriteBlobUrlsDeep(row.profile) });
 export async function listRestaurantContent(options: { region?: string; sources?: string[]; includeDisabled?: boolean; limit?: number; offset?: number } = {}): Promise<RestaurantContent[]> {
-  return db.query<RestaurantContent>(`SELECT * FROM "RestaurantContent" WHERE ($1::text IS NULL OR "profile"->'tile'->>'regionSlug' = $1)
+  const rows = await db.query<RestaurantContent>(`SELECT * FROM "RestaurantContent" WHERE ($1::text IS NULL OR "profile"->'tile'->>'regionSlug' = $1)
     AND ($2::text[] IS NULL OR "sourceKey" = ANY($2)) AND ($3 OR "enabled") ORDER BY "id" LIMIT $4 OFFSET $5`,
   [options.region ?? null, options.sources?.map(restaurantSourceKey) ?? null, options.includeDisabled ?? false, options.limit ?? null, options.offset ?? 0]);
+  return rows.map(normalize);
 }
 export async function contentForSource(source: string | null | undefined): Promise<RestaurantContent | null> {
   if (!source) return null;
@@ -15,7 +18,7 @@ export async function contentForSource(source: string | null | undefined): Promi
 export async function getRestaurantContent(id: number): Promise<RestaurantContent> {
   const [row] = await db.query<RestaurantContent>('SELECT * FROM "RestaurantContent" WHERE "id" = $1', [id]);
   if (!row) throw new HttpError(404, 'Restaurant content not found');
-  return row;
+  return normalize(row);
 }
 async function audit(query: db.QueryFn, userId: number, before: RestaurantContent | null, after: RestaurantContent) {
   await query(`INSERT INTO "AdminAudit" ("userId", "action", "table", "key", "before", "after") VALUES ($1, $2, 'RestaurantContent', $3::jsonb, $4::jsonb, $5::jsonb)`, [userId, before ? 'update' : 'insert', JSON.stringify({ id: after.id }), before ? JSON.stringify(before) : null, JSON.stringify(after)]);

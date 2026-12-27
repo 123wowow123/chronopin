@@ -16,3 +16,4 @@ do another large round after this untill credit is used up for this session
 
 contact@chronopin.com
 
+add internationalization to game

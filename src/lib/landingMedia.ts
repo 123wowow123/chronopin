@@ -10,8 +10,9 @@ export function landingMediaSlides(media: MediumJson[], name: string): (Restaura
     if (!image && !videoPlayerHtml(medium) && !tweetHtml(medium)) return [];
     const youtube = !image && String(medium.type) === '3' ? youtubeVideoId(medium.originalUrl) : undefined;
     const preview = !medium.thumbName && youtube ? { ...medium, thumbName: `https://i.ytimg.com/vi/${youtube}/hqdefault.jpg` } : medium;
-    const src = blobUrl(preview.thumbName) ?? medium.originalUrl;
+    const original = blobUrl(medium.originalUrl) ?? medium.originalUrl;
+    const src = blobUrl(preview.thumbName) ?? original;
     if (!src) return [];
-    return [{ src, originalUrl: medium.originalUrl, alt: name, credit: medium.authorName ?? '', sourceUrl: medium.authorUrl, medium: preview }];
+    return [{ src, originalUrl: original, alt: name, credit: medium.authorName ?? '', sourceUrl: medium.authorUrl, medium: preview }];
   });
 }

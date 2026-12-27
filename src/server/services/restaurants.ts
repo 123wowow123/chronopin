@@ -109,7 +109,7 @@ export function restaurantOf(pin: PinJson, city: string, tile?: RestaurantTile):
     // Do not apply that verification after the live pin's date has changed.
     dateLabel: openingDateLabel(day, estimated, pin.dateConfidenceReasoning || ''), estimated, confirmed: pin.dateConfidence === 'confirmed' || (catalog?.openingConfirmed === true && catalog.day === day),
     neighborhood: catalog?.neighborhood ?? neighborhood, cuisine: catalog?.cuisine ?? (cuisine === 'Cafe' ? 'Café & wine bar' : cuisine),
-    image: tile ? tile.image : picture ? blobUrl(picture.thumbName) ?? picture.originalUrl ?? null : null,
+    image: tile ? (blobUrl(tile.image) ?? tile.image) : picture ? blobUrl(picture.thumbName) ?? blobUrl(picture.originalUrl) ?? null : null,
     imageNote: catalog?.imageNote ?? imageNote, address: tile?.address ?? pin.address ?? '',
     priceRange: tile?.priceRange || undefined,
     sourceUrl: pin.sourceUrl,

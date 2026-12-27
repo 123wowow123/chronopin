@@ -40,7 +40,7 @@ export function PinThumb({
   className?: string;
 }) {
   const [failedSources, setFailedSources] = useState<string[]>([]);
-  const src = [thumbName ? blobUrl(smallThumbName(thumbName)) : undefined, blobUrl(thumbName), originalUrl]
+  const src = [thumbName ? blobUrl(smallThumbName(thumbName)) : undefined, blobUrl(thumbName), blobUrl(originalUrl)]
     .find((candidate) => candidate && !failedSources.includes(candidate));
   // A server-rendered image can fail before hydration attaches onError; a
   // finished image with no pixels failed.

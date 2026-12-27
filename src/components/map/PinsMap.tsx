@@ -310,7 +310,7 @@ function stickPopup(
 // a build whose thumbs are gone.
 function pictureSources(pin: MapPinJson) {
   const medium = pin.media?.find((m) => String(m.type) === '3') ?? pin.media?.[0];
-  const original = medium && String(medium.type) === '1' ? medium.originalUrl : undefined;
+  const original = medium && String(medium.type) === '1' ? blobUrl(medium.originalUrl) : undefined;
   return [blobUrl(medium?.thumbName), original].filter((src): src is string => !!src);
 }
 
