@@ -1,6 +1,26 @@
 const $=s=>document.querySelector(s), c=$('canvas'), g=c.getContext('2d')
 let w,h,mode='home',held=false,y,v,time,points,lights,ctx,sound=true,best=0
-try{best=Number(localStorage.jinsei)||0}catch{}
+let day, dailyBest = 0, midnightTimer
+function refreshScores(){
+ const now = new Date()
+ if (day !== now.toDateString()) {
+  day = now.toDateString()
+  dailyBest = 0
+ }
+ try {
+  best = Math.max(best, Number(localStorage.jinsei) || 0)
+  const saved = JSON.parse(localStorage.getItem('jinsei.daily'))
+  if (saved?.day === day) dailyBest = Math.max(dailyBest, Number(saved.score) || 0)
+ } catch {}
+ $('#today').textContent = "Today’s best " + dailyBest + " / 30"
+ $('#best').textContent = "All-time best " + best + " / 30"
+ clearTimeout(midnightTimer)
+ const midnight = new Date(now)
+ midnight.setHours(24, 0, 0, 0)
+ midnightTimer = setTimeout(refreshScores, midnight - now + 50)
+}
+window.addEventListener('focus', refreshScores)
+window.addEventListener('storage', refreshScores)
 function resize(){
  w=innerWidth;h=innerHeight
  const d=Math.min(devicePixelRatio,3)
@@ -19,7 +39,7 @@ function note(i){
 }
 function show(m){
  mode=m;held=false
- $('#best').textContent='Best  '+best+' / 30'
+ if(m==='home')refreshScores()
  $('#home').hidden=m!='home';$('#hud').hidden=m!='fly'
  $('#panel').hidden=m=='fly'||m=='home';$('#tip').hidden=m!='fly'
 }
@@ -89,9 +109,16 @@ function fly(dt){
  plane(x,y*h,s,v)
  $('#score').textContent='✦  '+points+' / 30'
  if(time>30.8&&mode=='fly'){
-  let record=points>best;best=Math.max(best,points)
-  try{localStorage.jinsei=best}catch{}
-  dialog('end',record?'New best!':'Flight complete',points+' of 30 lights collected','Fly Again',start)
+  refreshScores()
+  const record = points > best
+  const dailyRecord = points > dailyBest
+  best = Math.max(best, points)
+  dailyBest = Math.max(dailyBest, points)
+  try {
+   localStorage.jinsei = best
+   localStorage.setItem('jinsei.daily', JSON.stringify({day, score: dailyBest}))
+  } catch {}
+  dialog('end',record?'New best!':dailyRecord?'New daily best!':'Flight complete',points+' of 30 lights collected · Today’s best '+dailyBest+'/30' ,'Fly Again',start)
  }
 }
 let last=0
@@ -112,31 +139,3 @@ function frame(ms){
  requestAnimationFrame(frame)
 }
 show('home');requestAnimationFrame(frame)
-
-// Keep the seal in the title so the page and the game share the same scenery.
-const seal = $('#seal')
-let resetSeal
-function setGameOpen(open) {
-  show('home')
-  seal.hidden = $('#intro').hidden = open
-  $('#start').hidden = $('footer').hidden = $('#exit').hidden = !open
-  $('small').textContent = open ? 'PAPER FLIGHT' : 'A GAME FOR IPHONE'
-  if (open) {
-    note(4)
-    $('#start').focus()
-  } else {
-    seal.focus()
-  }
-}
-seal.onclick = () => {
-  clearTimeout(resetSeal)
-  const count = Number(seal.dataset.count || 0) + 1
-  if (count === 3) {
-    delete seal.dataset.count
-    setGameOpen(true)
-    return
-  }
-  seal.dataset.count = count
-  resetSeal = setTimeout(() => delete seal.dataset.count, 2000)
-}
-$('#exit').onclick = () => setGameOpen(false)

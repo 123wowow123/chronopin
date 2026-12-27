@@ -24,7 +24,9 @@ footer{bottom:max(6vh,env(safe-area-inset-bottom))}
 .round{border:1px solid #fffa;background:#0b2f4166;color:#fff5df;border-radius:50%;width:48px;height:48px;display:grid;place-items:center;font-size:21px}
 .round:hover{background:#123d50}
 svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
-#best{margin-right:auto;font-weight:500}
+.records{display:grid;margin-right:auto;font-size:clamp(13px,3vw,16px);font-weight:600;line-height:1.55;text-shadow:0 1px 5px #052635}
+#best{font-weight:400;font-size:.9em}
+@media(max-width:360px){footer{gap:6px}footer>svg{display:none}}
 #hud{top:max(5vh,env(safe-area-inset-top));justify-content:space-between}
 #score,#tip{background:#082939dd;border-radius:40px;padding:12px 20px;font-weight:600}
 #tip{position:absolute;bottom:9%;left:50%;translate:-50%;text-align:center;color:white;width:max-content;max-width:95%;font-size:14px}
@@ -35,31 +37,18 @@ p{line-height:1.65;margin:4vh 0}
 #back{display:block;background:none;margin:2vh auto 0;padding:10px}
 @media(max-aspect-ratio:1/1){body{background-size:auto 100%;background-position:65% center}header{top:29%}h1{font-size:16vw}b{font-size:3.5vw}#start{bottom:23%}}
 @media(max-height:480px){.primary{padding:12px 27px}#start{bottom:16%}footer{bottom:5%}}
-#seal{position:absolute;left:100%;top:0;width:48px;height:100%;min-height:48px;background:transparent;touch-action:manipulation}
-#seal b{left:0;top:10%;font-size:clamp(15px,min(4vw,3vh),28px);transition:transform .2s}
-#seal:hover b,#seal:focus-visible b{transform:rotate(6deg)}
-#seal[data-count="1"] b{transform:rotate(-10deg)}
-#seal[data-count="2"] b{transform:rotate(12deg) scale(1.15)}
-#seal b:after{display:block;position:absolute;top:110%;left:0;width:100%;color:#ad3422;font:16px system-ui}
-#seal[data-count="1"] b:after{content:"•··"}
-#seal[data-count="2"] b:after{content:"••·"}
-#intro{position:absolute;bottom:5%;width:100%;text-align:center;color:#fff4db;text-shadow:0 1px 6px #032334}
-#intro p{font:min(5.6vw,clamp(21px,4vh,36px)) Georgia;margin:0 0 3vh}
-#intro a{color:inherit;font-weight:600;text-decoration:none;padding:10px}
-#exit{position:absolute;top:5%;left:50%;translate:-50%;background:#092c3fd9;color:white;border-radius:30px;padding:12px 17px;font-size:14px}
-@media(max-width:500px){#exit{top:auto;bottom:2%}#tip{bottom:13%}}
+#site{position:absolute;top:4%;left:5%;background:#092c3fd9;color:white;border-radius:30px;padding:10px 16px;font-size:14px;text-decoration:none}
 </style>
 <canvas></canvas>
 <section id="home">
-<header><h1>JINSEI</h1><button id="seal" aria-label="Jinsei seal. Press three times for a surprise."><b lang="ja">人<br>生</b></button><small>A GAME FOR IPHONE</small></header>
-<div id="intro"><p>One sheet of paper. One flight.</p><a href="/">Chronopin</a></div>
-<button hidden class="primary" id="start"><svg viewBox="0 0 24 24" style="fill:currentColor;width:18px"><path d="M5 4Q5 2 7 3L21 11Q23 12 21 13L7 21Q5 22 5 20Z"/></svg>Begin Flight</button>
-<footer hidden><svg viewBox="0 0 24 24"><path d="M6 3H18V8C18 18 6 18 6 8Z M6 5H2Q2 12 7 12M18 5H22Q22 12 17 12M12 16V21M8 21H16"/></svg><span id="best"></span>
+<a id="site" href="/">‹ Chronopin</a>
+<header><h1>JINSEI</h1><b lang="ja">人<br>生</b><small>PAPER FLIGHT</small></header>
+<button class="primary" id="start"><svg viewBox="0 0 24 24" style="fill:currentColor;width:18px"><path d="M5 4Q5 2 7 3L21 11Q23 12 21 13L7 21Q5 22 5 20Z"/></svg>Begin Flight</button>
+<footer><svg viewBox="0 0 24 24"><path d="M6 3H18V8C18 18 6 18 6 8Z M6 5H2Q2 12 7 12M18 5H22Q22 12 17 12M12 16V21M8 21H16"/></svg><div class="records"><span id="today"></span><span id="best"></span></div>
 <button class="round" id="audio" aria-label="Sound"><svg viewBox="0 0 24 24"><path d="M3 9H7L12 5V19L7 15H3Z"/><path id="waves" d="M16 8Q20 12 16 16M19 5Q26 12 19 19"/></svg></button>
 <button class="round" id="help" aria-label="How to play">?</button></footer></section>
 <section id="hud" hidden><span id="score"></span><button class="round" id="pause" aria-label="Pause">Ⅱ</button></section>
 <div id="tip" hidden>Hold to rise · Release to glide</div>
 <section id="panel" hidden><article><h2></h2><p></p><button class="primary" id="action"></button><button id="back">Main Menu</button></article></section>
-<button id="exit" hidden>Exit game</button>
 <script src="/jinsei/flight.js"></script>
 </html>
