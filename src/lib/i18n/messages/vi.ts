@@ -768,6 +768,10 @@ const vi: Messages = {
     costEstimate: 'Chi phí ước tính',
     costWholeProject: "Chi phí toàn dự án",
     // The price of a pin about one product: the maker's list price.
+    cpuLow: 'Giá thấp nhất tại Mỹ',
+    marketMedian: 'Giá trung vị tại Mỹ',
+    morePrices: 'Biểu đồ giá khác',
+    componentPrices: 'Giá thấp nhất khi còn hàng tại Mỹ',
     msrp: 'Giá đề xuất',
     buyOnHeading: 'Mua tại',
     moreStores: 'Cửa hàng khác',

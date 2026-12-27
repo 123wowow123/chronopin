@@ -769,6 +769,10 @@ const ms: Messages = {
     costEstimate: 'Anggaran kos',
     costWholeProject: "Kos keseluruhan projek",
     // The price of a pin about one product: the maker's list price.
+    cpuLow: 'Harga terendah di AS',
+    marketMedian: 'Harga median di AS',
+    morePrices: 'Carta harga lain',
+    componentPrices: 'Harga terendah bagi stok tersedia di AS',
     msrp: 'MSRP',
     buyOnHeading: 'Beli di',
     moreStores: 'Lebih banyak kedai',

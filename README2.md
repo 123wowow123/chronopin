@@ -1,6 +1,14 @@
 jinsei game
+
+
 astroid game all coming at your ship
-Identify Hornworm on tomato plants
+
+Rescue Veggies: 
+Make apple mobile app that:
+Identify Hornworm and other pests on tomato plants by using video camera and painting a selection box around it. They can be hard to see as they blend in to the leaves
+Show on header what is found in bounding boxes and their harmful level to your vegitable garden
+should work in low light mode or with black light as many pests will slightly glow with blacklight
+make interface simple but nice
 
 
 

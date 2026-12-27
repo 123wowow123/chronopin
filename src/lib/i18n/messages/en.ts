@@ -769,6 +769,10 @@ const en = {
     costEstimate: 'Cost estimate',
     costWholeProject: "Whole-project cost",
     // The price of a pin about one product: the maker's list price.
+    cpuLow: 'Lowest US price',
+    marketMedian: 'US market median',
+    morePrices: 'More price charts',
+    componentPrices: 'Lowest US prices for in-stock cards',
     msrp: 'MSRP',
     buyOnHeading: 'Buy on',
     moreStores: 'More stores',
