@@ -1,5 +1,8 @@
+import { newFlight, step, ticks } from './physics.mjs'
+import { leaderboard } from './board.js'
+let flight, controls
 const $=s=>document.querySelector(s), c=$('canvas'), g=c.getContext('2d')
-let w,h,mode='home',held=false,y,v,time,points,lights,ctx,sound=true,best=0
+let w,h,mode='home',held=false,time,points,ctx,best=0
 let day, dailyBest = 0, midnightTimer
 function refreshScores(){
  const now = new Date()
@@ -12,8 +15,6 @@ function refreshScores(){
   const saved = JSON.parse(localStorage.getItem('jinsei.daily'))
   if (saved?.day === day) dailyBest = Math.max(dailyBest, Number(saved.score) || 0)
  } catch {}
- $('#today').textContent = "Today’s best " + dailyBest + " / 30"
- $('#best').textContent = "All-time best " + best + " / 30"
  clearTimeout(midnightTimer)
  const midnight = new Date(now)
  midnight.setHours(24, 0, 0, 0)
@@ -28,7 +29,7 @@ function resize(){
 }
 onresize=resize;resize()
 function note(i){
- if(!sound||!window.AudioContext)return
+ if(!window.AudioContext)return
  ctx??=new AudioContext()
  ctx.resume()
  const osc=ctx.createOscillator(),vol=ctx.createGain(),t=ctx.currentTime
@@ -39,31 +40,37 @@ function note(i){
 }
 function show(m){
  mode=m;held=false
- if(m==='home')refreshScores()
+
  $('#home').hidden=m!='home';$('#hud').hidden=m!='fly'
- $('#panel').hidden=m=='fly'||m=='home';$('#tip').hidden=m!='fly'
+ if(m==='home'){refreshScores();leaderboard()}
+ $('#panel').hidden=m=='fly'||m=='home'
 }
 function dialog(m,title,copy,label,fn){
  show(m);$('h2').textContent=title;$('p').textContent=copy
  $('#action').textContent=label;$('#action').onclick=fn
 }
 function start(){
- note(0);points=time=v=0;y=.5
- lights=Array.from({length:30},(_,i)=>({t:2.6+i*.93,y:.5+.25*Math.sin(i*.73),hit:false}))
+ note(0);points=time=0
+ flight=newFlight()
+ controls=''
  show('fly')
 }
 function pause(){
  if(mode=='fly')dialog('pause','Flight paused',points+' of 30 lights collected','Resume',()=>show('fly'))
 }
+$('#seal').onclick = event => {
+ const seal = event.currentTarget
+ seal.getAnimations().forEach(animation => animation.cancel())
+ seal.animate([
+  {transform:'rotate(0deg)'},
+  {transform:'rotate(-10deg)'},
+  {transform:'rotate(12deg) scale(1.12)'},
+  {transform:'rotate(0deg)'}
+ ], {duration:440, easing:'ease-in-out'})
+}
 $('#start').onclick=start
 $('#pause').onclick=pause
-$('#help').onclick=()=>dialog('help','How to fly','Hold anywhere or press Space to climb. Release to glide down. Fly through as many of the 30 golden lights as you can.','Begin Flight',start)
 $('#back').onclick=()=>show('home')
-$('#audio').onclick=()=>{
- sound=!sound;$('#audio').setAttribute('aria-pressed',sound)
- $('#waves').setAttribute('d',sound?'M16 8Q20 12 16 16M19 5Q26 12 19 19':'M16 9L22 15M16 15L22 9')
- note(2)
-}
 onpointerdown=e=>{if(mode=='fly'&&!e.target.closest('button'))held=true}
 onpointerup=onpointercancel=()=>held=false
 onkeydown=e=>{
@@ -87,17 +94,17 @@ function plane(x,z,size,angle){
 }
 function fly(dt){
  if(mode=='fly'){
- time+=dt;v+=((held?-.43:.32)-v)*(1-Math.exp(-6*dt))
- y=Math.max(.12,Math.min(.9,y+v*dt))
- $('#tip').hidden=time>4
+  time+=dt
+  while(flight.tick < ticks && flight.tick < Math.floor(time*60)){
+   controls+=held?'1':'0'
+   step(flight,held)
+  }
+  if(flight.points!==points)note(points=flight.points)
  }
  const x=w*.23,s=Math.min(90,Math.max(48,h*.1))
- for(let a of lights){
+ for(let a of flight.lights){
   let dx=(a.t-time)*w*.39,z=a.y*h
   if(a.hit||dx< -x-30||dx>w)continue
-  if(mode==="fly"&&Math.abs(dx)<s*.48&&Math.abs(z-y*h)<Math.max(32,h*.06)){
-   a.hit=true;note(++points);continue
-  }
   g.save();g.translate(x+dx,z);g.shadowColor='#ff9800';g.shadowBlur=12
   g.fillStyle='#fff69c';g.strokeStyle='#d78014';g.lineWidth=2
   g.beginPath()
@@ -106,9 +113,10 @@ function fly(dt){
   }
   g.closePath();g.fill();g.stroke();g.restore()
  }
- plane(x,y*h,s,v)
+ plane(x,flight.y*h,s,flight.v)
  $('#score').textContent='✦  '+points+' / 30'
- if(time>30.8&&mode=='fly'){
+ if(flight.tick===ticks&&mode=='fly'){
+  leaderboard(controls)
   refreshScores()
   const record = points > best
   const dailyRecord = points > dailyBest
@@ -129,8 +137,8 @@ function frame(ms){
   g.save();g.translate(w*((i*.618+t*.023)%1)+16*Math.sin(t+i),h*((i*.327+t*.045)%1))
   g.rotate(t+i);g.fillStyle='#f27462aa';g.beginPath();g.ellipse(0,0,3+i%5,2+i%2,0,0,7);g.fill();g.restore()
  }
- if(mode=='home'||mode=='help'){
-  const s=Math.min(w*.26,h*.17),z=h*.516+Math.sin(t*1.6)*5
+ if(mode=='home'){
+  const s=Math.min(w*.26,h*.17),z=h*(w<=h && !$('#board').hidden ? .349 : .516)+Math.sin(t*1.6)*5
   g.save();g.translate(w/2,z);g.scale(s/100,s/100)
   g.strokeStyle='#8c503b99';g.setLineDash([3,5]);g.lineWidth=1.2
   g.stroke(new Path2D('M-39 7 C-155 70 -105 -38 -80 0 S-175 60 -240 32'));g.restore()

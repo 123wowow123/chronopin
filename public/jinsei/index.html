@@ -11,44 +11,52 @@ canvas,section{position:absolute;inset:0;width:100%;height:100%}
 [hidden]{display:none!important}
 header{position:absolute;top:27%;left:50%;transform:translate(-50%,-50%);text-align:center}
 h1{margin:0;font:normal min(15vh,13vw)/1 "Times New Roman",serif;letter-spacing:.135em;padding-left:.135em}
-b{position:absolute;left:101%;top:9%;border-radius:4px;background:#bc402a;color:#fff2cf;font:normal min(3vh,3vw)/1.1 serif;padding:.24em .17em;box-shadow:inset 0 0 0 2px #bc402a,inset 0 0 0 3px #ffdfb9}
+#seal{position:absolute;left:101%;top:9%;border-radius:4px;background:#bc402a;color:#fff2cf;font:normal min(3vh,3vw)/1.1 serif;padding:.24em .17em;box-shadow:inset 0 0 0 2px #bc402a,inset 0 0 0 3px #ffdfb9}
 small{position:absolute;left:50%;translate:-50%;white-space:nowrap;display:flex;align-items:center;justify-content:center;gap:1em;font:600 clamp(10px,1.6vh,16px) system-ui;letter-spacing:.35em;margin-top:1em}
 small:before,small:after{content:"";width:3em;height:1px;background:#a76849}
 button{border:none;cursor:pointer;color:inherit;font:600 17px system-ui;transition:scale .15s}
 button:active{scale:.95}
+#seal::before{content:"";position:absolute;inset:-8px -12px}
 .primary{background:#fff2d5;border-radius:60px;padding:17px 36px;display:inline-flex;align-items:center;gap:15px;box-shadow:0 5px 25px #04233144;letter-spacing:.02em}
 .primary:hover{background:white}
 #start{position:absolute;bottom:19%;left:50%;translate:-50%;white-space:nowrap}
-footer,#hud{position:absolute;left:max(6vw,env(safe-area-inset-left));right:max(6vw,env(safe-area-inset-right));display:flex;align-items:center;gap:12px;color:#fff2d5}
-footer{bottom:max(6vh,env(safe-area-inset-bottom))}
+#hud{position:absolute;left:max(6vw,env(safe-area-inset-left));right:max(6vw,env(safe-area-inset-right));display:flex;align-items:center;gap:12px;color:#fff2d5}
 .round{border:1px solid #fffa;background:#0b2f4166;color:#fff5df;border-radius:50%;width:48px;height:48px;display:grid;place-items:center;font-size:21px}
 .round:hover{background:#123d50}
 svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
-.records{display:grid;margin-right:auto;font-size:clamp(13px,3vw,16px);font-weight:600;line-height:1.55;text-shadow:0 1px 5px #052635}
-#best{font-weight:400;font-size:.9em}
-@media(max-width:360px){footer{gap:6px}footer>svg{display:none}}
 #hud{top:max(5vh,env(safe-area-inset-top));justify-content:space-between}
-#score,#tip{background:#082939dd;border-radius:40px;padding:12px 20px;font-weight:600}
-#tip{position:absolute;bottom:9%;left:50%;translate:-50%;text-align:center;color:white;width:max-content;max-width:95%;font-size:14px}
+#score{background:#082939dd;border-radius:40px;padding:12px 20px;font-weight:600}
 #panel{display:grid;place-items:center;background:#072231ac;backdrop-filter:blur(7px);color:#fff2d5;text-align:center}
 article{width:min(350px,90vw)}
 h2{font:normal clamp(32px,6vh,52px) Georgia;margin:0}
 p{line-height:1.65;margin:4vh 0}
 #back{display:block;background:none;margin:2vh auto 0;padding:10px}
-@media(max-aspect-ratio:1/1){body{background-size:auto 100%;background-position:65% center}header{top:29%}h1{font-size:16vw}b{font-size:3.5vw}#start{bottom:23%}}
-@media(max-height:480px){.primary{padding:12px 27px}#start{bottom:16%}footer{bottom:5%}}
-#site{position:absolute;top:4%;left:5%;background:#092c3fd9;color:white;border-radius:30px;padding:10px 16px;font-size:14px;text-decoration:none}
+@media(max-aspect-ratio:1/1){body{background-size:auto 100%;background-position:65% center}header{top:29%}h1{font-size:16vw}#seal{font-size:3.5vw}#start{bottom:23%}}
+@media(max-height:480px){.primary{padding:12px 27px}#start{bottom:16%}}
+#board{position:absolute;top:44%;left:6%;transform:translateY(-50%);width:clamp(192px,24vw,268px);padding:14px 18px;border:1px solid #fff4ce66;border-radius:18px;background:#082d3ee8;color:#fff2d5;box-shadow:0 6px 24px #09263526}
+#board h2{font:normal 21px Georgia}
+#board ol{padding:0;margin:8px 0;font-size:14px;font-variant-numeric:tabular-nums}
+#board li{display:grid;grid-template-columns:14px 1fr auto;align-items:center;gap:6px;padding:5px 0;border-top:1px solid #fff2d526}
+#board li:first-child{color:#ffd484}
+#board span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media(min-aspect-ratio:1/1) and (max-width:900px){#board{left:2%;width:25%;padding:10px;font-size:12px}#board ol{font-size:12px}#board li{gap:2px}h1{font-size:10vw}}
+@media(max-aspect-ratio:1/1){
+ #home:has(#board:not([hidden])) header{top:16%}#home:has(#board:not([hidden])) #start{top:45%;bottom:auto;translate:-50% -50%}
+ #board{top:68%;left:50%;transform:translate(-50%,-50%);width:min(82vw,320px);padding:1.5vh 18px}
+ #board ol{margin:1vh 0}#board li{padding:.55vh 0}
+}
+@media(max-height:550px){#board h2{font-size:17px}#board li{padding:2px 0}#board ol{margin:4px 0}}
 </style>
 <canvas></canvas>
 <section id="home">
-<a id="site" href="/">‹ Chronopin</a>
-<header><h1>JINSEI</h1><b lang="ja">人<br>生</b><small>PAPER FLIGHT</small></header>
+<header><h1>JINSEI</h1><button id="seal" lang="ja" aria-label="人生">人<br>生</button><small>PAPER FLIGHT</small></header>
 <button class="primary" id="start"><svg viewBox="0 0 24 24" style="fill:currentColor;width:18px"><path d="M5 4Q5 2 7 3L21 11Q23 12 21 13L7 21Q5 22 5 20Z"/></svg>Begin Flight</button>
-<footer><svg viewBox="0 0 24 24"><path d="M6 3H18V8C18 18 6 18 6 8Z M6 5H2Q2 12 7 12M18 5H22Q22 12 17 12M12 16V21M8 21H16"/></svg><div class="records"><span id="today"></span><span id="best"></span></div>
-<button class="round" id="audio" aria-label="Sound"><svg viewBox="0 0 24 24"><path d="M3 9H7L12 5V19L7 15H3Z"/><path id="waves" d="M16 8Q20 12 16 16M19 5Q26 12 19 19"/></svg></button>
-<button class="round" id="help" aria-label="How to play">?</button></footer></section>
+<aside hidden id="board" aria-label="Daily leaderboard">
+<h2>Today’s Top 3</h2>
+<ol id="leaders"></ol>
+</aside>
+</section>
 <section id="hud" hidden><span id="score"></span><button class="round" id="pause" aria-label="Pause">Ⅱ</button></section>
-<div id="tip" hidden>Hold to rise · Release to glide</div>
 <section id="panel" hidden><article><h2></h2><p></p><button class="primary" id="action"></button><button id="back">Main Menu</button></article></section>
-<script src="/jinsei/flight.js"></script>
+<script type="module" src="/jinsei/flight.js"></script>
 </html>
