@@ -2650,3 +2650,12 @@ Batch folder (gitignored): `.scrape/prod-batches/cleanview-2026-10-14/`. Source:
 - Left: the venues above excluded regions (queue in jobs.json), which need local-script dish names; venues' own sites and local review sources for the rest.
 - Evidence and scripts: .scrape/gaps-2026-12-25/ (apply1-4.log, *.before* backups).
 - Production now answers Python's default User-Agent with Cloudflare 403 "error code: 1010". Fixed the same day: the scripts in scripts/restaurants/yelpDishes/ and .agents/skills/prod-translations/scripts/ now send `User-Agent: chronopin-admin-script/1.0`.
+
+## Menu photo and review gaps, Flagstaff + Fort Worth Google Maps pass (2026-12-26)
+- Fixed three post-R2 migration bugs found during the round: `syncPhotosToProd.py` and `applyReviewed.py` previously rejected `img.chronopin.com` URLs, and `verifyRestaurantTilePhoto()` in `src/server/services/restaurantContent.ts` fetched legacy `chronopin.blob.core.windows.net/thumb/` `tile.image` URLs (now resolved via `blobUrl()`).
+- Researched 3 unworked US venues slowly on Google Maps (12s between navigations, no Yelp, all Chrome tabs closed): **Karma Sushi Bar Grill** (Flagstaff, content `3265`), **Annex Cocktail Lounge** (Flagstaff, `3262`), and **Brix Barbecue** (Fort Worth, `168`).
+- Uploaded 3 visually verified, cropped dish photos (+ 9 prepared WebP renditions) to Cloudflare R2 (`https://img.chronopin.com/thumb/restaurant-dishes/karma-sushi-bar-grill-flagstaff/...`) and pushed to production at 5s pacing with full readbacks:
+  - `3265` Karma Sushi Bar Grill (`rev 1 -> 2`): +3 photos (`Wavy Gravy Ramen`, `Edamame`, `Miso Soup`), +2 reviews (`Tonkotsu Style Ramen`, `Shishito Peppers`; 18/25 words). Held `Tonkotsu Style` photo (green broth/shishito peppers likely `Mucho Midori`) and rejected text-overlay photo.
+  - `3262` Annex Cocktail Lounge (`rev 2 -> 3`): +1 review (`ANX Smash Burger`; 7/25 words). Rejected `Tuscan Mussels` photo (watermark `@PhotoTravelWrite`).
+  - `168` Brix Barbecue (`rev 3 -> 4`): +3 reviews (`Le Brix Burger`, `Brisket`, `Texas Wagyu Beef Belly Burnt Ends`; 24/25 words). Rejected multi-dish BBQ tray shots.
+- Evidence and backups: `.scrape/gaps-2026-12-26/`. Local DB (`localhost:3000`) was not running during this pass. Next unworked US venues in queue: `2819` Smoke & Bone BBQ (Fort Worth), `2903` Cheeky (Charleston), `3268` Collins Irish Pub & Grill (Flagstaff).

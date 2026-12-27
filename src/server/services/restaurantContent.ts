@@ -6,6 +6,7 @@ import { HttpError } from '@/server/util/httpError';
 import type { RestaurantContentProfile } from '@/server/restaurantContentValidation';
 import { contentForSource } from '@/server/model/restaurantContent';
 import { specialVenueForSource } from '@/server/model/restaurantSpecialVenue';
+import { blobUrl } from '@/lib/appConfig';
 import { restaurantSourceKey, type RestaurantMenuProfile } from '@/lib/restaurantMenus';
 import { attachInferredMenuRatings } from '@/lib/restaurantReviewRatings';
 import type { RestaurantDetails } from '@/lib/restaurantDetails';
@@ -18,12 +19,13 @@ export type RestaurantPinData = {
 
 export async function verifyRestaurantTilePhoto(profile: RestaurantContentProfile) {
   if (!profile.tile?.image) return;
+  const fetchUrl = blobUrl(profile.tile.image) ?? profile.tile.image;
   try {
-    const response = await fetch(profile.tile.image, { signal: AbortSignal.timeout(15000), redirect: 'error' });
+    const response = await fetch(fetchUrl, { signal: AbortSignal.timeout(15000), redirect: 'error' });
     if (!response.ok) throw new Error('Not public');
     const { width, height } = await sharp(Buffer.from(await response.arrayBuffer())).metadata();
     if (!width || !height) throw new Error('Not an image');
-  } catch { throw new HttpError(400, 'Tile photo must be a publicly accessible, decodable Azure image'); }
+  } catch { throw new HttpError(400, 'Tile photo must be a publicly accessible, decodable image'); }
 }
 export async function invalidateRestaurantContent(sourceUrl: string) {
   const host = new URL(sourceUrl).hostname.replace(/^www\./, '');
