@@ -511,5 +511,5 @@ eg: James Beard Foundation Awards, michelin star
 
 given this weeks pins what industry and ticker is bullish and what is bearish
 
-do
+do another large round after this untill credit is used up for this session
 research Missing restaurant menu pictures and reviews online for gaps on prod. Research slowly so rate limits of online site does not trigger

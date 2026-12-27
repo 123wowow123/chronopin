@@ -839,6 +839,7 @@ export const RESTAURANT_REGIONS: readonly RestaurantRegion[] = [
   { slug: 'funchal', name: 'Funchal', country: 'Portugal', state: 'Portugal', timeZone: 'Atlantic/Madeira', latitude: 32.6669, longitude: -16.9241 },
   { slug: 'tenerife', name: 'Tenerife', country: 'Spain', state: 'Spain', timeZone: 'Atlantic/Canary', latitude: 28.2916, longitude: -16.6291 },
   { slug: 'clifden', name: 'Clifden', country: 'Ireland', state: 'County Galway', timeZone: 'Europe/Dublin', latitude: 53.4892, longitude: -10.0211, currency: 'EUR', currencySymbol: '€' },
+  { slug: 'ballynahinch', name: 'Ballynahinch', state: 'County Galway', country: 'Ireland', latitude: 53.4628, longitude: -9.8664, timeZone: 'Europe/Dublin' },
   { slug: 'kenmare', name: 'Kenmare', country: 'Ireland', state: 'Ireland', timeZone: 'Europe/Dublin', latitude: 51.8797, longitude: -9.5835 },
   { slug: 'westport-ie', name: 'Westport', country: 'Ireland', state: 'Ireland', timeZone: 'Europe/Dublin', latitude: 53.8007, longitude: -9.5206 },
   { slug: 'cascais', name: 'Cascais', shortName: 'Cascais', country: 'Portugal', state: 'Portugal', timeZone: 'Europe/Lisbon', latitude: 38.6979, longitude: -9.4215, currency: 'EUR', currencySymbol: '€' },
@@ -864,6 +865,7 @@ export const RESTAURANT_REGIONS: readonly RestaurantRegion[] = [
   { slug: 'viseu', name: 'Viseu', state: 'Viseu', country: 'Portugal', latitude: 40.5790, longitude: -7.9435, timeZone: 'Europe/Lisbon' },
   { slug: 'algarve', name: 'Algarve', country: 'Portugal', state: 'Portugal', timeZone: 'Europe/Lisbon', latitude: 37.0194, longitude: -7.9304 },
   { slug: 'cashel', name: 'Cashel', state: 'County Tipperary', country: 'Ireland', latitude: 52.5171, longitude: -7.8891, timeZone: 'Europe/Dublin' },
+  { slug: 'tavira', name: 'Tavira', state: 'Algarve', country: 'Portugal', latitude: 37.1257, longitude: -7.6512, timeZone: 'Europe/Lisbon' },
   { slug: 'casablanca', name: 'Casablanca', country: 'Morocco', state: 'Morocco', timeZone: 'Africa/Casablanca', latitude: 33.5731, longitude: -7.5898 },
   { slug: 'ballyfin', name: 'Ballyfin', state: 'County Laois', country: 'Ireland', latitude: 53.0631, longitude: -7.4417, timeZone: 'Europe/Dublin' },
   { slug: 'waterford', name: 'Waterford', shortName: 'Waterford', country: 'Ireland', state: 'Ireland', timeZone: 'Europe/Dublin', latitude: 52.2593, longitude: -7.1101, currency: 'EUR', currencySymbol: '€' },
@@ -934,6 +936,7 @@ export const RESTAURANT_REGIONS: readonly RestaurantRegion[] = [
   { slug: 'north-berwick', name: 'North Berwick', state: 'East Lothian', country: 'United Kingdom', latitude: 56.0581, longitude: -2.7351, timeZone: 'Europe/London' },
   { slug: 'anstruther', name: 'Anstruther', shortName: 'Anstruther', country: 'United Kingdom', state: 'United Kingdom', timeZone: 'Europe/London', latitude: 56.2236, longitude: -2.701, currency: 'GBP', currencySymbol: '£' },
   { slug: 'bristol', name: 'Bristol', country: 'United Kingdom', state: 'United Kingdom', timeZone: 'Europe/London', latitude: 51.4545, longitude: -2.5879 },
+  { slug: 'daroca-de-rioja', name: 'Daroca de Rioja', state: 'La Rioja', country: 'Spain', latitude: 42.3712, longitude: -2.5811, timeZone: 'Europe/Madrid' },
   { slug: 'st-peter-port', name: 'St Peter Port', state: 'Guernsey', country: 'Guernsey', latitude: 49.4557, longitude: -2.5369, timeZone: 'Europe/Guernsey' },
   { slug: 'sherborne', name: 'Sherborne', state: 'Dorset', country: 'United Kingdom', latitude: 50.9502, longitude: -2.515, timeZone: 'Europe/London' },
   { slug: 'langho', name: 'Langho', state: 'Lancashire', country: 'United Kingdom', latitude: 53.8166, longitude: -2.4461, timeZone: 'Europe/London' },
@@ -942,6 +945,7 @@ export const RESTAURANT_REGIONS: readonly RestaurantRegion[] = [
   { slug: 'frome', name: 'Frome', state: 'Somerset', country: 'United Kingdom', latitude: 51.2305, longitude: -2.3237, timeZone: 'Europe/London' },
   { slug: 'bradford-on-avon', name: 'Bradford on Avon', state: 'Wiltshire', country: 'United Kingdom', latitude: 51.3474, longitude: -2.2504, timeZone: 'Europe/London' },
   { slug: 'manchester', name: 'Manchester', country: 'United Kingdom', state: 'United Kingdom', timeZone: 'Europe/London', latitude: 53.4808, longitude: -2.2426 },
+  { slug: 'getaria', name: 'Getaria', state: 'Basque Country', country: 'Spain', latitude: 43.3046, longitude: -2.2035, timeZone: 'Europe/Madrid' },
   { slug: 'stroud-uk', name: 'Stroud', state: 'Gloucestershire', country: 'United Kingdom', latitude: 51.7664, longitude: -2.1995, timeZone: 'Europe/London' },
   { slug: 'st-helier', name: 'St Helier', country: 'United Kingdom', state: 'United Kingdom', timeZone: 'Europe/London', latitude: 49.1858, longitude: -2.1103 },
   { slug: 'hexham', name: 'Hexham', state: 'Northumberland', country: 'United Kingdom', latitude: 54.9718, longitude: -2.1047, timeZone: 'Europe/London' },
@@ -951,6 +955,7 @@ export const RESTAURANT_REGIONS: readonly RestaurantRegion[] = [
   { slug: 'san-sebastian', name: 'San Sebastián', country: 'Spain', state: 'Spain', timeZone: 'Europe/Madrid', latitude: 43.3183, longitude: -1.9812 },
   { slug: 'buxton-uk', name: 'Buxton', state: 'Derbyshire', country: 'United Kingdom', latitude: 53.2587, longitude: -1.9163, timeZone: 'Europe/London' },
   { slug: 'broadway-uk', name: 'Broadway', shortName: 'Broadway', country: 'United Kingdom', state: 'United Kingdom', timeZone: 'Europe/London', latitude: 52.0365, longitude: -1.8568, currency: 'GBP', currencySymbol: '£' },
+  { slug: 'bibury', name: 'Bibury', state: 'Gloucestershire', country: 'United Kingdom', latitude: 51.7589, longitude: -1.8323, timeZone: 'Europe/London' },
   { slug: 'ilkley', name: 'Ilkley', country: 'United Kingdom', state: 'England', timeZone: 'Europe/London', latitude: 53.9255, longitude: -1.8253, currency: 'GBP', currencySymbol: '£' },
   { slug: 'cotswolds', name: 'Cotswolds', country: 'United Kingdom', state: 'United Kingdom', timeZone: 'Europe/London', latitude: 51.833, longitude: -1.8 },
   { slug: 'salisbury', name: 'Salisbury', country: 'United Kingdom', state: 'United Kingdom', timeZone: 'Europe/London', latitude: 51.0688, longitude: -1.7945 },
@@ -1059,6 +1064,7 @@ export const RESTAURANT_REGIONS: readonly RestaurantRegion[] = [
   { slug: 'freiburg', name: 'Freiburg im Breisgau', state: 'Baden-Württemberg', country: 'Germany', latitude: 47.9949, longitude: 7.8548, timeZone: 'Europe/Berlin' },
   { slug: 'interlaken', name: 'Interlaken', country: 'Switzerland', state: 'Bern', timeZone: 'Europe/Zurich', latitude: 46.6869, longitude: 7.8576, currency: 'CHF', currencySymbol: 'CHF ' },
   { slug: 'barolo', name: 'Barolo', country: 'Italy', state: 'Italy', timeZone: 'Europe/Rome', latitude: 44.6104, longitude: 7.9422 },
+  { slug: 'monforte-dalba', name: 'Monforte d\'Alba', state: 'Piedmont', country: 'Italy', latitude: 44.5829, longitude: 7.9693, timeZone: 'Europe/Rome' },
   { slug: 'alba-it', name: 'Alba', state: 'Piedmont', country: 'Italy', latitude: 44.7007, longitude: 8.0355, timeZone: 'Europe/Rome' },
   { slug: 'alassio', name: 'Alassio', shortName: 'Alassio', country: 'Italy', state: 'Italy', timeZone: 'Europe/Rome', latitude: 44.0079, longitude: 8.1729, currency: 'EUR', currencySymbol: '€' },
   { slug: 'deidesheim', name: 'Deidesheim', state: 'Rhineland-Palatinate', country: 'Germany', latitude: 49.4071, longitude: 8.1872, timeZone: 'Europe/Berlin' },
@@ -1099,6 +1105,7 @@ export const RESTAURANT_REGIONS: readonly RestaurantRegion[] = [
   { slug: 'verona', name: 'Verona', country: 'Italy', state: 'Italy', timeZone: 'Europe/Rome', latitude: 45.4384, longitude: 10.9916 },
   { slug: 'san-gimignano', name: 'San Gimignano', shortName: 'San Gimignano', country: 'Italy', state: 'Italy', timeZone: 'Europe/Rome', latitude: 43.4677, longitude: 11.0431, currency: 'EUR', currencySymbol: '€' },
   { slug: 'nuremberg', name: 'Nuremberg', country: 'Germany', state: 'Germany', timeZone: 'Europe/Berlin', latitude: 49.4521, longitude: 11.0767 },
+  { slug: 'seefeld', name: 'Seefeld in Tirol', state: 'Tyrol', country: 'Austria', latitude: 47.3292, longitude: 11.1883, timeZone: 'Europe/Vienna' },
   { slug: 'florence', name: 'Florence', country: 'Italy', state: 'Italy', timeZone: 'Europe/Rome', latitude: 43.7696, longitude: 11.2558 },
   { slug: 'bologna', name: 'Bologna', country: 'Italy', state: 'Italy', timeZone: 'Europe/Rome', latitude: 44.4949, longitude: 11.3426 },
   { slug: 'innsbruck', name: 'Innsbruck', country: 'Austria', state: 'Austria', timeZone: 'Europe/Vienna', latitude: 47.2692, longitude: 11.4041 },
@@ -1336,6 +1343,7 @@ export const RESTAURANT_REGIONS: readonly RestaurantRegion[] = [
   { slug: 'whitianga', name: 'Whitianga', state: 'Waikato', country: 'New Zealand', latitude: -36.8342, longitude: 175.7069, timeZone: 'Pacific/Auckland' },
   { slug: 'napier', name: 'Napier', country: 'New Zealand', state: 'Hawke\'s Bay', timeZone: 'Pacific/Auckland', latitude: -39.4928, longitude: 176.912 },
   { slug: 'havelock-north', name: 'Havelock North', country: 'New Zealand', state: 'Hawke\'s Bay', timeZone: 'Pacific/Auckland', latitude: -39.6713, longitude: 176.9248, currency: 'NZD', currencySymbol: 'NZ$' },
+
 ];
 
 // Countries follow their westernmost guide city in the west-to-east region list.
