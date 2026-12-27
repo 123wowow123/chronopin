@@ -9,6 +9,15 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 <!-- END:nextjs-agent-rules -->
 
 
+## Temp files go on the SD card
+
+Owner instruction, 2026-12-26: on the owner's Mac, use `/Volumes/SD Card` for temporary and bulky working files, to keep the internal drive free. Do not use the Samsung drive.
+
+- Put all of this project's temporary files in `.scrape/`, not `/tmp` or `$TMPDIR`. `.scrape`, `tmp`, `scratchpad` and `.next` are links into `/Volumes/SD Card/chronopin/`; do not replace them with real folders.
+- Also on the card: Claude Code's temp folder (`/Volumes/SD Card/claude-tmp`), Docker's disk image (`/Volumes/SD Card/docker`) and Azurite's data (`/Volumes/SD Card/azurite`). Insert the card before starting Docker or the dev server. If it is missing, say so instead of recreating these folders on the internal drive.
+- The path contains a space, so quote it.
+- Checksum anything moved to the card before deleting the original.
+
 ## Daily job updates
 
 Owner instructions (2026-10-13, 2026-10-28): apply routine, researched daily-job pin updates (sentiment, event/ticket readings, verified factual or date corrections, content/identity mismatch repairs) **without asking for confirmation again**, including pins whose authors are outside the curator allowlist. Use the authenticated admin APIs when the curator helper refuses, preserve authors, verify readbacks, and queue only specific evidence gaps, never an allowlist mismatch alone. This does not authorize production deployment. Full procedure: `.agents/skills/daily-news-job/` and `docs/okf/scraping/daily-jobs.md`.

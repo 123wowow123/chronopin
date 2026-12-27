@@ -11,3 +11,6 @@ add flying unit for 10% speed boost
 
 
 do another large round after this untill credit is used up for this session
+
+
+setup Xcode Cloud build flow

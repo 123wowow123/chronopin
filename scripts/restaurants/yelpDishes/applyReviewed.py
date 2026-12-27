@@ -67,7 +67,7 @@ def main():
             raise ValueError(f"Expected exactly one menu item: {entry['itemName']}")
         upload = uploads[str(Path(entry['file']).resolve())]
         url = urlparse(upload['src'])
-        if url.scheme != 'https' or url.netloc != 'chronopin.blob.core.windows.net':
+        if url.scheme != 'https' or url.netloc not in ('chronopin.blob.core.windows.net', 'img.chronopin.com'):
             raise ValueError('Only public Chronopin Azure blobs are accepted')
         image = {k: entry[k] for k in ['caption', 'credit', 'sourceUrl']}
         image.update({k: upload[k] for k in ['src', 'width', 'height']})

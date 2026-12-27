@@ -71,7 +71,7 @@ for v in venues:
             im = li.get('image')
             if not im or pi.get('image') or pi.get('images'): continue
             u = urlparse(im['src'])
-            if u.scheme != 'https' or u.netloc != 'chronopin.blob.core.windows.net': raise SystemExit('non-Azure image ' + im['src'])
+            if u.scheme != 'https' or u.netloc not in ('chronopin.blob.core.windows.net', 'img.chronopin.com'): raise SystemExit('non-Chronopin image ' + im['src'])
             pi['image'] = im; copied += 1
     report.append((v['name'], k[0], f'{copied} copy, {skipped} skipped (unmatched/ambiguous)'))
     if a.apply and copied:
