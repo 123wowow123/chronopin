@@ -811,6 +811,17 @@ const zh: Messages = {
       note: '越高越好。灰线：迄今最高得分；空心点为开放权重模型；竖线为置信区间。',
       source: 'Epoch AI ECI',
     },
+    paramChart: {
+      heading: '模型规模变化',
+      headingSince: '{year}年以来的模型规模',
+      alt: '按发布日期和参数量排列的{count}个AI模型。本图钉：{model}。',
+      params: '参数量（对数刻度）',
+      note: '空心点为开放权重模型公布的参数量；实心点为IKP对闭源模型的估计值，误差约为上下3倍（90%区间）。',
+      source: 'IKP估计',
+      published: '已公布',
+      estimated: '估计值',
+      noEstimate: '该模型暂无参数量数据。',
+    },
     timeHorizon: {
       heading: 'Task length AI completes {percent}% of the time',
       alt: '{count} AI models by release date against the length of software task they complete, from METR. This pin: {model}.',

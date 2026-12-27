@@ -34,9 +34,9 @@ const PIN_INDEX_TTL_MS = 5 * 60 * 1000;
 const UA = 'ChronoPin/1.0 (https://chronopin.com) model chart fetch';
 
 type Arena = { name: string; organization: string | null; elo: number; publishedOn: string | null };
-type Router = { name: string; price: number; year: number };
+type Router = { name: string; price: number; year: number; date: string };
 // `unscored`: priced on the router, absent from the arena's leaderboard.
-export type ModelUniverse = { points: ModelPoint[]; publishedOn: string | null; unscored: UnscoredModel[]; unpriced: UnpricedModel[] };
+export type ModelUniverse = { points: ModelPoint[]; publishedOn: string | null; unscored: UnscoredModel[]; unpriced: UnpricedModel[]; released?: Map<string, string> };
 
 async function getJson<T>(url: string): Promise<T> {
   const response = await fetch(url, { headers: { 'User-Agent': UA, Accept: 'application/json' }, signal: AbortSignal.timeout(TIMEOUT_MS) });
@@ -81,13 +81,14 @@ async function readRouter(): Promise<Map<string, Router>> {
     if (!(prompt > 0) || !(completion > 0) || !m.created) continue;
     const key = modelKey(m.id);
     const price = blendedPrice(prompt, completion);
-    const year = new Date(m.created * 1000).getUTCFullYear();
+    const date = new Date(m.created * 1000).toISOString().slice(0, 10);
+    const year = Number(date.slice(0, 4));
     // One model listed by several providers or snapshots: the earliest listing
     // is its release year, the lowest price what it costs to run.
     const seen = out.get(key);
     // The router names a model "Anthropic: Claude Haiku 5.5"; the lab is a prefix.
     const name = (m.name ?? m.id).replace(/^[^:]+:\s*/, '') || m.id;
-    out.set(key, seen ? { name: seen.name, price: Math.min(seen.price, price), year: Math.min(seen.year, year) } : { name, price, year });
+    out.set(key, seen ? { name: seen.name, price: Math.min(seen.price, price), year: Math.min(seen.year, year), date: seen.date < date ? seen.date : date } : { name, price, year, date });
   }
   return out;
 }
@@ -114,7 +115,7 @@ export async function readModelUniverse(): Promise<ModelUniverse> {
   for (const [key, r] of router) {
     if (!arena.has(key)) unscored.push({ key, name: r.name, organization: null, price: r.price, year: r.year });
   }
-  return { points, publishedOn, unscored, unpriced };
+  return { points, publishedOn, unscored, unpriced, released: new Map([...router].map(([key, r]) => [key, r.date])) };
 }
 
 type Entry = { expires: number; promise: Promise<ModelUniverse | null> };
@@ -156,7 +157,7 @@ export function findPinned(points: ModelPoint[], key: string): ModelPoint | null
 // Released"; "claude opus 4" is not in "Claude Opus 4.5 Released"). Titles are
 // read the way the arena's names are, so every vendor's models match, not only
 // the families src/lib/modelSeries.ts knows to thread.
-type ModelPin = { id: number; title: string; words: string[] };
+type ModelPin = { id: number; title: string; words: string[]; date?: string };
 export type ModelPinIndex = ModelPin[];
 
 export const wordsOf = (text: string) =>
@@ -174,8 +175,8 @@ let pinIndex: { expires: number; promise: Promise<ModelPinIndex> } | null = null
 export function modelPinIndex(): Promise<ModelPinIndex> {
   if (pinIndex && pinIndex.expires > Date.now()) return pinIndex.promise;
   const promise = db
-    .query<{ id: number; title: string }>(
-      `SELECT p."id", p."title" FROM "Pin" p JOIN "PinTag" t ON t."pinId" = p."id"
+    .query<{ id: number; title: string; date: string }>(
+      `SELECT p."id", p."title", to_char(p."utcStartDateTime", 'YYYY-MM-DD') AS "date" FROM "Pin" p JOIN "PinTag" t ON t."pinId" = p."id"
        WHERE t."name" = 'AI Models' AND p."utcDeletedDateTime" IS NULL
        ORDER BY p."utcStartDateTime", p."id"`,
     )

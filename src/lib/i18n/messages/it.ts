@@ -808,6 +808,17 @@ const it: Messages = {
       note: 'Più alto è meglio. Linea grigia: il miglior punteggio finora; i punti vuoti sono modelli a pesi aperti; la barra verticale è l\'intervallo di confidenza.',
       source: 'ECI di Epoch AI',
     },
+    paramChart: {
+      heading: 'Dimensione dei modelli nel tempo',
+      headingSince: 'Dimensione dei modelli dal {year}',
+      alt: '{count} modelli di IA per data di uscita e numero di parametri. Questo pin: {model}.',
+      params: 'Parametri (scala logaritmica)',
+      note: 'I punti vuoti sono i dati pubblicati dei modelli a pesi aperti; quelli pieni sono stime IKP per i modelli chiusi, con un margine di circa 3× in entrambe le direzioni (intervallo al 90%).',
+      source: 'Stime IKP',
+      published: 'pubblicato',
+      estimated: 'stimato',
+      noEstimate: 'Non c’è ancora un numero di parametri per questo modello.',
+    },
     timeHorizon: {
       heading: 'Task length AI completes {percent}% of the time',
       alt: '{count} AI models by release date against the length of software task they complete, from METR. This pin: {model}.',

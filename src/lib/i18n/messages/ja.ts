@@ -810,6 +810,17 @@ const ja: Messages = {
       note: '高いほど良い。グレーの線：その時点までの最高スコア。白抜きの点はオープンウェイトモデル。縦のバーは信頼区間。',
       source: 'Epoch AI ECI',
     },
+    paramChart: {
+      heading: 'モデル規模の推移',
+      headingSince: '{year}年以降のモデル規模',
+      alt: '公開日とパラメータ数で示した{count}件のAIモデル。このピン：{model}。',
+      params: 'パラメータ数（対数）',
+      note: '白抜きの点はオープンウェイトモデルの公表値、塗りつぶしの点はクローズドモデルのIKP推定値です（90%区間で上下約3倍の幅があります）。',
+      source: 'IKP推定',
+      published: '公表値',
+      estimated: '推定値',
+      noEstimate: 'このモデルのパラメータ数はまだありません。',
+    },
     timeHorizon: {
       heading: 'Task length AI completes {percent}% of the time',
       alt: '{count} AI models by release date against the length of software task they complete, from METR. This pin: {model}.',

@@ -89,6 +89,24 @@ rubric, published specification/benchmark graphs and tables, and relevant credit
 - Record specific unpublished figures, unavailable reviews or inaccessible media as research gaps; never invent
   them to fill a chart. Docs: `docs/okf/scraping/daily-jobs.md#modelrubrics`.
 
+## Model size chart (owner instruction 2026-12-26)
+The "Model size since 2025" sidebar chart under Capabilities (`PinParamChart`, `GET /api/pins/:id/param-chart`,
+`src/server/paramChart.ts`) **must stay current as AI model pins are added or updated**. It is built on view from the IKP
+study's `https://01.me/research/ikp/data/calibration.json` and the current pins (server caches 1h for the study, 5 min
+for the pin index; the response 1h), so there is nothing to save or replay. Published open-weights counts are hollow
+dots, IKP estimates for closed models filled; the pin's thread is red. Video model pins get no chart.
+
+After creating or updating a language-model pin, including in the 06:00/18:00 news job:
+- **Title**: it must name the exact model ("Claude Opus 5.5 Released"). The pinned dot, the dot's link and the red
+  thread are all matched from titles; the pin also needs the `AI Models` tag.
+- **Read back** `param-chart`: `pinned` should be the pin's model. `null` is correct when the study has no figure (it
+  lags new releases; the chart then says none is published). Never add or guess a parameter estimate.
+- **Missing dot though the study lists the model**: the study has no dates, so a model is dated by Epoch's
+  `eci_scores.csv`, then OpenRouter's listing, then the pin that announced it, else it is left off. A pin with the
+  model's name in its title and the real release date fixes that. If the names differ only in spelling, fix
+  `modelKey` or `parseCalibration` (with a test in `src/server/paramChart.test.ts`).
+- Maker-published parameter counts still go in the pin's Training tiles (`save_model_training`); they do not feed this chart.
+
 ## Verify
 
 Read the pin back on both environments, confirm the native panel renders, then update the catalog file and the

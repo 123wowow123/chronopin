@@ -815,6 +815,17 @@ const ms: Messages = {
       note: 'Lebih tinggi lebih baik. Garisan kelabu: skor terbaik setakat itu; titik kosong ialah model berat terbuka; palang menegak ialah selang keyakinan.',
       source: 'ECI Epoch AI',
     },
+    paramChart: {
+      heading: 'Saiz model mengikut masa',
+      headingSince: 'Saiz model sejak {year}',
+      alt: '{count} model AI mengikut tarikh keluaran dan bilangan parameter. Pin ini: {model}.',
+      params: 'Parameter (skala log)',
+      note: 'Titik berongga ialah angka yang diterbitkan bagi model pemberat terbuka; titik penuh ialah anggaran IKP bagi model tertutup, dengan julat kira-kira 3× ke atas atau ke bawah (selang 90%).',
+      source: 'Anggaran IKP',
+      published: 'diterbitkan',
+      estimated: 'anggaran',
+      noEstimate: 'Belum ada angka parameter untuk model ini.',
+    },
     timeHorizon: {
       heading: 'Task length AI completes {percent}% of the time',
       alt: '{count} AI models by release date against the length of software task they complete, from METR. This pin: {model}.',

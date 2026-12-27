@@ -808,6 +808,17 @@ const pt: Messages = {
       note: 'Mais alto é melhor. Linha cinza: a melhor pontuação até então; pontos vazados são modelos de pesos abertos; a barra vertical é o intervalo de confiança.',
       source: 'ECI da Epoch AI',
     },
+    paramChart: {
+      heading: 'Tamanho dos modelos ao longo do tempo',
+      headingSince: 'Tamanho dos modelos desde {year}',
+      alt: '{count} modelos de IA por data de lançamento e número de parâmetros. Este pin: {model}.',
+      params: 'Parâmetros (escala logarítmica)',
+      note: 'Os pontos vazios são números publicados de modelos de pesos abertos; os preenchidos são estimativas do IKP para modelos fechados, com margem de cerca de 3× para cada lado (intervalo de 90%).',
+      source: 'Estimativas do IKP',
+      published: 'publicado',
+      estimated: 'estimado',
+      noEstimate: 'Ainda não há número de parâmetros para este modelo.',
+    },
     timeHorizon: {
       heading: 'Task length AI completes {percent}% of the time',
       alt: '{count} AI models by release date against the length of software task they complete, from METR. This pin: {model}.',

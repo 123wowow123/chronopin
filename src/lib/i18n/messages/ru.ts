@@ -819,6 +819,17 @@ const ru: Messages = {
       note: 'Чем выше, тем лучше. Серая линия: лучший результат на тот момент; полые точки — модели с открытыми весами; вертикальная полоса — доверительный интервал.',
       source: 'ECI от Epoch AI',
     },
+    paramChart: {
+      heading: 'Размер моделей с течением времени',
+      headingSince: 'Размер моделей с {year} года',
+      alt: 'ИИ-модели ({count}) по дате выхода и числу параметров. Этот пин: {model}.',
+      params: 'Параметры (логарифмическая шкала)',
+      note: 'Пустые точки — опубликованные данные моделей с открытыми весами; закрашенные — оценки IKP для закрытых моделей с точностью примерно до 3× в обе стороны (90-процентный интервал).',
+      source: 'Оценки IKP',
+      published: 'опубликовано',
+      estimated: 'оценка',
+      noEstimate: 'Для этой модели пока нет данных о числе параметров.',
+    },
     timeHorizon: {
       heading: 'Task length AI completes {percent}% of the time',
       alt: '{count} AI models by release date against the length of software task they complete, from METR. This pin: {model}.',

@@ -884,6 +884,17 @@ const ar: Messages = {
       note: 'الأعلى أفضل. الخط الرمادي: أفضل درجة حتى الآن؛ النقاط المجوّفة نماذج مفتوحة الأوزان؛ الشريط العمودي هو فاصل الثقة.',
       source: 'ECI من Epoch AI',
     },
+    paramChart: {
+      heading: 'حجم النماذج عبر الزمن',
+      headingSince: 'حجم النماذج منذ {year}',
+      alt: '{count} من نماذج الذكاء الاصطناعي حسب تاريخ الإصدار وعدد المعاملات. هذا الدبوس: {model}.',
+      params: 'المعاملات (مقياس لوغاريتمي)',
+      note: 'النقاط المفرغة هي الأعداد المنشورة للنماذج مفتوحة الأوزان؛ والنقاط المملوءة هي تقديرات IKP للنماذج المغلقة، بهامش نحو 3 أضعاف في الاتجاهين (مجال 90%).',
+      source: 'تقديرات IKP',
+      published: 'منشور',
+      estimated: 'تقديري',
+      noEstimate: 'لا يتوفر بعد عدد معاملات لهذا النموذج.',
+    },
     timeHorizon: {
       heading: 'Task length AI completes {percent}% of the time',
       alt: '{count} AI models by release date against the length of software task they complete, from METR. This pin: {model}.',

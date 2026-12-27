@@ -807,6 +807,17 @@ const th: Messages = {
       note: 'ยิ่งสูงยิ่งดี เส้นสีเทา: คะแนนสูงสุดจนถึงขณะนั้น จุดกลวงคือโมเดลแบบ open-weights แท่งแนวตั้งคือช่วงความเชื่อมั่น',
       source: 'ECI ของ Epoch AI',
     },
+    paramChart: {
+      heading: 'ขนาดโมเดลตามช่วงเวลา',
+      headingSince: 'ขนาดโมเดลตั้งแต่ปี {year}',
+      alt: 'โมเดล AI {count} รายการ ตามวันเปิดตัวและจำนวนพารามิเตอร์ พินนี้: {model}',
+      params: 'พารามิเตอร์ (สเกลลอการิทึม)',
+      note: 'จุดกลวงคือตัวเลขที่เผยแพร่ของโมเดลเปิดน้ำหนัก จุดทึบคือค่าประมาณของ IKP สำหรับโมเดลปิด คลาดเคลื่อนได้ราว 3 เท่าทั้งสองทาง (ช่วง 90%)',
+      source: 'ค่าประมาณ IKP',
+      published: 'เผยแพร่แล้ว',
+      estimated: 'ค่าประมาณ',
+      noEstimate: 'ยังไม่มีตัวเลขพารามิเตอร์ของโมเดลนี้',
+    },
     timeHorizon: {
       heading: 'Task length AI completes {percent}% of the time',
       alt: '{count} AI models by release date against the length of software task they complete, from METR. This pin: {model}.',

@@ -813,6 +813,17 @@ const hi: Messages = {
       note: 'ऊँचा बेहतर है। धूसर रेखा: अब तक का सर्वश्रेष्ठ स्कोर; खोखले बिंदु ओपन-वेट मॉडल हैं; ऊर्ध्वाधर पट्टी विश्वास अंतराल है।',
       source: 'Epoch AI ECI',
     },
+    paramChart: {
+      heading: 'समय के साथ मॉडल का आकार',
+      headingSince: '{year} से मॉडल का आकार',
+      alt: 'रिलीज़ तारीख़ और पैरामीटर संख्या के अनुसार {count} AI मॉडल। यह पिन: {model}।',
+      params: 'पैरामीटर (लॉग स्केल)',
+      note: 'खोखले बिंदु ओपन-वेट मॉडलों की प्रकाशित संख्या हैं; भरे बिंदु बंद मॉडलों के लिए IKP के अनुमान हैं, जिनमें दोनों ओर लगभग 3× का अंतर संभव है (90% अंतराल)।',
+      source: 'IKP अनुमान',
+      published: 'प्रकाशित',
+      estimated: 'अनुमानित',
+      noEstimate: 'इस मॉडल के लिए अभी कोई पैरामीटर संख्या उपलब्ध नहीं है।',
+    },
     timeHorizon: {
       heading: 'Task length AI completes {percent}% of the time',
       alt: '{count} AI models by release date against the length of software task they complete, from METR. This pin: {model}.',

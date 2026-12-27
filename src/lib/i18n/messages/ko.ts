@@ -810,6 +810,17 @@ const ko: Messages = {
       note: '높을수록 좋습니다. 회색 선: 그때까지의 최고 점수. 속이 빈 점은 오픈 웨이트 모델이며, 세로 막대는 신뢰구간입니다.',
       source: 'Epoch AI ECI',
     },
+    paramChart: {
+      heading: '시간에 따른 모델 크기',
+      headingSince: '{year}년 이후 모델 크기',
+      alt: '출시일과 파라미터 수로 본 AI 모델 {count}개. 이 핀: {model}.',
+      params: '파라미터 수(로그 눈금)',
+      note: '빈 점은 오픈 웨이트 모델의 공개 수치이며, 채워진 점은 비공개 모델에 대한 IKP 추정치로 위아래 약 3배의 오차가 있습니다(90% 구간).',
+      source: 'IKP 추정치',
+      published: '공개 수치',
+      estimated: '추정치',
+      noEstimate: '이 모델의 파라미터 수는 아직 없습니다.',
+    },
     timeHorizon: {
       heading: 'Task length AI completes {percent}% of the time',
       alt: '{count} AI models by release date against the length of software task they complete, from METR. This pin: {model}.',

@@ -814,6 +814,17 @@ const vi: Messages = {
       note: 'Càng cao càng tốt. Đường xám: điểm tốt nhất tính đến thời điểm đó; chấm rỗng là mô hình trọng số mở; thanh dọc là khoảng tin cậy.',
       source: 'ECI của Epoch AI',
     },
+    paramChart: {
+      heading: 'Quy mô mô hình theo thời gian',
+      headingSince: 'Quy mô mô hình từ {year}',
+      alt: '{count} mô hình AI theo ngày phát hành và số tham số. Ghim này: {model}.',
+      params: 'Số tham số (thang log)',
+      note: 'Chấm rỗng là số liệu công bố của mô hình trọng số mở; chấm đặc là ước tính của IKP cho mô hình đóng, sai số khoảng 3 lần theo cả hai hướng (khoảng 90%).',
+      source: 'Ước tính IKP',
+      published: 'đã công bố',
+      estimated: 'ước tính',
+      noEstimate: 'Chưa có số tham số cho mô hình này.',
+    },
     timeHorizon: {
       heading: 'Task length AI completes {percent}% of the time',
       alt: '{count} AI models by release date against the length of software task they complete, from METR. This pin: {model}.',

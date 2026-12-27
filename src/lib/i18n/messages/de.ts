@@ -810,6 +810,17 @@ const de: Messages = {
       note: 'Höher ist besser. Graue Linie: der bisher beste Wert; hohle Punkte sind Modelle mit offenen Gewichten; der senkrechte Balken ist das Konfidenzintervall.',
       source: 'Epoch-AI-ECI',
     },
+    paramChart: {
+      heading: 'Modellgröße im Zeitverlauf',
+      headingSince: 'Modellgröße seit {year}',
+      alt: '{count} KI-Modelle nach Erscheinungsdatum und Parameterzahl. Dieser Pin: {model}.',
+      params: 'Parameter (logarithmisch)',
+      note: 'Hohle Punkte sind veröffentlichte Werte offener Modelle; gefüllte sind IKP-Schätzungen für geschlossene Modelle, genau auf etwa Faktor 3 in beide Richtungen (90-%-Intervall).',
+      source: 'IKP-Schätzungen',
+      published: 'veröffentlicht',
+      estimated: 'geschätzt',
+      noEstimate: 'Für dieses Modell liegt noch keine Parameterzahl vor.',
+    },
     timeHorizon: {
       heading: 'Task length AI completes {percent}% of the time',
       alt: '{count} AI models by release date against the length of software task they complete, from METR. This pin: {model}.',

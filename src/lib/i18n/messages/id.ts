@@ -815,6 +815,17 @@ const id: Messages = {
       note: 'Lebih tinggi lebih baik. Garis abu-abu: skor terbaik sejauh itu; titik kosong adalah model berbobot terbuka; batang vertikal adalah interval kepercayaan.',
       source: 'ECI Epoch AI',
     },
+    paramChart: {
+      heading: 'Ukuran model dari waktu ke waktu',
+      headingSince: 'Ukuran model sejak {year}',
+      alt: '{count} model AI menurut tanggal rilis dan jumlah parameter. Pin ini: {model}.',
+      params: 'Parameter (skala log)',
+      note: 'Titik berongga adalah angka terpublikasi model berbobot terbuka; titik penuh adalah perkiraan IKP untuk model tertutup, dengan rentang sekitar 3× ke atas atau ke bawah (interval 90%).',
+      source: 'Perkiraan IKP',
+      published: 'dipublikasikan',
+      estimated: 'perkiraan',
+      noEstimate: 'Belum ada angka parameter untuk model ini.',
+    },
     timeHorizon: {
       heading: 'Task length AI completes {percent}% of the time',
       alt: '{count} AI models by release date against the length of software task they complete, from METR. This pin: {model}.',

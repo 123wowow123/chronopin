@@ -815,6 +815,17 @@ const en = {
       note: 'Higher is better. Grey line: the best score so far; hollow dots are open-weights models; the vertical bar is the 90% confidence interval.',
       source: 'Epoch AI ECI',
     },
+    paramChart: {
+      heading: 'Model size over time',
+      headingSince: 'Model size since {year}',
+      alt: '{count} AI models by release date against parameter count. This pin: {model}.',
+      params: 'Parameters (log scale)',
+      note: 'Hollow dots are published counts of open-weights models; filled dots are IKP estimates for closed models, accurate to about 3× either way (90% interval).',
+      source: 'IKP estimates',
+      published: 'published',
+      estimated: 'estimated',
+      noEstimate: 'No parameter figure published for this model yet.',
+    },
     timeHorizon: {
       heading: 'Task length AI completes {percent}% of the time',
       alt: '{count} AI models by release date against the length of software task they complete, from METR. This pin: {model}.',

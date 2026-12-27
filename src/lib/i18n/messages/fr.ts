@@ -810,6 +810,17 @@ const fr: Messages = {
       note: 'Plus haut est mieux. Ligne grise : le meilleur score à ce jour ; les points creux sont des modèles à poids ouverts ; la barre verticale est l\'intervalle de confiance.',
       source: 'ECI d\'Epoch AI',
     },
+    paramChart: {
+      heading: 'Taille des modèles au fil du temps',
+      headingSince: 'Taille des modèles depuis {year}',
+      alt: '{count} modèles d’IA par date de sortie selon leur nombre de paramètres. Ce pin : {model}.',
+      params: 'Paramètres (échelle logarithmique)',
+      note: 'Les points creux sont les chiffres publiés des modèles à poids ouverts ; les points pleins sont des estimations IKP pour les modèles fermés, précises à un facteur 3 environ (intervalle à 90 %).',
+      source: 'Estimations IKP',
+      published: 'publié',
+      estimated: 'estimé',
+      noEstimate: 'Aucun nombre de paramètres publié pour ce modèle pour l’instant.',
+    },
     timeHorizon: {
       heading: 'Task length AI completes {percent}% of the time',
       alt: '{count} AI models by release date against the length of software task they complete, from METR. This pin: {model}.',

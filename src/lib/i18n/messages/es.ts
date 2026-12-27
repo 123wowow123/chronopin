@@ -810,6 +810,17 @@ const es: Messages = {
       note: 'Más alto es mejor. Línea gris: la mejor puntuación hasta la fecha; los puntos huecos son modelos de pesos abiertos; la barra vertical es el intervalo de confianza.',
       source: 'ECI de Epoch AI',
     },
+    paramChart: {
+      heading: 'Tamaño de los modelos a lo largo del tiempo',
+      headingSince: 'Tamaño de los modelos desde {year}',
+      alt: '{count} modelos de IA por fecha de lanzamiento frente a su número de parámetros. Este pin: {model}.',
+      params: 'Parámetros (escala logarítmica)',
+      note: 'Los puntos huecos son cifras publicadas de modelos de pesos abiertos; los rellenos son estimaciones de IKP para modelos cerrados, con un margen de unas 3× en cada sentido (intervalo del 90 %).',
+      source: 'Estimaciones de IKP',
+      published: 'publicado',
+      estimated: 'estimado',
+      noEstimate: 'Aún no hay cifra de parámetros para este modelo.',
+    },
     timeHorizon: {
       heading: 'Task length AI completes {percent}% of the time',
       alt: '{count} AI models by release date against the length of software task they complete, from METR. This pin: {model}.',
