@@ -56,6 +56,15 @@ const nextConfig: NextConfig = {
     ],
   },
 
+  // The support page and privacy policy of the game Pachi Dodgeball, plain
+  // files in public/pachi-dodgeball. The App Store and the game link to them.
+  async rewrites() {
+    return [
+      { source: '/pachi-dodgeball', destination: '/pachi-dodgeball/index.html' },
+      { source: '/pachi-dodgeball/privacy', destination: '/pachi-dodgeball/privacy.html' },
+    ];
+  },
+
   async redirects() {
     return [
       // The watch page was already disabled in the Angular app; send old links home.
