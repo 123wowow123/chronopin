@@ -56,10 +56,10 @@ const nextConfig: NextConfig = {
     ],
   },
 
-  // The support page and privacy policy of the game Pachi Dodgeball, plain
-  // files in public/pachi-dodgeball. The App Store and the game link to them.
+  // Standalone game pages served from public/.
   async rewrites() {
     return [
+      { source: '/jinsei', destination: '/jinsei/index.html' },
       { source: '/pachi-dodgeball', destination: '/pachi-dodgeball/index.html' },
       { source: '/pachi-dodgeball/privacy', destination: '/pachi-dodgeball/privacy.html' },
     ];
