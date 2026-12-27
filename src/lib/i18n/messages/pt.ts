@@ -813,7 +813,7 @@ const pt: Messages = {
       headingSince: 'Tamanho dos modelos desde {year}',
       alt: '{count} modelos de IA por data de lançamento e número de parâmetros. Este pin: {model}.',
       params: 'Parâmetros (escala logarítmica)',
-      note: 'Os pontos vazios são números publicados de modelos de pesos abertos; os preenchidos são estimativas do IKP para modelos fechados, com margem de cerca de 3× para cada lado (intervalo de 90%).',
+      note: 'Os pontos vazios são números publicados de modelos de pesos abertos; os preenchidos são estimativas do IKP para modelos fechados, com margem de cerca de 3× para cada lado (intervalo de 90%). A linha tracejada é a tendência de melhor ajuste dos pontos mostrados; a faixa sombreada é um desvio-padrão em torno dela (cerca de dois terços deles).',
       source: 'Estimativas do IKP',
       published: 'publicado',
       estimated: 'estimado',

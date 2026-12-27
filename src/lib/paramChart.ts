@@ -47,6 +47,27 @@ export async function loadParamChart(pinId: number): Promise<ParamChartData | nu
   }
 }
 
+// The least-squares line of log10(parameters) on release date over `points`, as
+// its sizes at the first and last date: an exponential trend on the log axis.
+// `spread` is the factor one standard deviation of the residuals lies above or
+// below the line (the chart's band). Null under two release days.
+export function paramTrend(points: Pick<ParamPoint, 'date' | 'params'>[]): { from: string; to: string; start: number; end: number; spread: number } | null {
+  const xs = points.map((p) => Date.parse(p.date));
+  const ys = points.map((p) => Math.log10(p.params));
+  const mean = (v: number[]) => v.reduce((a, b) => a + b, 0) / v.length;
+  const mx = mean(xs);
+  const my = mean(ys);
+  const sxx = xs.reduce((a, x) => a + (x - mx) ** 2, 0);
+  if (!sxx) return null;
+  const slope = xs.reduce((a, x, i) => a + (x - mx) * (ys[i] - my), 0) / sxx;
+  const at = (x: number) => 10 ** (my + slope * (x - mx));
+  const sd = Math.sqrt(mean(xs.map((x, i) => (ys[i] - Math.log10(at(x))) ** 2)));
+  const days = points.map((p) => p.date).sort();
+  const from = days[0];
+  const to = days[days.length - 1];
+  return { from, to, start: at(Date.parse(from)), end: at(Date.parse(to)), spread: 10 ** sd };
+}
+
 // Billions of parameters as "270M", "8B", "540B", "1.6T".
 export function showParams(billions: number): string {
   const short = (v: number) => String(Number(v.toPrecision(2)));

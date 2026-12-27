@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { showParams } from '@/lib/paramChart';
+import { paramTrend, showParams } from '@/lib/paramChart';
 import { buildParamChart, parseCalibration } from './paramChart';
 
 const models = parseCalibration({
@@ -26,6 +26,13 @@ describe('parameter chart', () => {
 
   it('draws the field with nothing pinned for a model the study lacks', () => {
     expect(buildParamChart(models, dates, 'GPT-6 Released').pinned).toBeNull();
+  });
+
+  it('fits an exponential trend', () => {
+    const t = paramTrend([{ date: '2025-01-01', params: 10 }, { date: '2025-01-11', params: 100 }, { date: '2025-01-21', params: 1000 }])!;
+    expect([t.from, t.to, Math.round(t.start), Math.round(t.end)]).toEqual(['2025-01-01', '2025-01-21', 10, 1000]);
+    expect(t.spread).toBeCloseTo(1);
+    expect(paramTrend([{ date: '2025-01-01', params: 10 }])).toBeNull();
   });
 
   it('writes sizes short', () => {

@@ -819,7 +819,7 @@ const vi: Messages = {
       headingSince: 'Quy mô mô hình từ {year}',
       alt: '{count} mô hình AI theo ngày phát hành và số tham số. Ghim này: {model}.',
       params: 'Số tham số (thang log)',
-      note: 'Chấm rỗng là số liệu công bố của mô hình trọng số mở; chấm đặc là ước tính của IKP cho mô hình đóng, sai số khoảng 3 lần theo cả hai hướng (khoảng 90%).',
+      note: 'Chấm rỗng là số liệu công bố của mô hình trọng số mở; chấm đặc là ước tính của IKP cho mô hình đóng, sai số khoảng 3 lần theo cả hai hướng (khoảng 90%). Đường nét đứt là xu hướng khớp nhất với các điểm đang hiển thị; dải tô bóng là một độ lệch chuẩn quanh đường đó (khoảng hai phần ba số điểm).',
       source: 'Ước tính IKP',
       published: 'đã công bố',
       estimated: 'ước tính',

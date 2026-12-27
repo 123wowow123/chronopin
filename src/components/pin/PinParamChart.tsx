@@ -6,7 +6,7 @@ import { Icon } from "@/components/ui/Icon";
 import Link from "@/components/ui/Link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useT } from "@/lib/client/i18n";
-import { loadParamChart, showParams, type ParamChartData, type ParamPoint } from "@/lib/paramChart";
+import { loadParamChart, paramTrend, showParams, type ParamChartData, type ParamPoint } from "@/lib/paramChart";
 
 // Model size against release date on a log axis, under the Capabilities chart on
 // an AI model pin's side panel: a published parameter count (open weights) is a
@@ -114,6 +114,7 @@ function Chart({
   // The other models of a two-model pin: lighter blue dots.
   const alsoPoints = data.points.filter((p) => data.also?.includes(p.key) && p.key !== data.pinned);
 
+  const trend = useMemo(() => paramTrend(data.points), [data]);
   const frame = useMemo(() => {
     const times = data.points.map((p) => time(p.date));
     const sizes = data.points.map((p) => p.params);
@@ -122,12 +123,13 @@ function Chart({
       if (p.key !== data.pinned && !data.also?.includes(p.key)) continue;
       if (p.low != null && p.high != null) sizes.push(p.low, p.high);
     }
+    if (trend) sizes.push(Math.min(trend.start, trend.end) / trend.spread, Math.max(trend.start, trend.end) * trend.spread);
     const t0 = Math.min(...times) - 20 * DAY;
     const t1 = Math.max(...times) + 20 * DAY;
     const lo = Math.log10(Math.min(...sizes)) - 0.15;
     const hi = Math.log10(Math.max(...sizes)) + 0.25;
     return { t0, t1, lo, hi };
-  }, [data]);
+  }, [data, trend]);
   const x = (day: string) =>
     PAD.left + ((time(day) - frame.t0) / (frame.t1 - frame.t0 || 1)) * PLOT.w;
   const y = (v: number) =>
@@ -327,6 +329,31 @@ function Chart({
             >
               {t("pin.paramChart.params")}
             </text>
+
+            {trend ? (
+              <polygon
+                points={[
+                  [trend.from, trend.start * trend.spread],
+                  [trend.to, trend.end * trend.spread],
+                  [trend.to, trend.end / trend.spread],
+                  [trend.from, trend.start / trend.spread],
+                ]
+                  .map(([day, size]) => `${x(day as string).toFixed(1)},${y(size as number).toFixed(1)}`)
+                  .join(" ")}
+                className="fill-ink/10"
+              />
+            ) : null}
+            {trend ? (
+              <line
+                x1={x(trend.from)}
+                y1={y(trend.start)}
+                x2={x(trend.to)}
+                y2={y(trend.end)}
+                className="stroke-subtle"
+                strokeWidth="1.5"
+                strokeDasharray="6 4"
+              />
+            ) : null}
 
             {data.points
               .filter((p) => p.key !== data.pinned && !alsoPoints.includes(p))

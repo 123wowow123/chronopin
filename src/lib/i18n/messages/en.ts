@@ -820,7 +820,7 @@ const en = {
       headingSince: 'Model size since {year}',
       alt: '{count} AI models by release date against parameter count. This pin: {model}.',
       params: 'Parameters (log scale)',
-      note: 'Hollow dots are published counts of open-weights models; filled dots are IKP estimates for closed models, accurate to about 3× either way (90% interval).',
+      note: 'Hollow dots are published counts of open-weights models; filled dots are IKP estimates for closed models, accurate to about 3× either way (90% interval). The dashed line is the best-fit trend of the dots shown; the shaded band is one standard deviation around it (about two thirds of them).',
       source: 'IKP estimates',
       published: 'published',
       estimated: 'estimated',

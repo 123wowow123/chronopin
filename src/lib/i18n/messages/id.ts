@@ -820,7 +820,7 @@ const id: Messages = {
       headingSince: 'Ukuran model sejak {year}',
       alt: '{count} model AI menurut tanggal rilis dan jumlah parameter. Pin ini: {model}.',
       params: 'Parameter (skala log)',
-      note: 'Titik berongga adalah angka terpublikasi model berbobot terbuka; titik penuh adalah perkiraan IKP untuk model tertutup, dengan rentang sekitar 3× ke atas atau ke bawah (interval 90%).',
+      note: 'Titik berongga adalah angka terpublikasi model berbobot terbuka; titik penuh adalah perkiraan IKP untuk model tertutup, dengan rentang sekitar 3× ke atas atau ke bawah (interval 90%). Garis putus-putus adalah tren paling pas untuk titik yang ditampilkan; pita arsir adalah satu simpangan baku di sekitarnya (sekitar dua pertiga titik).',
       source: 'Perkiraan IKP',
       published: 'dipublikasikan',
       estimated: 'perkiraan',

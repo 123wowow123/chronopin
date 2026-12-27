@@ -815,7 +815,7 @@ const es: Messages = {
       headingSince: 'Tamaño de los modelos desde {year}',
       alt: '{count} modelos de IA por fecha de lanzamiento frente a su número de parámetros. Este pin: {model}.',
       params: 'Parámetros (escala logarítmica)',
-      note: 'Los puntos huecos son cifras publicadas de modelos de pesos abiertos; los rellenos son estimaciones de IKP para modelos cerrados, con un margen de unas 3× en cada sentido (intervalo del 90 %).',
+      note: 'Los puntos huecos son cifras publicadas de modelos de pesos abiertos; los rellenos son estimaciones de IKP para modelos cerrados, con un margen de unas 3× en cada sentido (intervalo del 90 %). La línea discontinua es la tendencia de mejor ajuste de los puntos mostrados; la banda sombreada es una desviación estándar a su alrededor (unos dos tercios de ellos).',
       source: 'Estimaciones de IKP',
       published: 'publicado',
       estimated: 'estimado',

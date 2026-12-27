@@ -815,7 +815,7 @@ const de: Messages = {
       headingSince: 'Modellgröße seit {year}',
       alt: '{count} KI-Modelle nach Erscheinungsdatum und Parameterzahl. Dieser Pin: {model}.',
       params: 'Parameter (logarithmisch)',
-      note: 'Hohle Punkte sind veröffentlichte Werte offener Modelle; gefüllte sind IKP-Schätzungen für geschlossene Modelle, genau auf etwa Faktor 3 in beide Richtungen (90-%-Intervall).',
+      note: 'Hohle Punkte sind veröffentlichte Werte offener Modelle; gefüllte sind IKP-Schätzungen für geschlossene Modelle, genau auf etwa Faktor 3 in beide Richtungen (90-%-Intervall). Die gestrichelte Linie ist die Ausgleichsgerade der gezeigten Punkte; das schattierte Band zeigt eine Standardabweichung darum (etwa zwei Drittel der Punkte).',
       source: 'IKP-Schätzungen',
       published: 'veröffentlicht',
       estimated: 'geschätzt',

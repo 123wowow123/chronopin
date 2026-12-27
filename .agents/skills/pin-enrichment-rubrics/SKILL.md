@@ -94,7 +94,8 @@ The "Model size since 2025" sidebar chart under Capabilities (`PinParamChart`, `
 `src/server/paramChart.ts`) **must stay current as AI model pins are added or updated**. It is built on view from the IKP
 study's `https://01.me/research/ikp/data/calibration.json` and the current pins (server caches 1h for the study, 5 min
 for the pin index; the response 1h), so there is nothing to save or replay. Published open-weights counts are hollow
-dots, IKP estimates for closed models filled; the pin's thread is red. Video model pins get no chart.
+dots, IKP estimates for closed models filled; the pin's thread is red. The dashed
+best-fit line and its one-standard-deviation band (`paramTrend`) are computed from the dots shown, so they refit by themselves. Video model pins get no chart.
 
 After creating or updating a language-model pin, including in the 06:00/18:00 news job:
 - **Title**: it must name the exact model ("Claude Opus 5.5 Released"). The pinned dot, the dot's link and the red

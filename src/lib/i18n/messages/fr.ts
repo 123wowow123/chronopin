@@ -815,7 +815,7 @@ const fr: Messages = {
       headingSince: 'Taille des modèles depuis {year}',
       alt: '{count} modèles d’IA par date de sortie selon leur nombre de paramètres. Ce pin : {model}.',
       params: 'Paramètres (échelle logarithmique)',
-      note: 'Les points creux sont les chiffres publiés des modèles à poids ouverts ; les points pleins sont des estimations IKP pour les modèles fermés, précises à un facteur 3 environ (intervalle à 90 %).',
+      note: 'Les points creux sont les chiffres publiés des modèles à poids ouverts ; les points pleins sont des estimations IKP pour les modèles fermés, précises à un facteur 3 environ (intervalle à 90 %). La ligne en pointillés est la tendance la mieux ajustée aux points affichés ; la bande ombrée représente un écart-type de part et d’autre (environ les deux tiers des points).',
       source: 'Estimations IKP',
       published: 'publié',
       estimated: 'estimé',

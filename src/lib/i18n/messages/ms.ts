@@ -820,7 +820,7 @@ const ms: Messages = {
       headingSince: 'Saiz model sejak {year}',
       alt: '{count} model AI mengikut tarikh keluaran dan bilangan parameter. Pin ini: {model}.',
       params: 'Parameter (skala log)',
-      note: 'Titik berongga ialah angka yang diterbitkan bagi model pemberat terbuka; titik penuh ialah anggaran IKP bagi model tertutup, dengan julat kira-kira 3× ke atas atau ke bawah (selang 90%).',
+      note: 'Titik berongga ialah angka yang diterbitkan bagi model pemberat terbuka; titik penuh ialah anggaran IKP bagi model tertutup, dengan julat kira-kira 3× ke atas atau ke bawah (selang 90%). Garis putus-putus ialah arah aliran padanan terbaik bagi titik yang ditunjukkan; jalur berlorek ialah satu sisihan piawai di sekelilingnya (kira-kira dua pertiga titik).',
       source: 'Anggaran IKP',
       published: 'diterbitkan',
       estimated: 'anggaran',

@@ -813,7 +813,7 @@ const it: Messages = {
       headingSince: 'Dimensione dei modelli dal {year}',
       alt: '{count} modelli di IA per data di uscita e numero di parametri. Questo pin: {model}.',
       params: 'Parametri (scala logaritmica)',
-      note: 'I punti vuoti sono i dati pubblicati dei modelli a pesi aperti; quelli pieni sono stime IKP per i modelli chiusi, con un margine di circa 3× in entrambe le direzioni (intervallo al 90%).',
+      note: 'I punti vuoti sono i dati pubblicati dei modelli a pesi aperti; quelli pieni sono stime IKP per i modelli chiusi, con un margine di circa 3× in entrambe le direzioni (intervallo al 90%). La linea tratteggiata è la tendenza che meglio si adatta ai punti mostrati; la fascia ombreggiata è una deviazione standard attorno (circa due terzi dei punti).',
       source: 'Stime IKP',
       published: 'pubblicato',
       estimated: 'stimato',
