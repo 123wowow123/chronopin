@@ -6,11 +6,13 @@ import log from './util/log';
 
 const THUMB_CONTAINER = 'thumb';
 const R2_PREFIX = `${THUMB_CONTAINER}/`;
+const R2_PUBLIC_PREFIX = 'https://img.chronopin.com/thumb/';
 
 let thumbContainer: ContainerClient | null = null;
 let r2Client: S3Client | null = null;
 
 export function isR2Enabled(): boolean {
+  if (process.env.NODE_ENV !== 'production' && process.env.USE_R2 !== '1') return false;
   return Boolean(config.r2.bucket && config.r2.endpoint && config.r2.accessKeyId && config.r2.secretAccessKey);
 }
 
@@ -56,7 +58,7 @@ export function deleteThumbContainer() {
 }
 
 export function getBlobUrl(fileName: string) {
-  if (isR2Enabled()) return thumbUrlPrefix + fileName;
+  if (isR2Enabled()) return R2_PUBLIC_PREFIX + fileName;
   return getThumbContainer().getBlockBlobClient(fileName).url;
 }
 

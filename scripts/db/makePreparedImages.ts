@@ -15,8 +15,10 @@
 import '../env';
 import { execFileSync } from 'node:child_process';
 import { parseArgs } from 'node:util';
+import { ListObjectsV2Command, GetObjectCommand, S3Client } from '@aws-sdk/client-s3';
 import { BlobServiceClient } from '@azure/storage-blob';
 import config from '@/server/config';
+import { deleteThumb, isR2Enabled } from '@/server/azureBlob';
 import { PREPARED_PREFIXES, PREPARED_ROOT, PREPARED_WIDTHS, isPreparableName, preparedName } from '@/lib/preparedImage';
 import { uploadPreparedRenditions } from '@/server/preparedImages';
 
@@ -36,19 +38,50 @@ if (prefixes.some((prefix) => prefix !== PREPARED_ROOT && !PREPARED_PREFIXES.som
 const limit = values.limit ? Number(values.limit) : Infinity;
 const concurrency = Number(values.concurrency);
 
-const connection = values.prod
-  ? execFileSync('az', ['storage', 'account', 'show-connection-string', '--subscription', SUB, '-n', 'chronopin', '--query', 'connectionString', '-o', 'tsv'], { encoding: 'utf8' }).trim()
-  : config.azureStorage.connectionString;
-const container = BlobServiceClient.fromConnectionString(connection).getContainerClient('thumb');
+if (values.prod) process.env.USE_R2 = '1';
+const useR2 = values.prod && isR2Enabled();
+const r2 = useR2
+  ? new S3Client({
+      region: 'auto',
+      endpoint: config.r2.endpoint,
+      credentials: { accessKeyId: config.r2.accessKeyId, secretAccessKey: config.r2.secretAccessKey },
+    })
+  : null;
+const container = useR2
+  ? null
+  : BlobServiceClient.fromConnectionString(
+      values.prod
+        ? execFileSync('az', ['storage', 'account', 'show-connection-string', '--subscription', SUB, '-n', 'chronopin', '--query', 'connectionString', '-o', 'tsv'], { encoding: 'utf8' }).trim()
+        : config.azureStorage.connectionString,
+    ).getContainerClient('thumb');
 
 // The blobs under a scope: a folder's whole tree, or (root) only the
 // top-level files, without walking every folder.
-async function* list(prefix: string) {
-  if (prefix === PREPARED_ROOT || prefix.endsWith('/' + PREPARED_ROOT)) {
-    const at = prefix === PREPARED_ROOT ? '' : prefix.slice(0, -PREPARED_ROOT.length);
-    for await (const item of container.listBlobsByHierarchy('/', { prefix: at })) if (item.kind === 'blob') yield item;
+async function* list(prefix: string): AsyncGenerator<{ name: string; properties: { lastModified: Date } }> {
+  const flat = prefix === PREPARED_ROOT || prefix.endsWith('/' + PREPARED_ROOT);
+  const at = flat ? (prefix === PREPARED_ROOT ? '' : prefix.slice(0, -PREPARED_ROOT.length)) : prefix;
+  if (r2) {
+    let token: string | undefined;
+    do {
+      const page = await r2.send(new ListObjectsV2Command({
+        Bucket: config.r2.bucket,
+        Prefix: `thumb/${at}`,
+        Delimiter: flat ? '/' : undefined,
+        ContinuationToken: token,
+      }));
+      for (const obj of page.Contents ?? []) {
+        if (obj.Key?.startsWith('thumb/') && obj.LastModified) {
+          yield { name: obj.Key.slice('thumb/'.length), properties: { lastModified: obj.LastModified } };
+        }
+      }
+      token = page.IsTruncated ? page.NextContinuationToken : undefined;
+    } while (token);
+    return;
+  }
+  if (flat) {
+    for await (const item of container!.listBlobsByHierarchy('/', { prefix: at })) if (item.kind === 'blob') yield item;
   } else {
-    yield* container.listBlobsFlat({ prefix });
+    yield* container!.listBlobsFlat({ prefix });
   }
 }
 // Rendition name -> when it was written.
@@ -99,14 +132,17 @@ async function pool<T>(items: T[], run: (item: T) => Promise<void>, label: (item
   }));
 }
 await pool(work, async (item) => {
-  const original = await container.getBlobClient(item.name).downloadToBuffer();
+  const original = r2
+    ? Buffer.from(await (await r2.send(new GetObjectCommand({ Bucket: config.r2.bucket, Key: `thumb/${item.name}` }))).Body!.transformToByteArray())
+    : await container!.getBlobClient(item.name).downloadToBuffer();
   // Awaited first: `made += await` reads `made` before the await and loses
   // the other workers' counts.
   const count = await uploadPreparedRenditions(container, item.name, original, { widths: item.widths, replace: item.replace });
   made += count;
 }, (item) => item.name);
 await pool(removals, async (name) => {
-  if ((await container.getBlockBlobClient(name).deleteIfExists()).succeeded) deleted++;
+  if (r2) { await deleteThumb(name); deleted++; }
+  else if ((await container!.getBlockBlobClient(name).deleteIfExists()).succeeded) deleted++;
 }, (name) => name);
 console.log(`${made} renditions made and verified, ${deleted} orphaned renditions deleted.`);
 if (failures.length) {

@@ -1,14 +1,12 @@
-// Upload specials photos to the production public thumb container before
-// switching the catalogs. Requires the existing Azure CLI login.
-import { execFileSync } from 'node:child_process';
+// Upload specials photos to production Cloudflare R2 (img.chronopin.com/thumb/) before
+// switching the catalogs. Uses R2_* from .env.local.
+import '../env';
+process.env.USE_R2 = '1';
 import { createHash } from 'node:crypto';
 import { readFile, writeFile, unlink } from 'node:fs/promises';
-import { BlobServiceClient, StorageSharedKeyCredential } from '@azure/storage-blob';
+import { getBlobUrl, isR2Enabled, thumbExists, uploadThumb } from '@/server/azureBlob';
 
-const account = 'chronopin';
-const origin = `https://${account}.blob.core.windows.net`;
-const key = execFileSync('az', ['storage', 'account', 'keys', 'list', '--subscription', '9cbdc0e0-b85f-4267-b19a-6fd55f4e2af5', '-n', account, '--query', '[0].value', '-o', 'tsv'], { encoding: 'utf8' }).trim();
-const container = new BlobServiceClient(origin, new StorageSharedKeyCredential(account, key)).getContainerClient('thumb');
+if (!isR2Enabled()) throw new Error('Missing R2_ENDPOINT / R2_BUCKET / R2_ACCESS_KEY_ID / R2_SECRET_ACCESS_KEY in .env.local');
 const catalogs = ['src/server/data/restaurantMenus.json', 'src/server/data/restaurantSpecials.json'];
 const loaded = await Promise.all(catalogs.map(async (path) => ({ path, records: JSON.parse(await readFile(path, 'utf8')) })));
 const replacements = new Map<string, string>();
@@ -19,18 +17,15 @@ for (const { records } of loaded) {
     const buffer = await readFile(`public${src}`);
     const hash = createHash('sha256').update(buffer).digest('hex');
     const name = src.slice(1).replace(/\.webp$/, `-${hash.slice(0, 16)}.webp`);
-    const blob = container.getBlockBlobClient(name);
-    if (!(await blob.exists())) {
-      await blob.uploadData(buffer, {
-        conditions: { ifNoneMatch: '*' },
-        blobHTTPHeaders: { blobContentType: 'image/webp', blobCacheControl: 'public, max-age=31536000, immutable' },
-      });
+    if (!(await thumbExists(name))) {
+      await uploadThumb(name, buffer, 'image/webp', 'public, max-age=31536000, immutable');
     }
-    const response = await fetch(blob.url);
+    const url = getBlobUrl(name);
+    const response = await fetch(url);
     if (!response.ok || response.headers.get('content-type') !== 'image/webp') throw new Error(`Photo is not publicly available: ${name}`);
     const remote = Buffer.from(await response.arrayBuffer());
     if (createHash('sha256').update(remote).digest('hex') !== hash) throw new Error(`Photo verification failed: ${name}`);
-    replacements.set(src, blob.url);
+    replacements.set(src, url);
     console.log(`Verified ${name}`);
   }
 }

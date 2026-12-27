@@ -8,8 +8,7 @@ description: >-
 # Pin media storage
 
 ## Rules
-- Pin images go in **Azure Blob Storage**. Never add pin photos or generated thumbnails to Git. Keep blob URLs,
-  source URLs, credits and metadata in the repo. UI icons and logos may stay in Git.
+- Production pin images go in **Cloudflare R2** (`chronopin-thumb` bucket under `thumb/`, served at `https://img.chronopin.com/thumb/...`; local dev still uses Azurite). Server uploads via `src/server/azureBlob.ts` and the upload scripts (`scripts/restaurants/uploadDishPhotos.ts`, `uploadSpecialPhotos.ts`, `uploadPinPhotos.ts`, `npm run images:prepared -- --prod`) use R2 automatically when `R2_*` is set in `.env.local` / `env.prod.list`. Never add pin photos or generated thumbnails to Git. Keep public URLs, source URLs, credits and metadata in the repo. UI icons and logos may stay in Git.
 - Use ignored temp files while sourcing/uploading. **Verify the public blob downloads** (plain curl) before
   removing a local file or switching a live pin reference.
 - Credit the source page, photographer or operator, and keep captions accurate. `Medium` stores attribution in

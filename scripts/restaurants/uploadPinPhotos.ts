@@ -1,18 +1,17 @@
-// Move restaurant pin assets out of Git. Requires an existing Azure CLI login.
+// Move restaurant pin assets out of Git into production Cloudflare R2 (img.chronopin.com/thumb/).
 // --update-prod also migrates production Medium rows using .scrape/admin.token.
-import { execFileSync } from 'node:child_process';
+import '../env';
+process.env.USE_R2 = '1';
 import { createHash } from 'node:crypto';
 import { readdir, readFile, writeFile, unlink } from 'node:fs/promises';
-import { BlobServiceClient, StorageSharedKeyCredential } from '@azure/storage-blob';
 import sharp from 'sharp';
+import { getBlobUrl, isR2Enabled, thumbExists, uploadThumb } from '@/server/azureBlob';
 
 const root = 'https://www.chronopin.com';
 const updateProd = process.argv.includes('--update-prod');
 if (!updateProd) throw new Error('Use --update-prod to migrate live pin references before removing image files.');
+if (!isR2Enabled()) throw new Error('Missing R2_ENDPOINT / R2_BUCKET / R2_ACCESS_KEY_ID / R2_SECRET_ACCESS_KEY in .env.local');
 const token = updateProd ? (await readFile('.scrape/admin.token', 'utf8')).trim() : '';
-const account = 'chronopin';
-const key = execFileSync('az', ['storage', 'account', 'keys', 'list', '--subscription', '9cbdc0e0-b85f-4267-b19a-6fd55f4e2af5', '-n', account, '--query', '[0].value', '-o', 'tsv'], { encoding: 'utf8' }).trim();
-const container = new BlobServiceClient(`https://${account}.blob.core.windows.net`, new StorageSharedKeyCredential(account, key)).getContainerClient('thumb');
 // A plain directory walk: ripgrep is not installed on every machine.
 const files = (await readdir('public/restaurant-images', { recursive: true, withFileTypes: true })).filter((entry) => entry.isFile()).map((entry) => `${entry.parentPath}/${entry.name}`);
 const mapping = new Map<string, string>();
@@ -27,19 +26,16 @@ await batch(files, async file => {
   const hash = createHash('sha256').update(data).digest('hex');
   const localPath = file.slice('public'.length);
   const name = localPath.slice(1).replace(/\.webp$/, `-${hash.slice(0, 16)}.webp`);
-  const blob = container.getBlockBlobClient(name);
-  if (!(await blob.exists())) await blob.uploadData(data, {
-    conditions: {ifNoneMatch: '*'},
-    blobHTTPHeaders: {blobContentType: 'image/webp', blobCacheControl: 'public, max-age=31536000, immutable'},
-  });
-  const response = await fetch(blob.url, {signal: AbortSignal.timeout(30_000)});
+  if (!(await thumbExists(name))) await uploadThumb(name, data, 'image/webp', 'public, max-age=31536000, immutable');
+  const url = getBlobUrl(name);
+  const response = await fetch(url, {signal: AbortSignal.timeout(30_000)});
   if (!response.ok) throw new Error(`Blob download failed (${response.status}): ${name}`);
   const remote = Buffer.from(await response.arrayBuffer());
   if (createHash('sha256').update(remote).digest('hex') !== hash) throw new Error(`Blob bytes differ: ${name}`);
   await sharp(remote).raw().toBuffer();
-  mapping.set(localPath, blob.url);
-  records.push({previousPath: localPath, blobUrl: blob.url, sha256: hash, bytes: data.length});
-  if (records.length % 50 === 0) console.log(`Verified ${records.length}/${files.length} Azure uploads`);
+  mapping.set(localPath, url);
+  records.push({previousPath: localPath, blobUrl: url, sha256: hash, bytes: data.length});
+  if (records.length % 50 === 0) console.log(`Verified ${records.length}/${files.length} R2 uploads`);
 });
 async function api(path: string, method = 'GET', body?: unknown) {
   const response = await fetch(root + path, {
