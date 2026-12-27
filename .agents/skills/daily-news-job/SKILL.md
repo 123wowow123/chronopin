@@ -13,6 +13,10 @@ Authoritative detail lives in `docs/okf/scraping/daily-jobs.md` (see `#keep-pins
 `### factoryProfiles`, `### modelRubrics`, `### predictionMarkets`). Read the relevant section before acting.
 Job pins and edits must reach production (www.chronopin.com), not only local.
 
+## Component price history
+
+The scheduler handles PC component prices independently at midnight. Manual midnight runs refresh automatically. Check the `refresh_component_prices` action for missing series. See `docs/okf/scraping/daily-jobs.md#componentprices` for price-only recovery. Do not confuse these retail prices with hourly Ornn rentals.
+
 ## Standing authorizations (AGENTS.md, owner instructions 2026-10-13 and 2026-10-28)
 
 - Apply routine, researched updates **without asking again**: sentiment scores, event/ticket readings,

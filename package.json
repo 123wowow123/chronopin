@@ -109,6 +109,7 @@
     "sports:tournaments": "tsx scripts/sports/tournaments.ts",
     "astronomy:eclipses": "tsx scripts/astronomy/eclipses.ts",
     "trends:discover": "tsx scripts/trends/discover.ts",
+    "jobs:prices": "tsx scripts/jobs/componentPrices.ts",
     "jobs:run": "tsx scripts/jobs/run.ts",
     "jobs:export": "tsx scripts/jobs/exportRun.ts",
     "jobs:mcp": "tsx scripts/jobs/mcp.ts",

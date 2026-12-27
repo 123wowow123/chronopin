@@ -67,7 +67,7 @@ import { PinPlace } from '@/components/pin/PinPlace';
 import { PinRestaurantMenu } from '@/components/pin/PinRestaurantMenu';
 import { PinRestaurantDetails } from '@/components/pin/PinRestaurantDetails';
 import { PriceLinks } from '@/components/pin/PriceLinks';
-import { ComponentPrices } from '@/components/pin/ComponentPrices';
+import { DailyComponentPrices } from '@/components/pin/DailyComponentPrices';
 import { PinSeriesChart } from '@/components/pin/PinSeriesChart';
 import { PinPlayersChart } from '@/components/pin/PinPlayersChart';
 import { PinEarningsTrends } from '@/components/pin/PinEarningsTrends';
@@ -362,9 +362,9 @@ async function PinContent({ params, searchParams }: Pick<Props, 'params' | 'sear
           {/* An earnings pin's EPS-vs-estimate and revenue-vs-earnings charts (Nasdaq), as on Yahoo Finance. */}
           {pin.tags?.some((tag) => tag.name === 'Earnings') ? <PinEarningsTrends pinId={pin.id} /> : null}
           {gameInfo ? <PinGameInfo info={gameInfo} t={t} className="mt-4" /> : null}
-          <ComponentPrices title={pin.originalTitle || pin.title} description={pin.description ?? undefined} t={t}>
+          <DailyComponentPrices title={pin.originalTitle || pin.title} description={pin.description ?? undefined} t={t}>
             <Suspense fallback={null}><PriceLinks current={pin.id} label={t('pin.morePrices')} /></Suspense>
-          </ComponentPrices>
+          </DailyComponentPrices>
           <PinSales rows={sales} t={t} className="mt-4" />
           <PinModelChart pinId={pin.id} has={modelChart} className="mt-4" />
           <PinEciChart pinId={pin.id} has={modelChart} since={2025} className="mt-4" />

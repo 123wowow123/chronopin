@@ -31,3 +31,10 @@ it.each([
 it.each(['Ram 1500', 'LPDDR5X', 'GDDR5', 'solid-state battery', 'i9-14900KF', '512GB NVMe SSD', '8GB DDR4'])('skips %s', title => {
   expect(componentModels(title)).toEqual([]);
 });
+
+it('keeps monthly GPU history and shows a new dated price with both sources', () => {
+  const history = [{ label: 'RTX 5070', points: [{ x: '2027-01-02', value: 849.99 }] }];
+  const html = renderToStaticMarkup(<ComponentPrices title="RTX 5070" history={history} t={createTranslator(en, 'en')} />);
+  for (const label of ['TechSpot', 'rtx.live', 'Jan 2', '2026–2027', '$849.99', '$900']) expect(html).toContain(label);
+  expect(html).not.toContain('$600');
+});

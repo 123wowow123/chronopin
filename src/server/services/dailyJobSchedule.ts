@@ -1,4 +1,5 @@
 import { dueSlot } from '@/lib/dailyJobs';
+import { priceSchedule, runPriceSlot } from '../jobs/componentPriceRun';
 import { runJob } from '../jobs';
 import { getDailyJobs } from '../model/appSetting';
 import JobRun from '../model/jobRun';
@@ -23,11 +24,16 @@ export async function checkDailyJobs(now = new Date()): Promise<void> {
     const slot = job.enabled ? dueSlot(job, now) : null;
     return slot ? [{ job, slot }] : [];
   });
-  if (!due.length) return;
+  // Production owns the clock. A developer's running server must not race it
+  // through JOBS_PROD_BASE. Manual price and midnight runs still work locally.
+  const priceClock = process.env.COMPONENT_PRICE_SCHEDULE ?? (process.env.NODE_ENV === 'production' ? 'on' : 'off');
+  const prices = priceClock === 'on' ? dueSlot(priceSchedule, now) : null;
+  if (!due.length && !prices) return;
   await JobRun.closeAbandoned();
   if (await JobRun.anyRunning()) return;
   g.__chronopinDailyJobBusy = true;
   try {
+    if (prices) await runPriceSlot(prices.key);
     // A slot stays due for its whole catch-up window after it has run (a
     // monthly one for a day), so one already claimed must not hide the next.
     for (const { job, slot } of due) {

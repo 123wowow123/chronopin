@@ -665,3 +665,13 @@ export async function localForecastCopy(pin: PinJson, evidencePins: PinJson[], f
   return { pinId, forecast: { ...forecast, evidence } };
 }
 
+
+// Read before merging and after publishing so a local run preserves production history.
+export async function retailForecastRow(slug: string) {
+  if (!prodBase() || !/^pc-retail-(cpu|ram|ssd|rtx|radeon)$/.test(slug)) throw new Error('Invalid retail price target');
+  const response = await call<{rows: {slug: string; snapshot: import('@/lib/industryForecast').ForecastLine[]}[]}>(
+    'GET', '/api/admin/db/IndustryForecast?slug=' + slug, { token: await adminToken('component prices'), timeoutMs: 20000 },
+  );
+  if (response.rows.some(r => r.slug !== slug)) throw new Error('Unexpected retail forecast response');
+  return response.rows[0];
+}

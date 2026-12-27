@@ -85,3 +85,21 @@ export function componentTrends(title: string, description = '') {
   return trends;
 }
 export const componentModels = (title: string) => componentTrends(title).map(t => t.name);
+
+// Each provider publishes a dated history table. Its product list can rotate.
+export const feeds = {
+  cpu: { host: 'cpu.live', title: 'Desktop CPUs', names: cpus.map(([, name]) => name) },
+  rtx: { host: 'rtx.live', title: 'GeForce GPUs', names: Object.keys(prices).filter(n => n.startsWith('RTX')) },
+  radeon: { host: 'vga.live', title: 'Radeon GPUs', names: Object.keys(prices).filter(n => n.startsWith('RX')) },
+  ram: { host: 'rams.live', title: 'Desktop memory kits', names: Object.entries(memory).flatMap(([ddr, sizes]) =>
+    Object.keys(sizes).map(size => ddr + ' · ' + size + ' GB')) },
+  ssd: { host: 'ssd.live', title: 'Internal SSDs', names: [...Object.keys(nvme).map(size => 'NVMe · ' + size + ' TB'), 'SATA · 2 TB'] },
+};
+export type Feed = keyof typeof feeds;
+export const feedKeys = Object.keys(feeds) as Feed[];
+export const retailSlug = (key: Feed) => 'pc-retail-' + key;
+export const trendUrl = (key: Feed) => 'https://' + feeds[key].host + '/price-trends';
+export function productUrl(key: Feed, name: string) {
+  const path = key === 'cpu' ? 'processors/' : key === 'rtx' ? 'gpus/geforce-' : 'gpus/radeon-';
+  return 'https://' + feeds[key].host + '/' + path + name.toLowerCase().replaceAll(' ', '-');
+}

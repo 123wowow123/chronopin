@@ -1431,6 +1431,12 @@ mechanism; queue a specific evidence gap only. The save also pushes to productio
 
 Owner, 2026-11-23: listed-company and market-wide events are always scored (pin 21096, Nvidia reinstating Huang, was missed). Score CEO/board changes, earnings, deals, rulings, macro releases and ticker-moving prediction-market pins each run, scan the run's own new pins too, and re-PUT `/api/pins/:id/market-impact` if the card stays stale after the save. See `daily-news-job` "Market-moving pins are always scored".
 
+### componentPrices
+
+At midnight in America/Los_Angeles the production daily scheduler claims a separate `componentPrices` slot. It runs without an LLM even when the news jobs are disabled. The usual two-hour catch-up window applies. Set `COMPONENT_PRICE_SCHEDULE=off` on a secondary server to disable its clock. Development defaults to off. A manually started midnight run also refreshes prices. For a price-only run use `npm run jobs:prices`.
+
+The job reads dated tables from [CPU](https://cpu.live/price-trends), [GeForce](https://rtx.live/price-trends), [Radeon](https://vga.live/price-trends), [RAM](https://rams.live/price-trends) and [SSD](https://ssd.live/price-trends). It uses dated product offers for CPUs and GPUs absent from the tables. The first three track store lows, the last two in-stock medians. It merges by model and source date into `IndustryForecast` rows prefixed `pc-retail-`. When JOBS_PROD_BASE is set it also merges and verifies production via the admin API. Missing lines retain previous observations. Check the job report for failed feeds. Pin charts use the latest four observations.
+
 ### industryForecasts
 
 **Reads** `industry_forecast_status` (every forecast panel: tags, FRED handles, newest survey day, projection points, earlier editions, sources, last check). See [industry-forecasts.md](../../industry-forecasts.md).

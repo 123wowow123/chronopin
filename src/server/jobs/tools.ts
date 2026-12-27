@@ -1538,6 +1538,13 @@ export async function runTool(name: string, input: Record<string, any>, ctx: Job
 export async function contextForRun(runId: number, job: { maxNewPins: number; maxUpdates: number | null }): Promise<JobContext> {
   const run = await JobRun.get(runId);
   if (!run) throw new Error(`No job run ${runId}`);
+  // Manually prepared and full runs share this entry point. Reattaching
+  // an MCP session to an open run must not trigger another network pass.
+  if (run.jobId === 'midnight' && run.trigger === 'manual' && run.status === 'running'
+      && !run.actions.some(a => a.tool === 'refresh_component_prices')) {
+    const { recordPriceRefresh } = await import('./componentPriceRun');
+    await recordPriceRefresh(runId);
+  }
   const count = (tool: string) => run.actions.filter((a) => a.tool === tool).length;
   return {
     runId,
