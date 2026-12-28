@@ -414,7 +414,7 @@ export const config = {
   // Everything but exempt route handlers, build assets and static files in public/.
   // robots.txt and sitemap.xml are let in for the bot count and nothing else.
   matcher: [
-    '/((?!_next/|\\.well-known/|api/(?:billing|bundle|premium|users|admin|advertise|auth|digest|push|scrape|ebay)(?:/|$)|auth/|logout|og/|embed/|upload/|pin-not-found|sw\\.js|manifest\\.webmanifest|icons/|favicon\\.ico|apple-touch-icon[^/]*\\.png|ads\\.txt|ads/|platforms/|restaurant-images/|privacy\\.html|termsofservice\\.html|(?:pachi-dodgeball|rescue-veggies|jinsei)(?:/|$)|[^/]+\\.(?:png|jpg|jpeg|gif|webp|avif|svg|ico|woff2?|css|map)$).*)',
+    '/((?!_next/|\\.well-known/|api/(?:billing|bundle|premium|users|admin|advertise|auth|digest|push|scrape|ebay)(?:/|$)|auth/|logout|og/|embed/|upload/|pin-not-found|sw\\.js|manifest\\.webmanifest|icons/|favicon\\.ico|apple-touch-icon[^/]*\\.png|ads\\.txt|ads/|platforms/|restaurant-images/|privacy\\.html|termsofservice\\.html|(?:pachi-dodgeball|(?:apps/)?rescue-veggies|jinsei)(?:/|$)|[^/]+\\.(?:png|jpg|jpeg|gif|webp|avif|svg|ico|woff2?|css|map)$).*)',
   ],
 };
 

@@ -67,6 +67,7 @@ const nextConfig: NextConfig = {
 
   async redirects() {
     return [
+      { source: '/rescue-veggies/:path*', destination: '/apps/rescue-veggies/:path*', permanent: true },
       // The watch page was already disabled in the Angular app; send old links home.
       { source: '/watch', destination: '/', permanent: true },
       // Following and preferences are tabs of the profile, as is the password form.
