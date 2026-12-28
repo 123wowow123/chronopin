@@ -60,13 +60,14 @@ const nextConfig: NextConfig = {
   async rewrites() {
     return [
       { source: '/jinsei', destination: '/jinsei/index.html' },
-      { source: '/pachi-dodgeball', destination: '/pachi-dodgeball/index.html' },
-      { source: '/pachi-dodgeball/privacy', destination: '/pachi-dodgeball/privacy.html' },
+      { source: '/apps/pachi-dodgeball', destination: '/apps/pachi-dodgeball/index.html' },
+      { source: '/apps/pachi-dodgeball/privacy', destination: '/apps/pachi-dodgeball/privacy.html' },
     ];
   },
 
   async redirects() {
     return [
+      { source: '/pachi-dodgeball/:path*', destination: '/apps/pachi-dodgeball/:path*', permanent: true },
       { source: '/rescue-veggies/:path*', destination: '/apps/rescue-veggies/:path*', permanent: true },
       // The watch page was already disabled in the Angular app; send old links home.
       { source: '/watch', destination: '/', permanent: true },
