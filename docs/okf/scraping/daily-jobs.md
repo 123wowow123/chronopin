@@ -187,6 +187,9 @@ prod's pin is the one the run worked on ([admin table API](../api/admin-db.md#jo
 
 # Rules every run follows
 
+* **Close research tabs.** Track the tabs each job opens. Close them when the
+  research is done and verify they are gone before finishing the run. Leave
+  existing tabs and any tabs the user opens alone.
 * **Write through the real API.** New pins use a curator; maintenance may use
   authenticated admin fallback while preserving the original author. The server signs a token for
   the curator desk (never a password, never a person's account), and the save
