@@ -712,7 +712,15 @@ Each `reason` is 30 to 400 characters in our own words, from a dated catalyst fo
 (earnings date, trial result, guidance, filing) or, when none turns up, the price and volume signal
 and the words "no dated catalyst found"; never invent a catalyst, and keep the numbers small
 (a projection from public news, not a price target or advice). Re-saving a ticker for the same week
-replaces it. **Trap:** a local "relation StockWeekForecast does not exist" error means migration
+keeps the original forecast and its creation date for scoring. The latest percentage, reason and update time change on each save.
+
+**Verify every 06:00 and 18:00 run.** After saving both picks and all forecast batches, run
+`npx tsx scripts/jobs/check-outlook.ts <run-id>`. This compares the public Trades response
+with the local picks and forecasts. Report the week, both symbols, latest percentages and
+update times. If verification fails, investigate and retry the affected save or report the
+specific gap. A repeated symbol still needs fresh reasoning and a new save.
+
+**Trap:** a local "relation StockWeekForecast does not exist" error means migration
 0279 is not applied here: run `npm run create:db` (local only) and save again; the production save
 is separate and was already working.
 

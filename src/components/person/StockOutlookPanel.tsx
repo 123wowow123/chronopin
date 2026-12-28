@@ -38,9 +38,26 @@ export function StockOutlookPanel({ className = '' }: { className?: string }) {
   const interest = useSearchInterest((picks ?? []).map((p) => p.symbol));
   useEffect(() => {
     let stale = false;
-    api.get<{ picks: WeekPick[] }>('/api/trades/outlook').then((r) => !stale && setPicks(r.picks), () => !stale && setPicks([]));
+    let loading = false;
+    const refresh = async () => {
+      if (loading || document.hidden) return;
+      loading = true;
+      try {
+        const result = await api.get<{ picks: WeekPick[] }>('/api/trades/outlook');
+        if (!stale) setPicks(result.picks);
+      } catch {
+        if (!stale) setPicks((previous) => previous ?? []);
+      } finally {
+        loading = false;
+      }
+    };
+    void refresh();
+    const timer = window.setInterval(refresh, 300_000);
+    document.addEventListener('visibilitychange', refresh);
     return () => {
       stale = true;
+      window.clearInterval(timer);
+      document.removeEventListener('visibilitychange', refresh);
     };
   }, []);
   // Same layout as the loaded card, grey bars for the text, so nothing shifts on arrival.
@@ -87,8 +104,8 @@ export function StockOutlookPanel({ className = '' }: { className?: string }) {
   const dateTimeFmt = new Intl.DateTimeFormat(locale, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
   const dateFmt = new Intl.DateTimeFormat(locale, { month: 'short', day: 'numeric' });
   const updated = dateTimeFmt.format(new Date(Math.max(...picks.map((p) => Date.parse(p.generatedAt)))));
-  // Whole percents, as in 2% / 4%.
-  const pct = new Intl.NumberFormat(locale, { style: 'percent', maximumFractionDigits: 0, signDisplay: 'exceptZero' });
+  // Keep fractional changes visible, including revisions smaller than one point.
+  const pct = new Intl.NumberFormat(locale, { style: 'percent', maximumFractionDigits: 2, signDisplay: 'exceptZero' });
   const ordered = (['bullish', 'bearish'] as const).map((side) => picks.find((p) => p.side === side)).filter((p): p is WeekPick => Boolean(p));
   const predictedBadge = (pick?: WeekPick) => {
     const predictedAt = pick?.week?.predicted != null && pick.week.predictedAt ? pick.week.predictedAt : null;
@@ -99,13 +116,11 @@ export function StockOutlookPanel({ className = '' }: { className?: string }) {
       </time>
     );
   };
-  const predictedTooltip = (week?: WeekPick['week']) => {
-    const updatedLine =
-      week?.latestPredicted != null && week.updatedAt
-        ? t('notifications.outlookUpdatedPrediction', { date: dateFmt.format(new Date(week.updatedAt)), pct: pct.format(week.latestPredicted / 100) })
-        : null;
-    return weekForecastTooltip(updatedLine, week?.reason);
-  };
+  const updatedPrediction = (week?: WeekPick['week']) =>
+    week?.latestPredicted != null && week.updatedAt
+      ? t('notifications.outlookUpdatedPrediction', { date: dateTimeFmt.format(new Date(week.updatedAt)), pct: pct.format(week.latestPredicted / 100) })
+      : null;
+
   return (
     <section className={`surface min-w-0 overflow-hidden ${className}`}>
       <div className="grid grid-cols-1 md:grid-cols-2">
@@ -135,14 +150,19 @@ export function StockOutlookPanel({ className = '' }: { className?: string }) {
                   <Sparkline symbol={pick.symbol} values={interest[pick.symbol]!} label={t('notifications.highVolumeSearchValue', { symbol: pick.symbol, value: interest[pick.symbol]![interest[pick.symbol]!.length - 1] })} />
                 </span>
               ) : null}
-              {/* The week's locked forecast move over the move so far; updated prediction and reason on hover. */}
+              {/* The week's locked forecast move over the move so far; show the revision separately below. */}
               <span className={`${interest[pick.symbol] ? '' : 'ms-auto '}shrink-0 text-xs tabular-nums whitespace-nowrap`}>
                 <span className="text-subtle">{t('notifications.highVolumeWeek')} </span>
-                <span className={pick.week?.predicted == null ? 'text-subtle' : 'text-muted'} title={predictedTooltip(pick.week)}>{pick.week?.predicted == null ? '—' : pct.format(pick.week.predicted / 100)}</span>
+                <span className={pick.week?.predicted == null ? 'text-subtle' : 'text-muted'} title={weekForecastTooltip(updatedPrediction(pick.week), pick.week?.reason)}>{pick.week?.predicted == null ? '—' : pct.format(pick.week.predicted / 100)}</span>
                 <span className="text-subtle"> / </span>
                 <span className={pick.week?.actual == null ? 'text-subtle' : pick.week.actual > 0 ? 'text-success-soft' : pick.week.actual < 0 ? 'text-danger-soft' : 'text-subtle'}>{pick.week?.actual == null ? '—' : pct.format(pick.week.actual)}</span>
               </span>
             </div>
+            {pick.week?.latestPredicted != null && pick.week.updatedAt ? (
+              <p className="mt-1 text-xs font-medium text-ink tabular-nums">
+                <time dateTime={pick.week.updatedAt}>{updatedPrediction(pick.week)}</time>
+              </p>
+            ) : null}
             <p className="mt-1 text-sm leading-relaxed text-muted">{pick.rationale}</p>
             <p className="mt-1 text-xs text-subtle">
               {pick.evidence.map((e, i) => (

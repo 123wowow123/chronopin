@@ -12,18 +12,19 @@ import { fetchDailyBars } from '@/server/stocks';
 // GET /api/trades/outlook
 export const GET = route(async () => {
   const picks = await getStockOutlook();
-  const weekOf = mondayOf(new Date().toISOString().slice(0, 10));
-  const forecasts = new Map((await weekForecasts(weekOf, picks.map((p) => p.symbol)).catch(() => [])).map((f) => [f.symbol, f]));
+  // A weekend run can already be projecting next Monday.
   const out = await Promise.all(
     picks.map(async (p) => {
-      const bars = await fetchDailyBars(p.symbol).catch(() => []);
-      const f = forecasts.get(p.symbol);
+      const [bars, [f]] = await Promise.all([
+        fetchDailyBars(p.symbol).catch(() => []),
+        weekForecasts(p.weekOf, [p.symbol]).catch(() => []),
+      ]);
       return {
         ...p,
         week: {
           predicted: f?.predictedPct ?? null,
           latestPredicted: f?.latestPredictedPct ?? null,
-          actual: weekActual(bars, weekOf),
+          actual: weekActual(bars.filter((bar) => mondayOf(bar.day) <= p.weekOf), p.weekOf),
           reason: f?.reason ?? null,
           predictedAt: f?.createdAt ?? null,
           updatedAt: f?.updatedAt ?? null,
