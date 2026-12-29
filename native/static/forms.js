@@ -16,6 +16,30 @@ for(const form of document.querySelectorAll('form[data-request]')){
       status.textContent='Check the location before saving.';
     },()=>{status.textContent='Unable to find your location. Enter coordinates manually.';},{timeout:10000});
   });
+  if(form.dataset.request==='signup'){
+    const field=form.elements.userName;
+    const hint=document.createElement('small');
+    hint.setAttribute('role','status');
+    field.after(hint);
+    let pending;
+    field.addEventListener('input',()=>{
+      pending?.abort();
+      hint.textContent='';
+    });
+    field.addEventListener('blur',async()=>{
+      if(!field.validity.valid)return;
+      pending?.abort();
+      const controller=new AbortController();
+      pending=controller;
+      const handle='@'+field.value.trim();
+      try{
+        const res=await fetch('/api/users/handle/check',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({handle}),signal:controller.signal});
+        if(!res.ok)return;
+        const result=await res.json();
+        if(!controller.signal.aborted)hint.textContent=result.available?'Username available.':'This username is taken.';
+      }catch{ /* Signup checks availability again before saving. */ }
+    });
+  }
   const uploaded=new Map();
   if(form.dataset.request==='pin'){
     for(const group of form.querySelectorAll('[data-set]')){
@@ -161,7 +185,9 @@ for(const form of document.querySelectorAll('form[data-request]')){
       if(mode==='report'){status.textContent='Report submitted.';}
       else if(mode==='resend'){
         status.textContent=result?.verified?'Email already verified.':result?.sent?'Verification email requested.':'Email delivery unavailable.';
-      }else if(['signup','profile','details'].includes(mode)){
+      }else if(mode==='signup'||mode==='details'){
+        location.replace(accountNext);
+      }else if(mode==='profile'){
         location.assign(pagePath('/profile'));
       }else if(mode==='listing'){location.assign(pagePath('/listings'));}
       else if(mode==='pin-delete'){location.assign(pagePath('/'));}

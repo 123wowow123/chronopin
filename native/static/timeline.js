@@ -185,7 +185,22 @@ if (timeline && 'IntersectionObserver' in window) {
   }
   timeline.querySelectorAll('a.pager').forEach(link=>observer.observe(link));
 }
-document.getElementById('login')?.addEventListener('submit',async ev=>{
+function promptLogin(){
+  const path=location.pathname.slice(pagePrefix.length)||'/';
+  const query=new URLSearchParams({redirect:path+location.search+location.hash});
+  location.assign(pagePath('/login?'+query));
+}
+const accountNext=document.querySelector('section.account[data-landing]')?.dataset.landing||pagePath('/');
+const skipDetails=document.querySelector('[data-skip-details]');
+if(skipDetails)skipDetails.href=accountNext;
+for(const provider of document.querySelectorAll('a.oauth')){
+  provider.addEventListener('click',()=>{
+    document.cookie='after_login='+encodeURIComponent(accountNext)+'; Path=/; SameSite=Lax; Max-Age=600'+(location.protocol==='https:'?'; Secure':'');
+  });
+}
+const loginForm=document.getElementById('login');
+if(loginForm)loginForm.querySelector('button').disabled=false;
+loginForm?.addEventListener('submit',async ev=>{
   ev.preventDefault();
   const form=ev.target;
   const error=form.querySelector('[role=alert]');
@@ -193,7 +208,7 @@ document.getElementById('login')?.addEventListener('submit',async ev=>{
   error.textContent='';
   try {
     const res=await fetch('/auth/local',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(Object.fromEntries(new FormData(form)))});
-    if(res.ok) location.assign(pagePath('/profile'));
+    if(res.ok) location.replace(accountNext);
     else error.textContent=res.status===429?'Try again later.':'Unable to sign in. Check the email and password.';
   } catch {error.textContent='Unable to connect. Please try again.';}
   finally {form.querySelector('button').disabled=false;}
@@ -209,7 +224,7 @@ document.addEventListener('click', async e=>{
       method:wasOn?'DELETE':'POST',
       headers:{'content-type':'application/json'},body:'{}'
     });
-    if(res.status===401){ location.assign(pagePath('/login')); return; }
+    if(res.status===401){ promptLogin(); return; }
     if(!res.ok) throw Error(res.status);
     button.setAttribute('aria-pressed',String(!wasOn));
     if(button.dataset.toggle.endsWith('/like')){
@@ -251,7 +266,7 @@ for(const form of document.querySelectorAll('form[data-settings]')){
     status.textContent='Saving…';
     try{
       const res=await fetch(form.action,{method:'PUT',mode:'same-origin',headers:{'content-type':'application/json'},body:JSON.stringify(body)});
-      if(res.status===401){location.assign(pagePath('/login'));return;}
+      if(res.status===401){promptLogin();return;}
       if(!res.ok){
         const error=await res.json().catch(()=>({}));
         status.textContent=error.message||(res.status===429?'Please wait before trying again.':mode==='password'&&res.status===403?'Check your current password.':'Unable to save changes.');
@@ -284,7 +299,7 @@ document.addEventListener('click',async event=>{
   status.textContent='Saving…';
   try{
     const response=await fetch(action.dataset.relation,{method,mode:'same-origin'});
-    if(response.status===401){location.assign(pagePath('/login'));return;}
+    if(response.status===401){promptLogin();return;}
     if(!response.ok){
       const body=await response.json().catch(()=>({}));
       status.textContent=body.message||'Could not update this account.';

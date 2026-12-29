@@ -25,6 +25,8 @@ mod maintenance;
 mod calendar;
 #[path = "jobs/entertainment.rs"]
 mod entertainment;
+#[path = "jobs/filings.rs"]
+mod filings;
 #[path = "jobs/models.rs"]
 mod models;
 #[path = "jobs/predicted.rs"]
@@ -200,6 +202,8 @@ const USAGE: &str = r#"jobs <command> [options]
   commodities:oil [options in native/jobs/RESEARCH.md]
   jobs:prices [options in native/jobs/RESEARCH.md]
   people:import (--congress [--file JSON --limit N] | --former [--dir DIR]) [--dry-run]
+  people:campaigns [--file JSON | --dir DIR --cycles LIST] [--dry-run] [--prod --base URL --token-file FILE]
+  people:trades (--file JSON | --senate-file FILE) [--dry-run] [--prod --base URL --token-file FILE]
   companies:marketcap [--id ID] [--all] [--file FILE] [--dry-run]
   companies:wiki [--id ID] [--dry-run]
   gov:wiki [--committees] [--filings] [--dry-run]
@@ -440,6 +444,7 @@ async fn run() -> Result<()> {
         | "commodities:oil"
         | "jobs:prices" => research::run(&mut db, &root, command, args).await?,
         "people:import" => people::run(&mut db, &root, command, args).await?,
+        "people:campaigns" | "people:trades" => filings::run(&mut db, command, args).await?,
         "people:committees" => committees::run(&mut db, args).await?,
         "restaurants:seed" => restaurants::catalog(&db, args).await?,
         "restaurants:specials:seed" | "restaurants:special-pins" => {

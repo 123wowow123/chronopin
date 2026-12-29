@@ -214,7 +214,9 @@ async fn plans(
             }
         }
     } else {
-        out.push_str(r#"<p><a href="/login">Sign in to check your subscription</a></p>"#);
+        out.push_str(
+            r#"<p><a href="/login?redirect=%2Fpremium">Sign in to check your subscription</a></p>"#,
+        );
     }
     out.push_str(r#"<p><a href="/contact">Contact us about plans</a></p></section>"#);
     Ok(doc(title, "", &out))

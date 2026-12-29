@@ -92,9 +92,14 @@ async fn account(
     State(app): State<App>,
     headers: HeaderMap,
     OriginalUri(uri): OriginalUri,
+    Query(params): Query<Params>,
 ) -> Result<Response> {
+    let next = signin::destination(&params);
     let viewer = crate::auth::viewer(&app, &headers).await?;
-    let mut out = String::from(r#"<section class="prose account">"#);
+    let mut out = format!(
+        r#"<section class="prose account" data-landing="{}">"#,
+        esc(&next)
+    );
     let title = match uri.path() {
         "/signup" => "Create account",
         "/signup/details" => "Complete your profile",
@@ -105,8 +110,13 @@ async fn account(
         if viewer > 0 {
             return Ok(Redirect::temporary("/profile").into_response());
         }
-        out.push_str(r#"<a href="/login">Already registered? Sign in</a>"#);
+        let _ = write!(
+            out,
+            r#"<a href="{}">Already registered? Sign in</a>"#,
+            signin::link("/login", &next)
+        );
         out.push_str(&profile_form(&Value::Null, "signup"));
+        signin::providers(&mut out);
     } else {
         if viewer <= 0 {
             return Ok(Redirect::temporary("/login").into_response());
@@ -116,7 +126,7 @@ async fn account(
             FROM "User" WHERE id=$1 AND "utcDeletedDateTime" IS NULL) account"#,&[&viewer]).await.map_err(db_error)?.ok_or(MISSING)?;
         let profile: Value = row.get(0);
         if uri.path() == "/signup/details" {
-            out.push_str(r#"<p>You can add your birthday and phone number now or return to your profile later.</p><a href="/profile">Skip for now</a>"#);
+            out.push_str(r#"<p>You can add your birthday and phone number now or return to your profile later.</p><a href="/profile" data-skip-details>Skip for now</a>"#);
             out.push_str(&profile_form(&profile, "details"));
         } else {
             out.push_str(r#"<nav><a href="/messages">Messages</a><a href="/notifications">Notifications</a><a href="/profile/preferences">Preferences</a><a href="/profile/following">Following</a><a href="/profile/blocked">Blocked</a><a href="/profile/password">Password</a><a href="/search?f=watch">Watched pins</a><a href="/profile/search-alerts">Search alerts</a><a href="/listings">Listings</a><a href="/profile/ads">My ads</a><a href="/horoscope">Horoscope</a><a href="/create">Create a pin</a>"#);

@@ -305,6 +305,7 @@ async fn alert_cycle() {
         204
     );
     db.batch_execute(r#"INSERT INTO "Pin"(id,"userId",title,"utcStartDateTime","companyId") VALUES(995003,995001,'Claude Opus 4.5','2026-12-02',995001),(995004,995001,'Claude Opus 4.6','2026-12-03',995001)"#).await.unwrap();
+    db.batch_execute(r#"INSERT INTO "ThreadWatch"("userId","pinId") VALUES(995001,995003),(995002,995003) ON CONFLICT DO NOTHING;"#).await.unwrap();
     let thread = "pins/995004/thread-suggestion";
     assert_eq!(
         request(1, Method::GET, thread)
@@ -329,6 +330,23 @@ async fn alert_cycle() {
                 .unwrap()
                 .status(),
             status
+        );
+    }
+    let post=request(0,Method::POST,"pins").json(&json!({"title":"Thread welcome test","parentId":995003,"utcStartDateTime":"2027-12-03T00:00:00Z","sourceUrl":"https://example.invalid/new-thread-reply"})).send().await.unwrap();
+    assert_eq!(post.status(), 201);
+    let posted_id = post.json::<Value>().await.unwrap()["id"].as_i64().unwrap() as i32;
+    for id in [995004, posted_id] {
+        let notified=db.query_one(r#"SELECT
+        (SELECT count(*) FROM "Favorite" WHERE "userId"=995002 AND "pinId"=$1 AND "utcDeletedDateTime" IS NULL),
+        (SELECT count(*) FROM "Notification" WHERE "userId"=995002 AND "actorId"=995001 AND "pinId"=$1 AND type='thread'),
+        (SELECT count(*) FROM "Notification" WHERE "userId"=995001 AND "pinId"=$1 AND type='thread')"#,&[&id]).await.unwrap();
+        assert_eq!(
+            (
+                notified.get::<_, i64>(0),
+                notified.get::<_, i64>(1),
+                notified.get::<_, i64>(2)
+            ),
+            (1, 1, 0)
         );
     }
     for (viewer, path, code) in [

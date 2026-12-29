@@ -593,4 +593,46 @@ grep '/api/pins/88/dining' dining-plan.json
 "$RUN" markets:volume --ids 31
 SCRIPT
 [ "$(sql -c 'SELECT count(*) FROM "CompanyExecutive" WHERE "companyId"=9 AND name=$$Demo Exec$$')" = 1 ]
+cli <<'SCRIPT'
+cd /fixtures
+export CHRONOPIN_OFFLINE=1
+echo '{"objects":[{"role_type":"senator","state":"ME","party":"Independent","person":{"firstname":"Jane","lastname":"Example","bioguideid":"E000991","link":"https://govtrack.us/x/900001"}}]}' >roles.json
+"$RUN" people:import --congress --file roles.json
+echo '[{"bioguideId":"E000991","chamber":"senate","filingId":"nil-min","sourceUrl":"https://example.org/report","filedDate":"2026-10-02","trades":[{"txDate":"2026-10-01","asset":"Example","txType":"purchase"},{"txDate":"2026-10-01","asset":"Example","txType":"purchase"}]}]' >disclosure.json
+"$RUN" people:trades --file disclosure.json --dry-run
+"$RUN" people:trades --file disclosure.json | grep '"added":1'
+"$RUN" people:trades --file disclosure.json | grep '"added":0'
+mkdir -p fec/2024
+cat >fec/2024/weball24.txt <<'DATA'
+S0ME0001|EXAMPLE, JANE|I||IND|235000||400|||440|200|||||232|440|ME|||||W|62.5|120|50|12/31/2024
+S0ME0002|OTHER, ALEX|C||REP|20000||700|||400|200|||||232|440|ME|||||L|37.5|120|50|12/31/2024
+DATA
+echo 'C001|Demo Committee' >fec/2024/cm.txt
+echo 'C001|||||24K|||||||||850||S0ME0001' >fec/2024/itpas2.txt
+"$RUN" people:campaigns --dir fec --cycles 2024
+echo '[{"companyId":9,"product":"Widget","pictureUrl":"https://test.example/p.jpg"}]' >pic.json
+"$RUN" products:pictures --apply pic.json
+SCRIPT
+[ "$(sql -c 'SELECT count(*) FROM "PersonTrade" WHERE "filingId"=$$nil-min$$')" = 1 ]
+[ "$(sql -c 'SELECT count(*) FROM "PersonCampaignRival" WHERE "fecCandidateId"=$$S0ME0002$$')" = 1 ]
+[ "$(sql -c 'SELECT count(*) FROM "PersonCampaignPac" WHERE "committeeId"=$$C001$$ AND amount=850')" = 1 ]
+[ "$(sql -c 'SELECT count(*) FROM "ProductPicture" WHERE "companyId"=9 AND product=$$Widget$$ AND source=$$hand$$')" = 1 ]
+sql <<'SQL'
+INSERT INTO "JobRun" (id,"jobId",slot,trigger,status) VALUES (901,'news','senate','manual','running');
+INSERT INTO "AppSetting" (key,value,"utcUpdatedDateTime") VALUES ('personCampaignsRun','"2099-01-31"',now()) ON CONFLICT(key) DO UPDATE SET value=excluded.value;
+SQL
+cli <<'SCRIPT'
+cd /fixtures
+cat >senate.json <<'DATA'
+[{"first":"Jane","last":"Example","filed":"11/08/2025","href":"/search/view/ptr/senate-export/","html":"<table><tr><td>1</td><td>10/24/2025</td><td>Self</td><td>XYZ</td><td>Example</td><td>Stock</td><td>Sale</td><td>$1,001 - $15,000</td></tr></table>"}]
+DATA
+CHRONOPIN_OFFLINE=1 CHRONOPIN_SENATE_FILE=senate.json "$RUN" jobs:mcp --run 901 >senate-replies <<'RPC'
+{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"person_campaigns_update","arguments":{}}}
+{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"person_trades_update","arguments":{}}}
+RPC
+if grep '"isError":true' senate-replies; then exit 1;fi
+grep 'due.*false' senate-replies
+SCRIPT
+[ "$(sql -c 'SELECT count(*) FROM "PersonTrade" WHERE "filingId"=$$senate-export$$ AND "amountHigh"=15000')" = 1 ]
+[ "$(sql -c 'SELECT jsonb_array_length(actions) FROM "JobRun" WHERE id=901')" = 1 ]
 echo 'Rust job integration checks passed'

@@ -17,11 +17,7 @@ pub(super) fn routes() -> Router<App> {
 fn arr(v: &V) -> &[V] {
     v.as_array().map(Vec::as_slice).unwrap_or_default()
 }
-fn num(v: &V) -> Option<f64> {
-    v.as_f64()
-        .or_else(|| v.as_str()?.trim().parse().ok())
-        .filter(|n| n.is_finite())
-}
+include!("../model_frontier.rs");
 fn text<'a>(v: &'a V, k: &str) -> &'a str {
     v[k].as_str().unwrap_or_default()
 }
@@ -394,23 +390,6 @@ struct Universe {
     published: Option<String>,
     dates: HashMap<String, String>,
     aliases: HashMap<String, Vec<String>>,
-}
-fn frontier(entries: &mut [V]) {
-    let mut order = (0..entries.len()).collect::<Vec<_>>();
-    let price = |i: usize| num(&entries[i]["price"]).unwrap_or(f64::INFINITY);
-    order.sort_by(|&a, &b| {
-        price(a)
-            .total_cmp(&price(b))
-            .then_with(|| entries[b]["elo"].as_i64().cmp(&entries[a]["elo"].as_i64()))
-    });
-    let mut best = HashMap::new();
-    for i in order {
-        let p = &mut entries[i];
-        let top = best.entry(p["year"].as_i64()).or_insert(i64::MIN);
-        let score = p["elo"].as_i64().unwrap_or_default();
-        p["frontier"] = (score > *top).into();
-        *top = (*top).max(score)
-    }
 }
 fn prices(data: &V, universe: &mut Universe, video: bool) -> BTreeMap<String, V> {
     let mut out: BTreeMap<String, V> = BTreeMap::new();

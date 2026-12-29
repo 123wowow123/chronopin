@@ -151,7 +151,7 @@ JOBS_BINARY=/absolute/path/to/linux/jobs sh native/jobs/test.sh
 
 The integration script also accepts a Cargo volume containing target/release/jobs through CARGO_VOLUME (default cp-native-build). It creates a private network, scratch data volume and tmpfs PostgreSQL instance, then removes them. It ignores the caller's database URL and never contacts a live search service. Tests cover migration replay, model thread selection and idempotence, cache repair, reference edits, wiki safeguards, fixture cleanup, job export, index dry runs and backup restoration of numeric, BC date, spatial, generated and serial fields.
 
-See the [command inventory](INVENTORY.md) for the exact migration scope. Deployment and many topic-specific research pipelines still have no jobs equivalent.
+See the [command inventory](INVENTORY.md) for the exact migration scope. The inventory separates names from behavior coverage. Some jobs support reviewed files only. Deployment remains outside this binary.
 
 ## Company enrichment
 
@@ -216,3 +216,18 @@ See [sources and markets](SOURCES.md) for the wiki, podcast, stock and market jo
 The jobs match pins by exact source URL and skip ambiguous or missing matches. Critic imports preserve hand-set reviews and append new URLs. Sentiment fills empty ratings only. Supply `--file FILE` to override the dining catalog or `--dir DIRECTORY` for forecasts. To plan without a network connection, `--cache FILE` provides a JSON object with pins keyed by source URL and values like `[{"id":88}]`. Include remote review rows under the relevant table keyed by remote pin ID. Cached plans cannot be applied. Forecast previews use the local input files only.
 
 See [media and commerce](ENTERTAINMENT.md) for additional provider and file import commands.
+
+## Congressional profiles and disclosures
+
+- `people:import --congress [--file JSON] [--limit N] [--dry-run]` reads current GovTrack roles. A fixture should contain an object with an `objects` array of roles, each with a nested `person`. Nonmembers and records without a Bioguide ID are skipped. `--former [--dir DIR]` runs the former-member and term corrections described under `people:terms`. Both modes write unless `--dry-run` is present. The other legacy enrichment modes, including automatic salary and education research, remain unavailable.
+- `people:campaigns [--cycles 2022,2024,2026] [--dir DIR]` reads the FEC bulk data and matches members by Bioguide-backed profile, state, chamber, seat and name. For offline imports place `weball24.txt`, `cm.txt` and `itpas2.txt` under `DIR/2024/` or use their original `weball24.zip`, `cm24.zip` and `pas224.zip` files. Adjust year suffixes for each cycle. Reads Latin-1 data, aggregates direct committee contributions and saves up to 10 PACs and 12 rivals. Missing files abort the run. Review ambiguous names before use, as the match favors higher receipts.
+- `people:trades --senate-file FILE` accepts an array of exported Senate disclosures with first, last, filed, href and html fields. Unmatched and ambiguous names are skipped. The parser reads HTML transaction tables. It does not perform the Senate consent flow or fetch House PDFs.
+- Both filing commands accept `--file JSON` instead of source data. Pass arrays of admin API entries or wrap them under `people` for campaigns or `filings` for trades. Each campaign entry needs bioguideId and cycles with rivals and pacs arrays. Each disclosure needs bioguideId or a local personId, chamber, filingId, HTTPS sourceUrl and trades. See [integration fixtures](test.sh) for examples. Local writes use one transaction without notifications. `--dry-run` rolls back local changes. `--prod` writes through the admin API using Bioguide IDs only and defaults to the Chronopin production origin. Supply an alternative with `--base` and use `--token-file` or CHRONOPIN_ADMIN_TOKEN. Remote requests commit independently. Remote publication was not tested.
+
+## Product images
+
+`products:pictures [--company-id ID] [--retry] [--export NEW_FILE] [--dry-run]` looks for product images on Wikipedia and optionally uses Google when GOOGLE_SEARCH_API_KEY and GOOGLE_SEARCH_ENGINE_ID are configured. Exported misses can be reviewed and filled using `--apply FILE` with an array of companyId, product, pictureUrl and optional pageUrl values. Use `--prod --base URL --token-file FILE` to target an admin API. Online search and publication have not been verified against live providers.
+
+See [research and automated imports](RESEARCH.md) for model, market, series and trend jobs.
+
+Local daily drivers also expose `person_campaigns_update` and `person_trades_update`. The first refreshes the current and previous FEC cycles starting three days after a quarterly deadline and records success in the same transaction. Set CHRONOPIN_FEC_DIR to load the two cycles offline. Missing files and empty matches leave the quarter open for retry. The second reads the operator-selected Senate export from CHRONOPIN_SENATE_FILE. It excludes House and executive reports. Neither daily tool sends notifications or publishes to another server.

@@ -100,35 +100,25 @@ async fn attach(db: &mut Client, f: &Flags) -> Result<Value> {
     }
     Ok(json!({"series":id,"pins":ids,"remove":remove,"applied":apply(f)}))
 }
-fn front(points: &[Value]) -> BTreeSet<i32> {
-    let mut order = points
-        .iter()
-        .filter_map(|p| {
-            Some((
-                p["year"].as_i64()?,
-                p["price"].as_f64()?,
-                p["elo"].as_i64()?,
-                p["pinId"].as_i64().and_then(|n| i32::try_from(n).ok()),
-            ))
-        })
-        .collect::<Vec<_>>();
-    order.sort_by(|a, b| {
-        a.0.cmp(&b.0)
-            .then_with(|| a.1.total_cmp(&b.1))
-            .then_with(|| b.2.cmp(&a.2))
-    });
-    let mut best = BTreeMap::new();
-    let mut pins = BTreeSet::new();
-    for (year, _, score, id) in order {
-        let top = best.entry(year).or_insert(i64::MIN);
-        if score > *top {
-            *top = score;
-            if let Some(id) = id {
-                pins.insert(id);
-            }
-        }
+mod ranking {
+    use serde_json::Value as V;
+    use std::collections::HashMap;
+    include!("../../model_frontier.rs");
+    pub(super) fn mark(points: &mut [V]) {
+        frontier(points)
     }
-    pins
+}
+fn front(points: &[Value]) -> BTreeSet<i32> {
+    let mut data = points
+        .iter()
+        .filter(|p| p["year"].is_i64() && p["elo"].is_i64())
+        .cloned()
+        .collect::<Vec<_>>();
+    ranking::mark(&mut data);
+    data.iter()
+        .filter(|p| p["frontier"] == true)
+        .filter_map(|p| i32::try_from(p["pinId"].as_i64()?).ok())
+        .collect()
 }
 async fn frontier(db: &mut Client, f: &Flags) -> Result<Value> {
     let data: Value = if let Some(path) = f.get("file") {

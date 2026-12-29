@@ -59,7 +59,7 @@ pub(super) fn routes() -> Router<App> {
             }),
         )
         .route("/on-this-day/{day}", get(history))
-        .route("/login", get(login));
+        .route("/login", get(signin::login));
     for (path, title, content) in [
         ("/about", "About", include_str!("../../static/about.html")),
         (
@@ -412,26 +412,4 @@ async fn map_page() -> Html<String> {
             r#"<link rel="stylesheet" href="/assets/leaflet.css"><script src="/assets/leaflet.js" defer></script><script src="/assets/map.js" defer></script><form id="map-filter" class="filter" action="/map"><input name="q" aria-label="Filter map" placeholder="Search pins"><label>From <input type="date" name="from" value="{today}"></label><label>To <input type="date" name="to" value="{end}"></label><button>Update</button><span id="map-status" role="status">Loading pins…</span></form><div id="map" aria-label="Map of pins"></div>"#
         ),
     )
-}
-
-async fn login() -> Html<String> {
-    let mut body = String::from(
-        r#"<section class="prose"><h1>Welcome back</h1><p><a href="/signup">Create an account</a></p><form id="login" method="post" action="/auth/local"><label>Email<input type="email" name="email" autocomplete="email" required></label><label>Password<input type="password" name="password" autocomplete="current-password" required></label><button>Sign in</button><p role="alert"></p></form>"#,
-    );
-    for provider in crate::auth::providers() {
-        let name = match provider {
-            "google" => "Google",
-            "apple" => "Apple",
-            "facebook" => "Facebook",
-            "alibaba" => "Alibaba",
-            "alibabacn" => "Alibaba China",
-            _ => continue,
-        };
-        let _ = write!(
-            body,
-            r#"<p><a href="/auth/{provider}">Continue with {name}</a></p>"#
-        );
-    }
-    body.push_str("</section>");
-    doc("Sign in", "", &body)
 }

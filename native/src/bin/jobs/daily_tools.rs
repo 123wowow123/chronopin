@@ -179,6 +179,16 @@ pub(super) fn tools(full: bool) -> Vec<Value> {
         "Store a lesson for future job prompts.",
         "topic! text!",
     );
+    add(
+        "person_campaigns_update",
+        "Refresh local FEC finance totals and rivals for this and the previous election cycle once per quarter, three days after the reporting deadline. No remote publication.",
+        "",
+    );
+    add(
+        "person_trades_update",
+        "Import new local Senate trades from the operator-configured CHRONOPIN_SENATE_FILE export only. No notifications, House, executive or production updates.",
+        "",
+    );
     if full {
         add("begin_job", "Open one remaining job.", "jobId!");
         add(
@@ -264,6 +274,7 @@ pub(super) async fn call(
     let limit = |n| num("limit", n, 200);
     let days = |n| num("days", n, 3650) as i32;
     match tool{
+        "person_campaigns_update"|"person_trades_update"=>crate::filings::daily(db,id,tool).await,
         "company_coverage"|"thin_pins"|"active_user_places"|"traffic_places"=>regions::run(db,tool,v).await,
         "horoscopes_needed"=>horoscope::needed(db).await,
         "save_horoscope"=>horoscope::save(db,id,v).await,

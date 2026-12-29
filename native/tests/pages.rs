@@ -185,6 +185,16 @@ async fn render_legacy_pages() {
     assert_eq!(count, 80);
     for (route, marker) in [
         ("/es", "/es/map"),
+        ("/es/?pin=994001", "/es/map"),
+        (
+            "/ja/login?redirect=%2Fcreate",
+            r#"data-landing="/ja/create""#,
+        ),
+        (
+            "/de/login?redirect=%2F%2Fexample.invalid",
+            r#"data-landing="/de""#,
+        ),
+        ("/login?oauth=failed", "Provider sign-in was unavailable"),
         ("/es/search?q=pin%3A994001", "/es/pin/994001/first-page"),
         ("/ar/map", r#"dir="rtl""#),
         ("/ja/companies", "/ja/company/page-works"),
@@ -206,7 +216,7 @@ async fn render_legacy_pages() {
         .send()
         .await
         .unwrap();
-    assert_eq!(res.headers()["location"], "/es/login");
+    assert_eq!(res.headers()["location"], "/es/login?redirect=%2Fprofile");
     let res = client
         .get(format!("{SERVER}/fr/api/users/994001"))
         .bearer_auth(&admin)
@@ -239,7 +249,11 @@ async fn render_legacy_pages() {
         "/create",
     ] {
         let res = client.get(format!("{SERVER}{path}")).send().await.unwrap();
-        assert_eq!(res.headers()["location"], "/login", "{path}");
+        assert_eq!(
+            res.headers()["location"].to_str().unwrap(),
+            format!("/login?redirect={}", path.replace('/', "%2F")),
+            "{path}"
+        );
     }
     for path in [
         "/admin/restaurants",
