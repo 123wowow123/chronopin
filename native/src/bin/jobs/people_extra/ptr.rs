@@ -4,7 +4,7 @@ use regex::Regex;
 fn dollars(x: &str) -> Option<u64> {
     x.trim_start_matches('$').replace(',', "").parse().ok()
 }
-pub(super) fn trades(s: &str) -> Result<Vec<Value>> {
+pub(crate) fn trades(s: &str) -> Result<Vec<Value>> {
     let row = Regex::new(
         r"^(.*?)\s+(P|S \(partial\)|S|E)\s+(\d\d/\d\d/\d{4})\s+(\d\d/\d\d/\d{4})\s+(?:Over\s+)?\$([\d,]+)(?:\s*(-)\s*(?:\$?([\d,]+))?)?",
     )?;

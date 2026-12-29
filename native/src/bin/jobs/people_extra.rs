@@ -8,7 +8,7 @@ mod holdings;
 #[path = "people_extra/profiles.rs"]
 mod profiles;
 #[path = "people_extra/ptr.rs"]
-mod ptr;
+pub(crate) mod ptr;
 fn get<'a>(v: &'a Value, k: &str) -> &'a str {
     v[k].as_str().unwrap_or("").trim()
 }

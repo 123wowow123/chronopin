@@ -45,3 +45,29 @@ The live client limits responses to 16 MiB and retries transient failures up to 
 ### Offline pagination
 
 For GovTrack place the original response objects in a top-level pages array. Preserve each page’s objects, meta.offset and meta.total_count fields. For Congress.gov place the pages array under each Bioguide ID and keep the original pagination.count and pagination.next information, removing API keys. The last page must have no continuation. Missing records, unexpected offsets and changing totals cause an error before the batch is saved. A single complete object still works for either provider. See [the two-page replay](test-people.sh) for valid examples. Unit tests for these importers use the filter `people::directory::history::`.
+
+## Reviewed assessments and official lists
+
+Both commands use local JSON and the selected database. The original scripts rely on supplied research as well. Set `CHRONOPIN_OFFLINE=1` for fixture runs.
+
+- `jobs people:assess assessments.json --dry-run` checks each person's wiki URL or name and a contribution reference or title. Each impact requires at least one recognized score from −2 to 2, high, medium or low confidence, and an HTTPS evidence link. The report shows up to 40 rejected rows and their reasons. Omit `--dry-run` to save accepted rows and rebuild the affected wikis in one transaction.
+- `jobs people:sweep --date 2025-01-05 --out review ethics.json doj.json` writes five JSON reports into a fresh directory. Each input record has a name, optional state and matter. Review unmatched names and ambiguous candidates before importing any findings. Only `doj.json` may contribute a charged case without a final outcome. Open notices are counted separately. The generated notes preserve earlier individual research and mark coverage partial. This command leaves database records unchanged.
+
+See [the disposable fixtures](test-people.sh) for complete inputs, including a nickname shared by two representatives, an ambiguous contribution title and duplicate source records.
+
+## Disclosure reports
+
+The jobs command accepts one or more disclosure sources. Use a disposable database, enable CHRONOPIN_OFFLINE=1 and provide saved responses during development. All examples below preview local rows. Omit the dry-run flag only when reviewed records should be saved.
+
+~~~sh
+jobs people:trades --house --year 2026 --fixtures saved-reports --dry-run
+jobs people:trades --executive --fixtures saved-reports --dry-run
+jobs people:trades --senate --fixtures saved-reports --dry-run
+jobs people:trades --senate-file browser-export.json --dry-run
+~~~
+
+- The House importer reads the Clerk's annual index from YYYYFD.xml or YYYYFD.zip. Transaction reports are DocID.txt in layout order, or DocID.pdf. Names must resolve to one representative in the filing state.
+- The executive importer reads the combined PAS response from pas.json. Reports use the uppercase 32-character document ID as a basename. Review any unparsed rows and unmatched identities.
+- The Senate importer reads senate-0.json, senate-100.json and later pages with senate-ID.html reports. The browser export format remains available. Live requests require the operator to accept the site's agreement first and explicitly select the --agree-efd option. Keep this option off in offline mode.
+- Without a fixtures directory, configured sources use the live providers. PDF conversion requires pdftotext from Poppler, included in the release image. The --replace option replaces a filing only after validation. Reports with fewer rows cannot remove existing trade lines. Remote publishing requires a Bioguide ID and explicit --prod.
+- [House and Senate checks](test-disclosures.sh) and [executive checks](test-executive.sh) use synthetic records and inspect the database after repeat imports.

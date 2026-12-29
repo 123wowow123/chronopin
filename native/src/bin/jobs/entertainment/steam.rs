@@ -5,7 +5,7 @@ pub(super) fn year(data: &Value) -> Option<i32> {
         .split(|c: char| !c.is_ascii_digit())
         .find_map(|s| s.parse::<i32>().ok().filter(|n| (1900..2100).contains(n)))
 }
-fn clean(s: &str) -> String {
+pub(super) fn clean(s: &str) -> String {
     use unicode_normalization::UnicodeNormalization;
     norm(&s.replace(['™', '®', '©'], "").nfkd().collect::<String>())
 }

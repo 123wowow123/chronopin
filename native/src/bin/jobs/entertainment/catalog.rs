@@ -42,12 +42,47 @@ fn film(title: &str, year: i32, s: &str) -> Option<Value> {
  .find(|m|m[3].parse::<i32>()==Ok(year)&&exact(title,&m[2]))
  .map(|m|json!({"merchants":[{"label":"Fandango","url":format!("https://www.fandango.com{}",&m[1])}]}))
 }
+fn series_match(hit: &Value, title: &str) -> bool {
+    ["title", "title_english", "title_japanese"]
+        .into_iter()
+        .filter_map(|k| hit[k].as_str())
+        .chain(
+            hit["title_synonyms"]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .filter_map(Value::as_str),
+        )
+        .chain(
+            hit["titles"]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .filter_map(|v| v["title"].as_str()),
+        )
+        .any(|s| exact(s, title))
+}
+fn series_candidates(data: &mut Value, title: &str, year: i32) {
+    if let Some(rows) = data["data"].as_array_mut() {
+        rows.retain(|hit| {
+            series_match(hit, title)
+                && hit["year"]
+                    .as_i64()
+                    .is_none_or(|n| n <= i64::from(year) + 1)
+        });
+        if rows.len() > 1 && rows.iter().any(|r| r["year"] == year) {
+            rows.retain(|r| r["year"] == year)
+        }
+        if rows.len() > 1 {
+            rows.clear()
+        }
+    }
+}
 fn screen(data: &Value, title: &str, manga: bool) -> Option<Value> {
-    let hit = data["data"].as_array()?.iter().find(|d| {
-        ["title", "title_english", "title_japanese"]
-            .iter()
-            .any(|k| d[*k].as_str().is_some_and(|n| exact(title, n)))
-    })?;
+    let hit = data["data"]
+        .as_array()?
+        .iter()
+        .find(|hit| series_match(hit, title))?;
     let mut v = json!({});
     if let Some(score) = hit["score"].as_f64() {
         v["ratings"] =
@@ -92,12 +127,13 @@ async fn discover(cmd: &str, title: &str, year: i32) -> Result<Option<Value>> {
                 "https://api.jikan.moe/v4/anime?limit=8"
             };
             let mut data = fetch(query(base, "q", title)?).await?;
+            if !manga {
+                series_candidates(&mut data, title, year)
+            }
             if !manga
-                && let Some(hit) = data["data"].as_array_mut().into_iter().flatten().find(|d| {
-                    ["title", "title_english", "title_japanese"]
-                        .iter()
-                        .any(|key| d[*key].as_str().is_some_and(|s| exact(title, s)))
-                })
+                && let Some(hit) = data["data"]
+                    .as_array_mut()
+                    .and_then(|rows| rows.first_mut())
                 && let Some(id) = hit["mal_id"].as_u64()
                 && hit["streaming"].is_null()
             {
@@ -414,6 +450,16 @@ pub(super) async fn run(
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn screen_aliases_and_remakes() {
+        let mut data = json!({"data":[{"year":2021,"title":"Example"},{"year":2026,"title_synonyms":["Example"]},{"year":2026,"title":"Example II"}]});
+        series_candidates(&mut data, "Example", 2026);
+        assert_eq!(data["data"].as_array().unwrap().len(), 1);
+        assert_eq!(data["data"][0]["year"], 2026);
+        let mut ambiguous = json!({"data":[{"title":"Example"},{"title":"Example"}]});
+        series_candidates(&mut ambiguous, "Example", 2026);
+        assert!(screen(&ambiguous, "Example", false).is_none());
+    }
     #[test]
     fn movies() {
         let s = r#"<a href="/a-film-2026-123/movie-overview">"#;

@@ -38,3 +38,47 @@ DO $$ BEGIN
  ASSERT (SELECT source FROM "PinGameInfo" WHERE "pinId"=351051)='steam', 'game info';
 END $$;
 SQL
+# Console-only metadata and score-only results without any Steam listing.
+sql <<'SQL'
+INSERT INTO "Pin"(id,"userId",title,"productName","utcStartDateTime","sourceUrl") VALUES
+ (351062,150,'Console Fixture','Console Fixture','2026-02-10','https://example.org/console'),
+ (351063,150,'Independent Fixture','Independent Fixture','2026-02-11','https://example.org/critic'),
+ (351064,150,'Ambiguous Fixture','Ambiguous Fixture','2026-02-12','https://example.org/ambiguous');
+INSERT INTO "PinTag"("pinId",name,kind,source)
+ SELECT id,'Gaming','category','user' FROM "Pin" WHERE id BETWEEN 351062 AND 351064;
+UPDATE "PinGameInfo" SET source='hand' WHERE "pinId"=351051;
+SQL
+cli <<'SCRIPT'
+cd /fixtures
+export CHRONOPIN_OFFLINE=1
+cat >game-providers.json <<'JSON'
+{
+ "778":{"type":"game","name":"New title","platforms":["linux"],"descriptors":[],"metacritic":{"score":83,"url":"https://www.metacritic.com/game/example/?source=steam"}},
+ "reviews:778":{"query_summary":{"total_positive":45,"total_negative":5}},
+ "game:app:778":[{"item":"Q22","type":"Q7889","app":"778","by":"Q150248","score":"76/100"}],
+ "game:Console Fixture":[
+ {"item":"Q123","type":"Q7889","itemLabel":"Console Fixture","year":"2026","plLabel":"Nintendo Switch 2","pegiLabel":"PEGI 12","by":"Q150248","score":"84/100","mc":"game/console-fixture","oc":"111"},
+ {"item":"Q124","type":"Q7889","itemLabel":"Console Fixture","year":"2030","plLabel":"Windows"},
+ {"item":"Q125","type":"Q11424","itemLabel":"Console Fixture","year":"2026","plLabel":"Windows"}],
+ "opencritic:111":"&q;topCriticScore&q;:88.6,&q;percentile&q;:95",
+ "game:Independent Fixture":[{"item":"Q200","type":"Q7889","itemLabel":"Independent Fixture","year":"2026","by":"Q21039459","score":"90%","oc":"222"}],
+ "game:Ambiguous Fixture":[{"item":"Q201","type":"Q7889","itemLabel":"Ambiguous Fixture","year":"2026","plLabel":"Linux"},{"item":"Q202","type":"Q7889","itemLabel":"Ambiguous Fixture","year":"2026","plLabel":"Windows"}]
+}
+JSON
+for pass in 1 2; do
+ "$RUN" games:info --cache game-providers.json --ids 351051,351062,351063,351064 --out "game-posts-$pass.json" --apply
+done
+cmp game-posts-1.json game-posts-2.json
+grep -q 'OpenCritic' game-posts-1.json
+SCRIPT
+sql <<'SQL'
+DO $$ BEGIN
+ ASSERT EXISTS (SELECT FROM "PinGameInfo" WHERE "pinId"=351051 AND source='hand' AND platforms='["windows"]'::jsonb), 'protect reviewed platforms';
+ ASSERT EXISTS (SELECT FROM "PinRating" WHERE "pinId"=351051 AND source='Steam' AND score=90), 'Steam review ratio';
+ ASSERT EXISTS (SELECT FROM "PinRating" WHERE "pinId"=351051 AND source='Metacritic' AND score=83), 'prefer Steam Metacritic';
+ ASSERT EXISTS (SELECT FROM "PinGameInfo" WHERE "pinId"=351062 AND source='wikidata' AND platforms='["switch2"]'::jsonb AND "maturityBoard"='PEGI' AND "maturityRating"='12'), 'console release identity';
+ ASSERT EXISTS (SELECT FROM "PinRating" WHERE "pinId"=351062 AND source='OpenCritic' AND score=89), 'OpenCritic update';
+ ASSERT EXISTS (SELECT FROM "PinRating" WHERE "pinId"=351063 AND source='OpenCritic' AND score=90), 'score without platform facts';
+ ASSERT NOT EXISTS (SELECT FROM "PinGameInfo" WHERE "pinId" IN (351063,351064)), 'ambiguous match or missing facts';
+END $$;
+SQL
