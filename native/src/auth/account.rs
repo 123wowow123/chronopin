@@ -159,6 +159,87 @@ async fn remove(State(app): State<App>, h: HeaderMap, Path(id): Path<i32>) -> Re
     db.execute(r#"UPDATE "User" SET "utcDeletedDateTime"=now() WHERE id=$1 AND "utcDeletedDateTime" IS NULL AND EXISTS(SELECT FROM "User" WHERE id=$2 AND role='admin' AND "utcDeletedDateTime" IS NULL)"#,&[&id,&by]).await.map_err(db_error)?;
     Ok(StatusCode::NO_CONTENT)
 }
+
+// Caller has locked and reauthenticated this exact user. Most related rows
+// (including messages, birth data, alerts and push subscriptions) cascade.
+// Explicitly remove older records that have no foreign key or just SET NULL.
+pub(super) async fn erase_personal_data(
+    tx: &deadpool_postgres::Transaction<'_>,
+    id: i32,
+) -> Result<()> {
+    for table in [
+        "Favorite",
+        "Like",
+        "Comment",
+        "Click",
+        "ShopClick",
+        "AdClick",
+        "PinView",
+        "SavedSearch",
+        "PinUpdate",
+    ] {
+        tx.execute(
+            &format!(r#"DELETE FROM "{table}" WHERE "userId"=$1"#),
+            &[&id],
+        )
+        .await
+        .map_err(db_error)?;
+    }
+    let viewer = format!("u:{id}");
+    for sql in [
+        r#"DELETE FROM "PinImpression" WHERE viewer=$1"#,
+        r#"DELETE FROM "SearchQueryLog" WHERE viewer=$1"#,
+        r#"DELETE FROM "AdUniqueViewer" WHERE "viewerKey"=$1"#,
+    ] {
+        tx.execute(sql, &[&viewer]).await.map_err(db_error)?;
+    }
+    tx.execute(
+        r#"DELETE FROM "PinReference" WHERE "addedByUserId"=$1"#,
+        &[&id],
+    )
+    .await
+    .map_err(db_error)?;
+    let pins: Vec<i32> = tx
+        .query(
+            r#"SELECT id FROM "Pin" WHERE "userId"=$1 FOR UPDATE"#,
+            &[&id],
+        )
+        .await
+        .map_err(db_error)?
+        .iter()
+        .map(|row| row.get(0))
+        .collect();
+    if !pins.is_empty() {
+        // Keep media linked from another author's pin.
+        tx.execute(r#"DELETE FROM "Medium" m WHERE EXISTS (
+            SELECT 1 FROM "PinMedium" x WHERE x."mediumId"=m.id AND x."pinId"=ANY($1))
+            AND NOT EXISTS (SELECT 1 FROM "PinMedium" x WHERE x."mediumId"=m.id AND x."pinId"<>ALL($1))"#, &[&pins]).await.map_err(db_error)?;
+        for table in [
+            "PinMedium",
+            "Merchant",
+            "PinReference",
+            "PinTranslation",
+            "Favorite",
+            "Like",
+            "Comment",
+            "Notification",
+        ] {
+            tx.execute(
+                &format!(r#"DELETE FROM "{table}" WHERE "pinId"=ANY($1)"#),
+                &[&pins],
+            )
+            .await
+            .map_err(db_error)?;
+        }
+        tx.execute(r#"DELETE FROM "Pin" WHERE id=ANY($1)"#, &[&pins])
+            .await
+            .map_err(db_error)?;
+    }
+    tx.execute(r#"DELETE FROM "User" WHERE id=$1"#, &[&id])
+        .await
+        .map_err(db_error)?;
+    Ok(())
+}
 fn signed(app: &App, id: i32, role: String, hash: &str) -> Result<Response> {
     let secret = app.secret.as_deref().ok_or(OFF)?;
     let (token, cookie) = session(app, secret, id, role, fingerprint(secret, hash))?;

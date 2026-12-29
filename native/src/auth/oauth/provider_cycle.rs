@@ -14,6 +14,7 @@ use std::sync::{
 use tokio::net::TcpListener;
 
 const ID: &str = "test.chronopin.web";
+const IOS: &str = "com.chronopin.app";
 const RETURN: &str = "https://app.example.invalid/auth/apple/callback";
 const KID: &str = "local-signing-key";
 
@@ -24,18 +25,12 @@ struct Stub {
     codes: Mutex<HashMap<String, Value>>,
     exchanges: AtomicUsize,
     discoveries: AtomicUsize,
+    revocations: AtomicUsize,
 }
 
-async fn token(State(stub): State<Arc<Stub>>, Form(fields): Form<Params>) -> Result<Json<Value>> {
-    stub.exchanges.fetch_add(1, Ordering::Relaxed);
-    for (name, value) in [
-        ("client_id", ID),
-        ("redirect_uri", RETURN),
-        ("grant_type", "authorization_code"),
-    ] {
-        if fields.get(name).map(String::as_str) != Some(value) {
-            return Err(INVALID);
-        }
+fn verify_client(stub: &Stub, fields: &Params, id: &str) -> Result<()> {
+    if fields.get("client_id").map(String::as_str) != Some(id) {
+        return Err(INVALID);
     }
     let mut check = Validation::new(Algorithm::ES256);
     check.set_issuer(&["fixture"]);
@@ -46,19 +41,41 @@ async fn token(State(stub): State<Arc<Stub>>, Form(fields): Form<Params>) -> Res
         &check,
     )
     .map_err(|_| INVALID)?;
-    if proof.header.kid.as_deref() != Some("fixture") || proof.claims["sub"] != ID {
+    if proof.header.kid.as_deref() != Some("fixture") || proof.claims["sub"] != id {
         return Err(INVALID);
     }
-    let claims = stub
-        .codes
-        .lock()
-        .unwrap()
-        .remove(fields.get("code").ok_or(INVALID)?)
-        .ok_or(INVALID)?;
+    Ok(())
+}
+
+async fn token(State(stub): State<Arc<Stub>>, Form(fields): Form<Params>) -> Result<Json<Value>> {
+    stub.exchanges.fetch_add(1, Ordering::Relaxed);
+    match fields.get("redirect_uri").map(String::as_str) {
+        Some(RETURN) => verify_client(&stub, &fields, ID)?,
+        None => verify_client(&stub, &fields, IOS)?,
+        _ => return Err(INVALID),
+    }
+    if fields.get("grant_type").map(String::as_str) != Some("authorization_code") {
+        return Err(INVALID);
+    }
+    let code = fields.get("code").ok_or(INVALID)?;
+    let claims = stub.codes.lock().unwrap().remove(code).ok_or(INVALID)?;
     let mut header = Header::new(Algorithm::RS256);
     header.kid = Some(KID.into());
     let jwt = encode(&header, &claims, &stub.id_key).unwrap();
-    Ok(Json(json!({"id_token":jwt,"token_type":"Bearer"})))
+    Ok(Json(
+        json!({"id_token":jwt,"token_type":"Bearer","refresh_token":format!("refresh-{code}")}),
+    ))
+}
+
+async fn revoke(State(stub): State<Arc<Stub>>, Form(fields): Form<Params>) -> Result<StatusCode> {
+    stub.revocations.fetch_add(1, Ordering::Relaxed);
+    verify_client(&stub, &fields, IOS)?;
+    if fields.get("token_type_hint").map(String::as_str) != Some("refresh_token")
+        || fields.get("token").map(String::as_str) != Some("refresh-erase")
+    {
+        return Err(INVALID);
+    }
+    Ok(StatusCode::OK)
 }
 
 async fn keys(State(stub): State<Arc<Stub>>) -> Json<Value> {
@@ -123,6 +140,7 @@ async fn apple_provider_cycle() {
         codes: Mutex::new(HashMap::new()),
         exchanges: AtomicUsize::new(0),
         discoveries: AtomicUsize::new(0),
+        revocations: AtomicUsize::new(0),
     });
     let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
     let base = format!("http://{}", listener.local_addr().unwrap());
@@ -133,10 +151,12 @@ async fn apple_provider_cycle() {
     };
     let service = Router::new()
         .route("/token", post(token))
+        .route("/revoke", post(revoke))
         .route("/keys", get(keys))
         .with_state(stub.clone())
         .merge(
             Router::new()
+                .merge(ios::routes(provider))
                 .route("/auth/apple", get(start))
                 .route(
                     "/auth/apple/callback",
@@ -155,7 +175,14 @@ async fn apple_provider_cycle() {
                 )
                 .with_state(app.clone()),
         );
-    let server = tokio::spawn(async move { axum::serve(listener, service).await.unwrap() });
+    let server = tokio::spawn(async move {
+        axum::serve(
+            listener,
+            service.into_make_service_with_connect_info::<SocketAddr>(),
+        )
+        .await
+        .unwrap()
+    });
     let client = Client::builder()
         .no_proxy()
         .redirect(reqwest::redirect::Policy::none())
@@ -300,10 +327,113 @@ async fn apple_provider_cycle() {
     }
     assert_eq!(stub.exchanges.load(Ordering::Relaxed), 6);
     assert_eq!(stub.discoveries.load(Ordering::Relaxed), 1);
+    ios_cycle(&app, &client, &base, &stub, &seed, existing).await;
     server.abort();
     db.execute(
         r#"DELETE FROM "User" WHERE id IN ($1,$2)"#,
         &[&existing, &signup.unwrap()],
+    )
+    .await
+    .unwrap();
+}
+
+// A native and a web authorization for the same Apple subject must share
+// the account. No method may accept the web client ID as the iOS audience.
+async fn ios_cycle(app: &App, client: &Client, base: &str, stub: &Stub, seed: &str, existing: i32) {
+    let endpoint = format!("{base}/api/auth/apple/ios");
+    let status = client.get(&endpoint).send().await.unwrap();
+    assert_eq!(status.headers()[header::CACHE_CONTROL], "private, no-store");
+    assert_eq!(
+        status.json::<Value>().await.unwrap(),
+        json!({"enabled":true})
+    );
+    let issue = |code: &str, subject: &str, audience: &str| {
+        let nonce = challenge().unwrap();
+        let claims = json!({"iss":ISSUER,"sub":subject,"aud":audience,"nonce":nonce,
+            "exp":chrono::Utc::now().timestamp()+300});
+        stub.codes.lock().unwrap().insert(code.to_owned(), claims);
+        json!({"code":code,"nonce":nonce})
+    };
+    let post = |data: &Value| client.post(&endpoint).json(data);
+    let mut wrong_nonce = issue("bad-nonce", seed, IOS);
+    wrong_nonce["nonce"] = json!(challenge().unwrap());
+    for body in [issue("web-audience", seed, ID), wrong_nonce] {
+        assert_eq!(post(&body).send().await.unwrap().status(), INVALID);
+    }
+    let proof = issue("ios-login", seed, IOS);
+    let answer = post(&proof).send().await.unwrap();
+    assert_eq!(answer.status(), StatusCode::OK);
+    assert_eq!(answer.headers()[header::CACHE_CONTROL], "private, no-store");
+    assert!(cookies(&answer).is_empty());
+    let body = answer.json::<Value>().await.unwrap();
+    assert_eq!(body["id"], existing);
+    assert_eq!(body.as_object().unwrap().len(), 2);
+    let bearer = body["token"].as_str().unwrap();
+    let headers = HeaderMap::from_iter([(
+        header::AUTHORIZATION,
+        format!("Bearer {bearer}").parse().unwrap(),
+    )]);
+    assert_eq!(viewer(app, &headers).await.unwrap(), existing);
+    assert_eq!(post(&proof).send().await.unwrap().status(), INVALID);
+
+    let delete = |proof: &Value| {
+        client
+            .delete(&endpoint)
+            .headers(headers.clone())
+            .json(proof)
+    };
+    let erase = issue("erase", seed, IOS);
+    let cookie = client
+        .delete(&endpoint)
+        .header(header::COOKIE, format!("token={bearer}"))
+        .json(&erase)
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(cookie.status(), INVALID);
+    let other = issue("other", &format!("new-{seed}"), IOS);
+    assert_eq!(
+        delete(&other).send().await.unwrap().status(),
+        StatusCode::FORBIDDEN
+    );
+    let db = app.pool.get().await.unwrap();
+    let pin:i32=db.query_one(r#"INSERT INTO "Pin" ("userId",title,"utcStartDateTime") VALUES ($1,'Test Apple owner',now()) RETURNING id"#, &[&existing]).await.unwrap().get(0);
+    db.execute(
+        r#"INSERT INTO "Favorite" ("userId","pinId") VALUES ($1,$2)"#,
+        &[&existing, &pin],
+    )
+    .await
+    .unwrap();
+    db.execute(r#"INSERT INTO "AdFreeSubscription" ("userId","stripeCustomerId","stripeSubscriptionId",status) VALUES ($1,$2,$2,'active')"#,&[&existing,&seed]).await.unwrap();
+    let billing = issue("recurring", seed, IOS);
+    assert_eq!(
+        delete(&billing).send().await.unwrap().status(),
+        StatusCode::CONFLICT
+    );
+    db.execute(
+        r#"DELETE FROM "AdFreeSubscription" WHERE "userId"=$1"#,
+        &[&existing],
+    )
+    .await
+    .unwrap();
+    assert_eq!(stub.revocations.load(Ordering::Relaxed), 0);
+    // Refused token revocation must roll back both account and associated data.
+    let failed = issue("failed-revoke", seed, IOS);
+    assert_eq!(delete(&failed).send().await.unwrap().status(), OFF);
+    assert_eq!(stub.revocations.load(Ordering::Relaxed), 1);
+    assert_eq!(viewer(app, &headers).await.unwrap(), existing);
+    let gone = r#"SELECT 1 FROM "Favorite" WHERE "userId"=$1 UNION ALL SELECT 1 FROM "Pin" WHERE "userId"=$1 UNION ALL SELECT 1 FROM "User" WHERE id=$1"#;
+    assert_eq!(db.query(gone, &[&existing]).await.unwrap().len(), 3);
+    assert_eq!(
+        delete(&erase).send().await.unwrap().status(),
+        StatusCode::NO_CONTENT
+    );
+    assert_eq!(stub.revocations.load(Ordering::Relaxed), 2);
+    assert!(db.query(gone, &[&existing]).await.unwrap().is_empty());
+    assert_eq!(viewer(app, &headers).await.unwrap(), 0);
+    db.query_one(
+        r#"SELECT 1 FROM "User" WHERE "appleId"=$1"#,
+        &[&format!("new-{seed}")],
     )
     .await
     .unwrap();

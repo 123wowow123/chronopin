@@ -74,7 +74,7 @@ export APPLE_KEY REDIS_URL
 build "$name" '
   cargo test --offline --locked $PROFILE_FLAGS --bin chronopin -- \
     shared_auth_cycle pool_saturation_cycle fragment_cache_cycle --ignored
-  APPLE_ID=test.chronopin.web APPLE_KEY_ID=fixture APPLE_TEAM_ID=fixture \
+  APPLE_ID=test.chronopin.web APPLE_IOS_ID=com.chronopin.app APPLE_KEY_ID=fixture APPLE_TEAM_ID=fixture \
     cargo test --offline --locked $PROFILE_FLAGS --bin chronopin apple_provider_cycle -- --ignored
   cargo test --offline --locked $PROFILE_FLAGS --bin jobs sql_cycle -- --ignored
   cargo test --offline --locked $PROFILE_FLAGS --bin chronopin apple_account_cycle -- --ignored

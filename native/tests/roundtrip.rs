@@ -67,6 +67,20 @@ async fn account_and_watch_cycle() {
         .await
         .unwrap();
     assert!(sign_in.contains("Continue with Apple"));
+    // A web Services ID alone must never switch on the native endpoint.
+    let ios = format!("{base}/api/auth/apple/ios");
+    let status = web.get(&ios).send().await.unwrap();
+    assert_eq!(status.status(), 200);
+    assert_eq!(status.headers()["cache-control"], "private, no-store");
+    assert_eq!(
+        status.json::<Value>().await.unwrap(),
+        json!({"enabled":false})
+    );
+    let proof = json!({"code":"fixture", "nonce":"a".repeat(43)});
+    for method in [Method::POST, Method::DELETE] {
+        let response = web.request(method, &ios).json(&proof).send().await.unwrap();
+        assert_eq!(response.status(), 503);
+    }
     let authorize = web.get(format!("{base}/auth/apple")).send().await.unwrap();
     assert_eq!(authorize.status(), 303);
     let dest = url::Url::parse(authorize.headers()["location"].to_str().unwrap()).unwrap();

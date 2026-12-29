@@ -8,6 +8,8 @@ use reqwest::Client;
 use std::time::Duration;
 use url::Url;
 
+mod ios;
+
 type Params = HashMap<String, String>;
 const INVALID: StatusCode = StatusCode::UNAUTHORIZED;
 const ISSUER: &str = "https://appleid.apple.com";
@@ -25,6 +27,15 @@ struct Provider {
     profile: &'static str,
     scope: &'static str,
 }
+const APPLE: Provider = Provider {
+    name: "apple",
+    prefix: "APPLE",
+    column: "appleId",
+    authorize: "https://appleid.apple.com/auth/authorize",
+    token: "https://appleid.apple.com/auth/token",
+    profile: "https://appleid.apple.com/auth/keys",
+    scope: "name email",
+};
 const PROVIDERS: [Provider; 5] = [
     Provider {
         name: "google",
@@ -44,15 +55,7 @@ const PROVIDERS: [Provider; 5] = [
         profile: "https://graph.facebook.com/me?fields=id,first_name,last_name,email,picture.type(large)",
         scope: "email,public_profile",
     },
-    Provider {
-        name: "apple",
-        prefix: "APPLE",
-        column: "appleId",
-        authorize: "https://appleid.apple.com/auth/authorize",
-        token: "https://appleid.apple.com/auth/token",
-        profile: "https://appleid.apple.com/auth/keys",
-        scope: "name email",
-    },
+    APPLE,
     Provider {
         name: "alibaba",
         prefix: "ALIBABA",
@@ -102,14 +105,14 @@ impl Provider {
         format!("{}/auth/{}/callback", app.origin, self.name)
     }
 
-    fn secret(self) -> Result<String> {
+    fn secret(self, id: &str) -> Result<String> {
         if !self.is_apple() {
             return self.var("SECRET");
         }
         apple_secret(
             &self.var("TEAM_ID")?,
             &self.var("KEY_ID")?,
-            &self.var("ID")?,
+            id,
             &self.var("KEY")?,
         )
     }
@@ -172,7 +175,7 @@ pub(super) fn enabled() -> Vec<&'static str> {
 }
 
 pub(super) fn routes() -> Router<App> {
-    let mut router = Router::new();
+    let mut router = ios::routes(APPLE);
     for provider in PROVIDERS {
         let path = format!("/auth/{}", provider.name);
         let mut methods = get(callback);
@@ -361,31 +364,65 @@ async fn apple_keys(
     Ok(keys)
 }
 
-async fn exchange(p: Provider, app: &App, fields: &Params, nonce: &str) -> Result<Value> {
-    let client = Client::builder()
+fn oauth_client() -> Result<Client> {
+    Client::builder()
         .timeout(Duration::from_secs(10))
         .redirect(reqwest::redirect::Policy::none())
         .build()
-        .map_err(|_| OFF)?;
+        .map_err(|_| OFF)
+}
+
+async fn exchange_code(
+    p: Provider,
+    client: &Client,
+    id: &str,
+    secret: &str,
+    code: &str,
+    callback: Option<&str>,
+) -> Result<Value> {
+    let mut form = vec![
+        ("client_id", id),
+        ("client_secret", secret),
+        ("code", code),
+        ("grant_type", "authorization_code"),
+    ];
+    // Apple's native AuthenticationServices request has no redirect URI.
+    if let Some(uri) = callback {
+        form.push(("redirect_uri", uri));
+    }
+    get_json(client.post(p.token).form(&form)).await
+}
+
+async fn apple_identity(
+    p: Provider,
+    client: &Client,
+    token: &Value,
+    id: &str,
+    nonce: &str,
+) -> Result<Value> {
+    let jwt = token["id_token"].as_str().ok_or(INVALID)?;
+    let keys = apple_keys(client, p.profile, jwt).await?;
+    apple_claims(jwt, &keys, id, nonce)
+}
+
+async fn exchange(p: Provider, app: &App, fields: &Params, nonce: &str) -> Result<Value> {
+    let client = oauth_client()?;
     let code = fields
         .get("code")
         .filter(|s| !s.is_empty())
         .ok_or(INVALID)?;
     let id = p.var("ID")?;
-    let secret = p.secret()?;
-    let redirect_uri = p.callback(app);
-    let form = [
-        ("client_id", id.as_str()),
-        ("client_secret", secret.as_str()),
-        ("code", code.as_str()),
-        ("redirect_uri", redirect_uri.as_str()),
-        ("grant_type", "authorization_code"),
-    ];
-    let token = get_json(client.post(p.token).form(&form)).await?;
+    let token = exchange_code(
+        p,
+        &client,
+        &id,
+        &p.secret(&id)?,
+        code,
+        Some(&p.callback(app)),
+    )
+    .await?;
     if p.is_apple() {
-        let jwt = token["id_token"].as_str().ok_or(INVALID)?;
-        let keys = apple_keys(&client, p.profile, jwt).await?;
-        let mut claims = apple_claims(jwt, &keys, &id, nonce)?;
+        let mut claims = apple_identity(p, &client, &token, &id, nonce).await?;
         if let Some(user) = fields
             .get("user")
             .and_then(|s| serde_json::from_str::<Value>(s).ok())

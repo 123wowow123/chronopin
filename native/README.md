@@ -47,6 +47,10 @@ See the [workstation tools](OPERATORS.md) for login, image preparation, translat
 
 Supply `APPLE_ID` (Services ID), `APPLE_TEAM_ID`, `APPLE_KEY_ID` and `APPLE_KEY` (private .p8 PEM with real or escaped newlines) through the runtime environment. Keep the key out of source control. When configured, the login page offers **Continue with Apple**. The flow starts at `/auth/apple`. Keep HTTPS and POST forwarding enabled for Apple's callback.
 
+For native iPhone sign-in set `APPLE_IOS_ID=com.chronopin.app`, `APPLE_TEAM_ID`, `APPLE_KEY_ID` and `APPLE_KEY` in the web service environment only. Use a Sign in with Apple key bound to the primary App ID. Leave the web `APPLE_ID` unset until the [App Store prerequisite](https://developer.apple.com/documentation/signinwithapple/configuring-your-environment-for-sign-in-with-apple) and website registration are complete. When using local Compose, supply these variables at Compose interpolation time.
+
+The iPhone app checks `GET /api/auth/apple/ios` for availability. It sends a single-use authorization code and the request nonce to the same path by POST. The server exchanges the code with Apple, verifies the identity, and returns a Chronopin bearer session. DELETE requires the current bearer and a fresh Apple authorization for that same account. Permanent deletion requires successful Apple revocation. Test deletion only in the disposable test database.
+
 Isolated tests use local keys and fixtures for client signing, identity validation, account linking, redirects and rejected callbacks. A real browser round trip requires a configured Apple account and a public HTTPS origin.
 
 ### Provider checks
