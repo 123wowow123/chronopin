@@ -7,7 +7,7 @@ image=$(docker image inspect -f '{{.Id}}' "${CHRONOPIN_IMAGE:-chronopin-native:l
 printf 'Testing %s\n' "$image"
 docker run --network none --rm "$image" sh -ec '
   test "$(id -u)" -ne 0
-  for tool in chronopin /usr/local/bin/jobs pg_dump pg_restore; do command -v "$tool"; done
+  for tool in chronopin /usr/local/bin/jobs pg_dump pg_restore pdftotext; do command -v "$tool"; done
   for tool in node nodejs npm npx pnpm yarn; do
     if command -v "$tool"; then exit 1; fi
   done
@@ -39,7 +39,7 @@ if [ "${RUN_BROWSER_BENCH:-0}" = 1 ]; then
     set -- --network "$name-browser" -p 127.0.0.1::3080
 fi
 docker run -d "$@" --name "$name-web" --network "$name" -e DATABASE_URL -e SESSION_SECRET \
-    -e REDIS_URL="redis://$name-redis:6379" -e CHRONOPIN_OFFLINE=1 \
+    -e REDIS_URL="redis://$name-redis:6379" -e CHRONOPIN_OFFLINE=1 -e CHRONOPIN_LOCAL_MAIL=1 \
     -e SITE_URL=http://127.0.0.1:3080 "$image" >/dev/null
 i=0
 until docker exec "$name-web" wget -q -O /dev/null http://127.0.0.1:3080/health; do
@@ -58,6 +58,26 @@ docker exec "$name-web" sh -ec '
         exit 1
     fi
 '
+# Verify an actual signup without a mail provider. Never echo the one-time link.
+docker exec "$name-web" wget -qO /dev/null --header='Content-Type: application/json' \
+    --post-data='{"email":"local-check@example.invalid","password":"fixture-only","userName":"@localcheck","firstName":"Local","lastName":"Check","birthday":"2004-02-29","phone":"+1 456 789 0123"}' \
+    http://127.0.0.1:3080/api/users
+i=0
+while :; do
+    link=$(docker logs "$name-web" 2>&1 | sed -n 's|^Local verification link for account [0-9]* \(http://127\.0\.0\.1:3080/auth/verify-email?token=[A-Za-z0-9._-]*\)$|\1|p' | tail -1)
+    [ -z "$link" ] || break
+    i=$((i+1))
+    [ "$i" -lt 15 ] || exit 1
+    sleep 1
+done
+docker exec "$name-web" wget -qO /dev/null "$link"
+unset link
+verified=$(docker exec -i "$name-db" psql -X -v ON_ERROR_STOP=1 -At -U postgres -d chronopin <<'SQL'
+SELECT count(*) FROM "User" WHERE email='local-check@example.invalid' AND "emailVerifiedDateTime" IS NOT NULL;
+SQL
+)
+test "$verified" = 1
+echo 'Local email verification passed'
 echo 'Runtime image passed'
 if [ "${RUN_BROWSER_BENCH:-0}" = 1 ]; then
     docker exec -i "$name-db" psql -X -v ON_ERROR_STOP=1 -U postgres -d chronopin <<'SQL'
