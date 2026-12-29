@@ -12,7 +12,7 @@ writing Next code.
 
 ## New Pin field checklist (a miss is silent)
 1. Schema: new numbered file in `scripts/db/schema/` (`ALTER TABLE "Pin" ADD COLUMN ...`), plus
-   `CREATE OR REPLACE VIEW "PinBaseView"` if exposed. Apply with `npm run create:db`.
+   `CREATE OR REPLACE VIEW "PinBaseView"` if exposed. Apply with `native/target/release/jobs create:db`.
 2. Write SQL: `createPin` in `src/server/model/pinShared.ts`, `updatePinRow` in `src/server/model/pin.ts`.
 3. Timeline: `PAGE_COLUMNS` in `src/server/model/pins.ts` is explicit.
 4. Server model: `BasePinProp` in `src/server/model/basePin.ts`.
@@ -23,7 +23,7 @@ writing Next code.
    PUT writes every column so a missing field is NULLed on the next edit. Add to `pinForm.test.ts`.
 8. PinBaseCache: pins read from the cache; a new table needs the three pinBaseCache triggers.
 9. UI strings: edit every `messages/*.ts` locale in the same change.
-Verify: `curl /api/pins/:id`, `curl /api/main`, `npm test`, `npm run test:e2e`.
+Verify: `curl /api/pins/:id`, `curl /api/main`, `make test`, `make browser`.
 
 ## Subthreads in a thread
 `Pin.subthread` (0239) marks a reply as a subthread; `PUT /api/pins/:id/subthread {subthread:boolean}` (author/admin, needs a

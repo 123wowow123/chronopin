@@ -20,13 +20,13 @@ for permission. This does not authorize production deployment.
    Fastest, nothing to install. Needs a prepared full-run config (path 2) to have been added, since every
    other tool refuses between jobs.
 2. **Prepare a run:**
-   - Full run: `npm run jobs:run -- --all --prepare` (midnight, news, monthly in saved order).
+   - Full run: `native/target/release/jobs jobs:run --all --prepare --out <private-directory>` (midnight, news, monthly in saved order).
      `--jobs midnight,news` picks some.
-   - One job: `npm run jobs:run -- --job news --prepare` (`midnight`, `news`, `monthly`).
+   - One job: `native/target/release/jobs jobs:run --job news --prepare --out <private-directory>` (`midnight`, `news`, `monthly`).
    - It writes the prompt and an MCP config and prints a
      `claude mcp add chronopin -- ... --run <id>` line. Run it, restart or reconnect MCP if the tools
      do not appear, then work the printed prompt file.
-3. **Headless, no manual work:** `npm run jobs:run -- --all --driver session` (Claude Code's own login, no
+3. **Headless, no manual work:** `native/target/release/jobs jobs:run --all --driver session` (Claude Code's own login, no
    API key). Same as the admin page's "Run all jobs now". Use only when the user wants it unattended.
 
 **Register once (2026-11-04):** `claude mcp add chronopin -- <tsx> scripts/jobs/mcp.ts --follow` makes every tool call work for whichever run is open now, so a new `--prepare` needs no rebind or reconnect (reconnect `chronopin` in `/mcp` one time after switching to it). The rebind below is only for the old `--run <id>` registration.
@@ -35,7 +35,7 @@ for permission. This does not authorize production deployment.
 binary, `~/.vscode/extensions/anthropic.claude-code-*/resources/native-binary/claude`: run
 `mcp remove chronopin`, then the printed `mcp add chronopin -- ... --run <id>` line, then reconnect `chronopin`
 in `/mcp`. The tools are bound to one run id, so a stale id (previous run) means the reconnect is needed.
-This build has no `begin_job` / `finish_job` tool; close with `npm run jobs:run -- --finish <id> --report <file>`.
+A single-run session is already bound to a job. Close it with `native/target/release/jobs jobs:run --finish <id> --report <file>`.
 Revisit marks on seasonal pins whose official 2027 pages are still the 2026 edition stay open: record them as
 checked in the run note, do not edit or resolve them.
 
@@ -57,11 +57,11 @@ A run left open past 3 hours is cut off as abandoned.
 
 ## Closing
 
-- Prepared single run: `npm run jobs:run -- --finish <id> --report <file>`.
+- Prepared single run: `native/target/release/jobs jobs:run --finish <id> --report <file>`.
 - Full run: `finish_job` per job with its report (what was checked, saved, left, and why).
 - Read saved changes back on local and prod, confirm queues drained, then resolve review marks.
 - Write the run note `docs/okf/scraping/news-YYYY-MM-DD-{am,pm}.md` (copy the previous note's OKF
-  frontmatter) and run `npx vitest run src/lib/okfLint.test.ts`.
+  frontmatter) and run `native/target/release/jobs okf:lint --dir docs/okf`.
 
 ## Unattended full-run checklist (owner, 2026-11-02: automate the whole job)
 
@@ -77,7 +77,7 @@ finishes (so a cut-off run leaves a usable note), then close once with `jobs:run
    handed back (no extra fetch needed); decimals are fine for prices but tiers take whole numbers; a prior-edition
    lineup or price is never recorded; future "early bird opens <date>" = PreOrder with that date.
 4. Lane 3 markets (`prediction_markets` once), lane 4 `pending_sentiment` until empty, lane 5 ads/products.
-5. Write `news-YYYY-MM-DD-{am,pm}.md`, run `npx vitest run src/lib/okfLint.test.ts`, then finish.
+5. Write `news-YYYY-MM-DD-{am,pm}.md`, run `native/target/release/jobs okf:lint --dir docs/okf`, then finish.
 Spend parallel tool calls on independent fetches; stop and report a task only for a concrete blocker.
 
 ## Every lane, every run (owner, 2026-11-04)

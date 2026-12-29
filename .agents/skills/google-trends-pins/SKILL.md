@@ -9,14 +9,14 @@ description: >-
 
 # Google Trends pin suggestions
 
-Reader: `src/server/jobs/trends.ts` (Google Trends daily RSS, free, no key). CLI: `npm run trends:discover`.
+Reader: `src/server/jobs/trends.ts` (Google Trends daily RSS, free, no key). CLI: `native/target/release/jobs trends:discover`.
 Daily-job tool: `google_trends`. Task: `trends` in the midnight job
 (`docs/okf/scraping/daily-jobs.md#trends`, background in `docs/okf/scraping/nightly-jobs.md#google-trends`).
 This skill is the manual, human-in-the-loop version: it produces a ranked suggestion list for the owner.
 
 ## Steps
 
-1. **Read the trends.** `npm run trends:discover -- --geo US,GB,CA,AU,IN --json` (or the `google_trends` tool).
+1. **Read the trends.** `native/target/release/jobs trends:discover --geo US,GB,CA,AU,IN` (or the `google_trends` tool).
    Default is ten markets; use the owner's target markets if given. Only about 3% of terms are pinnable; the filter
    already drops same-day sport, lotteries, weather and bare names. Use `--all` only to rescue a term you suspect
    was dropped wrongly.

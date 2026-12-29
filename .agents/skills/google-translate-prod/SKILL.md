@@ -8,6 +8,9 @@ description: >-
 
 # Google Translate on production
 
+**Rust branch.** Follow [the workstation guide](../../../native/OPERATORS.md) and the owner authorization rules below. The Python examples are reference-branch history. Use the Rust translate command for queues and audits. Panel updates require manual review.
+
+
 Owner-triggered only (see AGENTS.md: content sessions never run translations). Rules, locale hashing and the
 attribution Golden Rule live in `.agents/skills/prod-translations/`; this skill is the short Google path.
 

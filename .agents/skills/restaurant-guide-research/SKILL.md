@@ -648,7 +648,7 @@ opens the photo large with its caption and credit, and every restaurant pin with
 "Food photos" strip above the menu. Use verified official chain photos only under the explicit chain-menu exception above. Otherwise use a photo that really shows that dish at that restaurant (official
 site, the venue's own social/press kit, Yelp/Tripadvisor/Google photos of that branch); never infer a dish from an
 unlabelled photo or use another branch's or a stock image, and leave the item without one rather than guess. The
-caption names the dish as the restaurant does. Upload with `npx tsx scripts/restaurants/uploadDishPhotos.ts restaurant-dishes/<slug> <files>` (WebP, public-blob check, also uploads the 240/640/1280 renditions the site serves it from, prints `src`/`width`/`height`); photos uploaded any other way need `npm run images:prepared -- --prod --prefix <folder>/<slug>` (see `pin-media-azure`). Yelp's branch photo gallery (`/biz_photos/<slug>?tab=food&start=N`, reader-captioned) is a usable source when the restaurant's own site has no dish photos; credit it as a Yelp reviewer photo and link the photo's `?select=` page. Record items left without a photo in the guide notes.
+caption names the dish as the restaurant does. Upload with `native/target/release/jobs restaurants:upload-dishes --input <directory> --prefix restaurant-dishes/<slug> --apply` (WebP, public-blob check, also uploads the 240/640/1280 renditions the site serves it from, prints `src`/`width`/`height`); photos uploaded any other way need `native/target/release/jobs images:prepared --prefix <folder>/<slug>` (see `pin-media-azure`). Yelp's branch photo gallery (`/biz_photos/<slug>?tab=food&start=N`, reader-captioned) is a usable source when the restaurant's own site has no dish photos; credit it as a Yelp reviewer photo and link the photo's `?select=` page. Record items left without a photo in the guide notes.
 
 ### Menu-photo playbook, in the order that worked (San Diego Iconic dishes, 2026-11-20)
 Work down this list for every item without a photo; each step found photos the previous one missed (details and numbers under "Iconic dishes tab").
@@ -943,7 +943,7 @@ one article; dates shown on sources take precedence over date-like URL paths.
 Save via restaurant-content / restaurant-specials, including duplicate menu records that override
 ordinary menus; preserve prices, photos, menu check dates and unrelated reviews, and verify readbacks.
 Each menu item accepts at most six external reviews. Preflight the combined existing and proposed review count before saving; preserve existing reviews and hold redundant new praise when capacity is reached, retaining substantive criticism and more specific assessments. Do not raise the cap to fit a research batch.
-Replay the reviewed San Diego batch with `npx tsx scripts/restaurants/menuItemReviews.ts local|prod`
+Replay the reviewed San Diego batch with `native/target/release/jobs restaurants:menu-reviews --base <origin> --out <new-file>`
 (dry run), then `--apply`, after refreshing admin logins. Evidence lives in
 `scripts/restaurants/menuItemReviews.json`; keep bundled catalogs synchronized.
 Reader reviews use `/api/pins/:id/reviews?item=<exact trimmed item name>` and migration 0247.

@@ -8,7 +8,7 @@ description: >-
 # Pin media storage
 
 ## Rules
-- Production pin images go in **Cloudflare R2** (`chronopin-thumb` bucket under `thumb/`, served at `https://img.chronopin.com/thumb/...`; local dev still uses Azurite). Server uploads via `src/server/azureBlob.ts` and the upload scripts (`scripts/restaurants/uploadDishPhotos.ts`, `uploadSpecialPhotos.ts`, `uploadPinPhotos.ts`, `npm run images:prepared -- --prod`) use R2 automatically when `R2_*` is set in `.env.local` / `env.prod.list`. Never add pin photos or generated thumbnails to Git. Keep public URLs, source URLs, credits and metadata in the repo. UI icons and logos may stay in Git.
+- Production pin images go in **Cloudflare R2** (`chronopin-thumb` bucket under `thumb/`, served at `https://img.chronopin.com/thumb/...`; local dev still uses Azurite). Server uploads via `src/server/azureBlob.ts` and the upload scripts (`scripts/restaurants/uploadDishPhotos.ts`, `uploadSpecialPhotos.ts`, `uploadPinPhotos.ts`, `native/target/release/jobs images:prepared --prod`) use R2 automatically when `R2_*` is set in `.env.local` / `env.prod.list`. Never add pin photos or generated thumbnails to Git. Keep public URLs, source URLs, credits and metadata in the repo. UI icons and logos may stay in Git.
 - Use ignored temp files while sourcing/uploading. **Verify the public blob downloads** (plain curl) before
   removing a local file or switching a live pin reference.
 - Credit the source page, photographer or operator, and keep captions accurate. `Medium` stores attribution in
@@ -71,7 +71,7 @@ from Azure (`PreparedImage`, `src/lib/preparedImage.ts`) instead of through the 
 copy falls back to the resizer, so it still shows, but costs a failed request each time. `saveThumb` (every pin
 picture saved through the app or the admin API) and `uploadDishPhotos.ts` make the copies on upload; `--prefix root`
 covers pin thumbnails only. Any other upload into those folders needs
-`npm run images:prepared -- --prod --prefix <folder>/<slug>` afterwards. It only touches what changed: makes missing
+`native/target/release/jobs images:prepared --prefix <folder>/<slug>` afterwards. It only touches what changed: makes missing
 copies, remakes copies older than their original (the original was replaced), deletes copies whose original was
 deleted, leaves the rest alone, and reads each upload back. Run it with `--dry-run` first to see the counts.
 

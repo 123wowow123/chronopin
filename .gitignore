@@ -1,11 +1,3 @@
-node_modules
-
-# next.js
-/.next/
-/out/
-next-env.d.ts
-*.tsbuildinfo
-
 # env files hold secrets (DATABASE_URL, ANTHROPIC_API_KEY, ...)
 .env*
 !.env.example
@@ -23,7 +15,6 @@ next-env.d.ts
 /public/uploads/
 /scratchpad/
 .idea
-npm-debug.log
 coverage
 # Compiled caches from the primary-disclosure research helpers/tests.
 __pycache__/
@@ -42,10 +33,10 @@ kube/pod-preset-prod.yaml
 scripts/backup/seedUsers.json
 scripts/backup/seedMessages.json
 scripts/backup/seedListings.json
-# Every table as it stands (npm run backup:tables): hashes, chats, push keys.
+# Every table as it stands (jobs backup:tables): hashes, chats, push keys.
 scripts/backup/tables/
 
-# npm run okf:export
+# jobs okf:export
 /okf-bundle/
 /okf-users/
 

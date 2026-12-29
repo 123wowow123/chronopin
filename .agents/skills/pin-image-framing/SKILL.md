@@ -20,19 +20,18 @@ So the subject belongs in the middle of the stored file.
 1. Download the picture (`thumbName`) and **look at it**. Note the pixel box the subject fills.
 2. Choose a crop that puts the subject's centre near the picture's centre. Keep it at least 700px wide and between
    about 4:3 and 2.5:1. Do not cut text, faces, mast tops or the edges of the subject.
-3. Preview, look at the preview, then apply (production, needs `az login` and a fresh token, see
-   `admin-login-refresh`):
+3. Preview and inspect the crop before any authorized upload. See the [Rust crop guide](../../../native/RECENTER.md) for Azure configuration and freshness checks.
 
-```bash
-node .agents/skills/pin-image-framing/scripts/recenter.mjs --pin ID --medium MEDIUM_ID --box left,top,width,height --out /path/preview.webp
-node .agents/skills/pin-image-framing/scripts/recenter.mjs --pin ID --medium MEDIUM_ID --box left,top,width,height --apply
-```
+~~~sh
+native/target/release/recenter --pin ID --medium MEDIUM_ID --box left,top,width,height --out .scrape/preview.webp
+native/target/release/recenter --pin ID --medium MEDIUM_ID --box left,top,width,height --apply --expect "$REVIEW_HASH"
+~~~
 
 It uploads a new blob (the old one is kept, so the change can be undone by patching the old `thumbName` back),
 patches the same `Medium` row so order and credit stay, expires the pin and reads it back.
 
 4. For a picture at the container root or in a prepared folder, also run
-   `npm run images:prepared -- --prod --prefix <root|folder/>` (see `pin-media-azure`).
+   `native/target/release/jobs images:prepared --prefix <root|folder/>` (see `pin-media-azure`).
 
 ## When not to crop
 - No crop can centre the subject without cutting it: find a better picture instead (`pin-media-azure`).

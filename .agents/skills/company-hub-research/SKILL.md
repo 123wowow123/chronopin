@@ -11,7 +11,7 @@ API and tables: `docs/okf/api/company-hub.md`. Tesla (hub pin 20728) is the temp
 
 1. **Pick:** about 10+ dated pins across 3+ products (`companies:marketcap` for order). Most of the queue is in `ToDo.md`.
 2. **Draft the tree:** write a rules file `{ "Product": ["keyword"] }` and run
-   `npx tsx scripts/company/hubDraft.ts "<Company>" rules.json`. It prints groups and a coverage line and writes nothing.
+   `native/target/release/jobs company:hub-draft "<Company>" rules.json`. It prints groups and a coverage line and writes nothing.
    Place or drop the "Other" pins by hand; one data-centre pin per site is usually a "Data centres" product, not a milestone.
 3. **Hub pin:** create it through the normal pin API (company set, kept off the timeline by the hub row).
 4. **PUT** the reviewed tree to `/api/admin/company-hub` with 3 to 6 `milestones` per product, then `overview` and `facts` written only from the product's pins and their sources (`[pin:ID]` citations, never invented).

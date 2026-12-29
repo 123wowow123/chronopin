@@ -47,7 +47,7 @@ Boundary source: OSM Nominatim (`format=geojson&polygon_geojson=1&limit=1`, gene
 between calls), credit "OpenStreetMap contributors (ODbL)" with `https://www.openstreetmap.org/copyright`. Check the
 returned `type` is `administrative`/`city` and the geometry is a Polygon. Better when available: official ward / council-district /
 county GeoJSON for the race (D.C. wards, county layers), as in `scripts/boundaries/fetch-*.mjs`.
-Run: `npx tsx scripts/boundaries/import.ts --manifest M.json --base https://www.chronopin.com --token-file .scrape/admin.token`
+Run: `native/target/release/jobs boundaries:import --manifest M.json --out .scrape/boundary-plan.json`
 (`--dry` first). Save files and manifest under `.scrape/boundaries/`. It prints `Verified <id>` on readback.
 
 ## Traps

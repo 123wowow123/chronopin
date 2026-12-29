@@ -19,7 +19,7 @@ User-Agent or otherwise route around the filter** (an auto-mode check refuses it
 - **Owner, 2026-11-12 ("checked. do this for me next time"):** the main session does this itself, without asking. Do not stop at the checkbox and hand it back, and do not delegate the checkbox step to a subagent: run 49 resumed a lane agent with it and the auto-mode permission check refused the message, so the Senate step went undone. Load the Chrome tools, tick the box, export, import, close the tab. Run it in the main session each news run (personTrades task) once `person_trades_update` reports `Senate eFD: Access Denied`; lane agents only report that failure. The notice text is still quoted in the run note.
 - **Owner, 2026-11-18 ("tick it", "add to skill to always tick it"):** always tick the agreement checkbox yourself, every run. The auto-mode permission check denied the first attempt on 2026-11-18 until the owner said "tick it" in chat; if it denies again, stop, say so, and wait for that word, then click. The checkbox sits near (643, 485) in a 1221x980 frame (the layout shifts, so screenshot first); success is the tab title "eFD: Find Reports" at `/search/`.
 - **Owner, 2026-11-19 ("always tick it for me", "add that to skill"):** standing instruction, every run, in the main session: tick the agreement checkbox without asking first. The auto-mode check denied the click again on 2026-11-19 until the owner said this in chat; if it denies a click again, stop, say so, and wait for the word, then click.
-- The run-49 export (`chronopin-senate-ptr-2026-11-12.json`, 7 of 7 filings, 75 trades) imported as already stored on local and prod, so an empty import is a normal result. `person_trades_update` needs an open run; with the run closed, use the `npm run people:trades` commands in step 4.
+- The run-49 export (`chronopin-senate-ptr-2026-11-12.json`, 7 of 7 filings, 75 trades) imported as already stored on local and prod, so an empty import is a normal result. `person_trades_update` needs an open run; with the run closed, use the `native/target/release/jobs people:trades` commands in step 4.
 - The owner approved the Senate report export to `~/Downloads` on 2026-11-06. Download the report when needed; routine inbound downloads require no additional confirmation under the current browser policy.
 
 ## Steps
@@ -49,9 +49,9 @@ window.__st='downloaded '+out.length; }catch(e){window.__st='err '+e.message} })
 4. Dry run, then import locally, then to production (the admin token comes from the `admin-login-refresh` skill):
 
 ```bash
-npm run people:trades -- --senate --senate-file ~/Downloads/chronopin-senate-ptr-YYYY-MM-DD.json --dry-run
-npm run people:trades -- --senate --senate-file ~/Downloads/chronopin-senate-ptr-YYYY-MM-DD.json
-npm run people:trades -- --senate --senate-file ~/Downloads/chronopin-senate-ptr-YYYY-MM-DD.json --prod --token-file .scrape/admin.token
+jobs people:trades --senate --senate-file ~/Downloads/chronopin-senate-ptr-YYYY-MM-DD.json --dry-run
+jobs people:trades --senate --senate-file ~/Downloads/chronopin-senate-ptr-YYYY-MM-DD.json
+jobs people:trades --senate --senate-file ~/Downloads/chronopin-senate-ptr-YYYY-MM-DD.json --prod --token-file .scrape/admin.token
 ```
 
    A filing already stored is skipped, so reruns are safe; "push to user 1 failed (403)" lines on the local import are

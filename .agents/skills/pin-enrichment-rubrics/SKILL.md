@@ -20,7 +20,7 @@ If a figure or review is unavailable, record a specific research gap instead of 
 | Gas car (`PinGasCarPerf`) | performance radar | same as EV | `PUT /api/pins/:id/gas-car-performance` | same |
 | Restaurant (`PinDining`) | 5 axes: Food, Service, Ambience, Value, Critic acclaim; 0-5 half steps or null if unpublished | at least 3, up to 6 (Gourmet Traveller, Broadsheet, Time Out, Infatuation, MICHELIN, NYT, Eater); `publishedDate` may be null | `PUT /api/pins/:id/dining` | `scripts/restaurants/diningRubric.json`; back each cited source with references and source wikis |
 | AI language/video model release or announcement | six-axis rubric (`PinLlmPerf` / `PinVideoPerf`) plus published spec/benchmark graphs and tables, credited media (see "AI model rubrics, graphs and media") | independent benchmarks and reviews | model rubric admin routes (see `daily-jobs.md#modelrubrics`) | research/replay catalogs |
-| Hardware / chip pin (self-driving computers, AI accelerators, SoCs) | no radar: published spec graphs and tables in `PinPerf` | none required; cite the maker or the outlet that opened the datasheet | `PUT /api/pins/:id/performance` (admin or author; `{charts, tables}` replace) | `scripts/hardware/perf.json` (keyed by `sourceUrl`; `npx tsx scripts/hardware/perf.ts` is local only) |
+| Hardware / chip pin (self-driving computers, AI accelerators, SoCs) | no radar: published spec graphs and tables in `PinPerf` | none required; cite the maker or the outlet that opened the datasheet | `PUT /api/pins/:id/performance` (admin or author; `{charts, tables}` replace) | `scripts/hardware/perf.json` (keyed by `sourceUrl`; `native/target/release/jobs hardware:perf` is local only) |
 | Any product pin (purchasable good or named product: vehicles, aircraft, snacks and drinks, sneakers, watches, electronics, games, software, AI models) | 2-5 `PinCompetitor` rows, rank 1 = closest rival | each row has opened HTTPS `sourceUrl` (comparison, review, spec) | `PUT /api/pins/:id/competitors` | replay scripts |
 
 ## Type-specific rules
@@ -226,11 +226,8 @@ Computing and Fashion (157 pins, 417 reviews):
 - Per pin 2-6 reviews from pages actually opened; each quote a verbatim substring of the page text, title the page's
   own `<title>`, `publishedDate` the original day or null (null for update/syndication dates), sentiment per passage.
 - Write a catalog `scripts/products/<lane>-critic-<date>.json` (shape of `movie-critic-round14-2026-10-27.json`) and
-  apply it with `npx tsx scripts/products/replayResearchedReviews.ts --file <catalog>`.
-- **Trap: that script also writes to production** whenever `JOBS_PROD_BASE` is set (it is in `.env.local`). To keep a
-  run local, blank it: `JOBS_PROD_BASE= JOBS_PROD_SESSION_SECRET= npx tsx ...`. Run it unblanked only when production
-  is meant to get the rows.
-- Push everything else with `npm run reviews:critic:prod` (dry run first with `-- --dry`); it matches pins by
+  preview it locally with `native/target/release/jobs products:review-replay --file <catalog>`. Confirm the database target before using the apply flag.
+- Preview publication separately with `native/target/release/jobs reviews:critic:prod --base <origin> --token-file <path> --out <plan>`. It matches pins by
   sourceUrl, merges by review URL, keeps hand rows, and skips pins with no sourceUrl.
 - Parallel lanes share the scratchpad: give each lane uniquely named scratch files.
 - Blocked fetches (Slant, Time, RogerEbert.com, AnandTech, Tom's Hardware via WebFetch) mean thinner pins: use other

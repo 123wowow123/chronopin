@@ -24,9 +24,13 @@ shows it. Fix it by giving both the same tag, with the spelling already in use (
 
 ## Scan production for pairs
 
-1. Export read-only with `scripts/prod-sql.sh` (`COPY (...) TO STDOUT`): live pins (`id, companyId, title,
-   description`) and `PinTagCache (pinId, name)` into two TSV files (`pins.tsv`, `tags.tsv`) in the scratchpad.
-2. Run `python3 -I .agents/skills/related-pin-links/scan_mentions.py` from the folder holding them. It finds pairs
+1. Use authorized, read-only PostgreSQL COPY text exports in a private scratch directory. Save the live pins as
+   `pins.tsv` (`id, companyId, title, description`) and `PinTagCache` as `tags.tsv` (`pinId, name`). Use tab
+   delimiters and no headers.
+2. From the checkout root, run `native/target/release/scan_mentions /path/to/scratch-directory` after `make build`.
+   The Rust scanner works offline and defaults to the current directory when no path is given. It replaces
+   `pairs2.json` in the input directory and prints a preview. Each row lists the lower pin ID, higher pin ID,
+   shared tag count, tags mentioned by the first title, and tags mentioned by the second title. It finds pairs
    where each pin's **title** names a tag of the other, with fewer than 2 shared tags. Matching on description text
    instead is mostly noise ("approved", "hybrid", "switch").
 3. Keep entity matches (a person, company, venue, event, console); drop generic words and places only mentioned in
