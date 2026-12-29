@@ -29,7 +29,8 @@ async fn inventory() {
             tokio_postgres::NoTls,
         ))
         .build()
-        .unwrap(),
+        .unwrap()
+        .into(),
         origin: "http://localhost".into(),
         secret: None,
         redis: None,

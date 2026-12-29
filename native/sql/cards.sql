@@ -80,7 +80,11 @@
   "Pin"."Media.originalUrl",
   "Pin"."Media.originalWidth",
   "Pin"."Media.originalHeight",
-  "Pin"."Media.type"::integer AS "Media.type",
+  -- Older imports may contain a label in this text field. One unknown
+  -- medium must not break every card on the page.
+  CASE WHEN "Pin"."Media.type" = 'image' THEN 1
+       WHEN pg_input_is_valid("Pin"."Media.type", 'integer') THEN "Pin"."Media.type"::integer
+  END AS "Media.type",
   "Pin"."Media.authorName",
   "Pin"."Media.authorUrl",
   "Pin"."Media.html",

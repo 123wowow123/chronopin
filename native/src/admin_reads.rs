@@ -298,7 +298,8 @@ mod tests {
                 tokio_postgres::NoTls,
             ))
             .build()
-            .unwrap(),
+            .unwrap()
+            .into(),
             origin: "http://localhost".into(),
             secret: Some("isolated-unit-test".into()),
             redis: None,

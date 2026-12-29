@@ -198,8 +198,24 @@ fn landing(path: Option<String>, created: bool) -> String {
         path
     }
 }
-async fn callback(State(app): State<App>, uri: Uri, h: HeaderMap, body: Bytes) -> Result<Response> {
+async fn callback(
+    State(app): State<App>,
+    ConnectInfo(peer): ConnectInfo<SocketAddr>,
+    uri: Uri,
+    h: HeaderMap,
+    body: Bytes,
+) -> Result<Response> {
     let p = provider(&uri)?;
+    callback_for(p, app, uri, h, body, peer).await
+}
+async fn callback_for(
+    p: Provider,
+    app: App,
+    uri: Uri,
+    h: HeaderMap,
+    body: Bytes,
+    peer: SocketAddr,
+) -> Result<Response> {
     let data = if body.is_empty() {
         uri.query().unwrap_or_default().as_bytes()
     } else {
@@ -249,6 +265,8 @@ async fn callback(State(app): State<App>, uri: Uri, h: HeaderMap, body: Bytes) -
             return Err(INVALID);
         }
         let secret = app.secret.as_deref().ok_or(OFF)?;
+        let ip = crate::region_limit::visitor(peer.ip(), &h);
+        throttle::claim(&app, "oauth", &ip.to_string(), 25, 900).await?;
         let info = exchange(p, &app, &fields, nonce).await?;
         let (id, role, password, new) =
             link(&app, p, info, cookie(&h, "handle").as_deref()).await?;
@@ -576,6 +594,9 @@ fn local_redirects_only() {
 }
 
 #[cfg(test)]
+mod provider_cycle;
+
+#[cfg(test)]
 mod apple_tests {
     use super::*;
     use rsa::{
@@ -656,7 +677,8 @@ mod apple_tests {
                 tokio_postgres::NoTls,
             ))
             .build()
-            .unwrap(),
+            .unwrap()
+            .into(),
             origin: "https://example.invalid".into(),
             redis: None,
             secret: None,
@@ -731,4 +753,50 @@ fn selected_handle_and_profile() {
         provider_picture(&json!({"picture":{"data":{"url":"https://img.example/photo"}}})),
         Some("https://img.example/photo")
     );
+}
+
+#[cfg(test)]
+mod discovery_checks {
+    use super::*;
+
+    #[tokio::test]
+    #[ignore = "connects to Apple's and Google's public OpenID endpoints"]
+    async fn provider_check_discovery() {
+        let client = Client::builder()
+            .timeout(Duration::from_secs(12))
+            .redirect(reqwest::redirect::Policy::none())
+            .build()
+            .unwrap();
+        for (provider, issuer) in [
+            (PROVIDERS[2], ISSUER),
+            (PROVIDERS[0], "https://accounts.google.com"),
+        ] {
+            let discovery =
+                get_json(client.get(format!("{issuer}/.well-known/openid-configuration")))
+                    .await
+                    .unwrap();
+            assert_eq!(discovery["issuer"], issuer);
+            assert_eq!(discovery["authorization_endpoint"], provider.authorize);
+            assert_eq!(discovery["token_endpoint"], provider.token);
+            if provider.name == "apple" {
+                assert_eq!(discovery["jwks_uri"], provider.profile);
+                assert!(
+                    discovery["response_modes_supported"]
+                        .as_array()
+                        .unwrap()
+                        .contains(&json!("form_post"))
+                );
+                let keys: jsonwebtoken::jwk::JwkSet =
+                    serde_json::from_value(get_json(client.get(provider.profile)).await.unwrap())
+                        .unwrap();
+                assert!(
+                    keys.keys
+                        .iter()
+                        .any(|k| k.common.key_id.is_some() && DecodingKey::from_jwk(k).is_ok())
+                );
+            } else {
+                assert_eq!(discovery["userinfo_endpoint"], provider.profile);
+            }
+        }
+    }
 }

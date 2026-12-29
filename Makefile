@@ -1,4 +1,4 @@
-.PHONY: build test image benchmark browser smoke check-source
+.PHONY: build test image benchmark benchmark-mixed check-providers browser smoke check-source
 build:
 	cargo build --manifest-path native/Cargo.toml --locked --release --bins
 
@@ -8,7 +8,7 @@ test: check-source
 	sh native/jobs/test-suite.sh
 
 image: check-source
-	docker build -f native/Dockerfile -t chronopin-native:local .
+	docker build -f native/Dockerfile --build-arg CHRONOPIN_REVISION="$${CHRONOPIN_REVISION:-$$(git rev-parse HEAD 2>/dev/null || true)}" -t chronopin-native:local .
 	docker run --rm --network none chronopin-native:local sh -ec 'test -x /usr/local/bin/chronopin && test -x /usr/local/bin/jobs && ! command -v node && ! command -v npm'
 
 browser:
@@ -17,6 +17,12 @@ browser:
 
 smoke:
 	sh native/tests/image.sh
+
+benchmark-mixed:
+	sh native/bench/mixed.sh
+
+check-providers:
+	cargo test --locked --manifest-path native/Cargo.toml --bin chronopin provider_check_ -- --ignored
 
 benchmark:
 	CHRONOPIN_IMAGE="$${CHRONOPIN_IMAGE:-chronopin-native:local}" sh native/bench/run.sh

@@ -680,3 +680,15 @@ mod tests {
         assert!(f.predicate("date:2026-02-30", chrono_tz::UTC).is_err());
     }
 }
+
+#[tokio::test]
+#[ignore = "requires a populated local FAISS test service"]
+async fn provider_check_faiss() {
+    let base = std::env::var("FAISS_URL").unwrap();
+    assert!(matches!(
+        base.trim_end_matches('/'),
+        "http://127.0.0.1:5050" | "http://localhost:5050"
+    ));
+    let hits = semantic("timeline").await;
+    assert!(!hits.is_empty(), "no valid results from the FAISS service");
+}

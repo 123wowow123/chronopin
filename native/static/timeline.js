@@ -213,6 +213,22 @@ if (timeline && 'IntersectionObserver' in window) {
   const observer = new IntersectionObserver(entries => {
     for (const entry of entries) if (entry.isIntersecting) load(entry.target);
   }, {rootMargin:'1250px 0px'});
+  // Earlier pins can be inserted *inside* the first day, leaving its header
+  // stationary. Measure a visible card after the fetch in case the reader
+  // moved while waiting. Slots keep their IDs even while unmounted.
+  function visibleAnchor() {
+    let edge = document.querySelector('[data-navbar]')?.getBoundingClientRect().bottom || 0;
+    const controls = document.querySelector('.timeline-controls');
+    if (controls && getComputedStyle(controls).position === 'sticky') {
+      edge = Math.max(edge, controls.getBoundingClientRect().bottom);
+    }
+    for (const slot of timeline.querySelectorAll('[data-start]')) {
+      const rect = slot.getBoundingClientRect();
+      if (rect.top >= innerHeight) break;
+      if (rect.bottom > edge && rect.height) return slot;
+    }
+    return timeline.querySelector('[data-start]');
+  }
   async function load(link) {
     if (!link.isConnected || busy.has(link)) return;
     busy.add(link);
@@ -226,7 +242,7 @@ if (timeline && 'IntersectionObserver' in window) {
       const fragment = document.createElement('template');
       fragment.innerHTML = await response.text();
       const next = fragment.content.querySelector('a[rel="'+link.rel+'"]');
-      const anchor = before && timeline.querySelector('[data-day]');
+      const anchor = before && visibleAnchor();
       const top = anchor && anchor.getBoundingClientRect().top;
       const insertion = document.createDocumentFragment();
       let count = 0;

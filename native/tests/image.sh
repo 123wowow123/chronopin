@@ -39,7 +39,7 @@ if [ "${RUN_BROWSER_BENCH:-0}" = 1 ]; then
     set -- --network "$name-browser" -p 127.0.0.1::3080
 fi
 docker run -d "$@" --name "$name-web" --network "$name" -e DATABASE_URL -e SESSION_SECRET \
-    -e REDIS_URL="redis://$name-redis:6379" -e CHRONOPIN_OFFLINE=1 -e CHRONOPIN_LOCAL_MAIL=1 \
+    -e CHRONOPIN_SLOT=primary -e REDIS_URL="redis://$name-redis:6379" -e CHRONOPIN_OFFLINE=1 -e CHRONOPIN_LOCAL_MAIL=1 \
     -e SITE_URL=http://127.0.0.1:3080 "$image" >/dev/null
 i=0
 until docker exec "$name-web" wget -q -O /dev/null http://127.0.0.1:3080/health; do
@@ -87,9 +87,24 @@ INSERT INTO "Pin"("userId",title,"dateConfidence","allDay","utcStartDateTime")
 SELECT 990001, 'Timeline fixture ' || i, 'scheduled', false,
        date_trunc('day',now()) + i * interval '6 hours'
 FROM generate_series(-100,650) AS i;
+-- Keep the dense day far from the benchmark range, with a full previous
+-- and next page either side of noon. Vary row heights to catch grid reflow.
+INSERT INTO "Pin"("userId",title,description,"dateConfidence","allDay","utcStartDateTime")
+SELECT 990001, 'Dense fixture ' || i, repeat('Variable height. ', 1 + (i+60)%9),
+       'scheduled', false, timestamptz '2040-06-01 12:00:00+00' + i * interval '1 minute'
+FROM generate_series(-60,60) AS i;
 SQL
+    revision=$(docker exec "$name-web" cat /srv/revision)
+    if [ -n "$revision" ]; then
+        pin=$(docker exec "$name-db" psql -XAt -U postgres -d chronopin -c 'SELECT min(id) FROM "Pin"')
+        nonce=$(openssl rand -hex 16)
+        expected=$(printf '%s/primary/%s' "$revision" "$nonce" | openssl dgst -sha256 | awk '{print $NF}')
+        docker exec "$name-web" wget -S -O /dev/null "http://127.0.0.1:3080/api/pins/$pin?rollout_check=$nonce" 2>&1 \
+            | grep -iq "x-chronopin-release: $expected"
+        echo 'Release identity challenge passed'
+    fi
     docker exec "$name-redis" redis-cli FLUSHDB >/dev/null
     port=$(docker port "$name-web" 3080/tcp | sed -n 's/^127\.0\.0\.1://p')
     test -n "$port"
-    CHRONOPIN_BENCH_PORTS="$port" cargo test --locked --manifest-path native/Cargo.toml --test browser -- --ignored --nocapture
+    CHRONOPIN_DENSE_DAY=1 CHRONOPIN_BENCH_PORTS="$port" cargo test --locked --manifest-path native/Cargo.toml --test browser -- --ignored --nocapture
 fi

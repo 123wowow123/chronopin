@@ -6,6 +6,8 @@ COPY native/src src
 COPY native/static static
 COPY native/sql sql
 COPY native/tests tests
+ARG CHRONOPIN_REVISION
+RUN printf '%s\n' "$CHRONOPIN_REVISION" > /work/revision
 RUN cargo test --locked --release --bins && cargo build --locked --release --bins
 
 FROM alpine:3
@@ -13,6 +15,7 @@ RUN apk add --no-cache ca-certificates postgresql17-client poppler-utils
 WORKDIR /srv
 COPY --from=builder /work/target/release/chronopin /usr/local/bin/
 COPY --from=builder /work/target/release/jobs /usr/local/bin/
+COPY --from=builder /work/revision /srv/revision
 COPY scripts/db/schema/ scripts/db/schema/
 COPY scripts/boundaries/research-pin-wikis-2026-10-25.json scripts/boundaries/us-redraw-sources-2026-10-25.json scripts/boundaries/
 COPY scripts/construction/*.json scripts/construction/

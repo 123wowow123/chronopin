@@ -293,3 +293,17 @@ fn prices_and_fields() {
         )
     );
 }
+
+#[tokio::test]
+#[ignore = "Stripe sandbox read, requires STRIPE_SECRET_KEY in test mode"]
+async fn provider_check_stripe() {
+    let key = env("STRIPE_SECRET_KEY").expect("missing Stripe test credential");
+    assert!(
+        key.starts_with("sk_test_") || key.starts_with("rk_test_"),
+        "test key required"
+    );
+    let result = stripe("balance", None)
+        .await
+        .expect("Stripe test-mode balance read failed");
+    assert!(result["object"] == "balance" && result["livemode"] == false);
+}

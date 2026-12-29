@@ -587,7 +587,8 @@ async fn timeline_html(app: &App, mut params: Params, tz: Tz, viewer: i32) -> Re
         params.remove("created_within");
         params.insert("created_since".into(), cutoff.to_rfc3339());
     }
-    let data = timeline::load_for(app, &params, tz.name(), true, viewer, size).await?;
+    let data =
+        timeline::load_for(app, &params, tz.name(), timeline::View::Html, viewer, size).await?;
     let pins = items(&data, "pins");
     if pins.is_empty() {
         return Ok("<p class=empty>No pins found.</p>".into());
@@ -722,16 +723,25 @@ async fn fragment(
     State(app): State<App>,
     Query(params): Query<Params>,
     headers: HeaderMap,
-) -> Result<Html<String>> {
-    Ok(locale::render(
-        timeline_html(
-            &app,
-            params,
-            zone(&headers),
-            crate::auth::viewer(&app, &headers).await?,
+) -> Result<Response> {
+    let tz = zone(&headers);
+    let viewer = crate::auth::viewer(&app, &headers).await?;
+    let scope = app.redis.as_ref().and_then(|_| {
+        crate::home_cache::fragment_scope(
+            &app.origin,
+            &headers,
+            viewer,
+            tz.name(),
+            locale::current(),
+            &params,
         )
-        .await?,
-    ))
+    });
+    crate::home_cache::fragment(&app, scope, async {
+        Ok(locale::render(
+            timeline_html(&app, params, tz, viewer).await?,
+        ))
+    })
+    .await
 }
 async fn short_pin(
     State(app): State<App>,

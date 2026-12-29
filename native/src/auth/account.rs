@@ -261,7 +261,8 @@ async fn signup(
         return Err(FORBIDDEN);
     }
     app.secret.as_ref().ok_or(OFF)?;
-    limit(format!("signup:{}", peer.ip()), 15, 3600)?;
+    let ip = crate::region_limit::visitor(peer.ip(), &h);
+    throttle::claim(&app, "signup", &ip.to_string(), 15, 3600).await?;
     let created = match create(&app, v, None).await {
         Ok(c) => c,
         Err((status, v)) => return Ok(respond(status, v)),
@@ -269,7 +270,11 @@ async fn signup(
     queue(&app, created.id, &created.summary["email"]);
     signed(&app, created.id, "user".into(), &created.hash)
 }
-pub(crate) async fn batch(State(app): State<App>, h: HeaderMap, Json(v): Json<V>) -> Result<Response> {
+pub(crate) async fn batch(
+    State(app): State<App>,
+    h: HeaderMap,
+    Json(v): Json<V>,
+) -> Result<Response> {
     let by = admin(&app, &h, true).await?;
     let items = v["users"]
         .as_array()
@@ -404,20 +409,21 @@ async fn resend(State(app): State<App>, h: HeaderMap) -> Result<Response> {
     if row.get::<_, bool>(1) || email.is_empty() {
         return Ok(respond(StatusCode::OK, json!({"verified":true})));
     }
-    let key = format!("verify:{id}");
-    if limit(key.clone(), 1, 60).is_err() {
-        return Ok(respond(
-            StatusCode::TOO_MANY_REQUESTS,
-            invalid(
-                "emailVerifyTooSoon",
-                "A confirmation email was just sent. Try again in a minute.",
-            ),
-        ));
-    }
-    if let Err(e) = deliver(&app, id, &email).await {
-        if let Ok(mut m) = LIMITS.lock() {
-            m.remove(&key);
+    let reservation = match throttle::claim(&app, "verify", &id.to_string(), 1, 60).await {
+        Ok(ticket) => ticket,
+        Err(StatusCode::TOO_MANY_REQUESTS) => {
+            return Ok(respond(
+                StatusCode::TOO_MANY_REQUESTS,
+                invalid(
+                    "emailVerifyTooSoon",
+                    "A confirmation email was just sent. Try again in a minute.",
+                ),
+            ));
         }
+        Err(e) => return Err(e),
+    };
+    if let Err(e) = deliver(&app, id, &email).await {
+        reservation.release(&app).await?;
         return Err(e);
     }
     Ok(respond(StatusCode::OK, json!({"sent":true})))

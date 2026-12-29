@@ -291,14 +291,24 @@ impl Page<'_> {
         c.query(&stmt, &args).await.map_err(db_error)
     }
 }
+// HTML cards display date confidence but never the aggregate thread score.
+// Keep the confidence filter in timeline.sql for all three representations.
+#[derive(Clone, Copy, PartialEq)]
+pub(crate) enum View {
+    Html,
+    Main,
+    Pins,
+}
+
 pub(crate) async fn load_for(
     app: &App,
     q: &Params,
     tz: &str,
-    dates: bool,
+    view: View,
     viewer: i32,
     size: i64,
 ) -> Result<V> {
+    let dates = view != View::Pins;
     let now = Utc::now();
     let since = cutoff(q, now)?;
     let loc = if dates { near(q)? } else { None };
@@ -373,7 +383,7 @@ pub(crate) async fn load_for(
         .collect::<Vec<_>>();
     let mut marks = Vec::new();
     if !pins.is_empty() {
-        if !fav {
+        if !fav && view != View::Html {
             let stmt = c
                 .prepare_cached(include_str!("../sql/thread.sql"))
                 .await
@@ -541,7 +551,18 @@ async fn pin(
 ) -> Result<Response> {
     let user = crate::auth::viewer(&app, &headers).await?;
     let body = detail_for(&app, id, user, opt(&q, "lang")).await?;
-    Ok(([("cache-control", "private, no-store")], Json(body)).into_response())
+    let mut response = ([("cache-control", "private, no-store")], Json(body)).into_response();
+    if let Some(nonce) = opt(&q, crate::release::QUERY)
+        && let Some(revision) = option_env!("CHRONOPIN_REVISION")
+        && let Ok(slot) = std::env::var("CHRONOPIN_SLOT")
+        && let Some(marker) = crate::release::marker(revision, &slot, nonce)
+    {
+        response.headers_mut().insert(
+            crate::release::HEADER,
+            marker.parse().expect("hex release marker"),
+        );
+    }
+    Ok(response)
 }
 fn pagination(origin: &str, path: &str, q: &Params, body: &V) -> Result<String> {
     let arr = body["pins"].as_array().ok_or(BAD)?;
@@ -647,7 +668,8 @@ async fn list(
     {
         return Ok(res);
     }
-    let body = load_for(&app, &q, &zone, dates, user, 25).await?;
+    let view = if dates { View::Main } else { View::Pins };
+    let body = load_for(&app, &q, &zone, view, user, 25).await?;
     let link = pagination(&app.origin, uri.path(), &q, &body)?;
     let mut payload = format!("{}\n{link}\n", body["queryCount"]).into_bytes();
     serde_json::to_writer(&mut payload, &body).map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;

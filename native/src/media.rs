@@ -470,3 +470,41 @@ fn limits() {
     assert!(image_data(b"not a photo".to_vec(), "photo").is_err());
     assert_eq!(uuid().unwrap().len(), 36);
 }
+
+#[tokio::test]
+#[ignore = "requires local Azurite devstoreaccount1 thumb container"]
+async fn provider_check_azurite() {
+    let config = std::env::var("AZURE_STORAGE_CONNECTION_STRING").unwrap();
+    let fields: HashMap<_, _> = config
+        .split(';')
+        .filter_map(|s| s.split_once('='))
+        .collect();
+    assert!(fields.get("AccountName") == Some(&"devstoreaccount1"));
+    assert!(fields.get("BlobEndpoint").is_some_and(|u| matches!(
+        u.trim_end_matches('/'),
+        "http://127.0.0.1:10000/devstoreaccount1" | "http://localhost:10000/devstoreaccount1"
+    )));
+    for k in ["CHRONOPIN_OFFLINE", "USE_R2", "CHRONOPIN_ENV"] {
+        assert!(
+            std::env::var_os(k).is_none(),
+            "unset {k} before testing storage"
+        );
+    }
+    let client = store().unwrap();
+    let path = key(&format!("chronopin-test/{}.txt", uuid().unwrap()));
+    let options = PutOptions {
+        mode: object_store::PutMode::Create,
+        ..Default::default()
+    };
+    client
+        .put_opts(&path, "disposable-test".into(), options)
+        .await
+        .expect("Azurite test object creation failed");
+    let read = async { client.get(&path).await?.bytes().await }.await;
+    client.delete(&path).await.expect("Azurite cleanup failed");
+    assert_eq!(read.unwrap().as_ref(), b"disposable-test");
+    assert!(matches!(
+        client.head(&path).await,
+        Err(object_store::Error::NotFound { .. })
+    ));
+}

@@ -422,7 +422,7 @@ async fn open(State(app): State<App>, h: HeaderMap) -> Result<Response> {
     let events = stream::unfold(state, |mut state| async move {
         let item = state.rx.recv().await?;
         Some((Ok::<_, Infallible>(item), state))
-    });
+    }).take_until(crate::shutdown::draining());
     Ok((PRIVATE, [("x-accel-buffering", "no")], Sse::new(events)).into_response())
 }
 #[cfg(test)]

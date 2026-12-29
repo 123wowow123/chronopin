@@ -9,6 +9,7 @@ x-service: &service
 x-web: &web
   <<: *service
   restart: unless-stopped
+  stop_grace_period: 25s
   healthcheck:
     test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:3080/health"]
     interval: 5s
@@ -17,13 +18,18 @@ x-web: &web
 services:
   app:
     <<: *web
+    environment:
+      CHRONOPIN_SLOT: primary
     build:
+      args:
+        CHRONOPIN_REVISION: ${CHRONOPIN_REVISION:-}
       context: ..
       dockerfile: native/Dockerfile
   app-next:
     <<: *web
     profiles: [next]
     environment:
+      CHRONOPIN_SLOT: standby
       CHRONOPIN_ALERT_WORKER: "0"
   tools:
     <<: *service

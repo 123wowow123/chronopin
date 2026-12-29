@@ -19,13 +19,13 @@ build() {
     -v "$PWD/docs/restaurant-china-guides.json:/docs/restaurant-china-guides.json:ro" \
     -v "$PWD/docs/datacenter-stats-research-2026-10-21.json:/docs/datacenter-stats-research-2026-10-21.json:ro" \
     -w /app -e CARGO_TARGET_DIR="$target" -e CARGO_PROFILE_DEV_DEBUG=0 -e PROFILE_FLAGS="$flags" -e CARGO_HOME=/build/cargo \
-    -e DATABASE_URL -e SESSION_SECRET rust:1.101-alpine sh -ec "$2"
+    -e DATABASE_URL -e SESSION_SECRET -e REDIS_URL -e APPLE_KEY rust:1.101-alpine sh -ec "$2"
 }
 cleanup() {
-  docker rm -fv "$name-web" "$name-db" >/dev/null 2>&1 || :
+  docker rm -fv "$name-web" "$name-db" "$name-redis" >/dev/null 2>&1 || :
   docker network rm "$name" >/dev/null 2>&1 || :
 }
-unset DATABASE_URL SESSION_SECRET
+unset DATABASE_URL SESSION_SECRET REDIS_URL APPLE_KEY
 # A warm Cargo volume can also be tested with all outbound networking disabled.
 case "${OFFLINE_BUILD:-0}" in
   0) network=bridge; setup='apk add --no-cache musl-dev' ;;
@@ -42,6 +42,8 @@ DATABASE_URL="postgres://postgres:$POSTGRES_PASSWORD@cp-rust-test-db/chronopin"
 export POSTGRES_PASSWORD SESSION_SECRET DATABASE_URL
 docker run -d --name "$name-db" --network "$name" --network-alias cp-rust-test-db \
   -e POSTGRES_PASSWORD -e POSTGRES_DB=chronopin chronopin-postgis:17 >/dev/null
+docker run -d --name "$name-redis" --network "$name" --network-alias cp-rust-test-redis \
+  redis:7-alpine redis-server --save '' --appendonly no >/dev/null
 i=0
 until docker exec "$name-db" pg_isready -h 127.0.0.1 -U postgres -d chronopin >/dev/null; do
   i=$((i+1))
@@ -53,7 +55,14 @@ docker run --rm --network "$name" -e DATABASE_URL -v "$PWD:/repo:ro" -w /repo \
 docker run -d --name "$name-web" --network "$name" --network-alias cp-test-web \
   -e DATABASE_URL -e SESSION_SECRET -e STRIPE_WEBHOOK_SECRET=test-events-only -e APPLE_ID=test.chronopin.web -e APPLE_TEAM_ID=test-only -e APPLE_KEY_ID=test-only -e APPLE_KEY=offline-only -e CHRONOPIN_OFFLINE=1 -e BIND=0.0.0.0:3080 -e SITE_URL=http://cp-test-web:3080 \
   -e CHRONOPIN_ROOT=/repo -v "$PWD/public:/repo/public:ro" -v "$PWD/src/server/data:/repo/src/server/data:ro" -v "$volume:/build:ro" alpine $bin/chronopin >/dev/null
-build "$name" 'cargo test --offline --locked $PROFILE_FLAGS --bin jobs sql_cycle -- --ignored && cargo test --offline --locked $PROFILE_FLAGS --bin chronopin apple_account_cycle -- --ignored && cargo test --offline --locked $PROFILE_FLAGS --test roundtrip --test pages --test extra_alerts --test billing -- --ignored' || {
+# Keep all OAuth test credentials ephemeral and limited to the isolated test runner.
+APPLE_KEY=$(openssl genpkey -algorithm EC -pkeyopt ec_paramgen_curve:P-256)
+REDIS_URL=redis://cp-rust-test-redis:6379/0
+export APPLE_KEY REDIS_URL
+build "$name" 'set -e
+cargo test --offline --locked $PROFILE_FLAGS --bin chronopin -- shared_auth_cycle pool_saturation_cycle fragment_cache_cycle --ignored
+APPLE_ID=test.chronopin.web APPLE_KEY_ID=fixture APPLE_TEAM_ID=fixture cargo test --offline --locked $PROFILE_FLAGS --bin chronopin apple_provider_cycle -- --ignored
+cargo test --offline --locked $PROFILE_FLAGS --bin jobs sql_cycle -- --ignored && cargo test --offline --locked $PROFILE_FLAGS --bin chronopin apple_account_cycle -- --ignored && cargo test --offline --locked $PROFILE_FLAGS --test roundtrip --test pages --test extra_alerts --test billing -- --ignored' || {
   docker logs "$name-web"
   exit 1
 }

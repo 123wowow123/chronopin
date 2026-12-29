@@ -25,6 +25,7 @@ mod account;
 pub(crate) use account::batch;
 mod digest;
 mod oauth;
+mod throttle;
 pub(crate) fn providers() -> Vec<&'static str> {
     oauth::enabled()
 }
@@ -149,9 +150,6 @@ fn check_password(raw: &str, stored: &str, salt: &str) -> bool {
 }
 type Limits = HashMap<String, (Instant, u32)>;
 static LIMITS: LazyLock<Mutex<Limits>> = LazyLock::new(|| Mutex::new(HashMap::new()));
-fn allow(key: String, max: u32) -> Result<()> {
-    limit(key, max, 900)
-}
 pub(crate) fn limit(key: String, max: u32, window: u64) -> Result<()> {
     let mut limits = LIMITS.lock().map_err(|_| OFF)?;
     if limits.len() >= 10000 {
@@ -189,8 +187,9 @@ async fn login(
         .take(254)
         .collect::<String>();
     let raw = body["password"].as_str().unwrap_or_default().to_owned();
-    allow(format!("ip:{}", peer.ip()), 25)?;
-    allow(format!("email:{email}"), 15)?;
+    let ip = crate::region_limit::visitor(peer.ip(), &h);
+    throttle::claim(&app, "ip", &ip.to_string(), 25, 900).await?;
+    throttle::claim(&app, "email", &email, 15, 900).await?;
     let db = app.pool.get().await.map_err(db_error)?;
     let row=db.query_opt(r#"SELECT id,password::text,salt::text,role::text FROM "User" WHERE email=$1::text::citext AND "utcDeletedDateTime" IS NULL"#,&[&email]).await.map_err(db_error)?;
     drop(db);
@@ -272,7 +271,7 @@ async fn change_password(
     if id == 0 {
         return Err(StatusCode::UNAUTHORIZED);
     }
-    allow(format!("pwd:{id}"), 10)?;
+    throttle::claim(&app, "pwd", &id.to_string(), 10, 900).await?;
     let old = body["oldPassword"]
         .as_str()
         .filter(|p| !p.is_empty())

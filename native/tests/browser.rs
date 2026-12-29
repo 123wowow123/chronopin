@@ -192,6 +192,83 @@ impl Chrome {
         self.eval(r#"({anchors:document.querySelectorAll('[id^="pin-"][data-start]').length,articles:document.querySelectorAll('[data-day] article').length,nodes:document.getElementsByTagName('*').length,end:[...document.querySelectorAll('[data-day]')].at(-1)?.dataset.day})"#)
     }
 }
+// The image fixture includes a dense date separate from the ordinary
+// benchmark. Keep that requirement out of comparisons against other servers.
+fn same_day_prepend(c: &mut Chrome, width: i32, height: i32) -> Result<()> {
+    c.resize(width, height)?;
+    // Hold the first earlier page while the reader scrolls. This still uses
+    // the real endpoint, HTML, intersection observers and pagination code.
+    let gate = c.call(
+        "Page.addScriptToEvaluateOnNewDocument",
+        json!({"source":r#"
+        const realFetch = window.fetch.bind(window);
+        window.fetch = async (...args) => {
+          const url = new URL(args[0],location.href);
+          const response = await realFetch(...args);
+          if (url.pathname === '/timeline-fragment' &&
+              url.searchParams.get('from_date_time')?.startsWith('-') &&
+              !window.releaseEarlier) {
+            await new Promise(resolve => { window.releaseEarlier = resolve; });
+          }
+          return response;
+        };
+    "#}),
+    )?;
+    c.call(
+        "Page.navigate",
+        json!({"url":format!("{}?from_date_time=2040-06-01T12:00:00Z",c.base)}),
+    )?;
+    c.wait("typeof window.releaseEarlier === 'function' && !!document.querySelector('#day-2040-06-01 article')")?;
+    c.call(
+        "Page.removeScriptToEvaluateOnNewDocument",
+        json!({"identifier":gate["identifier"]}),
+    )?;
+    let before = c.eval(
+        r#"(async()=>{
+        await document.fonts.ready;
+        const day=document.querySelector('#day-2040-06-01');
+        const slots=[...day.querySelectorAll('[data-start]')];
+        const first=slots[0].getBoundingClientRect();
+        const nextRow=slots.find(s=>s.getBoundingClientRect().top>first.top+1);
+        // Leave the second row partially visible below the sticky toolbar.
+        scrollBy(0,nextRow.getBoundingClientRect().top-40);
+        await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
+        const snapshot={id:nextRow.id,top:nextRow.getBoundingClientRect().top,
+          count:slots.length,first:slots[0].id,width:innerWidth,scroll:scrollY};
+        window.releaseEarlier();
+        window.releaseEarlier = true;
+        return snapshot;
+    })()"#,
+    )?;
+    assert_eq!(before["width"], width);
+    assert!(before["scroll"].as_f64().unwrap() > 0.0, "{before}");
+    let id = &before["id"];
+    let count = before["count"].as_u64().ok_or("Missing dense day")?;
+    c.wait(&format!(
+        "document.querySelectorAll('#day-2040-06-01 [data-start]').length >= {}",
+        count + 25
+    ))?;
+    let after = c.eval(&format!(r#"(async()=>{{
+        for(let i=0;i<5;i++)await new Promise(requestAnimationFrame);
+        const slots=[...document.querySelectorAll('#day-2040-06-01 [data-start]')];
+        const pin=document.getElementById({id});
+        return {{index:slots.findIndex(s=>s.id==={first}),top:pin.getBoundingClientRect().top,
+          mounted:!!pin.querySelector('article'),unique:new Set(slots.map(s=>s.id)).size===slots.length}};
+    }})()"#, first = before["first"]))?;
+    assert_eq!(
+        after["index"], 25,
+        "Expected one full same-day prepend: {after}"
+    );
+    assert_eq!(after["mounted"], true);
+    assert_eq!(after["unique"], true);
+    let drift = (after["top"].as_f64().unwrap() - before["top"].as_f64().unwrap()).abs();
+    assert!(
+        drift <= 2.0,
+        "Same-day prepend jumped {drift}px: {before} -> {after}"
+    );
+    println!("Same-day prepend at {width}px: pin {id} moved {drift}px");
+    Ok(())
+}
 #[test]
 #[ignore = "requires CHRONOPIN_BENCH_PORTS, Chrome and populated local servers"]
 fn timeline_browser() -> Result<()> {
@@ -244,7 +321,11 @@ fn timeline_browser() -> Result<()> {
             "{}",
             json!({"port":port,"initial":initial,"deep":deep,"frames":frames,"heapMiB":(heap*10.).round()/10.,"wide":wide,"errors":c.errors})
         );
-        assert!(c.errors.is_empty());
+        if env::var("CHRONOPIN_DENSE_DAY").as_deref() == Ok("1") {
+            same_day_prepend(&mut c, 390, 844)?;
+            same_day_prepend(&mut c, 1600, 900)?;
+        }
+        assert!(c.errors.is_empty(), "{:?}", c.errors);
     }
     Ok(())
 }

@@ -34,6 +34,7 @@ services:
     volumes:
       - search-index:/data
   web:
+    stop_grace_period: 25s
     image: chronopin-native:local
     env_file:
       - path: ./.env.providers
@@ -42,6 +43,9 @@ services:
       CHRONOPIN_LOCAL_MAIL: ${CHRONOPIN_LOCAL_MAIL:-0}
       DATABASE_URL: postgres://chronopin:${NATIVE_DB_PASSWORD}@db:5432/chronopin
       REDIS_URL: redis://redis:6379
+      CHRONOPIN_POOL_SIZE: ${CHRONOPIN_POOL_SIZE:-24}
+      CHRONOPIN_POOL_WAIT_MS: ${CHRONOPIN_POOL_WAIT_MS:-2000}
+      CHRONOPIN_POOL_METRICS_SECS: ${CHRONOPIN_POOL_METRICS_SECS:-30}
       SESSION_SECRET: ${NATIVE_SESSION_SECRET:?set NATIVE_SESSION_SECRET}
       SITE_URL: ${NATIVE_SITE_URL:-http://127.0.0.1:3080}
       APPLE_ID: ${APPLE_ID:-}

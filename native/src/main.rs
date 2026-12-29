@@ -4,6 +4,7 @@ use axum::{
     http::{HeaderMap, StatusCode},
     routing::get,
 };
+#[cfg(test)]
 use deadpool_postgres::{Manager, Pool};
 use std::{env, sync::Arc, time::Duration};
 use tower_http::compression::CompressionLayer;
@@ -16,6 +17,7 @@ mod auth;
 mod author;
 mod billing;
 mod cards;
+mod database;
 mod extra;
 mod home_cache;
 mod listings;
@@ -25,13 +27,15 @@ mod notifications;
 mod pages;
 mod preferences;
 mod region_limit;
+mod release;
 mod search_alerts;
+mod shutdown;
 mod social;
 mod timeline;
 
 #[derive(Clone)]
 pub struct App {
-    pub pool: Pool,
+    pub pool: database::Database,
     pub redis: Option<redis::aio::ConnectionManager>,
     pub origin: Arc<str>,
     secret: Option<Arc<str>>,
@@ -85,14 +89,20 @@ fn router() -> Router<App> {
         .merge(admin_reads::routes())
         .merge(pages::routes())
 }
-#[tokio::main]
-async fn main() -> Result<(), Box<dyn std::error::Error>> {
+fn main() -> Result<(), Box<dyn std::error::Error>> {
+    let runtime = tokio::runtime::Builder::new_multi_thread()
+        .enable_all()
+        .build()?;
+    let result = runtime.block_on(start());
+    // Dropping a Tokio runtime normally waits indefinitely for blocking jobs.
+    runtime.shutdown_timeout(Duration::from_secs(1));
+    result
+}
+async fn start() -> Result<(), Box<dyn std::error::Error>> {
     let mut config: tokio_postgres::Config = env::var("DATABASE_URL")?.parse()?;
     config.options("-c timezone=UTC -c jit=off -c statement_timeout=10000");
     config.connect_timeout(Duration::from_secs(3));
-    let pool = Pool::builder(Manager::new(config, tokio_postgres::NoTls))
-        .max_size(24)
-        .build()?;
+    let pool = database::Database::configured(config)?;
     let redis = if let Ok(url) = env::var("REDIS_URL") {
         let opts = redis::aio::ConnectionManagerConfig::new()
             .set_response_timeout(Duration::from_millis(60))
@@ -118,22 +128,20 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let listener = tokio::net::TcpListener::bind(&bind).await?;
     pages::start_digest(app.clone());
     extra::start_alerts(app.clone());
-    println!("Chronopin listening on {bind}");
-    axum::serve(
+    shutdown::serve(
         listener,
         router()
             .layer(axum::middleware::from_fn_with_state(
                 app.clone(),
                 home_cache::render,
             ))
-            .layer(axum::middleware::from_fn_with_state(app.clone(), region_limit::check))
+            .layer(axum::middleware::from_fn_with_state(
+                app.clone(),
+                region_limit::check,
+            ))
             .layer(CompressionLayer::new())
-            .with_state(app)
-            .into_make_service_with_connect_info::<std::net::SocketAddr>(),
+            .with_state(app),
     )
-    .with_graceful_shutdown(async {
-        let _ = tokio::signal::ctrl_c().await;
-    })
     .await?;
     Ok(())
 }

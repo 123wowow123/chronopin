@@ -84,3 +84,24 @@ fn only_push_providers() {
     assert!(!destination("https://fcm.googleapis.com.example.org/x"));
     assert!(!destination("https://127.0.0.1/"));
 }
+
+#[test]
+#[ignore = "requires a VAPID key pair and subject, sends no notification"]
+fn provider_check_push() {
+    use p256::elliptic_curve::sec1::ToEncodedPoint;
+    assert!(enabled(), "missing VAPID configuration");
+    let decode = |k: &str| URL_SAFE_NO_PAD.decode(std::env::var(k).unwrap()).unwrap();
+    let secret = p256::SecretKey::from_slice(&decode("VAPID_PRIVATE_KEY")).unwrap();
+    assert!(secret.public_key().to_encoded_point(false).as_bytes() == decode("VAPID_PUBLIC_KEY"));
+    let browser = p256::SecretKey::random(&mut rand::rngs::OsRng);
+    let request = build(
+        "https://fcm.googleapis.com/fcm/send/fixture",
+        &URL_SAFE_NO_PAD.encode(browser.public_key().to_encoded_point(false).as_bytes()),
+        &URL_SAFE_NO_PAD.encode(rand::random::<[u8; 16]>()),
+        &serde_json::json!({"title":"Test"}),
+    )
+    .unwrap();
+    assert_eq!(request.method(), reqwest::Method::POST);
+    assert!(request.headers().contains_key("authorization"));
+    assert!(request.body().is_some());
+}
