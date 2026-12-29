@@ -12,15 +12,15 @@ mod contract;
 
 // Keep complete preformatted blocks opaque even when they contain other tags.
 static RAW: LazyLock<Regex> = LazyLock::new(|| {
-    let mut patterns = vec![r"<!--.*?(?:-->|$)".to_string()];
+    let mut patterns = vec![r"<!--.*?(?:-->|\z)".to_string()];
     for tag in [
         "code", "pre", "script", "style", "kbd", "samp", "textarea", "svg", "math",
     ] {
-        patterns.push(format!(r"<{tag}\b[^>]*>.*?(?:</{tag}\s*>|$)"));
+        patterns.push(format!(r"<{tag}\b[^>]*>.*?(?:</{tag}\s*>|\z)"));
     }
     patterns.extend([
         r#"<[!/?a-z](?:[^<>"']|"[^"]*"|'[^']*')*>"#,
-        r"\x60\x60\x60.*?(?:\x60\x60\x60|$)|~~~.*?(?:~~~|$)|\x60\x60.*?(?:\x60\x60|$)|\x60[^\x60]*(?:\x60|$)",
+        r"\x60\x60\x60.*?(?:\x60\x60\x60|\z)|~~~.*?(?:~~~|\z)|\x60\x60.*?(?:\x60\x60|\z)|\x60[^\x60]*(?:\x60|\z)",
         r"!?\[[^\]]*\](?:\((?:[^()]|\([^()]*\))*\)|\[[^\]]*\])|\[\^[^\]]+\]|^\s*\[[^\]]+\]:[^\r\n]*",
         r"(?:https?://|mailto:|www\.)[^\s<>]+|\{\{.*?\}\}|\$\{[^}]*\}|\[\[[^\]]*\]\]",
         r"&(?:#[0-9]+|#x[0-9a-f]+|[a-z][a-z0-9]+);",
@@ -36,7 +36,7 @@ static ENGLISH: LazyLock<Regex> = LazyLock::new(|| {
     .unwrap()
 });
 static YEAR: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"[0-9]+").unwrap());
-fn checked(locale: &str, key: &str, tr: &str) -> Res<String> {
+pub(super) fn checked(locale: &str, key: &str, tr: &str) -> Res<String> {
     let mut value = tr.trim().to_string();
     if ENGLISH.is_match(key)
         && key.chars().count() > 40
