@@ -5,6 +5,8 @@ mod admin;
 mod fallback;
 #[path = "hospitality/locations.rs"]
 mod locations;
+#[path = "hospitality/menu.rs"]
+mod menu;
 #[path = "hospitality/photos.rs"]
 mod photos;
 #[path = "hospitality/reviews.rs"]
@@ -66,6 +68,7 @@ pub(super) async fn run(db: &mut Client, root: &Path, cmd: &str, args: &[String]
         ],
     )?;
     match cmd {
+        "restaurants:import-special-menu" => menu::run(&f),
         "hotels:expand-travel-shelves" => travel::run(root, &f).await,
         "activities:sync-fixes" => locations::sync(db, root, &f).await,
         "places:geocode-missing" => locations::geocode(db, &f).await,

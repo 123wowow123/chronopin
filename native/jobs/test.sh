@@ -686,6 +686,9 @@ SCRIPT
 . native/jobs/test-people.sh
 # Offline diagnostics compare a saved public response with this isolated job.
 sql <<'SQL'
+INSERT INTO "Company"(id,name) VALUES (350004,'Draft fixture');
+INSERT INTO "Pin"(id,"companyId","userId",title,"productName","utcStartDateTime")
+ VALUES (350004,350004,17,'GPT-5','Thinking','2026-10-19');
 INSERT INTO "JobRun" (id,"jobId",slot,trigger,status,tasks,"utcStartedDateTime","utcFinishedDateTime")
  VALUES (99401,'news','outlook-fixture','manual','ok','["stockOutlook"]','2026-10-19T12:00Z','2026-10-19T12:30Z');
 INSERT INTO "StockOutlook" (side,symbol,"weekOf",rationale,"utcGeneratedDateTime") VALUES
@@ -699,7 +702,7 @@ cli <<'SCRIPT'
 cd /fixtures
 export CHRONOPIN_OFFLINE=1
 echo '{"Z-series":["thinking"],"Anything":["GPT"]}' > diagnostics-rules.json
-"$RUN" company:hub-draft 'Model Test' diagnostics-rules.json | grep 'Z-series'
+"$RUN" company:hub-draft 'Draft fixture' diagnostics-rules.json | grep 'Z-series'
 "$RUN" ads:audit-relevance | grep 'pinsChecked'
 cat >outlook.json <<'JSON'
 {"picks":[
@@ -711,4 +714,5 @@ sed 's/12:20:00/12:45:00/g' outlook.json >stale-outlook.json
 if "$RUN" jobs:check-outlook 99401 stale-outlook.json; then exit 1; fi
 SCRIPT
 [ "$before" = "$(sql -c 'SELECT coalesce(sum(count),0) FROM "AdImpression"')" ]
+. native/jobs/test-corporate.sh
 echo 'Rust job integration checks passed'

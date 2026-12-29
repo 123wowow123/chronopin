@@ -16,7 +16,9 @@ fn valid(item: &Value) -> Result<()> {
         .any(|k| pin.get(k).is_some())
         || !values::http(string(pin, "sourceUrl")?)
     {
-        return Err("Travel additions require source URL identity and database-assigned IDs".into());
+        return Err(
+            "Travel additions require source URL identity and database-assigned IDs".into(),
+        );
     }
     for k in ["title", "address", "utcStartDateTime"] {
         string(pin, k)?;
@@ -237,7 +239,9 @@ pub(super) async fn run(root: &Path, f: &Flags) -> Result<()> {
             || f.contains_key("dir")
             || env::var("CHRONOPIN_OFFLINE").as_deref() == Ok("1"))
     {
-        return Err("Publishing requires live public image readback and explicit API access".into());
+        return Err(
+            "Publishing requires live public image readback and explicit API access".into(),
+        );
     }
     let path = f
         .get("catalog")
