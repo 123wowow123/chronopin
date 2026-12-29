@@ -72,4 +72,4 @@ This shows a smaller rendered document and lower heap use. It does not establish
 
 ### Verification
 
-Production builds, changed-file lint and cache integration checks passed. With Rust and Redis stopped, the branch returned the baseline JSON for a test cursor. Nearby, favorites and relative-window requests bypassed caching. Vitest passed 2,633 of 2,634 tests. The same restaurantPhotos.test.ts assertion failed on the baseline because the local thumbnail prefix turns relative paths into Azurite URLs.
+Production builds, changed-file lint and cache integration checks passed. With Rust and Redis stopped, the branch returned the baseline JSON for a test cursor. Nearby, favorites and relative-window requests bypassed caching. All 2,635 tests across 322 files passed. A pre-existing restaurant photo test now checks the configured thumbnail prefix. A new case checks deduplication when a thumbnail appears as both a blob name and a resolved URL. The three photo tests also passed with the production CDN prefix.
