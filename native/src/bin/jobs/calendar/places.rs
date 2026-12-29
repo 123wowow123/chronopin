@@ -1,14 +1,14 @@
 use super::*;
 use scraper::{Html, Selector};
-const RESOLVE: &str = r#"SELECT p.id,p.title::text,p.address::text,ST_Y(p.location::geometry),ST_X(p.location::geometry),c.name::text
+pub(super) const RESOLVE: &str = r#"SELECT p.id,p.title::text,p.address::text,ST_Y(p.location::geometry),ST_X(p.location::geometry),c.name::text
  FROM "Pin" p LEFT JOIN "Company" c ON c.id=p."companyId" LEFT JOIN "PinPlace" pp ON pp."pinId"=p.id
  WHERE p."utcDeletedDateTime" IS NULL AND p.location IS NOT NULL AND pp."resolvedBy" IS DISTINCT FROM 'hand'
  AND (($1::int[] IS NOT NULL AND p.id=ANY($1)) OR ($1::int[] IS NULL AND EXISTS(SELECT FROM "PinTag" t WHERE t."pinId"=p.id AND t.kind='category' AND t.name=$2::text::citext))) ORDER BY p.id LIMIT $3"#;
-const REFRESH: &str = r#"SELECT p.id,p.title::text,pp."googlePlaceId"::text,pp."googleRating"::float8
+pub(super) const REFRESH: &str = r#"SELECT p.id,p.title::text,pp."googlePlaceId"::text,pp."googleRating"::float8
  FROM "PinPlace" pp JOIN "Pin" p ON p.id=pp."pinId" WHERE p."utcDeletedDateTime" IS NULL AND pp."googlePlaceId" IS NOT NULL
  AND (($1::int[] IS NOT NULL AND p.id=ANY($1)) OR ($1::int[] IS NULL AND (pp."checkedAt" IS NULL OR pp."checkedAt"<now()-make_interval(hours=>$2))))
  ORDER BY pp."checkedAt" NULLS FIRST,p.id LIMIT $3"#;
-const ATTACH: &str = r#"INSERT INTO "PinPlace" AS p ("pinId","googlePlaceId","yelpBusinessId","resolvedBy") VALUES($1,$2,$3,'auto')
+pub(super) const ATTACH: &str = r#"INSERT INTO "PinPlace" AS p ("pinId","googlePlaceId","yelpBusinessId","resolvedBy") VALUES($1,$2,$3,'auto')
  ON CONFLICT ("pinId") DO UPDATE SET
  "googlePlaceId"=coalesce(excluded."googlePlaceId",p."googlePlaceId"),
  "yelpBusinessId"=coalesce(excluded."yelpBusinessId",p."yelpBusinessId"),
@@ -18,7 +18,7 @@ const ATTACH: &str = r#"INSERT INTO "PinPlace" AS p ("pinId","googlePlaceId","ye
  "googleHours"=CASE WHEN coalesce(excluded."googlePlaceId",p."googlePlaceId") IS NOT DISTINCT FROM p."googlePlaceId" THEN p."googleHours" END,
  "checkedAt"=CASE WHEN coalesce(excluded."googlePlaceId",p."googlePlaceId") IS NOT DISTINCT FROM p."googlePlaceId" THEN p."checkedAt" END,
  "utcUpdatedDateTime"=now() WHERE p."resolvedBy"='auto'"#;
-const UPDATE: &str = r#"UPDATE "PinPlace" SET "googleRating"=$3::float8,"googleHours"=left($4,80),"googleName"=coalesce(left($5,200),"googleName"),"checkedAt"=now()
+pub(super) const UPDATE: &str = r#"UPDATE "PinPlace" SET "googleRating"=$3::float8,"googleHours"=left($4,80),"googleName"=coalesce(left($5,200),"googleName"),"checkedAt"=now()
  WHERE "pinId"=$1 AND "googlePlaceId"=$2"#;
 fn name(title: &str, company: &str) -> String {
     static VERB: LazyLock<Regex> = LazyLock::new(|| {
