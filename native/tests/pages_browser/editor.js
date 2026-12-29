@@ -28,6 +28,18 @@
     check(v?.latitude===21.5&&v.longitude===179,'location '+JSON.stringify(v));
     check(v.description.includes('mock.jpg')&&!('longFormSummary' in v),'HTML payload');
     check(JSON.stringify(v.flightPath.points)==='[[23,179],[24,181]]','wrapped track');
+    const summary=form.elements.longFormSummary;
+    const container=summary.closest('.rich-editor'),rich=container.querySelector('.rich-body');
+    check(!rich.querySelector('iframe')&&rich.querySelector('.saved-media')&&rich.querySelector('cite').textContent==='[ref]','legacy media and citation');
+    rich.append('New note');rich.dispatchEvent(new Event('input'));
+    for(const part of ['<cite data-ref="https://example.invalid/reference"></cite>','<caption>Results</caption>','colspan="2"','scope="row"','https://media.invalid/clip','start="4"','href="/pin/123"','title="Back"','New note']){
+      check(summary.value.includes(part),'preserve '+part+' in '+summary.value);
+    }
+    const toggle=container.querySelector('[aria-label="HTML"]');toggle.click();
+    const previous=summary.value;
+    summary.value='<unknown>Retain me</unknown>';toggle.click();
+    check(!summary.hidden&&summary.value.includes('Retain me'),'unknown blocks keep HTML mode');
+    summary.value=previous;toggle.click();
     find('[data-clear-point]').click();find('[data-clear-track]').click();
     form.requestSubmit();await wait();
     check(payloads[1]?.flightPath===null,'clear track');

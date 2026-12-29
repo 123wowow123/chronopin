@@ -94,13 +94,17 @@ cat >records.json <<'JSON'
  "enrich":{"results":{"bindings":[{"bio":{"value":"X999977"},"p":{"value":"https://www.wikidata.org/entity/Q999977"},"article":{"value":"https://en.wikipedia.org/wiki/Example_Speaker"}}]}},
  "education":{"results":{"bindings":[{"article":{"value":"https://en.wikipedia.org/wiki/Example_Speaker"},"p":{"value":"https://www.wikidata.org/entity/Q999977"},"degreeLabel":{"value":"Juris Doctor"}}]}},
  "tenure":{"results":{"bindings":[{"bio":{"value":"X999977"},"pos":{"value":"http://www.wikidata.org/entity/Q13218630"},"start":{"value":"2019-01-03T00:00:00Z"}}]}},
- "laws":{"X999977":{"sponsoredLegislation":[{"type":"HR","number":"11","title":"Fixture statute","congress":117,"latestAction":{"text":"Became Public Law No: 117-3.","actionDate":"2022-09-01"}}]}},
- "salary":{"objects":[{"role_type":"representative","person":{"bioguideid":"X999977"},"startdate":"2019-01-03","enddate":"2021-01-03","leadership_title":"Speaker"}]},
+ "laws":{"X999977":{"pages":[{"sponsoredLegislation":[{"latestAction":{"text":"Introduced."}}],"pagination":{"count":2,"next":"https://api.congress.gov/v3/member/X999977/sponsored-legislation?offset=1&limit=1"}},{"sponsoredLegislation":[{"type":"HR","number":"11","title":"Fixture statute","congress":117,"latestAction":{"text":"Became Public Law No: 117-3.","actionDate":"2022-09-01"}}],"pagination":{"count":2}}]}},
+ "salary":{"pages":[{"objects":[{"role_type":"representative","person":{"bioguideid":"X999977"},"startdate":"2019-01-03","enddate":"2021-01-03","leadership_title":null}],"meta":{"offset":0,"total_count":2,"next":"/api/v2/role?offset=1"}},{"objects":[{"role_type":"representative","person":{"bioguideid":"X999977"},"startdate":"2019-01-03","enddate":"2021-01-03","leadership_title":"Speaker"}],"meta":{"offset":1,"total_count":2}}]},
  "former":{"results":{"bindings":[{"p":{"value":"http://www.wikidata.org/entity/Q999979"},"pLabel":{"value":"Executive Example"},"pos":{"value":"http://www.wikidata.org/entity/Q11699"},"start":{"value":"2009-01-20"},"end":{"value":"2013-01-20"}}]}}
 }
 JSON
 echo '{"X999977":{"sponsoredLegislation":[],"pagination":{"next":"another page"}}}' >incomplete-laws.json
 if "$RUN" people:import --laws --file incomplete-laws.json; then exit 1; fi
+echo '{"pages":[{"objects":[{"role_type":"senator"}],"meta":{"offset":0,"total_count":2}}]}' >truncated.json
+if "$RUN" people:import --salary --file truncated.json; then exit 1; fi
+if "$RUN" people:import --laws --limit 1; then exit 1; fi
+if "$RUN" people:import --enrich --limit 1; then exit 1; fi
 "$RUN" people:import --salary-former --salary-current --dry-run
 for i in 1 2;do
  "$RUN" people:import --file records.json --enrich --education --tenure --salary --laws --former

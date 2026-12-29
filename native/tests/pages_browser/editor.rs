@@ -5,7 +5,7 @@ use std::{fs, process::Command};
 #[test]
 #[ignore = "requires a local Chrome binary, set CHROME_BIN"]
 fn edit_and_preview() {
-    let p = serde_json::json!({"id":123,"title":"Map pin","utcStartDateTime":"2026-05-01T00:00:00Z","description":"<b>First</b>","longFormSummary":"Unchanged"});
+    let p = serde_json::json!({"id":123,"title":"Map pin","utcStartDateTime":"2026-05-01T00:00:00Z","description":"<b>First</b>","longFormSummary":r#"<p>Notes <cite data-ref="https://example.invalid/reference"></cite></p><table><caption>Results</caption><tbody><tr><th colspan="2" scope="row">Score</th></tr></tbody></table><iframe title="Media" src="https://media.invalid/clip"></iframe><ol start="4"><li><a href="/pin/123" title="Back">Back</a></li></ol>"#});
     let form = pin_form(&p, chrono_tz::UTC, None);
     let dir = std::env::temp_dir().join(format!("chronopin-browser-{}", std::process::id()));
     fs::create_dir(&dir).unwrap();

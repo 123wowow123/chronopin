@@ -366,14 +366,7 @@ pub(super) async fn import(db: &mut Client, args: &[String]) -> Result<()> {
         ],
         &["file", "dir", "limit"],
     )?;
-    if history::MODES
-        .iter()
-        .any(|&k| k != "congress" && k != "former" && f.contains_key(k))
-        || (f.contains_key("former") && f.contains_key("file"))
-    {
-        return history::run(db, &f).await;
-    }
-    if f.contains_key("former") {
+    if f.contains_key("former") && f.contains_key("dir") {
         if f.keys()
             .any(|k| !matches!(k.as_str(), "former" | "dir" | "dry-run"))
         {
@@ -388,45 +381,10 @@ pub(super) async fn import(db: &mut Client, args: &[String]) -> Result<()> {
         }
         return terms(db, &a).await;
     }
-    if !f.contains_key("congress") || f.contains_key("dir") {
-        return Err("Choose --congress [--file JSON] or --former [--dir DIR]".into());
+    if !history::MODES.iter().any(|&k| f.contains_key(k)) {
+        return Err("Choose a people import mode".into());
     }
-    let input = if let Some(file) = f.get("file") {
-        serde_json::from_reader(fs::File::open(file)?)?
-    } else {
-        get(
-            "https://www.govtrack.us/api/v2/role?current=true&limit=700&format=json",
-            &[],
-        )
-        .await?
-    };
-    let limit = f
-        .get("limit")
-        .map(|s| s.parse::<usize>())
-        .transpose()?
-        .unwrap_or(usize::MAX);
-    let tx = db.transaction().await?;
-    let mut count = 0;
-    for r in input["objects"]
-        .as_array()
-        .ok_or("Expected GovTrack objects")?
-        .iter()
-        .take(limit)
-    {
-        if let Some(person) = current(r)? {
-            if f.contains_key("dry-run") {
-                println!("{person}")
-            } else {
-                shared::save(&tx, &person, None)
-                    .await
-                    .map_err(|e| e.to_string())?;
-            }
-            count += 1;
-        }
-    }
-    tx.commit().await?;
-    println!("{count} congressional profiles processed");
-    Ok(())
+    history::run(db, &f).await
 }
 
 #[test]

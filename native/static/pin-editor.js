@@ -20,34 +20,69 @@
   }
   // Never insert author-supplied HTML into the live DOM. Rebuild supported
   // elements in a detached template and drop attributes outside the allowlist.
-  function clean(html){
+  function clean(html,blocks=null,serializing=false){
     const template=make('template');
     template.innerHTML=html;
-    const output=make('div');
+    const output=template.content.ownerDocument.createElement('div');
+    let unsupported=false;
     function visit(from,dest,depth){
-      if(depth>64)return;
+      if(depth>64){unsupported=true;return;}
       for(const node of from.childNodes){
         if(node.nodeType===3){dest.append(node.data);continue;}
         if(node.nodeType!==1)continue;
         const tag=node.localName;
-        if(/^(script|style|iframe|svg|math|noscript|template|object|form|embed|audio|video)$/.test(tag))continue;
-        if(!/^(p|br|h[1-6]|b|i|em|strong|div|blockquote|ol|ul|li|s|strike|u|a|code|pre|figure|figcaption|img|hr|sub|sup|cite|table|tbody|thead|tr|th|td)$/.test(tag)){
-          visit(node,dest,depth+1);continue;
+        // The original block parser saved embedded media as iframe elements.
+        // Keep those bytes in the editor's own map, never in the live page.
+        if(blocks&&serializing&&tag==='span'&&blocks.has(node.dataset.savedBlock)){
+          dest.append(blocks.get(node.dataset.savedBlock).cloneNode(true));continue;
         }
-        const el=make(tag);
+        if(blocks&&!serializing&&/^(iframe|video|audio)$/.test(tag)){
+          const key=String(blocks.size);
+          blocks.set(key,node.cloneNode(true));
+          const pill=dest.ownerDocument.createElement('span');pill.className='saved-media';
+          pill.contentEditable='false';pill.dataset.savedBlock=key;
+          pill.textContent='▸ '+(node.title||node.getAttribute('src')||tag);
+          dest.append(pill);continue;
+        }
+        if(/^(script|style|iframe|svg|math|noscript|template|object|form|embed|audio|video)$/.test(tag)){unsupported=true;continue;}
+        if(!/^(p|br|h[1-6]|b|i|em|strong|div|blockquote|ol|ul|li|s|strike|u|a|code|pre|figure|figcaption|img|hr|sub|sup|cite|table|caption|tbody|thead|tfoot|tr|th|td|del|ins|span|mark|small|abbr|details|summary|dl|dt|dd)$/.test(tag)){
+          unsupported=true;visit(node,dest,depth+1);continue;
+        }
+        const el=dest.ownerDocument.createElement(tag);
         if(tag==='img'||tag==='a'){
-          const attr=tag==='img'?'src':'href';
-          const url=safe(node.getAttribute(attr));
-          if(!url){if(tag==='a')visit(node,dest,depth+1);continue;}
-          el.setAttribute(attr,url);
+          const attr=tag==='img'?'src':'href',raw=node.getAttribute(attr);
+          const relative=raw&&/^([#?]|\/(?![\/\\])|\.\.?\/)/.test(raw)&&!/[\u0000-\u001f\\]/.test(raw);
+          if(!safe(raw)&&!relative&&!(tag==='a'&&/^mailto:[^\s]+$/i.test(raw))){
+            unsupported=true;if(tag==='a')visit(node,dest,depth+1);continue;
+          }
+          el.setAttribute(attr,raw);
           if(tag==='img'){el.alt=node.getAttribute('alt')||'';el.loading='lazy';el.referrerPolicy='no-referrer';}
+          if(tag==='a'&&node.target==='_blank'){el.target='_blank';el.rel='noopener noreferrer';}
         }
-        if(tag==='cite'&&safe(node.dataset.ref))el.dataset.ref=node.dataset.ref;
+        if(node.title)el.title=node.title;
+        if(/^(td|th)$/.test(tag)){
+          for(const attr of ['colspan','rowspan'])if(/^\d{1,4}$/.test(node.getAttribute(attr)))el.setAttribute(attr,node.getAttribute(attr));
+          if(/^(row|col|rowgroup|colgroup)$/.test(node.scope))el.scope=node.scope;
+        }
+        if(tag==='ol'){
+          if(node.hasAttribute('start'))el.start=node.start;
+          if(node.reversed)el.reversed=true;
+          if(/^[1aAiI]$/.test(node.type))el.type=node.type;
+        }
+        if(tag==='li'&&node.hasAttribute('value'))el.value=node.value;
+        if(tag==='img')for(const attr of ['height','width'])if(/^\d{1,5}$/.test(node.getAttribute(attr)))el.setAttribute(attr,node.getAttribute(attr));
+        if(tag==='cite'&&safe(node.dataset.ref)){
+          el.dataset.ref=node.dataset.ref;
+          if(!serializing){el.contentEditable='false';el.textContent='[ref]';el.title=node.dataset.ref;}
+          else el.removeAttribute('title');
+          dest.append(el);continue;
+        }
         visit(node,el,depth+1);
         dest.append(el);
       }
     }
     visit(template.content,output,0);
+    output.unsupported=unsupported;
     return output;
   }
   let uploading=0;
@@ -63,11 +98,19 @@
     content.setAttribute('role','textbox');
     content.setAttribute('aria-label',title);
     content.setAttribute('aria-multiline','true');
-    const render=()=>content.replaceChildren(...Array.from(clean(area.value).childNodes));
-    render();
+    const blocks=new Map();
+    const warning=make('p','source-warning','Some blocks require HTML mode. Keep editing here to preserve them.');
+    const render=()=>{
+      const next=new Map(),parsed=clean(area.value,next);
+      warning.hidden=!parsed.unsupported;
+      if(parsed.unsupported)return false;
+      blocks.clear();for(const [key,value] of next)blocks.set(key,value);
+      content.replaceChildren(...Array.from(parsed.childNodes));
+      return true;
+    };
     const sync=()=>{
-      const cleaned=clean(content.innerHTML);
-      area.value=cleaned.textContent.trim()||cleaned.querySelector('img')?cleaned.innerHTML:'';
+      const cleaned=clean(content.innerHTML,blocks,true);
+      area.value=cleaned.textContent.trim()||cleaned.querySelector('img,cite,iframe,video,audio,hr,table')?cleaned.innerHTML:'';
       area.dispatchEvent(new Event('input',{bubbles:true}));
     };
     let cursor;
@@ -94,7 +137,8 @@
     }
     for(const [cmd,name,caption,value] of [
       ['bold','Bold','B'],['italic','Italic','I'],['strikeThrough','Strikethrough','S'],
-      ['formatBlock','Heading','H2','H2'],['formatBlock','Paragraph','¶','P'],
+      ['formatBlock','Heading','H2','H2'],['formatBlock','Subheading','H3','H3'],['formatBlock','Minor heading','H4','H4'],
+      ['formatBlock','Code block','Code','pre'],['removeFormat','Remove formatting','Tx'],['formatBlock','Paragraph','¶','P'],
       ['insertUnorderedList','Bullet list','• List'],['insertOrderedList','Numbered list','1. List'],
       ['formatBlock','Quote','❝','blockquote'],['unlink','Remove link','Unlink'],['undo','Undo','↶'],['redo','Redo','↷']
     ])button(name,()=>command(cmd,value),caption).dataset.command=cmd;
@@ -106,6 +150,35 @@
       if(getSelection().isCollapsed){
         const a=make('a');a.href=safe(url);a.textContent=url;command('insertHTML',a.outerHTML);
       }else command('createLink',safe(url));
+    });
+    button('Table',()=>{
+      const rows=Number(prompt(t('Rows'),'3')),cols=Number(prompt(t('Columns'),'3'));
+      if(!Number.isInteger(rows)||!Number.isInteger(cols)||rows<1||cols<1||rows>50||cols>12)return;
+      const table=make('table');
+      for(let i=0;i<rows;i++){
+        const row=table.insertRow();
+        for(let j=0;j<cols;j++){
+          const cell=make(i?'td':'th');if(!i)cell.scope='col';
+          cell.textContent=i?'…':String(j+1);row.append(cell);
+        }
+      }
+      command('insertHTML',table.outerHTML+'<p><br></p>');
+    });
+    button('Embed link',()=>{
+      const url=prompt(t('Media URL'),'https://');
+      if(!url)return;
+      if(!safe(url))return void(status.textContent=t('Check the URL.'));
+      const figure=make('figure'),link=make('a');
+      link.href=safe(url);link.textContent=prompt(t('Media title'))||url;figure.append(link);
+      command('insertHTML',figure.outerHTML+'<p><br></p>');
+    });
+    button('Cite',()=>{
+      const urls=[...new Set([form.elements.sourceUrl.value,...Array.from(form.querySelectorAll('[data-set="references"] [data-key="url"]'),x=>x.value)].filter(v=>/^https?:\/\//i.test(v)&&safe(v)))];
+      if(!urls.length)return void(status.textContent=t('Add a source URL or reference before citing it.'));
+      const choice=urls.length===1?1:Number(prompt(urls.map((url,i)=>(i+1)+'. '+url).join('\n'),'1'));
+      if(!urls[choice-1])return;
+      const cite=make('cite');cite.contentEditable='false';cite.dataset.ref=urls[choice-1];cite.textContent='[ref]';cite.title=cite.dataset.ref;
+      command('insertHTML',cite.outerHTML+' ');
     });
     async function upload(file,url){
       if(!file&&!url)return;
@@ -130,10 +203,11 @@
     button('Image URL',()=>upload(null,prompt(t('Image URL'),'https://')));
     const source=button('HTML',()=>{
       if(uploading)return;
+      if(!area.hidden&&!render())return;
       area.hidden=!area.hidden;content.hidden=!area.hidden;
       source.setAttribute('aria-pressed',String(!area.hidden));
       for(const item of bar.children)if(item!==source)item.disabled=!area.hidden;
-      if(area.hidden){render();content.focus();}else area.focus();
+      cursor=null;if(area.hidden)content.focus();else area.focus();
     });
     content.oninput=()=>{remember();sync();};
     content.onblur=remember;
@@ -150,11 +224,13 @@
     }
     content.onpaste=insert;content.ondrop=insert;
     content.ondragover=e=>e.preventDefault();
-    area.hidden=true;
+    area.hidden=render();content.hidden=!area.hidden;
+    source.setAttribute('aria-pressed',String(!area.hidden));
+    for(const item of bar.children)if(item!==source)item.disabled=!area.hidden;
     area.id='source-'+area.name;
     label.htmlFor=area.id;
     label.after(wrap);
-    wrap.append(bar,content,area,picker);
+    wrap.append(bar,warning,content,area,picker);
   }
   editor(form.elements.description);
   editor(form.elements.longFormSummary);

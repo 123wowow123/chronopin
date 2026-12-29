@@ -1,0 +1,154 @@
+original_command	rust_entry_point	test_source_or_replacement
+activities:photos	jobs	jobs/test.sh
+activities:photos:import	jobs	jobs/test.sh
+activities:seed	jobs	jobs/test.sh
+ads:holiday	jobs	jobs/test-ads.sh, jobs/test.sh
+ads:pin	jobs	jobs/test-ads.sh, jobs/test.sh
+ads:products	jobs	jobs/test-ads.sh, jobs/test.sh
+ai:retirements	jobs	jobs/test-entertainment.sh
+astronomy:eclipses	jobs	jobs/test-commands.sh
+backup:data	jobs	jobs/test-market-photos.sh, jobs/test-people.sh, jobs/test-seed-paths.sh, jobs/test.sh
+backup:tables	jobs	jobs/test.sh
+build	build / development	make build
+clean:e2e	jobs	jobs/test.sh
+comments:sentiment	jobs	jobs/test-sentiment.sh, jobs/test.sh
+commodities:oil	jobs	jobs/test-entertainment.sh
+companies:describe	jobs	jobs/test-company-data.sh
+companies:executives	jobs	jobs/test-company-data.sh, jobs/test.sh
+companies:local-names	jobs	jobs/test-company-data.sh
+companies:logos	jobs	jobs/test-company-data.sh
+companies:marketcap	jobs	jobs/test-company-data.sh
+companies:parents	jobs	jobs/test-company-data.sh, jobs/test.sh
+companies:sentiment	jobs	jobs/test-sentiment.sh, jobs/test.sh
+companies:wiki	jobs	jobs/test.sh
+create:data	jobs	jobs/test-seed-paths.sh, jobs/test.sh
+create:db	jobs	jobs/test-entertainment.sh, jobs/test.sh
+create:search	jobs	jobs/test-seed-paths.sh
+db:check-pin-cache	jobs	jobs/test.sh
+db:pull-prod	jobs	jobs/test.sh
+db:refresh	jobs	jobs/test.sh
+db:reset	jobs	jobs/test.sh
+delete:search:pins	jobs	jobs/test-commands.sh
+deploy	rollout	src/bin/rollout.rs (simulated)
+deploy:faiss	rollout	src/bin/rollout.rs (simulated)
+deploy:image	rollout	src/bin/rollout.rs (simulated)
+deploy:vm	rollout	src/bin/rollout.rs (simulated)
+dev	build / development	cargo run --locked --manifest-path native/Cargo.toml --bin chronopin
+duplicates:feed	jobs	jobs/test-company-data.sh
+duplicates:suggest	jobs	jobs/test-company-data.sh
+duplicates:verify	jobs	jobs/test-company-data.sh
+earthquakes	jobs	jobs/test-commands.sh
+events:refresh	jobs	jobs/test-commands.sh
+favicon:build	jobs	jobs/test-commands.sh
+games:info	jobs	jobs/test-entertainment.sh, jobs/test-media-controls.sh
+games:markets	jobs	jobs/test-entertainment.sh
+gov:wiki	jobs	jobs/test.sh
+health:trials	jobs	jobs/test-commands.sh
+hotels:rubric:prod	jobs	jobs/test-company-data.sh
+images:prepared	jobs	jobs/test.sh
+industry:forecasts	jobs	jobs/test.sh
+industry:forecasts:prod	jobs	jobs/test.sh
+industry:ornn	jobs	jobs/test.sh
+industry:ramp	jobs	jobs/test.sh
+init:shebang	jobs	jobs/test-commands.sh
+jobs:export	jobs	jobs/test.sh
+jobs:mcp	jobs	jobs/test-daily-media.sh, jobs/test-daily.sh, jobs/test-predictions.sh, jobs/test.sh
+jobs:prices	jobs	jobs/test-entertainment.sh
+jobs:run	jobs	jobs/test.sh
+launches:upcoming	jobs	jobs/test-commands.sh
+lint	build / development	cargo clippy --locked --manifest-path native/Cargo.toml --bins
+markets:volume	jobs	jobs/test.sh
+media:alt-videos	jobs	jobs/test-media-controls.sh
+media:awards	jobs	jobs/test-entertainment.sh
+media:dedupe	jobs	jobs/test-media-controls.sh
+media:manga-scores	jobs	jobs/test-commands.sh
+media:score-markets	jobs	jobs/test-entertainment.sh
+media:screen	jobs	jobs/test-entertainment.sh, jobs/test-media-controls.sh
+media:studio-locations	jobs	jobs/test-commands.sh
+media:top-up	jobs	jobs/test-entertainment.sh, jobs/test-media-controls.sh
+media:twitch	jobs	jobs/test-commands.sh
+media:video-thumbs	jobs	jobs/test-commands.sh
+media:videos	jobs	jobs/test-commands.sh
+merchants:movies	jobs	jobs/test-entertainment.sh
+merchants:prices	jobs	jobs/test-entertainment.sh
+merchants:steam	jobs	jobs/test-entertainment.sh, jobs/test-media-controls.sh
+models:frontier-tag	jobs	jobs/test-entertainment.sh
+okf:export	jobs	jobs/test.sh
+okf:lint	jobs	jobs/test.sh
+on-this-day:build	jobs	jobs/test-commands.sh
+people:add-assessed	jobs	jobs/test.sh
+people:apply	jobs	jobs/test-people.sh, jobs/test.sh
+people:assess	jobs	jobs/test.sh
+people:campaigns	jobs	jobs/test.sh
+people:committees	jobs	jobs/test.sh
+people:gap	jobs	jobs/test.sh
+people:import	jobs	jobs/test-people.sh, jobs/test.sh
+people:link-pins	jobs	jobs/test.sh
+people:netizen-avatars	jobs	jobs/test.sh
+people:netizens	jobs	jobs/test.sh
+people:notes	jobs	jobs/test.sh
+people:oge-transcribed	jobs	jobs/test-people.sh, jobs/test.sh
+people:radar	jobs	jobs/test.sh
+people:sweep	jobs	jobs/test.sh
+people:terms	jobs	jobs/test-people.sh, jobs/test.sh
+people:trades	jobs	jobs/test.sh
+people:wiki	jobs	jobs/test-people.sh, jobs/test.sh
+places:refresh	jobs	jobs/test-commands.sh
+places:resolve	jobs	jobs/test-commands.sh
+players:backfill	jobs	jobs/test-entertainment.sh
+products:carperf	jobs	jobs/test.sh
+products:competitors:prod	jobs	jobs/test-commands.sh
+products:pictures	jobs	jobs/test.sh
+products:taste	jobs	jobs/test.sh
+references:apply	jobs	jobs/test.sh
+references:list	jobs	jobs/test.sh
+references:podcasts	jobs	jobs/test.sh
+references:reasoning:apply	jobs	jobs/test.sh
+references:reasoning:list	jobs	jobs/test.sh
+restaurants:dining	jobs	jobs/test.sh
+restaurants:dining:prod	jobs	jobs/test.sh
+restaurants:seed	jobs	jobs/test.sh
+restaurants:special-pins	jobs	jobs/test.sh
+restaurants:specials	jobs	tests/daily/pins.rs
+restaurants:specials:seed	jobs	jobs/test.sh
+reviews:critic:prod	jobs	jobs/test-company-data.sh
+reviews:sentiment	jobs	jobs/test-sentiment.sh, jobs/test.sh
+reviews:sentiment:prod	jobs	jobs/test-company-data.sh
+search:index:db	jobs	jobs/test.sh
+search:refresh	jobs	jobs/test.sh
+search:refresh:db	jobs	jobs/test-commands.sh
+series:attach	jobs	jobs/test-entertainment.sh
+spacex:launches	jobs	jobs/test-commands.sh
+specialty-days:build	jobs	jobs/test-commands.sh
+specialty-days:traditions	jobs	jobs/test-commands.sh
+specialty-days:traditions-generate	jobs	jobs/test-commands.sh
+specialty-days:translate	jobs	jobs/test-commands.sh
+sports:tournaments	jobs	jobs/test-commands.sh
+start	build / development	native/target/release/chronopin
+stocks:sync	jobs	jobs/test.sh
+suggestions:review	jobs	jobs/test-commands.sh
+tags:sync	jobs	jobs/test.sh
+test	build / development	make test
+test:e2e	build / development	make browser
+threads:models	jobs	jobs/test.sh
+threads:predicted	jobs	jobs/test.sh
+threads:prequels	jobs	jobs/test.sh
+thumbs:cards	jobs	jobs/test.sh
+thumbs:pull	jobs	jobs/test.sh
+thumbs:push	jobs	jobs/test.sh
+thumbs:small	jobs	jobs/test.sh
+traders:seed	jobs	jobs/test.sh
+translations:sync	jobs	jobs/test.sh
+trends:discover	jobs	jobs/test-entertainment.sh
+tv:premieres	jobs	jobs/test-commands.sh
+typecheck	build / development	cargo check --locked --manifest-path native/Cargo.toml --bins
+user-wiki:build	jobs	jobs/test.sh
+warm	jobs	jobs/test.sh
+wiki:apply	jobs	jobs/test.sh
+wiki:export	jobs	jobs/test.sh
+wiki:mark-unusable	jobs	jobs/test.sh
+wiki:prod	jobs	jobs/test-commands.sh
+wiki:recover-dead	jobs	jobs/test.sh
+wiki:refetch-blocked	jobs	jobs/test.sh
+wiki:sync	jobs	jobs/test.sh
+wiki:transcripts	jobs	jobs/test.sh

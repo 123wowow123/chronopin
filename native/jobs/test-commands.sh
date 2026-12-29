@@ -42,15 +42,19 @@ echo '{"features":[{"properties":{"time":0,"type":"earthquake","url":"https://ea
 echo '{"results":[{"id":"example-id","net":"2030-04-08T05:30:00Z","net_precision":{"id":3},"pad":{"latitude":"28.5","longitude":"-80.3"},"name":"Rocket | Starlink","launch_service_provider":{"name":"SpaceX"},"rocket":{"configuration":{"name":"Rocket"}}}]}' >launches.json
 echo '[]' >tv.json
 echo '{"studies":[]}' >trials.json
-echo '{"extract":"Schedule yet to be published."}' >tournament-0.json
+echo '{"extract":"The tournament is scheduled to take place from 1 July to 8 July 2027."}' >tournament-0.json
+echo '{"coordinates":{"lat":-26.13,"lon":28.05}}' >venue-0.json
 echo '<table><tr><td>2027 Aug 02</td><td>10:07:00</td><td>Total</td><td>136</td><td>1.1</td><td>6m23s</td><td>N. America <strong>[Total: Egypt, Spain]</strong></td></tr></table>' >decade-2021.html
+echo "Greatest Eclipse: Time = 10:05:00 Lat = 25 30.3'N Long = 033 11.0'E Path Width = 120 km" >path-2027-08-02.html
 "$RUN" earthquakes --fixtures . --dry-run --out quakes.json
 "$RUN" launches:upcoming --fixtures . --dry-run --out launches-plan.json
 "$RUN" spacex:launches --fixtures . --dry-run --out spacex-plan.json
 "$RUN" tv:premieres --fixtures . --dry-run --out tv-plan.json
 "$RUN" health:trials --fixtures . --dry-run --out trials-plan.json
-"$RUN" sports:tournaments --limit 1 --fixtures . --dry-run
-"$RUN" astronomy:eclipses --decades 2021 --from 2029-01-01 --fixtures . --dry-run
+"$RUN" sports:tournaments --limit 1 --fixtures . --dry-run --out tournament-plan.json
+grep -q '2027 Cricket World Cup' tournament-plan.json
+"$RUN" astronomy:eclipses --decades 2021 --from 2027-01-01 --fixtures . --dry-run --out eclipses.json
+grep -q 'Total Solar Eclipse Crosses Egypt' eclipses.json
 "$RUN" places:resolve --ids 350021 --fixtures . --limit 0 --dry-run
 "$RUN" places:refresh --ids 350021 --fixtures . --limit 0 --dry-run
 "$RUN" events:refresh --ids 350021 --fixtures .. --export events.json

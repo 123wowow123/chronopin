@@ -1,5 +1,7 @@
 use super::*;
 use chrono::Datelike;
+#[path = "person_sources.rs"]
+mod provider;
 pub(super) const MODES: &[&str] = &[
     "congress",
     "enrich",
@@ -147,7 +149,10 @@ fn law(v: &Value) -> Option<Value> {
         "SJRES" => "senate-joint-resolution",
         _ => return None,
     };
-    let number = v["number"].as_str()?.parse::<u32>().ok()?;
+    let number = v["number"]
+        .as_str()
+        .and_then(|s| s.parse::<u32>().ok())
+        .or_else(|| u32::try_from(v["number"].as_u64()?).ok())?;
     let congress = v["congress"].as_u64()?;
     let prefix = v["policyArea"]["name"]
         .as_str()
@@ -350,6 +355,54 @@ fn patch(mode: &str, data: &Value, person: &Value) -> Result<Option<Value>> {
         _ => Err("Unknown import mode".into()),
     }
 }
+fn eligibility(mode: &str) -> Result<&'static str> {
+    let filter = match mode {
+        "salary-current" => {
+            r#"p.role IN ('senator','representative') AND p."leftOfficeDate" IS NULL AND p."deathDate" IS NULL AND NOT EXISTS(SELECT FROM "PersonEarning" e WHERE e."personId"=p.id AND e.year=extract(year FROM now() AT TIME ZONE 'UTC') AND e.kind='salary')"#
+        }
+        "salary-former" => {
+            r#"p.role IN ('senator','representative') AND p."leftOfficeDate">='2015-01-03' AND p."deathDate" IS NULL AND NOT EXISTS(SELECT FROM "PersonEarning" e WHERE e."personId"=p.id AND e.kind='salary')"#
+        }
+        "salary" | "tenure" => {
+            r#"p."bioguideId" IS NOT NULL AND p.role IN ('senator','representative')"#
+        }
+        "education" => r#"p."wikiUrl" LIKE 'https://en.wikipedia.org/wiki/%'"#,
+        "education-wiki" => {
+            r#"p."educationLevel" IS NULL AND p."wikiUrl" LIKE 'https://en.wikipedia.org/wiki/%'"#
+        }
+        "laws" => r#"p."bioguideId" IS NOT NULL AND p."utcLawsCheckedDateTime" IS NULL"#,
+        "enrich" => r#"p."bioguideId" IS NOT NULL"#,
+        _ => return Err("Unsupported mode".into()),
+    };
+    Ok(filter)
+}
+async fn save_patch(
+    tx: &Transaction<'_>,
+    id: i32,
+    person: &Value,
+    mode: &str,
+    data: &Value,
+    dry: bool,
+) -> Result<bool> {
+    let Some(mut body) = patch(mode, data, person)? else {
+        return Ok(false);
+    };
+    body["name"] = person["name"].clone();
+    if dry {
+        println!("{body}")
+    }
+    shared::apply(Some(id), tx, &body, dry)
+        .await
+        .map_err(|e| e.to_string())?;
+    if !dry && mode == "laws" {
+        tx.execute(
+            r#"UPDATE "Person" SET "utcLawsCheckedDateTime"=now() WHERE id=$1"#,
+            &[&id],
+        )
+        .await?;
+    }
+    Ok(true)
+}
 async fn process(
     tx: &Transaction<'_>,
     mode: &str,
@@ -374,24 +427,7 @@ async fn process(
         }
         return Ok(count);
     }
-    let filter = match mode {
-        "salary-current" => {
-            r#"p.role IN ('senator','representative') AND p."leftOfficeDate" IS NULL AND p."deathDate" IS NULL AND NOT EXISTS(SELECT FROM "PersonEarning" e WHERE e."personId"=p.id AND e.year=extract(year FROM now() AT TIME ZONE 'UTC') AND e.kind='salary')"#
-        }
-        "salary-former" => {
-            r#"p.role IN ('senator','representative') AND p."leftOfficeDate">='2015-01-03' AND p."deathDate" IS NULL AND NOT EXISTS(SELECT FROM "PersonEarning" e WHERE e."personId"=p.id AND e.kind='salary')"#
-        }
-        "salary" | "tenure" => {
-            r#"p."bioguideId" IS NOT NULL AND p.role IN ('senator','representative')"#
-        }
-        "education" => r#"p."wikiUrl" LIKE 'https://en.wikipedia.org/wiki/%'"#,
-        "education-wiki" => {
-            r#"p."educationLevel" IS NULL AND p."wikiUrl" LIKE 'https://en.wikipedia.org/wiki/%'"#
-        }
-        "laws" => r#"p."bioguideId" IS NOT NULL AND p."utcLawsCheckedDateTime" IS NULL"#,
-        "enrich" => r#"p."bioguideId" IS NOT NULL"#,
-        _ => return Err("Unsupported mode".into()),
-    };
+    let filter = eligibility(mode)?;
     let year = Utc::now().year();
     for row in tx.query(&format!(r#"SELECT id,to_jsonb(p) FROM "Person" p WHERE {filter} ORDER BY p.id LIMIT $1 FOR UPDATE"#),&[&limit]).await?{
 let id:i32=row.get(0);
@@ -411,11 +447,7 @@ if dry{println!("{id} {e}")}else{shared::append(tx,id,"PersonEarning",&e).await.
 }
 if !dry{rebuild(tx,id).await?;}
 }else{
-let Some(mut body)=patch(mode,data,&person)? else{continue};
-body["name"]=person["name"].clone();
-if dry{println!("{body}")}
-shared::apply(Some(id),tx,&body,dry).await.map_err(|e|e.to_string())?;
-if !dry&&mode=="laws"{tx.execute(r#"UPDATE "Person" SET "utcLawsCheckedDateTime"=now() WHERE id=$1"#,&[&id]).await?;}
+if !save_patch(tx,id,&person,mode,data,dry).await?{continue}
 }
 count+=1;
 }
@@ -431,48 +463,80 @@ pub(super) async fn run(db: &mut Client, f: &Flags) -> Result<()> {
         .transpose()?
         .map(i64::from)
         .unwrap_or(i64::MAX);
-    let data: Value = match f.get("file") {
-        Some(file) => serde_json::from_reader(fs::File::open(file)?)?,
-        None => Value::Null,
-    };
     let dry = f.contains_key("dry-run");
-    let tx = db.transaction().await?;
-    for &mode in MODES {
-        if !f.contains_key(mode) {
-            continue;
+    let selected = MODES.iter().copied().filter(|mode| f.contains_key(*mode));
+    if let Some(path) = f.get("file") {
+        let data: Value = serde_json::from_reader(fs::File::open(path)?)?;
+        let tx = db.transaction().await?;
+        for mode in selected {
+            let source = provider::archive(mode, data.get(mode).unwrap_or(&data))?;
+            save_mode(&tx, mode, &source, limit, dry).await?;
         }
-        let source = data.get(mode).unwrap_or(&data);
-        if source.is_null() && !matches!(mode, "salary-current" | "salary-former") {
-            return Err(format!("Supply --file JSON for --{mode}").into());
-        }
-        let count = if mode == "congress" {
-            let mut n = 0;
-            for row in source["objects"]
-                .as_array()
-                .ok_or("Missing GovTrack objects")?
-                .iter()
-                .take(limit as usize)
-            {
-                if let Some(p) = current(row)? {
-                    shared::apply(None, &tx, &p, dry)
-                        .await
-                        .map_err(|e| e.to_string())?;
-                    n += 1;
-                }
-            }
-            n
+        if dry {
+            tx.rollback().await?
         } else {
-            process(&tx, mode, source, limit, dry).await?
-        };
+            tx.commit().await?
+        }
+    } else {
+        for mode in selected {
+            if limit == 0 {
+                println!("{mode}: 0 profiles");
+                continue;
+            }
+            if matches!(mode, "laws" | "education-wiki") {
+                let count = provider::individual(db, mode, limit, dry).await?;
+                println!(
+                    "{mode}: {count} profiles {}",
+                    if dry { "checked" } else { "saved" }
+                );
+                continue;
+            }
+            // Avoid holding locks and transactions over a network call.
+            let source = provider::retrieve(db, mode, limit).await?;
+            let tx = db.transaction().await?;
+            save_mode(&tx, mode, &source, limit, dry).await?;
+            if dry {
+                tx.rollback().await?
+            } else {
+                tx.commit().await?
+            }
+        }
+    }
+    Ok(())
+}
+async fn save_mode(
+    tx: &Transaction<'_>,
+    mode: &str,
+    source: &Value,
+    limit: i64,
+    dry: bool,
+) -> Result<()> {
+    let count = if mode == "congress" {
+        let mut n = 0;
+        for row in source["objects"]
+            .as_array()
+            .ok_or("Missing GovTrack objects")?
+            .iter()
+            .take(limit as usize)
+        {
+            if let Some(p) = current(row)? {
+                shared::apply(None, tx, &p, dry)
+                    .await
+                    .map_err(|e| e.to_string())?;
+                n += 1;
+            }
+        }
+        n
+    } else {
+        process(tx, mode, source, limit, dry).await?
+    };
+    if mode == "congress" {
+        println!("{count} congressional profiles processed")
+    } else {
         println!(
             "{mode}: {count} profiles {}",
             if dry { "checked" } else { "saved" }
         );
-    }
-    if dry {
-        tx.rollback().await?
-    } else {
-        tx.commit().await?
     }
     Ok(())
 }

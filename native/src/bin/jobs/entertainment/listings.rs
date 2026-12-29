@@ -113,7 +113,7 @@ pub(super) async fn run(
         } else {
             None
         };
-        let rows=db.query(r#"SELECT id,"originalUrl" FROM "Medium" m WHERE type='3' AND "thumbName" IS NULL AND "originalUrl" IS NOT NULL AND (cardinality($1::int[])=0 OR EXISTS(SELECT 1 FROM "PinMedium" pm WHERE pm."pinId"=$1 AND pm."mediumId"=m.id)) ORDER BY id LIMIT $2"#,&[&ids,&limit]).await?;
+        let rows=db.query(r#"SELECT id,"originalUrl" FROM "Medium" m WHERE type='3' AND "thumbName" IS NULL AND "originalUrl" IS NOT NULL AND (cardinality($1::int[])=0 OR EXISTS(SELECT 1 FROM "PinMedium" pm WHERE pm."pinId"=ANY($1) AND pm."mediumId"=m.id)) ORDER BY id LIMIT $2"#,&[&ids,&limit]).await?;
         for r in rows {
             let id: i32 = r.get(0);
             let Some(video) = youtube(r.get(1)) else {
