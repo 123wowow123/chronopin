@@ -1,0 +1,26 @@
+sha256:157c59b71bcdabc542acf6f1a0847f8d3b7094b94d03bcd60052d2adac3c1042
+pool=24
+wget: can't connect to remote host (127.0.0.1): Connection refused
+ pins | children | tags | media | favorites
+------+----------+------+-------+-----------
+ 2048 |     1792 | 2048 |  1024 |       409
+(1 row)
+
+first-pass n=64 p50_ms=4.605 p95_ms=8.876 p99_ms=16.989
+fragment bypass_or_absent=64 hits=0 misses=0 coalesced=0
+repeat n=64 p50_ms=3.689 p95_ms=4.413 p99_ms=4.861
+fragment bypass_or_absent=64 hits=0 misses=0 coalesced=0
+clients=48 seconds=30.02 requests_per_second=1626.50
+all n=48835 p50_ms=28.046 p95_ms=51.366 p99_ms=68.379
+guest n=24427 p50_ms=25.219 p95_ms=43.137 p99_ms=57.151
+signed n=9763 p50_ms=40.500 p95_ms=59.695 p99_ms=83.011
+api n=9760 p50_ms=8.968 p95_ms=49.451 p99_ms=69.713
+search n=4885 p50_ms=29.982 p95_ms=48.396 p99_ms=65.006
+guest_bypass_or_absent=24427
+api_bypass_or_absent=0
+guest_hit=0
+api_hit=5832
+guest_miss=0
+api_miss=3928
+guest_coalesced=0
+api_coalesced=0

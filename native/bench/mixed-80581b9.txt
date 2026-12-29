@@ -1,0 +1,127 @@
+sha256:e3540c50f3209299bdf4e09235823f1fa7e2c18bee19ee0c62b9ab40191b02a4
+pool=24
+ pins | children | tags | media | favorites
+------+----------+------+-------+-----------
+ 2048 |     1792 | 2048 |  1024 |       409
+(1 row)
+
+first-pass n=64 p50_ms=2.403 p95_ms=3.049 p99_ms=15.938
+fragment bypass_or_absent=0 hits=0 misses=64 coalesced=0
+repeat n=64 p50_ms=0.272 p95_ms=0.305 p99_ms=0.446
+fragment bypass_or_absent=0 hits=64 misses=0 coalesced=0
+clients=48 seconds=30.01 requests_per_second=4036.65
+all n=121141 p50_ms=9.452 p95_ms=25.657 p99_ms=33.184
+guest n=60563 p50_ms=7.658 p95_ms=12.813 p99_ms=15.802
+signed n=24233 p50_ms=20.543 p95_ms=29.658 p99_ms=36.798
+api n=24233 p50_ms=8.562 p95_ms=29.980 p99_ms=38.092
+search n=12112 p50_ms=12.684 p95_ms=19.686 p99_ms=25.085
+guest_bypass_or_absent=0
+api_bypass_or_absent=0
+guest_hit=37808
+api_hit=20233
+guest_miss=32
+api_miss=4000
+guest_coalesced=22723
+api_coalesced=0
+{"available":1,"capacity":24,"checkouts":3,"created":1,"event":"db_pool","interval_s":3,"other_errors":0,"reuse_wait_max_us":3,"reuse_wait_p95_upper_us":3,"reuse_wait_us":6,"reused":2,"size":1,"wait_timeouts":0,"waiting":0}
+{"available":0,"capacity":24,"checkouts":1307,"created":23,"event":"db_pool","interval_s":3,"other_errors":0,"reuse_wait_max_us":101135,"reuse_wait_p95_upper_us":32768,"reuse_wait_us":7108738,"reused":1284,"size":24,"wait_timeouts":0,"waiting":7}
+{"available":0,"capacity":24,"checkouts":7028,"created":0,"event":"db_pool","interval_s":3,"other_errors":0,"reuse_wait_max_us":13073,"reuse_wait_p95_upper_us":8192,"reuse_wait_us":11828331,"reused":7028,"size":24,"wait_timeouts":0,"waiting":6}
+{"available":0,"capacity":24,"checkouts":7234,"created":0,"event":"db_pool","interval_s":3,"other_errors":0,"reuse_wait_max_us":10522,"reuse_wait_p95_upper_us":4096,"reuse_wait_us":3876395,"reused":7234,"size":24,"wait_timeouts":0,"waiting":0}
+{"available":5,"capacity":24,"checkouts":7618,"created":0,"event":"db_pool","interval_s":3,"other_errors":0,"reuse_wait_max_us":10650,"reuse_wait_p95_upper_us":2048,"reuse_wait_us":1747508,"reused":7618,"size":24,"wait_timeouts":0,"waiting":0}
+{"available":6,"capacity":24,"checkouts":7955,"created":0,"event":"db_pool","interval_s":3,"other_errors":0,"reuse_wait_max_us":9483,"reuse_wait_p95_upper_us":2048,"reuse_wait_us":1962733,"reused":7955,"size":24,"wait_timeouts":0,"waiting":0}
+{"available":6,"capacity":24,"checkouts":7641,"created":0,"event":"db_pool","interval_s":3,"other_errors":0,"reuse_wait_max_us":9448,"reuse_wait_p95_upper_us":4096,"reuse_wait_us":3197979,"reused":7641,"size":24,"wait_timeouts":0,"waiting":0}
+{"available":0,"capacity":24,"checkouts":8010,"created":0,"event":"db_pool","interval_s":3,"other_errors":0,"reuse_wait_max_us":10296,"reuse_wait_p95_upper_us":4096,"reuse_wait_us":6698760,"reused":8010,"size":24,"wait_timeouts":0,"waiting":0}
+{"available":5,"capacity":24,"checkouts":8202,"created":0,"event":"db_pool","interval_s":3,"other_errors":0,"reuse_wait_max_us":8474,"reuse_wait_p95_upper_us":4096,"reuse_wait_us":4604172,"reused":8202,"size":24,"wait_timeouts":0,"waiting":0}
+{"available":4,"capacity":24,"checkouts":7958,"created":0,"event":"db_pool","interval_s":3,"other_errors":0,"reuse_wait_max_us":6934,"reuse_wait_p95_upper_us":2048,"reuse_wait_us":2112074,"reused":7958,"size":24,"wait_timeouts":0,"waiting":0}
+{"available":9,"capacity":24,"checkouts":7817,"created":0,"event":"db_pool","interval_s":3,"other_errors":0,"reuse_wait_max_us":10920,"reuse_wait_p95_upper_us":2048,"reuse_wait_us":1555318,"reused":7817,"size":24,"wait_timeouts":0,"waiting":0}
+{"available":24,"capacity":24,"checkouts":6018,"created":0,"event":"db_pool","interval_s":3,"other_errors":0,"reuse_wait_max_us":9553,"reuse_wait_p95_upper_us":4096,"reuse_wait_us":2449387,"reused":6018,"size":24,"wait_timeouts":0,"waiting":0}
+pool=8
+first-pass n=64 p50_ms=2.276 p95_ms=2.728 p99_ms=13.206
+fragment bypass_or_absent=0 hits=0 misses=64 coalesced=0
+repeat n=64 p50_ms=0.301 p95_ms=0.362 p99_ms=0.429
+fragment bypass_or_absent=0 hits=64 misses=0 coalesced=0
+clients=48 seconds=30.03 requests_per_second=3687.25
+all n=110713 p50_ms=3.533 p95_ms=38.094 p99_ms=45.930
+guest n=55352 p50_ms=2.496 p95_ms=5.201 p99_ms=6.758
+signed n=22154 p50_ms=34.385 p95_ms=44.360 p99_ms=54.269
+api n=22134 p50_ms=2.709 p95_ms=26.306 p99_ms=32.340
+search n=11073 p50_ms=31.309 p95_ms=41.028 p99_ms=51.005
+guest_bypass_or_absent=0
+api_bypass_or_absent=0
+guest_hit=49117
+api_hit=18134
+guest_miss=32
+api_miss=4000
+guest_coalesced=6203
+api_coalesced=0
+{"available":0,"capacity":8,"checkouts":5246,"created":8,"event":"db_pool","interval_s":3,"other_errors":0,"reuse_wait_max_us":45142,"reuse_wait_p95_upper_us":32768,"reuse_wait_us":86935982,"reused":5238,"size":8,"wait_timeouts":0,"waiting":37}
+{"available":0,"capacity":8,"checkouts":7027,"created":0,"event":"db_pool","interval_s":3,"other_errors":0,"reuse_wait_max_us":27728,"reuse_wait_p95_upper_us":27728,"reuse_wait_us":98675246,"reused":7027,"size":8,"wait_timeouts":0,"waiting":31}
+{"available":0,"capacity":8,"checkouts":7034,"created":0,"event":"db_pool","interval_s":3,"other_errors":0,"reuse_wait_max_us":34324,"reuse_wait_p95_upper_us":32768,"reuse_wait_us":94062200,"reused":7034,"size":8,"wait_timeouts":0,"waiting":30}
+{"available":0,"capacity":8,"checkouts":7303,"created":0,"event":"db_pool","interval_s":3,"other_errors":0,"reuse_wait_max_us":27317,"reuse_wait_p95_upper_us":27317,"reuse_wait_us":94036549,"reused":7303,"size":8,"wait_timeouts":0,"waiting":31}
+{"available":0,"capacity":8,"checkouts":7119,"created":0,"event":"db_pool","interval_s":3,"other_errors":0,"reuse_wait_max_us":30897,"reuse_wait_p95_upper_us":30897,"reuse_wait_us":93524575,"reused":7119,"size":8,"wait_timeouts":0,"waiting":33}
+{"available":0,"capacity":8,"checkouts":7002,"created":0,"event":"db_pool","interval_s":3,"other_errors":0,"reuse_wait_max_us":34901,"reuse_wait_p95_upper_us":32768,"reuse_wait_us":96639114,"reused":7002,"size":8,"wait_timeouts":0,"waiting":33}
+{"available":0,"capacity":8,"checkouts":6787,"created":0,"event":"db_pool","interval_s":3,"other_errors":0,"reuse_wait_max_us":58293,"reuse_wait_p95_upper_us":32768,"reuse_wait_us":102755283,"reused":6787,"size":8,"wait_timeouts":0,"waiting":33}
+{"available":0,"capacity":8,"checkouts":7341,"created":0,"event":"db_pool","interval_s":3,"other_errors":0,"reuse_wait_max_us":24469,"reuse_wait_p95_upper_us":24469,"reuse_wait_us":96698868,"reused":7341,"size":8,"wait_timeouts":0,"waiting":30}
+{"available":0,"capacity":8,"checkouts":7169,"created":0,"event":"db_pool","interval_s":3,"other_errors":0,"reuse_wait_max_us":28414,"reuse_wait_p95_upper_us":28414,"reuse_wait_us":93609481,"reused":7169,"size":8,"wait_timeouts":0,"waiting":35}
+{"available":0,"capacity":8,"checkouts":7368,"created":0,"event":"db_pool","interval_s":3,"other_errors":0,"reuse_wait_max_us":37711,"reuse_wait_p95_upper_us":32768,"reuse_wait_us":93041072,"reused":7368,"size":8,"wait_timeouts":0,"waiting":29}
+{"available":8,"capacity":8,"checkouts":1157,"created":0,"event":"db_pool","interval_s":3,"other_errors":0,"reuse_wait_max_us":27358,"reuse_wait_p95_upper_us":27358,"reuse_wait_us":15019049,"reused":1157,"size":8,"wait_timeouts":0,"waiting":0}
+pool=16
+first-pass n=64 p50_ms=2.304 p95_ms=2.733 p99_ms=13.200
+fragment bypass_or_absent=0 hits=0 misses=64 coalesced=0
+repeat n=64 p50_ms=0.268 p95_ms=0.326 p99_ms=0.425
+fragment bypass_or_absent=0 hits=64 misses=0 coalesced=0
+clients=48 seconds=30.02 requests_per_second=4042.77
+all n=121361 p50_ms=7.411 p95_ms=28.255 p99_ms=33.203
+guest n=60686 p50_ms=5.836 p95_ms=9.907 p99_ms=12.277
+signed n=24282 p50_ms=24.777 p95_ms=32.679 p99_ms=39.847
+api n=24258 p50_ms=6.427 p95_ms=26.573 p99_ms=30.877
+search n=12135 p50_ms=19.122 p95_ms=26.209 p99_ms=31.558
+guest_bypass_or_absent=0
+api_bypass_or_absent=0
+guest_hit=41948
+api_hit=20254
+guest_miss=31
+api_miss=4004
+guest_coalesced=18707
+api_coalesced=0
+{"available":0,"capacity":16,"checkouts":6091,"created":16,"event":"db_pool","interval_s":3,"other_errors":0,"reuse_wait_max_us":26862,"reuse_wait_p95_upper_us":16384,"reuse_wait_us":47256482,"reused":6075,"size":16,"wait_timeouts":0,"waiting":12}
+{"available":0,"capacity":16,"checkouts":7723,"created":0,"event":"db_pool","interval_s":3,"other_errors":0,"reuse_wait_max_us":13856,"reuse_wait_p95_upper_us":13856,"reuse_wait_us":40891067,"reused":7723,"size":16,"wait_timeouts":0,"waiting":15}
+{"available":0,"capacity":16,"checkouts":8102,"created":0,"event":"db_pool","interval_s":3,"other_errors":0,"reuse_wait_max_us":15293,"reuse_wait_p95_upper_us":8192,"reuse_wait_us":33526202,"reused":8102,"size":16,"wait_timeouts":0,"waiting":10}
+{"available":0,"capacity":16,"checkouts":7440,"created":0,"event":"db_pool","interval_s":3,"other_errors":0,"reuse_wait_max_us":19283,"reuse_wait_p95_upper_us":16384,"reuse_wait_us":33936870,"reused":7440,"size":16,"wait_timeouts":0,"waiting":15}
+{"available":0,"capacity":16,"checkouts":7783,"created":0,"event":"db_pool","interval_s":3,"other_errors":0,"reuse_wait_max_us":20666,"reuse_wait_p95_upper_us":16384,"reuse_wait_us":33116739,"reused":7783,"size":16,"wait_timeouts":0,"waiting":9}
+{"available":0,"capacity":16,"checkouts":7467,"created":0,"event":"db_pool","interval_s":3,"other_errors":0,"reuse_wait_max_us":17565,"reuse_wait_p95_upper_us":16384,"reuse_wait_us":44305733,"reused":7467,"size":16,"wait_timeouts":0,"waiting":16}
+{"available":0,"capacity":16,"checkouts":7689,"created":0,"event":"db_pool","interval_s":3,"other_errors":0,"reuse_wait_max_us":19385,"reuse_wait_p95_upper_us":16384,"reuse_wait_us":46869743,"reused":7689,"size":16,"wait_timeouts":0,"waiting":14}
+{"available":0,"capacity":16,"checkouts":7870,"created":0,"event":"db_pool","interval_s":3,"other_errors":0,"reuse_wait_max_us":15945,"reuse_wait_p95_upper_us":15945,"reuse_wait_us":36426075,"reused":7870,"size":16,"wait_timeouts":0,"waiting":7}
+{"available":0,"capacity":16,"checkouts":8021,"created":0,"event":"db_pool","interval_s":3,"other_errors":0,"reuse_wait_max_us":12129,"reuse_wait_p95_upper_us":8192,"reuse_wait_us":32938109,"reused":8021,"size":16,"wait_timeouts":0,"waiting":9}
+{"available":0,"capacity":16,"checkouts":7552,"created":0,"event":"db_pool","interval_s":3,"other_errors":0,"reuse_wait_max_us":19051,"reuse_wait_p95_upper_us":16384,"reuse_wait_us":34096169,"reused":7552,"size":16,"wait_timeouts":0,"waiting":10}
+{"available":16,"capacity":16,"checkouts":1198,"created":0,"event":"db_pool","interval_s":3,"other_errors":0,"reuse_wait_max_us":10570,"reuse_wait_p95_upper_us":8192,"reuse_wait_us":5238961,"reused":1198,"size":16,"wait_timeouts":0,"waiting":0}
+pool=32
+first-pass n=64 p50_ms=2.252 p95_ms=2.606 p99_ms=13.350
+fragment bypass_or_absent=0 hits=0 misses=64 coalesced=0
+repeat n=64 p50_ms=0.271 p95_ms=0.323 p99_ms=0.400
+fragment bypass_or_absent=0 hits=64 misses=0 coalesced=0
+clients=48 seconds=30.01 requests_per_second=4134.27
+all n=124081 p50_ms=9.427 p95_ms=24.772 p99_ms=31.432
+guest n=62051 p50_ms=7.629 p95_ms=12.978 p99_ms=15.832
+signed n=24820 p50_ms=20.057 p95_ms=27.712 p99_ms=33.374
+api n=24807 p50_ms=8.501 p95_ms=29.602 p99_ms=36.238
+search n=12403 p50_ms=11.982 p95_ms=17.606 p99_ms=21.226
+guest_bypass_or_absent=0
+api_bypass_or_absent=0
+guest_hit=37786
+api_hit=20805
+guest_miss=32
+api_miss=4002
+guest_coalesced=24233
+api_coalesced=0
+{"available":4,"capacity":32,"checkouts":6103,"created":32,"event":"db_pool","interval_s":3,"other_errors":0,"reuse_wait_max_us":69209,"reuse_wait_p95_upper_us":4096,"reuse_wait_us":3470541,"reused":6071,"size":32,"wait_timeouts":0,"waiting":0}
+{"available":12,"capacity":32,"checkouts":7942,"created":0,"event":"db_pool","interval_s":3,"other_errors":0,"reuse_wait_max_us":5468,"reuse_wait_p95_upper_us":1,"reuse_wait_us":153124,"reused":7942,"size":32,"wait_timeouts":0,"waiting":0}
+{"available":17,"capacity":32,"checkouts":7826,"created":0,"event":"db_pool","interval_s":3,"other_errors":0,"reuse_wait_max_us":3507,"reuse_wait_p95_upper_us":1,"reuse_wait_us":43001,"reused":7826,"size":32,"wait_timeouts":0,"waiting":0}
+{"available":11,"capacity":32,"checkouts":7692,"created":0,"event":"db_pool","interval_s":3,"other_errors":0,"reuse_wait_max_us":8271,"reuse_wait_p95_upper_us":1,"reuse_wait_us":356016,"reused":7692,"size":32,"wait_timeouts":0,"waiting":0}
+{"available":12,"capacity":32,"checkouts":7966,"created":0,"event":"db_pool","interval_s":3,"other_errors":0,"reuse_wait_max_us":5363,"reuse_wait_p95_upper_us":1,"reuse_wait_us":11649,"reused":7966,"size":32,"wait_timeouts":0,"waiting":0}
+{"available":10,"capacity":32,"checkouts":7959,"created":0,"event":"db_pool","interval_s":3,"other_errors":0,"reuse_wait_max_us":5566,"reuse_wait_p95_upper_us":1,"reuse_wait_us":126632,"reused":7959,"size":32,"wait_timeouts":0,"waiting":0}
+{"available":13,"capacity":32,"checkouts":7874,"created":0,"event":"db_pool","interval_s":3,"other_errors":0,"reuse_wait_max_us":7007,"reuse_wait_p95_upper_us":1,"reuse_wait_us":239508,"reused":7874,"size":32,"wait_timeouts":0,"waiting":0}
+{"available":20,"capacity":32,"checkouts":7920,"created":0,"event":"db_pool","interval_s":3,"other_errors":0,"reuse_wait_max_us":5818,"reuse_wait_p95_upper_us":1,"reuse_wait_us":60275,"reused":7920,"size":32,"wait_timeouts":0,"waiting":0}
+{"available":15,"capacity":32,"checkouts":8048,"created":0,"event":"db_pool","interval_s":3,"other_errors":0,"reuse_wait_max_us":8313,"reuse_wait_p95_upper_us":2,"reuse_wait_us":464498,"reused":8048,"size":32,"wait_timeouts":0,"waiting":0}
+{"available":15,"capacity":32,"checkouts":8037,"created":0,"event":"db_pool","interval_s":3,"other_errors":0,"reuse_wait_max_us":3898,"reuse_wait_p95_upper_us":1,"reuse_wait_us":31404,"reused":8037,"size":32,"wait_timeouts":0,"waiting":0}
+{"available":32,"capacity":32,"checkouts":1180,"created":0,"event":"db_pool","interval_s":3,"other_errors":0,"reuse_wait_max_us":4243,"reuse_wait_p95_upper_us":1,"reuse_wait_us":9499,"reused":1180,"size":32,"wait_timeouts":0,"waiting":0}

@@ -6,7 +6,7 @@ This branch builds the Chronopin web service, jobs CLI and workstation tools in 
 
 ## Run locally
 
-Follow the [local setup](native/README.md) to run the stack. From the checkout root with Docker running, `make test` builds and tests the Rust executables using disposable services. Run `make image` to build and inspect the application image. Run `make smoke` to start the image on an internal Docker network with an empty database and Redis. Run `make benchmark` to measure the [timeline workload](native/bench/README.md) against that image with synthetic data. Both commands clean up their disposable services.
+Follow the [local setup](native/README.md) to run the stack. From the checkout root with Docker running, `make test` builds and tests the Rust executables using disposable services. Run `make image` to build and inspect the application image. Run `make smoke` to start the image on an internal Docker network with an empty database and Redis. Run `make browser` to include the Chrome timeline checks. The [CI workflow](.github/workflows/rust.yml) also checks the editor and messaging. Run `make benchmark-mixed` for [signed-in and anonymous traffic](native/bench/MIXED.md), or `make benchmark` for [sparse timelines up to ten million pins](native/bench/README.md). Test and benchmark services use disposable data.
 
 The [Apple login guide](native/README.md#sign-in-with-apple) lists the four credentials and required return URL. The sign-in button stays hidden until configured. The alert worker is opt-in.
 

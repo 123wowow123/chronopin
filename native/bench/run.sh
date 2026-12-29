@@ -61,15 +61,46 @@ app -d --name "$web" --cpus 2 --memory 384m -e BIND=0.0.0.0:3080 alpine /bench/c
 docker run --rm --network none --cpus 2 --memory 512m \
     -v "$PWD/native/bench:/src:ro" -v "$name:/out" rust:alpine \
     rustc --edition=2024 -O /src/load.rs -o /out/load
-prev=0
-for high in 100000 1000000 10000000; do
-    echo "Loading to $high"
-    sql -v low="$prev" -v high="$high" < native/bench/seed.sql
+measure(){
     docker run --rm --name "$name-client" --network "$name" --cpus 2 --memory 256m \
         --ulimit nofile=4096:4096 -v "$name:/bench:ro" \
         alpine /bench/load "$web:3080" "$high" || {
             docker logs "$web" 2>&1 | tail -10 >&2
             exit 1
         }
+}
+prev=0
+for high in 100000 1000000 10000000; do
+    echo "Loading to $high"
+    sql -v low="$prev" -v high="$high" < native/bench/seed.sql
+    measure
     prev=$high
 done
+
+# Optional paired comparison. Reuse the last database, client and exact
+# cursor sequence. Restart the web process for each sample, including repeats.
+if [ -n "${CHRONOPIN_COMPARE_IMAGE:-}" ]; then
+    prior=$(docker image inspect -f '{{.Id}}' "$CHRONOPIN_COMPARE_IMAGE")
+    echo "Comparison image $prior"
+    docker run --rm --user 0 --network none -v "$name:/out" "$prior" sh -ec '
+        cp /usr/local/bin/chronopin /out/previous
+        sha256sum /out/previous'
+    # Let post-load maintenance finish before either build is measured.
+    sql -c 'VACUUM (ANALYZE) bench."Pin", bench."PinBaseCache"'
+    for variant in previous current current previous current previous previous current; do
+        case "$variant" in
+          previous) binary=previous ;;
+          current) binary=chronopin ;;
+        esac
+        echo "Paired $variant"
+        docker rm -f "$web" >/dev/null
+        app -d --name "$web" --cpus 2 --memory 384m -e BIND=0.0.0.0:3080 alpine "/bench/$binary" >/dev/null
+        n=0
+        until docker exec "$web" wget -qO /dev/null http://127.0.0.1:3080/health 2>/dev/null; do
+            n=$((n+1))
+            [ "$n" -lt 30 ] || exit 1
+            sleep 1
+        done
+        measure
+    done
+fi

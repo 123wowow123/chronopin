@@ -18,7 +18,7 @@ build() {
     -v "$PWD/scripts/restaurants:/scripts/restaurants:ro" -v "$PWD/src/server/data:/src/server/data:ro" \
     -v "$PWD/docs/restaurant-china-guides.json:/docs/restaurant-china-guides.json:ro" \
     -v "$PWD/docs/datacenter-stats-research-2026-10-21.json:/docs/datacenter-stats-research-2026-10-21.json:ro" \
-    -w /app -e CARGO_TARGET_DIR="$target" -e CARGO_PROFILE_DEV_DEBUG=0 -e PROFILE_FLAGS="$flags" -e CARGO_HOME=/build/cargo \
+    -w /app -e CARGO_BUILD_JOBS -e CARGO_TARGET_DIR="$target" -e CARGO_PROFILE_DEV_DEBUG=0 -e PROFILE_FLAGS="$flags" -e CARGO_HOME=/build/cargo \
     -e DATABASE_URL -e SESSION_SECRET -e REDIS_URL -e APPLE_KEY rust:1.101-alpine sh -ec "$2"
 }
 cleanup() {
@@ -55,6 +55,7 @@ docker run --rm --network "$name" -e DATABASE_URL -v "$PWD:/repo:ro" -w /repo \
 docker run -d --name "$name-web" --network "$name" --network-alias cp-test-web \
   -e DATABASE_URL -e SESSION_SECRET -e STRIPE_WEBHOOK_SECRET=test-events-only -e APPLE_ID=test.chronopin.web -e APPLE_TEAM_ID=test-only -e APPLE_KEY_ID=test-only -e APPLE_KEY=offline-only -e CHRONOPIN_OFFLINE=1 -e BIND=0.0.0.0:3080 -e SITE_URL=http://cp-test-web:3080 \
   -e CHRONOPIN_ROOT=/repo -v "$PWD/public:/repo/public:ro" -v "$PWD/src/server/data:/repo/src/server/data:ro" -v "$volume:/build:ro" alpine $bin/chronopin >/dev/null
+docker exec -i "$name-web" sh -s -- "$bin/chronopin" < native/tests/replicas.sh
 # Keep all OAuth test credentials ephemeral and limited to the isolated test runner.
 APPLE_KEY=$(openssl genpkey -algorithm EC -pkeyopt ec_paramgen_curve:P-256)
 REDIS_URL=redis://cp-rust-test-redis:6379/0

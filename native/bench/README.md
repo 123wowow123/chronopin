@@ -1,5 +1,7 @@
 # Timeline scaling benchmark
 
+For the sustained test with cached fragments, signed-in traffic, threads, media references, tags and search, see the [mixed workload](MIXED.md).
+
 In the Rust checkout, run `make image` and build the database image with `docker build -t chronopin-postgis:17 Docker/postgis`. Then run `make benchmark`. This measures the optimized binaries extracted from chronopin-native:local and records the image ID and binary hashes. Set CHRONOPIN_IMAGE to use a specific image ID. The run needs several GiB of free temporary disk space. Stop other builds or CPU-heavy work before comparing timings.
 
 To measure a separate Cargo build instead, unset CHRONOPIN_IMAGE and run `sh native/bench/run.sh` from the repository. Docker needs `alpine`, `rust:alpine`, `chronopin-postgis:17`, several GiB of temporary disk space and the Linux musl release binaries `target/release/{chronopin,jobs}` in the Docker volume `cp-native-build` (override with `CARGO_VOLUME`). Build both binaries first. The runner copies them from a read-only mount and prints their hashes. It compiles the client separately with rustc.
@@ -15,6 +17,29 @@ The client sends HTTP/1.1 requests to `/api/main` with a deterministic spread of
 ## Interpretation
 
 These are short bursts on a shared Docker host with warmed connections to PostgreSQL. The benchmark exercises real SQL, Rust response assembly and HTTP with Redis disabled. Synthetic pins have no media, tags, confidence scores, thread relatives or personalized activity. There is no TLS, browser rendering, reverse proxy, compression, geospatial filtering, write traffic or sustained soak. Empty related tables, simplified indexes and physical date ordering favor fast reads. Storage cache state and competing activity can vary between stages. Treat the numbers as measurements of this specific read path. Production capacity and migration speedup require representative data and a matched baseline.
+
+## Release image from 80581b9
+
+The [initial run](release-80581b9.txt) passed all 9,975 validation checks on PostgreSQL 17.12 and Linux ARM64. Redis was disabled. The last stage immediately followed the bulk load. Its p95 was higher than the older 4713f69 result taken separately on PostgreSQL 17.11. A single run on a shared workstation cannot isolate a code change from cache state, maintenance or host load.
+
+| Synthetic pins | 1 client median | 1 client p95 | 1,000 clients, requests/s | 1,000 clients p95 | 1,000 clients p99 |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 100,000 | 2.14 ms | 2.60 ms | 2,209.08 | 433.43 ms | 461.83 ms |
+| 1,000,000 | 1.92 ms | 2.57 ms | 2,033.17 | 471.52 ms | 500.34 ms |
+| 10,000,000 | 2.95 ms | 4.46 ms | 1,551.95 | 613.69 ms | 662.62 ms |
+
+The [Chrome exercise](browser-80581b9.json) on the release image used 751 regular pins and another 121 on a dense test day. It recorded zero page errors. The frame interval p95 was 16.7 ms. The same-day prepend test measured less than half a CSS pixel of vertical drift at both viewport widths.
+
+### Same-database comparison at ten million pins
+
+In the [second run and matched comparison](paired-80581b9.txt), the first 1,000-client waves immediately following the load reached 1,944.87 requests/s at 496.27 ms p95. After VACUUM ANALYZE, the runner restarted the application for each of eight samples on the same database and used the same warmup, limits, client and sequence of cursors. Each image ran four times in a balanced order. All 36,575 responses passed, including the initial scaling stages, warmups and alternating samples.
+
+| 1,000 clients | Median requests/s | Median of run p95s | Range of run p95s |
+| --- | ---: | ---: | ---: |
+| Previous 4713f69 | 2,364.43 | 403.50 ms | 396.92–513.15 ms |
+| Updated 80581b9 | 2,332.93 | 408.81 ms | 399.93–416.30 ms |
+
+The updated image recorded 1.3% lower median throughput and 1.3% higher median p95. The ranges overlap. These short samples show no clear improvement on the uncached JSON path. The HTML and cache improvements are measured by the [separate mixed test](MIXED.md). Reproduce the paired run with `CHRONOPIN_COMPARE_IMAGE=chronopin-native:before-eight make benchmark` after tagging the previous image with that local name. The result includes the SHA-256 hashes of both binaries.
 
 ## Release image from 4713f69
 
