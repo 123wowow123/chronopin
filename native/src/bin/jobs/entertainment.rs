@@ -6,6 +6,8 @@ use url::Url;
 mod catalog;
 #[path = "entertainment/dedupe.rs"]
 mod dedupe;
+#[path = "entertainment/game.rs"]
+mod game;
 #[path = "entertainment/listings.rs"]
 mod listings;
 #[path = "../../media/remote.rs"]
@@ -58,7 +60,7 @@ fn info(data: &Value) -> Value {
     } else {
         None
     };
-    json!({"releaseYear":steam::year(data),"type":data["type"],"name":data["name"],"comingSoon":data["release_date"]["coming_soon"]==true,"demo":data["demos"][0]["appid"],"price":price,"platforms":platforms,"maturityRating":esrb,"descriptors":labels})
+    json!({"metacritic":data["metacritic"],"releaseYear":steam::year(data),"type":data["type"],"name":data["name"],"comingSoon":data["release_date"]["coming_soon"]==true,"demo":data["demos"][0]["appid"],"price":price,"platforms":platforms,"maturityRating":esrb,"descriptors":labels})
 }
 async fn lookup(cache: &mut Value, id: i32) -> Result<Value> {
     let key = id.to_string();
@@ -346,7 +348,7 @@ pub(crate) async fn plan(
                 }
             }
         }
-        if app_ids.is_empty() {
+        if app_ids.is_empty() && cmd != "games:info" {
             continue;
         }
         checked += 1;
@@ -403,21 +405,25 @@ pub(crate) async fn plan(
                     merchant["price"] = json!(price)
                 }
                 posts.push(json!({"pinId":pin,"merchants":[merchant]}));
-            } else if cmd == "games:info" && d["platforms"].is_array() {
-                let board = d["maturityRating"].as_str().map(|_| "ESRB");
-                posts.push(json!({"pinId":pin,"body":{"source":"steam","sourceUrl":url,"platforms":d["platforms"],"maturityRating":d["maturityRating"],"maturityBoard":board,"descriptors":d["descriptors"],"ratings":[]}}));
             }
             if cmd == "merchants:steam" && apply {
                 let price = d["price"].as_f64().filter(|n| *n >= 0.);
                 db.execute(r#"INSERT INTO "Merchant" ("pinId",label,url,price) SELECT $1,'Steam',$2,$3::float8 WHERE NOT EXISTS(SELECT 1 FROM "Merchant" WHERE "pinId"=$1 AND url ILIKE 'https://store.steampowered.com/%')"#,&[&pin,&url,&price]).await?;
             }
-            if cmd == "games:info" && apply && d["platforms"].is_array() {
-                let rating = d["maturityRating"].as_str();
-                let board = rating.map(|_| "ESRB");
-                db.execute(r#"INSERT INTO "PinGameInfo" ("pinId","maturityBoard","maturityRating",descriptors,platforms,source,"sourceUrl") VALUES ($1,$2,$3,$4,$5,'steam',$6) ON CONFLICT ("pinId") DO UPDATE SET "maturityBoard"=excluded."maturityBoard","maturityRating"=excluded."maturityRating",descriptors=excluded.descriptors,platforms=excluded.platforms,source='steam',"sourceUrl"=excluded."sourceUrl","checkedAt"=now() WHERE "PinGameInfo".source='steam'"#,&[&pin,&board,&rating,&d["descriptors"],&d["platforms"],&url]).await?;
-            }
             if !players || apps.len() >= 5 {
                 break;
+            }
+        }
+        if cmd == "games:info" {
+            let app = apps
+                .first()
+                .and_then(|a| a["appId"].as_i64())
+                .and_then(|v| i32::try_from(v).ok());
+            if let Some(body) = game::build(cache, &title, product, year, app, pause).await? {
+                if apply {
+                    game::store(db, pin, &body).await?;
+                }
+                posts.push(json!({"pinId":pin,"body":body}));
             }
         }
         apps.truncate(5);

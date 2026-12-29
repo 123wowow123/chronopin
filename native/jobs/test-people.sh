@@ -120,3 +120,66 @@ DO $$ BEGIN
  ASSERT (SELECT count(*) FROM "Person" WHERE name='Executive Example' AND role='vice-president')=1, 'former executive';
 END $$;
 SQL
+
+# Reviewed assessments and official-list sweeps use only this disposable DB.
+sql <<'SQL'
+INSERT INTO "Person"(id,name,slug,role,jurisdiction,"wikiUrl") VALUES
+ (394001,'William Q. Sweepfixture','sweepfixture-me','representative','Maine','https://example.org/fixture-me'),
+ (394002,'William R. Sweepfixture','sweepfixture-vt','representative','Vermont',NULL);
+INSERT INTO "PersonContribution"("personId",title,reference) VALUES
+ (394001,'Fixture grant','Grant 1'),(394001,'Fixture grant','Grant 2');
+INSERT INTO "PersonResearchNote"("personId",topic,coverage,"checkedDate",note)
+VALUES (394001,'legal','partial','2025-01-01','Official-list sweep earlier. Earlier search. Council minutes reviewed.');
+SQL
+cli <<'SCRIPT'
+export CHRONOPIN_OFFLINE=1
+cd /fixtures/people-extra
+cat >assessments.json <<'JSON'
+[
+ {"wikiUrl":"https://example.org/fixture-me","contribution":{"reference":"Grant 1"},"impact":{"scores":{"growth":1.27,"unknown":1},"confidence":"medium","evidenceUrl":"https://example.org/study","assessedDate":"2025-01-02","contested":true}},
+ {"name":"William Q. Sweepfixture","contribution":{"title":"fixture grant"},"impact":{"scores":{"growth":2},"confidence":"low","evidenceUrl":"https://example.org/other"}},
+ {"name":"William Q. Sweepfixture","contribution":{"reference":"Grant 2"},"impact":{"scores":{"growth":1},"confidence":"low","evidenceUrl":"http://example.org/unsafe"}},
+ {"name":"William R. Sweepfixture","contribution":{"reference":"Grant 2"},"impact":{"scores":{"growth":1},"confidence":"low","evidenceUrl":"https://example.org/study"}},
+ {"name":"Missing Sweepfixture","contribution":{"reference":"Grant 1"},"impact":{"scores":{"growth":1},"confidence":"low","evidenceUrl":"https://example.org/study"}}
+]
+JSON
+"$RUN" people:assess assessments.json --dry-run >checks.log
+grep -q '1 entries validated, 4 skipped' checks.log
+for reason in 'matches several contributions' 'assessment refused' 'no such contribution' 'no such person';do
+    grep -q "$reason" checks.log
+done
+SCRIPT
+[ "$(sql -c 'SELECT count(*) FROM "PersonContribution" WHERE "personId"=394001 AND "impactScores" IS NOT NULL')" = 0 ]
+cli <<'SCRIPT'
+export CHRONOPIN_OFFLINE=1
+cd /fixtures/people-extra
+"$RUN" people:assess assessments.json >applied.log
+grep -q '1 entries saved, 4 skipped' applied.log
+cat >ethics.json <<'JSON'
+[
+ {"name":"Bill Sweepfixture","state":"ME","matter":{"title":"Statement of the committee","summary":"The review closed without action.","status":"closed-no-action","sourceUrl":"https://example.org/record"}},
+ {"name":"Bill Sweepfixture","state":"ME","matter":{"title":"Statement of the committee","summary":"Duplicate report","status":"closed-no-action","sourceUrl":"https://example.org/record"}},
+ {"name":"Bill Sweepfixture","state":"ME","matter":{"status":"charged"}},
+ {"name":"Bill Sweepfixture","matter":{"status":"open"}},
+ {"name":"Unknown Quasarfixture","matter":{"status":"open"}}
+]
+JSON
+"$RUN" people:sweep --date 2025-01-05 --out checked ethics.json >sweep.log
+grep -q '5 entries, 1 people matched, 1 with matters, 1 unmatched names, 1 ambiguous' sweep.log
+grep -q 'Council minutes reviewed' checked/sweep-notes.json
+grep -q 'William R. Sweepfixture' checked/sweep-ambiguous.json
+grep -q 'Unknown Quasarfixture' checked/sweep-unmatched.json
+grep -q 'The review closed without action' checked/sweep-matters.json
+grep -q '"open": 1' checked/sweep-people.json
+grep -q '"resolved": 1' checked/sweep-people.json
+if grep -q 'Duplicate report' checked/sweep-matters.json; then exit 1; fi
+echo '[{"id":394001,"name":"William Q. Sweepfixture","coverage":"partial","note":"Selected lists only."}]' >partial.json
+"$RUN" people:notes partial.json --topic legal --date 2025-01-06
+SCRIPT
+sql <<'SQL'
+DO $$ BEGIN
+ ASSERT EXISTS(SELECT FROM "PersonContribution" WHERE "personId"=394001 AND reference='Grant 1' AND "impactScores"='{"growth":1.5}'::jsonb AND "impactContested" AND "impactAssessedDate"='2025-01-02' AND "impactEvidenceUrl"='https://example.org/study'), 'reviewed assessment';
+ ASSERT EXISTS(SELECT FROM "PersonContribution" WHERE "personId"=394001 AND reference='Grant 2' AND "impactScores" IS NULL), 'ambiguous and insecure inputs rejected';
+ ASSERT EXISTS(SELECT FROM "PersonResearchNote" WHERE "personId"=394001 AND topic='legal' AND coverage='partial' AND note='Selected lists only.'), 'preserve partial findings';
+END $$;
+SQL

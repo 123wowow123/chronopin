@@ -12,6 +12,27 @@
     metric.value=[...metric.options].find(o=>o.text.includes('Arena Elo')).value;metric.onchange();
     find('.model-plot button').click();await wait();
     check(find('.model-plot output').textContent.includes('1347'),'quality comparison');
+    const chooseChart=async label=>{
+      metric.value=[...metric.options].find(o=>o.text.includes(label)).value;
+      metric.onchange();
+      if(!find('.model-plot button').hidden)await find('.model-plot button').onclick();
+    };
+    await chooseChart('IKP');
+    check(find('[data-trend=params]')&&find('[data-spread]').points.length===98&&find('[data-interval]'),'parameter fit and intervals');
+    const expand=find('.model-plot [aria-haspopup=dialog]');
+    expand.click();
+    check(find('dialog[open] [data-trend=params]')&&expand.getAttribute('aria-expanded')==='true','open comparison');
+    const models=find('[aria-label="Model"]');
+    models.value='0';models.onchange();
+    expand.click();await wait();
+    check(!find('dialog[open]')&&models.isConnected&&models.value==='0'&&expand.getAttribute('aria-expanded')==='false','close and retain selection');
+    await chooseChart('80%');
+    const midpoint=()=>find('[data-trend=p80]').points.getItem(24).y;
+    check(Math.abs(midpoint()-139)<0.01,'log trend excludes non-records');
+    find('.model-plot input').click();
+    check(Math.abs(midpoint()-(260-242/3))<0.01,'linear trend is exponential');
+    await chooseChart('50%');
+    check(!find('[data-trend]')&&document.querySelectorAll('[data-graph] circle').length===2,'insufficient records');
     check(body?.textContent==='First','initial rich content');
     body.focus();
     const data=new DataTransfer();

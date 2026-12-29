@@ -27,7 +27,10 @@ static WEAK: LazyLock<Regex> = LazyLock::new(|| {
     Regex::new(r"(?i)\b403\b|\b404\b|\b429\b|blocked|unreadable|not readable|could not (?:be )?(?:fetch|read|reach|access)|did not (?:web)?fetch|no pages? (?:were )?fetched|not fetched|ran out|budget|paywall|snippet|unfetchable|not verif|single search|one search|only (?:a )?search|no (?:official |primary |government )?pages? (?:were )?(?:web)?fetched|no (?:official |primary )?(?:source|page)s? (?:was|were) (?:fetched|opened|read)").unwrap()
 });
 fn coverage(topic: &str, note: &str, entry: &Value) -> &'static str {
-    if WEAK.is_match(note) || (topic == "legal" && entry["mattersChecked"] == false) {
+    if entry["coverage"] == "partial"
+        || WEAK.is_match(note)
+        || (topic == "legal" && entry["mattersChecked"] == false)
+    {
         "partial"
     } else if topic == "legal"
         || entry["axes"].as_object().is_some_and(|x| !x.is_empty())
@@ -109,6 +112,7 @@ async fn research(db: &mut Client, command: &str, args: &[String]) -> Result<()>
     let mut ids = BTreeSet::new();
     let mut saved = 0;
     let mut skipped = 0;
+    let mut problems = Vec::new();
     for file in paths {
         let entries: Vec<Value> = serde_json::from_reader(fs::File::open(file)?)?;
         for entry in entries {
@@ -123,7 +127,22 @@ async fn research(db: &mut Client, command: &str, args: &[String]) -> Result<()>
                 )
                 .await?
             } else {
-                assess(&tx, &entry, add, dry).await?
+                match assess(&tx, &entry, add, dry).await? {
+                    Assessment::Matched(id) => Some(id),
+                    Assessment::Rejected(reason) => {
+                        if problems.len() < 40 {
+                            let person = text(&entry["name"], 160)
+                                .or_else(|| text(&entry["wikiUrl"], 256))
+                                .unwrap_or_default();
+                            let c = &entry["contribution"];
+                            let item = text(&c["reference"], 120)
+                                .or_else(|| text(&c["title"], 400))
+                                .unwrap_or_default();
+                            problems.push(format!("{person:?} / {item:?} — {reason}"));
+                        }
+                        None
+                    }
+                }
             };
             if let Some(id) = result {
                 ids.insert(id);
@@ -143,6 +162,9 @@ async fn research(db: &mut Client, command: &str, args: &[String]) -> Result<()>
         "{saved} entries {}, {skipped} skipped",
         if dry { "validated" } else { "saved" }
     );
+    for problem in problems {
+        println!("  {problem}");
+    }
     Ok(())
 }
 async fn note(
@@ -186,22 +208,34 @@ async fn note(
     Ok(Some(id))
 }
 
-async fn assess(tx: &Transaction<'_>, entry: &Value, add: bool, dry: bool) -> Result<Option<i32>> {
+enum Assessment {
+    Matched(i32),
+    Rejected(&'static str),
+}
+
+async fn assess(tx: &Transaction<'_>, entry: &Value, add: bool, dry: bool) -> Result<Assessment> {
     let c = &entry["contribution"];
     let Some(mut assessment) = impact(if add { &c["impact"] } else { &entry["impact"] }) else {
-        return Ok(None);
+        return Ok(Assessment::Rejected(
+            "assessment refused (needs scores, confidence and an HTTPS evidence URL)",
+        ));
     };
     let name = entry["name"].as_str();
     let wiki = entry["wikiUrl"].as_str().filter(|_| !add);
     let people=tx.query(r#"SELECT id,"wikiUrl"=$1::text FROM "Person" WHERE "wikiUrl"=$1::text OR lower(name)=lower($2::text) ORDER BY 2 DESC NULLS LAST LIMIT 2"#,&[&wiki,&name]).await?;
-    if people.is_empty() || (people.len() > 1 && people[0].get::<_, Option<bool>>(1) != Some(true))
+    if people.is_empty() {
+        return Ok(Assessment::Rejected("no such person"));
+    }
+    if people.len() > 1
+        && (people[0].get::<_, Option<bool>>(1) != Some(true)
+            || people[1].get::<_, Option<bool>>(1) == Some(true))
     {
-        return Ok(None);
+        return Ok(Assessment::Rejected("matches several people"));
     }
     let id: i32 = people[0].get(0);
     if add {
         let (Some(title), Some(source)) = (text(&c["title"], 400), https(&c["sourceUrl"])) else {
-            return Ok(None);
+            return Ok(Assessment::Rejected("needs a title and HTTPS source URL"));
         };
         let kind = match c["kind"].as_str() {
             Some(
@@ -237,7 +271,11 @@ async fn assess(tx: &Transaction<'_>, entry: &Value, add: bool, dry: bool) -> Re
     } else {
         let hits=tx.query(r#"SELECT id FROM "PersonContribution" WHERE "personId"=$1 AND (reference=$2 OR lower(title)=lower($3::text)) LIMIT 2"#,&[&id,&c["reference"].as_str(),&c["title"].as_str()]).await?;
         if hits.len() != 1 {
-            return Ok(None);
+            return Ok(Assessment::Rejected(if hits.is_empty() {
+                "no such contribution"
+            } else {
+                "matches several contributions"
+            }));
         }
         if !dry {
             tx.execute(r#"UPDATE "PersonContribution" p SET "impactScores"=r."impactScores","impactConfidence"=r."impactConfidence",
@@ -246,7 +284,7 @@ async fn assess(tx: &Transaction<'_>, entry: &Value, add: bool, dry: bool) -> Re
             &[&hits[0].get::<_,i32>(0),&assessment]).await?;
         }
     }
-    Ok(Some(id))
+    Ok(Assessment::Matched(id))
 }
 
 pub(super) async fn run(
@@ -399,5 +437,13 @@ mod tests {
         );
         assert_eq!(coverage("standing", "No result", &Value::Null), "not-found");
         assert_eq!(coverage("legal", "No result", &Value::Null), "searched");
+        assert_eq!(
+            coverage(
+                "legal",
+                "Reviewed two sources",
+                &json!({"coverage":"partial"})
+            ),
+            "partial"
+        );
     }
 }

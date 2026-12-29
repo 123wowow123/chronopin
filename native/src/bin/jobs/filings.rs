@@ -3,6 +3,12 @@ use crate::media::activity_photos::https as address;
 use unicode_normalization::UnicodeNormalization;
 #[path = "fec.rs"]
 mod fec;
+#[path = "house.rs"]
+mod house;
+#[path = "oge.rs"]
+mod oge;
+#[path = "senate_source.rs"]
+mod senate_source;
 #[path = "../../admin/filings_values.rs"]
 mod values;
 fn db_error(e: tokio_postgres::Error) -> axum::http::StatusCode {
@@ -27,7 +33,8 @@ fn matches_name(name: &str, first: &str, last: &str) -> bool {
     let first = fold(first);
     let first = first.split(' ').next().unwrap_or("");
     let last = fold(last);
-    !last.is_empty()
+    !first.is_empty()
+        && !last.is_empty()
         && format!(" {rest} ").contains(&format!(" {last} "))
         && (pf.starts_with(first) || first.starts_with(pf))
 }
@@ -53,8 +60,7 @@ fn senate_trades(html: &str) -> Vec<Value> {
  Some(json!({"asset":c[4],"owner":own,"txDate":date,"txType":tx,"ticker":ticker.is_match(&c[3]).then_some(&c[3]),"assetType":code,"amountLow":price(1),"amountHigh":price(2)}))
  }).collect()
 }
-async fn senate(db: &Client, filename: &str) -> Result<Vec<Value>> {
-    let input: Vec<Value> = serde_json::from_reader(fs::File::open(filename)?)?;
+async fn senate(db: &Client, input: Vec<Value>) -> Result<Vec<Value>> {
     let people=db.query(r#"SELECT name,"bioguideId" FROM "Person" WHERE role='senator' AND "bioguideId" IS NOT NULL"#,&[]).await?;
     let mut rows = vec![];
     for entry in input {
@@ -90,11 +96,32 @@ pub(super) async fn run(db: &mut Client, cmd: &str, args: &[String]) -> Result<(
     let campaign = cmd == "people:campaigns";
     let f = parse(
         args,
-        &["dry-run", "prod"],
+        if campaign {
+            &["dry-run", "prod"]
+        } else {
+            &[
+                "dry-run",
+                "prod",
+                "house",
+                "senate",
+                "executive",
+                "agree-efd",
+                "replace",
+            ]
+        },
         if campaign {
             &["file", "dir", "cycles", "base", "token-file"]
         } else {
-            &["file", "senate-file", "base", "token-file"]
+            &[
+                "file",
+                "senate-file",
+                "base",
+                "token-file",
+                "fixtures",
+                "year",
+                "limit",
+                "days",
+            ]
         },
     )?;
     let (field, path, size) = if campaign {
@@ -102,10 +129,22 @@ pub(super) async fn run(db: &mut Client, cmd: &str, args: &[String]) -> Result<(
     } else {
         ("filings", "/api/admin/person-trades", 20)
     };
-    let rows = if let Some(file) = f.get("file") {
-        if ["dir", "cycles", "senate-file"]
-            .iter()
-            .any(|k| f.contains_key(*k))
+    let mut rows = if let Some(file) = f.get("file") {
+        if [
+            "dir",
+            "cycles",
+            "senate-file",
+            "house",
+            "senate",
+            "executive",
+            "agree-efd",
+            "fixtures",
+            "year",
+            "limit",
+            "days",
+        ]
+        .iter()
+        .any(|k| f.contains_key(*k))
         {
             return Err("Choose one input source".into());
         }
@@ -117,12 +156,34 @@ pub(super) async fn run(db: &mut Client, cmd: &str, args: &[String]) -> Result<(
     } else if campaign {
         fec::build(db, &f).await?
     } else {
-        senate(
-            db,
-            f.get("senate-file").ok_or("Use --file or --senate-file")?,
-        )
-        .await?
+        let mut entries = vec![];
+        if !["house", "executive", "senate", "senate-file"]
+            .iter()
+            .any(|name| f.contains_key(*name))
+        {
+            return Err("Select --house, --senate, --executive, --senate-file or --file".into());
+        }
+        if f.contains_key("house") {
+            entries.extend(house::build(db, &f).await?);
+        }
+        if f.contains_key("executive") {
+            entries.extend(oge::build(db, &f).await?);
+        }
+        if let Some(path) = f.get("senate-file") {
+            let source: Vec<Value> = serde_json::from_reader(fs::File::open(path)?)?;
+            entries.extend(senate(db, source).await?);
+        } else if f.contains_key("senate") {
+            entries.extend(senate(db, senate_source::fetch(&f).await?).await?);
+        }
+        entries
     };
+    if f.contains_key("replace") {
+        for row in &mut rows {
+            row.as_object_mut()
+                .ok_or("Expected filing object")?
+                .insert("replace".into(), Value::Bool(true));
+        }
+    }
     let dry = f.contains_key("dry-run");
     let prod = f.contains_key("prod");
     if !prod && (f.contains_key("base") || f.contains_key("token-file")) {
@@ -230,9 +291,35 @@ pub(crate) async fn daily(db: &mut Client, run: i32, tool: &str) -> Result<Value
         }
         rows
     } else {
-        let file = env::var("CHRONOPIN_SENATE_FILE")
-            .map_err(|_| "Set CHRONOPIN_SENATE_FILE to a reviewed Senate disclosure export")?;
-        senate(db, &file).await?
+        let mut flags = Flags::new();
+        if let Ok(dir) = env::var("CHRONOPIN_DISCLOSURES_DIR") {
+            flags.insert("fixtures".into(), dir);
+        }
+        if env::var("CHRONOPIN_EFD_AGREED").as_deref() == Ok("1") {
+            flags.insert("agree-efd".into(), String::new());
+        }
+        let mut rows = vec![];
+        let sources = env::var("CHRONOPIN_DISCLOSURE_SOURCES").unwrap_or_else(|_| "senate".into());
+        let mut seen = std::collections::BTreeSet::new();
+        for source in sources.split(',').map(str::trim) {
+            if !seen.insert(source) {
+                continue;
+            }
+            rows.extend(match source {
+                "house" => house::build(db, &flags).await?,
+                "executive" => oge::build(db, &flags).await?,
+                "senate" => {
+                    let records = if let Ok(file) = env::var("CHRONOPIN_SENATE_FILE") {
+                        serde_json::from_reader(fs::File::open(file)?)?
+                    } else {
+                        senate_source::fetch(&flags).await?
+                    };
+                    senate(db, records).await?
+                }
+                _ => return Err("Unknown disclosure source".into()),
+            });
+        }
+        rows
     };
     let tx = db.transaction().await?;
     if campaign {
@@ -272,7 +359,7 @@ pub(crate) async fn daily(db: &mut Client, run: i32, tool: &str) -> Result<Value
         tx.execute(r#"INSERT INTO "AppSetting" (key,value,"userId","utcUpdatedDateTime") VALUES ('personCampaignsRun',$1,NULL,now()) ON CONFLICT(key) DO UPDATE SET value=excluded.value,"userId"=NULL,"utcUpdatedDateTime"=now()"#,&[&json!(deadline)]).await?;
         json!({"due":true,"deadline":deadline,"saved":count,"production":null})
     } else {
-        json!({"source":"senate","filings":filings,"trades":count,"production":null})
+        json!({"source":env::var("CHRONOPIN_DISCLOSURE_SOURCES").unwrap_or_else(|_|"senate".into()),"filings":filings,"trades":count,"production":null})
     };
     let action = json!([{"tool":tool,"detail":result.to_string()}]);
     if tx

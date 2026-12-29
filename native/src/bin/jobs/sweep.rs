@@ -58,14 +58,16 @@ fn same(a: &Name, b: &Name) -> bool {
 }
 #[derive(Default)]
 struct Found {
-    lists: BTreeSet<String>,
+    lists: Vec<String>,
     keys: BTreeSet<(String, String)>,
     matters: Vec<Value>,
     open: usize,
 }
 impl Found {
     fn record(&mut self, list: &str, mut m: Value) {
-        self.lists.insert(list.to_string());
+        if !self.lists.iter().any(|item| item == list) {
+            self.lists.push(list.to_string());
+        }
         let status = m["status"].as_str().unwrap_or_default();
         if !(matches!(
             status,
@@ -112,7 +114,7 @@ impl Found {
                 summary.to_string()
             };
             m["title"] = json!(lead);
-            m["summary"] = json!(format!("Official record titled {title}"));
+            m["summary"] = json!(format!("Official record: {title}"));
         }
         self.matters.push(m)
     }
@@ -125,11 +127,11 @@ struct Person {
     representative: bool,
     note: String,
 }
-fn select<'a>(people: &'a [Person], raw: &str, state: Option<&str>) -> Vec<&'a Person> {
-    let want = parts(raw);
+fn select<'a>(people: &[&'a Person], want: &Name, state: Option<&str>) -> Vec<&'a Person> {
     let mut candidates = people
         .iter()
-        .filter(|p| same(&want, &p.parts))
+        .copied()
+        .filter(|p| same(want, &p.parts))
         .collect::<Vec<_>>();
     if candidates.len() > 1
         && let Some(s) = state
@@ -156,6 +158,17 @@ fn select<'a>(people: &'a [Person], raw: &str, state: Option<&str>) -> Vec<&'a P
     }
     candidates
 }
+// Keep the original individual search when an earlier sweep already wrapped it.
+fn prior_note(note: &str) -> Option<&str> {
+    if note.starts_with("Official-list sweep") {
+        note.split_once(" Earlier search. ")
+            .or_else(|| note.split_once(" Earlier search: "))
+            .map(|(_, tail)| tail)
+    } else {
+        (!note.trim().is_empty()).then_some(note)
+    }
+}
+
 pub(super) async fn run(db: &Client, args: &[String]) -> Result<()> {
     let (flags, paths) = files(args, &["date", "out"])?;
     let date = flags
@@ -167,6 +180,11 @@ pub(super) async fn run(db: &Client, args: &[String]) -> Result<()> {
  let name:String=r.get(1);
  Person{id:r.get(0),parts:parts(&name),name,state:r.get(2),representative:r.get(3),note:r.get(4)}
  }).collect::<Vec<_>>();
+    let mut by_last = BTreeMap::<&str, Vec<&Person>>::new();
+    for person in &people {
+        by_last.entry(&person.parts.last).or_default().push(person);
+    }
+    let mut entries = 0;
     let mut found = BTreeMap::<i32, Found>::new();
     let mut unmatched = BTreeMap::<String, usize>::new();
     let mut ambiguous = vec![];
@@ -180,7 +198,16 @@ pub(super) async fn run(db: &Client, args: &[String]) -> Result<()> {
         let data: Vec<Value> = serde_json::from_reader(fs::File::open(&path)?)?;
         for v in data {
             let name = v["name"].as_str().ok_or("Missing sweep name")?;
-            let candidates = select(&people, name, v["state"].as_str());
+            entries += 1;
+            let want = parts(name);
+            let candidates = select(
+                by_last
+                    .get(want.last.as_str())
+                    .map(Vec::as_slice)
+                    .unwrap_or_default(),
+                &want,
+                v["state"].as_str(),
+            );
             match candidates.as_slice(){
  []=>*unmatched.entry(name.to_string()).or_default()+=1,
  [person]=>found.entry(person.id).or_default().record(list,v["matter"].clone()),
@@ -200,8 +227,9 @@ pub(super) async fn run(db: &Client, args: &[String]) -> Result<()> {
             let open = entry.open;
             matched
                 .push(json!({"id":id,"name":p.name,"lists":entry.lists,"resolved":n,"open":open}));
+            let sources = entry.lists.join(", ");
             note.push_str(&format!(
-                "{n} matters retained and {open} open reviews or notices excluded. "
+                "Named in {sources}. {n} matters retained and {open} open reviews or notices excluded. "
             ));
             if n > 0 {
                 matters.push(json!({"id":id,"name":p.name,"mattersChecked":true,"matters":entry.matters,"note":note}))
@@ -211,9 +239,9 @@ pub(super) async fn run(db: &Client, args: &[String]) -> Result<()> {
         } else {
             continue;
         }
-        note.push_str("Other records were outside the scope of this review.");
-        if !p.note.is_empty() && !p.note.starts_with("Official-list sweep") {
-            note.push_str(&format!(" Earlier search. {}", p.note))
+        note.push_str("This review covers only the supplied lists. It does not establish the absence of other court, election enforcement, state ethics or bar records.");
+        if let Some(previous) = prior_note(&p.note) {
+            note.push_str(&format!(" Earlier search. {previous}"))
         }
         notes.push(json!({"id":id,"name":p.name,"note":note.chars().take(3900).collect::<String>(),"coverage":"partial"}));
     }
@@ -240,7 +268,8 @@ pub(super) async fn run(db: &Client, args: &[String]) -> Result<()> {
         }
     }
     println!(
-        "{} people matched, {} with matters, {} unmatched names, {} ambiguous",
+        "{} notes, {entries} entries, {} people matched, {} with matters, {} unmatched names, {} ambiguous",
+        notes.len(),
         matched.len(),
         matters.len(),
         absent.len(),
@@ -257,6 +286,18 @@ mod tests {
         assert!(same(&parts("A. Smith"), &parts("Andy Smith")));
         assert!(same(&parts("Mary “Pat” Jones"), &parts("Patrick Jones")));
         assert!(!same(&parts("Jo Smith"), &parts("John Smith")));
+    }
+    #[test]
+    fn retains_individual_research() {
+        assert_eq!(
+            prior_note("Official-list sweep old. Earlier search: Prior finding"),
+            Some("Prior finding")
+        );
+        assert_eq!(
+            prior_note("Official-list sweep old. Earlier search. Prior finding"),
+            Some("Prior finding")
+        );
+        assert_eq!(prior_note("Official-list sweep old."), None);
     }
     #[test]
     fn outcomes() {

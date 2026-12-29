@@ -14,10 +14,10 @@ Use [test.sh](test.sh) (**Core**) or [test-entertainment.sh](test-entertainment.
 | people:radar | Append sourced matters, fill missing phase scores and filter hosts. | Core radar files |
 | people:link-pins | Match exact profile names to tags on active pins, case insensitive. | Core pin matches |
 | people:notes | Normalize and upsert one note per topic and person. | Core coverage notes |
-| people:sweep | Assemble dated review files from local findings. No web research worker. | Core sweep output |
+| people:sweep | Assemble dated review files from supplied findings, preserve earlier notes and report ambiguous names. | Core sweep output |
 | people:add-assessed | Insert hand-researched contributions with impact evidence. | Core assessed fixtures |
-| people:assess | Match contributions by reference or title and apply supplied evidence. No automatic scoring of all missing rows. | Core impact fixtures |
-| people:trades | Import normalized filings or archived Senate HTML. Supports authenticated posting. House PDF retrieval, Senate consent and automatic executive discovery remain manual. | Core filings and duplicate rows |
+| people:assess | Match contributions by reference or title and apply supplied evidence. Return rejection reasons for unmatched identities or incomplete evidence. | Core impact fixtures |
+| people:trades | Import normalized filings, House indexes and reports, Senate searches or archived HTML, and executive disclosures. Live Senate access requires operator acceptance. The tests use saved indexes and layout text. | Core filings and duplicate rows |
 | people:campaigns | Aggregate FEC bulk candidate and PAC inputs by cycle with conservative seat matching, or import prepared data. | Core campaign fixtures |
 | people:committees | Replace seats from Bioguide matches, classify sectors and names. Unmatched members need review. | Core committee imports |
 | people:terms | Current and historical term reconciliation including former seats since 2015. Remote corrections require matching person identity. | Core legislator files and test-people.sh |
@@ -60,7 +60,7 @@ See [provider inputs](ENTERTAINMENT.md). The Media fixtures use stored examples.
 |---|---|---|
 | players:backfill | Build and apply reviewed Steam plans from linked games, including upcoming demos. Local application with duplicate protection. No SSH. | Media two-pass import |
 | merchants:steam | Match linked apps or search exact names, verify type and release year, export merchant payloads. Ambiguous results need review. | Media and test-media-controls.sh |
-| games:info | Steam platforms, ESRB and descriptors, with app lookup and export. Wikidata and independent score acquisition remain gaps. | Media and test-media-controls.sh |
+| games:info | Steam, Wikidata, Metacritic and OpenCritic data, with app lookup, match checks and export. Unmatched titles need review. | Media and test-media-controls.sh |
 | games:markets | Polymarket discovery and approved Polymarket or Kalshi references. | Media findings |
 | merchants:movies | Fandango title and year search. Additional merchant links via file. | Media findings and entertainment/catalog.rs |
 | merchants:prices | USD structured offers and metadata, stock and price-jump guards. No store-specific review or brand refresh. | Media cached HTML |
@@ -68,7 +68,7 @@ See [provider inputs](ENTERTAINMENT.md). The Media fixtures use stored examples.
 | media:dedupe | Difference hashes, earliest retained image, configurable threshold, soft deletion of redundant links only. Unreadable images go to review. | entertainment/dedupe.rs and test-media-controls.sh |
 | media:video-thumbs | Retrieve YouTube stills and generate stored thumbnails. Live video availability unverified. | entertainment/listings.rs |
 | media:studio-locations | Use cached company headquarters for unplaced pins. No independent geocoding. | entertainment/catalog.rs |
-| media:screen | Jikan anime ratings, episodes, trailers, approved streaming links and adaptation tags. Other providers need reviewed findings. | Media and test-media-controls.sh |
+| media:screen | Jikan anime ratings, episodes, trailers, approved streaming links and adaptation tags. Other providers may require reviewed findings. | Media and test-media-controls.sh |
 | media:manga-scores | Exact Jikan manga titles or supplied ratings. | entertainment/catalog.rs comic tests |
 | media:videos | YouTube search using explicit trailer titles. Requires quota or saved results. | entertainment/catalog.rs |
 | media:twitch | Twitch category match and popular short clip. Requires credentials or saved results. | entertainment/catalog.rs |

@@ -97,6 +97,49 @@
   const pin=Number(box.dataset.modelPin),saved=JSON.parse(box.dataset.models);
   const [metric,year]=box.querySelectorAll('select'),log=box.querySelector('input');
   const load=box.querySelector('button'),plot=box.querySelector('[data-graph]'),info=box.querySelector('output');
+  // Move the chart instead of cloning it so filters and pending loads survive.
+  const expand=document.createElement('button'),dialog=document.createElement('dialog');
+  dialog.className='comparison-dialog';
+  dialog.setAttribute('aria-label','Compare models');
+  expand.type='button';expand.textContent='Expand chart';
+  expand.setAttribute('aria-haspopup','dialog');
+  expand.setAttribute('aria-expanded','false');
+  load.after(expand);
+  const anchor=document.createComment('model chart');
+  box.before(anchor);
+  document.body.append(dialog);
+  expand.onclick=()=>{
+    if(dialog.open){collapse();return;}
+    dialog.append(box);
+    expand.textContent='Close chart';
+    expand.setAttribute('aria-expanded','true');
+    dialog.showModal();
+    expand.focus({preventScroll:true});
+  };
+  dialog.onclick=e=>{if(e.target===dialog)collapse();};
+  dialog.oncancel=e=>{e.preventDefault();collapse();};
+  function collapse(){
+    dialog.close();
+    anchor.after(box);
+    expand.textContent='Expand chart';
+    expand.setAttribute('aria-expanded','false');
+    expand.focus({preventScroll:true});
+  };
+
+  // Least squares in log space. The IKP band spans one residual standard
+  // deviation. For METR, use records across the full release history.
+  function fit(rows,horizon){
+    const points=rows.filter(q=>q.y>0&&(!horizon||q.frontier));
+    if(points.length<(horizon?3:2))return null;
+    const sum=f=>points.reduce((a,q)=>a+f(q),0);
+    const mx=sum(q=>q.x)/points.length,my=sum(q=>Math.log(q.y))/points.length;
+    const den=sum(q=>(q.x-mx)**2);
+    if(!den)return null;
+    const slope=sum(q=>(q.x-mx)*(Math.log(q.y)-my))/den;
+    const at=x=>my+slope*(x-mx);
+    const sd=horizon?0:Math.sqrt(sum(q=>(Math.log(q.y)-at(q.x))**2)/points.length);
+    return (x,d=0)=>Math.exp(at(x)+d*sd);
+  }
   const modes=[
     ['params','Parameters (billions)',''],['compute','Training compute (FLOP)',''],['days','Training days',''],
     ['elo','Cost vs. quality (Arena Elo)','model-chart'],['eci','Epoch capabilities index','eci-chart'],
@@ -116,8 +159,18 @@
       const v=p[key];
       const x=cost?p.price:Date.parse(p.date);
       const y=v?.minutes??v;
-      return {p,x,y,yr:cost?p.year:p.date?.slice(0,4),own:p.pinId===pin||p.key!=null&&(p.key===data.pinned||data.also?.includes(p.key))};
+      const bounds=v?.minutes?v:p;
+      const interval=!cost?[bounds.low,bounds.high].filter(n=>Number.isFinite(n)&&(!log.checked||n>0)):[];
+      return {p,x,y,interval,frontier:p.frontier,yr:cost?p.year:p.date?.slice(0,4),own:p.pinId===pin||p.key!=null&&(p.key===data.pinned||data.also?.includes(p.key))};
     }).filter(q=>Number.isFinite(q.x)&&Number.isFinite(q.y)&&(!log.checked||(cost?q.x:q.y)>0));
+    const horizon=api==='time-horizon',params=api==='param-chart';
+    if(horizon){
+      let best=0;
+      for(const q of all.sort((a,b)=>a.x-b.x)){
+        q.frontier=q.y>best;
+        best=Math.max(best,q.y);
+      }
+    }
     if(reset){
       year.replaceChildren(new Option('All years',''));
       for(const y of Array.from(new Set(all.map(q=>String(q.yr)))).sort().reverse())year.add(new Option(y,y));
@@ -132,8 +185,19 @@
       if(text)node.textContent=text;
       svg.append(node);return node;
     }
+    const trend=horizon||params?fit(all,horizon):null;
+    const times=rows.map(q=>q.x),lo=Math.min(...times),hi=Math.max(...times);
+    const samples=trend&&hi>lo?Array.from({length:49},(_,i)=>{
+      const time=lo+(hi-lo)*i/48;
+      return {time,value:trend(time),low:trend(time,-1),high:trend(time,1)};
+    }):[];
+    if(samples.some(q=>!Number.isFinite(q.high)||q.low<=0))samples.length=0;
     function axis(key,start,end,logged,format){
       const f=logged?Math.log10:v=>v,vals=rows.map(q=>f(q[key]));
+      if(key==='y'){
+        for(const q of rows)vals.push(...q.interval.map(f));
+        for(const q of samples)vals.push(f(q.low),f(q.high));
+      }
       const min=Math.min(...vals),max=Math.max(...vals);
       for(let i=0;i<=4;i++){
         if(min===max&&i!==2)continue;
@@ -147,12 +211,20 @@
     const y=axis('y',260,18,log.checked&&!cost,fmt);
     const unit=data.kind==='video'?'USD per second':'USD per million tokens';
     add('text',{x:315,y:306,'text-anchor':'middle',fill:'currentColor','font-size':13},cost?unit:'Release date');
+    if(samples.length){
+      const line=field=>samples.map(q=>x(q.time)+','+y(q[field]));
+      if(params)add('polygon',{'data-spread':'',points:line('low').concat(line('high').reverse()).join(' '),fill:'var(--link)',opacity:.14});
+      add('polyline',{'data-trend':key,points:line('value').join(' '),fill:'none',stroke:'currentColor','stroke-dasharray':'5 4','stroke-width':1.5});
+    }
+    for(const q of rows){
+      if(q.interval.length)add('line',{'data-interval':'',x1:x(q.x),x2:x(q.x),y1:y(Math.min(q.y,...q.interval)),y2:y(Math.max(q.y,...q.interval)),stroke:'currentColor',opacity:.55,'stroke-width':1.5});
+    }
     const picker=document.createElement('select');picker.setAttribute('aria-label','Model');
     let active;
     function show(i){
       const {p,y,yr}=rows[i],range=p[key]?.minutes?p[key]:p;
       const bounds=Number.isFinite(range.low)&&Number.isFinite(range.high)?fmt(range.low)+'–'+fmt(range.high):'';
-      info.textContent=[p.name,p.organization,cost?yr:p.date,fmt(y),bounds,cost?fmt(p.price)+' '+unit:p.basis,p.frontier?'Frontier':''].filter(Boolean).join(' · ');
+      info.textContent=[p.name,p.organization,cost?yr:p.date,fmt(y),bounds,cost?fmt(p.price)+' '+unit:p.basis,rows[i].frontier?'Frontier':''].filter(Boolean).join(' · ');
       if(p.pinId&&p.pinId!==pin&&Number.isInteger(p.pinId)){
         const a=document.createElement('a');a.href=pagePath('/pin/'+p.pinId);a.textContent='View pin';info.append(' · ',a);
       }
@@ -160,14 +232,20 @@
       picker.value=String(i);
     }
     rows.forEach(({p,x:u,y:v,own},i)=>{
-      const color=own?'#e3565e':p.frontier?'#17a287':'var(--link)';
+      const color=own?'#e3565e':rows[i].frontier?'#17a287':'var(--link)';
       const circle=add('circle',{cx:x(u),cy:y(v),r:own?7:4,fill:color,'stroke-width':2});
       rows[i].circle=circle;
       circle.onpointerenter=circle.onclick=()=>show(i);
       picker.add(new Option(p.name+(own?' ★':''),i));
     });
     picker.onchange=()=>show(Number(picker.value));
-    plot.append(svg,picker);
+    plot.append(svg);
+    if(samples.length){
+      const legend=document.createElement('small');
+      legend.textContent=params?'Dashed line: exponential fit · Shading: ±1 residual standard deviation in log space':'Dashed line: exponential fit to record task horizons';
+      plot.append(legend);
+    }
+    plot.append(picker);
     show(Math.max(0,rows.findIndex(q=>q.own)));
   }
   load.onclick=async()=>{

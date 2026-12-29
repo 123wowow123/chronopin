@@ -730,5 +730,7 @@ SCRIPT
 . native/jobs/test-geodata.sh
 . native/jobs/test-power.sh
 . native/jobs/test-imports.sh
+. native/jobs/test-disclosures.sh
+. native/jobs/test-executive.sh
 echo 'Rust job integration checks passed'
 record_results
