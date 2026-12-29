@@ -8,6 +8,7 @@ use std::sync::LazyLock;
 // Reuse the API's hidden-content and viewer projections. One round trip
 // fetches all sections, including whether the viewer may moderate replies.
 static SQL: LazyLock<String> = LazyLock::new(|| {
+    let analytics = analytics::projection();
     let comments = COMMENTS.replace("$2", "NULLIF($2,0)").replace("$3", "10");
     let reviews = REVIEWS.replace("$3", "''");
     format!(
@@ -17,6 +18,8 @@ static SQL: LazyLock<String> = LazyLock::new(|| {
         (SELECT json_agg(r) FROM ({reviews}) r),
         EXISTS(SELECT FROM "User" WHERE id=$2 AND role='admin' AND "utcDeletedDateTime" IS NULL),
         jsonb_build_object(
+          'analytics',{analytics},
+          'siteShape',EXISTS(SELECT FROM "PinSiteShape" WHERE "pinId"=$1),
           'hide',(SELECT value->'enabled' FROM "AppSetting" WHERE key='hideThinPins'),
           'config',(SELECT value FROM "AppSetting" WHERE key='multilingual'),
           'chars',(SELECT "textLength" FROM "PinSearchQuality" WHERE "pinId"=$1),

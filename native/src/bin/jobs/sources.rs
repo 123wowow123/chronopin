@@ -80,6 +80,7 @@ mod external {
                     | "itunes.apple.com"
                     | "api.elections.kalshi.com"
                     | "gateway.polymarket.us"
+                    | "clob.polymarket.com"
                     | "gamma-api.polymarket.com"
                     | "en.wikipedia.org"
                     | "archive.org"
@@ -120,6 +121,8 @@ mod feed;
 mod maintenance;
 #[path = "sources/okf.rs"]
 mod okf;
+#[path = "sources/photo_gaps.rs"]
+pub(super) mod photo_gaps;
 #[path = "sources/podcasts.rs"]
 mod podcasts;
 #[path = "sources/replacements.rs"]
@@ -128,8 +131,6 @@ pub(crate) mod replacements;
 mod review;
 #[path = "sources/trading.rs"]
 mod trading;
-#[path = "sources/photo_gaps.rs"]
-pub(super) mod photo_gaps;
 fn repeated(args: &[String], key: &str) -> Job<(Vec<String>, Vec<String>)> {
     let mut rest = vec![];
     let mut vals = vec![];
@@ -218,4 +219,22 @@ mod tests {
         assert!(selected(&["--pin=x".into()], "--pin").is_err());
         assert!(selected(&["--pin".into(), "--fix".into()], "--pin").is_err());
     }
+}
+
+pub(crate) async fn confirmed_pair(
+    tx: &tokio_postgres::Transaction<'_>,
+    lo: i32,
+    hi: i32,
+) -> std::result::Result<Option<i32>, tokio_postgres::Error> {
+    feed::feed(tx, lo, hi, None, wiki_key).await
+}
+
+pub(crate) fn market_key(raw: &str) -> Option<(&'static str, String)> {
+    trading::parse(raw).map(|m| trading::ref_key(&m))
+}
+pub(crate) async fn prediction_odds(raw: &str) -> Option<V> {
+    trading::odds(trading::parse(raw)?).await.ok().flatten()
+}
+pub(crate) async fn market_json(raw: &str) -> Option<V> {
+    external::json(raw, 20).await
 }

@@ -1,0 +1,1938 @@
+{
+  "de": {
+    "sponsored": "Anzeige",
+    "seeOnAmazon": "Bei Amazon ansehen",
+    "seeOnEbay": "Auf eBay ansehen",
+    "seeOnBrkox": "Bei BRKOX ansehen",
+    "legoBody": "Unabhängiges Zubehör für LEGO®-Sets. Nicht vom LEGO Konzern hergestellt oder empfohlen.",
+    "seeOnTidewe": "Bei TideWe ansehen",
+    "huntingBody": "Jagdschirme, Wathosen, beheizbare Kleidung und Outdoor-Ausrüstung.",
+    "seeOnWbfs": "Bei World Businesses for Sale ansehen",
+    "businessBody": "Unternehmen, Franchises und Online-Geschäfte zum Verkauf.",
+    "watchBody": "Gebrauchte {brand}-Uhren auf eBay, mit Echtheitsgarantie bei berechtigten Angeboten.",
+    "urgencyLeft": "Nur noch {count} übrig",
+    "urgencyLow": "{days}-Tage-Tiefstpreis",
+    "advertise": {
+      "title": "Werbung auf Chronopin",
+      "body": "Erreiche Menschen, die verfolgen, was als Nächstes kommt. Ab 5 $ für 1.000 Einblendungen.",
+      "cta": "Anzeige erstellen"
+    },
+    "heavyuser": {
+      "title": "Lies ohne Limits",
+      "body": "Keine Werbung, kein Leselimit: 4 $ im Monat oder 5 $ für 30 Tage.",
+      "cta": "Vielnutzer werden"
+    },
+    "sponsoredProgram": {
+      "title": "Anzeige",
+      "cta": "Website besuchen"
+    },
+    "prime": {
+      "title": "Amazon Prime gratis testen",
+      "body": "Schneller, kostenloser Versand, Prime Video und mehr.",
+      "cta": "Gratis testen"
+    },
+    "audible": {
+      "title": "Audible gratis testen",
+      "body": "Hörbücher, Podcasts und Originals, für Neukunden gratis zum Testen.",
+      "cta": "Jetzt hören"
+    },
+    "business": {
+      "title": "Amazon Business",
+      "body": "Geschäftspreise, Mengenrabatte und Rechnungskauf. Kostenlos registrieren.",
+      "cta": "Kostenloses Konto erstellen"
+    },
+    "primevideo": {
+      "title": "Auf Prime Video ansehen",
+      "body": "Filme, Serien, Anime und Live-Sport im Stream.",
+      "cta": "Jetzt ansehen"
+    },
+    "haul": {
+      "title": "Amazon Haul",
+      "body": "Extrem niedrige Preise für Mode, Wohnen und mehr.",
+      "cta": "Haul entdecken"
+    },
+    "fresh": {
+      "title": "Amazon Fresh",
+      "body": "Lebensmittel geliefert, vom Alltagsbedarf bis zu frischen Produkten.",
+      "cta": "Lebensmittel einkaufen"
+    },
+    "pets": {
+      "title": "Tierfutter und Tierbedarf",
+      "body": "Futter, Leckerlis und Zubehör für Hunde, Katzen und mehr, geliefert.",
+      "cta": "Tierbedarf ansehen"
+    },
+    "tradein": {
+      "title": "Amazon Trade-In",
+      "body": "Erhalte einen Amazon-Gutschein für Geräte, Spiele und mehr.",
+      "cta": "Eintauschen"
+    },
+    "primeyoung": {
+      "title": "Prime für junge Erwachsene",
+      "body": "18–24 Jahre: schnelle, kostenlose Lieferung und Prime Video, die ersten 6 Monate gratis.",
+      "cta": "Gratis starten"
+    },
+    "primeaccess": {
+      "title": "Amazon Prime Access",
+      "body": "Prime zum halben Preis, 6,99 $ im Monat, für Empfänger staatlicher Leistungen.",
+      "cta": "Berechtigung prüfen"
+    },
+    "babyregistry": {
+      "title": "Amazon Babyregister",
+      "body": "Kostenlose Willkommensbox und ein Rabatt zum Abschluss, wenn du ein Register anlegst.",
+      "cta": "Register anlegen"
+    },
+    "weddingregistry": {
+      "title": "Amazon Hochzeitsliste",
+      "body": "Ein Abschlussrabatt und einfache Rückgabe binnen 180 Tagen, wenn du eine Liste anlegst.",
+      "cta": "Liste anlegen"
+    },
+    "musicunlimited": {
+      "title": "Amazon Music Unlimited",
+      "body": "Songs und Playlists ohne Werbung, für Neukunden gratis zum Testen.",
+      "cta": "Gratis testen"
+    },
+    "kindleunlimited": {
+      "title": "Kindle Unlimited",
+      "body": "Millionen Bücher lesen und Hörbücher hören, gratis zum Testen.",
+      "cta": "Jetzt lesen"
+    },
+    "subscribesave": {
+      "title": "Spar-Abo",
+      "body": "Spare bei Alltagsartikeln, geliefert nach deinem Zeitplan.",
+      "cta": "Jetzt sparen"
+    },
+    "abracadabra": {
+      "title": "Abracadabra NYC",
+      "body": "Kostüme, Cosplay, Requisiten und Sammlerstücke aus New Yorks berühmtem Kostümladen.",
+      "cta": "Zum Shop"
+    },
+    "marshall": {
+      "title": "Marshall",
+      "body": "Hochwertige Kopfhörer, Lautsprecher und Ohrhörer im ikonischen Marshall-Verstärker-Look.",
+      "cta": "Marshall ansehen"
+    },
+    "gearup": {
+      "title": "GearUP",
+      "body": "Weniger Lag und Ping mit einem Game-Booster für PC und Handy.",
+      "cta": "GearUP testen"
+    },
+    "amazonDisclosure": "Als Amazon-Partner verdient Chronopin an qualifizierten Verkäufen.",
+    "ebayDisclosure": "Chronopin kann eine Provision erhalten, wenn du über eBay-Links kaufst.",
+    "awinDisclosure": "Chronopin kann eine Provision erhalten, wenn du über BRKOX-Links kaufst."
+  },
+  "ar": {
+    "sponsored": "إعلان",
+    "seeOnAmazon": "شاهده على أمازون",
+    "seeOnEbay": "شاهدها على eBay",
+    "seeOnBrkox": "شاهدها على BRKOX",
+    "legoBody": "إكسسوارات مستقلة لمجموعات LEGO®. غير مصنّعة أو معتمدة من مجموعة LEGO.",
+    "seeOnTidewe": "شاهده على TideWe",
+    "huntingBody": "أكشاك صيد، وبدلات خوض، وملابس مدفأة، ومعدات للأنشطة الخارجية.",
+    "seeOnWbfs": "شاهده على World Businesses for Sale",
+    "businessBody": "شركات وامتيازات ومشاريع إلكترونية معروضة للبيع.",
+    "watchBody": "ساعات {brand} مستعملة على eBay، مع ضمان الأصالة على الإعلانات المؤهلة.",
+    "urgencyLeft": "متبقي {count} فقط",
+    "urgencyLow": "أقل سعر خلال {days} يومًا",
+    "advertise": {
+      "title": "أعلن على Chronopin",
+      "body": "صِل إلى من يتابعون ما هو قادم. ابتداءً من 5 دولارات لكل 1,000 ظهور.",
+      "cta": "أنشئ إعلانك"
+    },
+    "heavyuser": {
+      "title": "اقرأ بلا حدود",
+      "body": "بلا إعلانات ولا حد للقراءة، مقابل 4 دولارات شهريًا أو 5 دولارات لـ30 يومًا.",
+      "cta": "كن مستخدمًا مكثفًا"
+    },
+    "sponsoredProgram": {
+      "title": "إعلان",
+      "cta": "زيارة الموقع"
+    },
+    "prime": {
+      "title": "جرّب Amazon Prime مجانًا",
+      "body": "توصيل سريع ومجاني وPrime Video والمزيد.",
+      "cta": "ابدأ التجربة المجانية"
+    },
+    "audible": {
+      "title": "جرّب Audible مجانًا",
+      "body": "كتب صوتية وبودكاست وأعمال أصلية، مجانًا للأعضاء الجدد للتجربة.",
+      "cta": "ابدأ الاستماع"
+    },
+    "business": {
+      "title": "Amazon Business",
+      "body": "أسعار للشركات وخصومات على الكميات وفواتير. الانضمام مجاني.",
+      "cta": "أنشئ حسابًا مجانيًا"
+    },
+    "primevideo": {
+      "title": "شاهد على Prime Video",
+      "body": "أفلام ومسلسلات وأنمي ورياضة مباشرة للبث.",
+      "cta": "ابدأ المشاهدة"
+    },
+    "haul": {
+      "title": "Amazon Haul",
+      "body": "أسعار منخفضة جدًا على الأزياء والمنزل والمزيد.",
+      "cta": "تسوّق Haul"
+    },
+    "fresh": {
+      "title": "Amazon Fresh",
+      "body": "بقالة تصلك، من الأساسيات اليومية إلى المنتجات الطازجة.",
+      "cta": "تسوّق البقالة"
+    },
+    "pets": {
+      "title": "طعام ومستلزمات الحيوانات الأليفة",
+      "body": "طعام ومكافآت ومستلزمات للكلاب والقطط وغيرها، تصلك.",
+      "cta": "تسوّق مستلزمات الحيوانات"
+    },
+    "tradein": {
+      "title": "استبدال أمازون",
+      "body": "احصل على بطاقة هدايا أمازون مقابل الأجهزة والألعاب المؤهلة والمزيد.",
+      "cta": "استبدل الآن"
+    },
+    "primeyoung": {
+      "title": "Prime للشباب",
+      "body": "من 18 إلى 24 عامًا: توصيل سريع ومجاني وPrime Video، مجانًا لأول 6 أشهر.",
+      "cta": "ابدأ مجانًا"
+    },
+    "primeaccess": {
+      "title": "أمازون Prime Access",
+      "body": "Prime بنصف السعر، 6.99 دولار شهريًا، لمن يتلقون مساعدات حكومية.",
+      "cta": "تحقق من الأهلية"
+    },
+    "babyregistry": {
+      "title": "سجل مواليد أمازون",
+      "body": "صندوق ترحيب مجاني وخصم عند إكمال السجل.",
+      "cta": "أنشئ سجلًا"
+    },
+    "weddingregistry": {
+      "title": "قائمة زفاف أمازون",
+      "body": "خصم عند إكمال القائمة وإرجاع سهل خلال 180 يومًا.",
+      "cta": "أنشئ قائمة"
+    },
+    "musicunlimited": {
+      "title": "Amazon Music Unlimited",
+      "body": "أغانٍ وقوائم تشغيل بلا إعلانات، وتجربة مجانية للأعضاء الجدد.",
+      "cta": "جرّبه مجانًا"
+    },
+    "kindleunlimited": {
+      "title": "Kindle Unlimited",
+      "body": "اقرأ من ملايين الكتب واستمع إلى الكتب الصوتية، مجانًا للتجربة.",
+      "cta": "ابدأ القراءة"
+    },
+    "subscribesave": {
+      "title": "اشترك ووفّر",
+      "body": "وفّر على احتياجاتك اليومية بتوصيل يناسب جدولك.",
+      "cta": "ابدأ التوفير"
+    },
+    "abracadabra": {
+      "title": "Abracadabra NYC",
+      "body": "أزياء وكوسبلاي وإكسسوارات ومقتنيات من متجر الأزياء الشهير في نيويورك.",
+      "cta": "تسوّق الآن"
+    },
+    "marshall": {
+      "title": "Marshall",
+      "body": "سماعات رأس ومكبرات صوت وسماعات أذن فاخرة بتصميم مارشال الأيقوني المستوحى من الأمبليفاير.",
+      "cta": "تسوق مارشال"
+    },
+    "gearup": {
+      "title": "GearUP",
+      "body": "قلّل التأخير والبينغ في ألعاب الكمبيوتر والجوال بمسرّع الألعاب.",
+      "cta": "جرّب GearUP"
+    },
+    "amazonDisclosure": "بصفتها شريكًا في برنامج Amazon Associates، تحصل Chronopin على عمولة من المشتريات المؤهلة.",
+    "ebayDisclosure": "قد تحصل Chronopin على عمولة عند الشراء عبر روابط eBay.",
+    "awinDisclosure": "قد تحصل Chronopin على عمولة عند الشراء عبر روابط BRKOX."
+  },
+  "it": {
+    "sponsored": "Sponsorizzato",
+    "seeOnAmazon": "Vedi su Amazon",
+    "seeOnEbay": "Guardalo su eBay",
+    "seeOnBrkox": "Guardalo su BRKOX",
+    "legoBody": "Accessori indipendenti per i set LEGO®. Non prodotti né approvati dal Gruppo LEGO.",
+    "seeOnTidewe": "Vedilo su TideWe",
+    "huntingBody": "Capanni da caccia, waders, abbigliamento riscaldato e attrezzatura outdoor.",
+    "seeOnWbfs": "Vedi su World Businesses for Sale",
+    "businessBody": "Aziende, franchising e attività online in vendita.",
+    "watchBody": "Orologi {brand} usati su eBay, con Garanzia di autenticità sugli annunci idonei.",
+    "urgencyLeft": "Ne restano solo {count}",
+    "urgencyLow": "Prezzo più basso degli ultimi {days} giorni",
+    "advertise": {
+      "title": "Fai pubblicità su Chronopin",
+      "body": "Raggiungi chi segue ciò che sta per arrivare. Da 5 $ per 1.000 impressioni.",
+      "cta": "Crea il tuo annuncio"
+    },
+    "heavyuser": {
+      "title": "Leggi senza limiti",
+      "body": "Niente pubblicità né limiti di lettura, a 4 $ al mese o 5 $ per 30 giorni.",
+      "cta": "Diventa utente intensivo"
+    },
+    "sponsoredProgram": {
+      "title": "Sponsorizzato",
+      "cta": "Visita il sito"
+    },
+    "prime": {
+      "title": "Prova Amazon Prime gratis",
+      "body": "Spedizioni veloci e gratuite, Prime Video e molto altro.",
+      "cta": "Inizia la prova gratuita"
+    },
+    "audible": {
+      "title": "Prova Audible gratis",
+      "body": "Audiolibri, podcast e produzioni originali, gratis da provare per i nuovi iscritti.",
+      "cta": "Inizia ad ascoltare"
+    },
+    "business": {
+      "title": "Amazon Business",
+      "body": "Prezzi per aziende, sconti sulle quantità e fatturazione. Iscrizione gratuita.",
+      "cta": "Crea un account gratuito"
+    },
+    "primevideo": {
+      "title": "Guarda su Prime Video",
+      "body": "Film, serie, anime e sport in diretta in streaming.",
+      "cta": "Inizia a guardare"
+    },
+    "haul": {
+      "title": "Amazon Haul",
+      "body": "Prezzi bassissimi su moda, casa e altro.",
+      "cta": "Scopri Haul"
+    },
+    "fresh": {
+      "title": "Amazon Fresh",
+      "body": "La spesa a domicilio, dai prodotti di base al fresco.",
+      "cta": "Fai la spesa"
+    },
+    "pets": {
+      "title": "Cibo e accessori per animali",
+      "body": "Cibo, snack ed essenziali per cani, gatti e altri, a domicilio.",
+      "cta": "Acquista per animali"
+    },
+    "tradein": {
+      "title": "Amazon Permuta",
+      "body": "Ottieni un buono regalo Amazon per dispositivi, giochi e altro idonei.",
+      "cta": "Fai la permuta"
+    },
+    "primeyoung": {
+      "title": "Prime per giovani adulti",
+      "body": "Dai 18 ai 24 anni: consegna veloce e gratuita e Prime Video, gratis per i primi 6 mesi.",
+      "cta": "Inizia gratis"
+    },
+    "primeaccess": {
+      "title": "Amazon Prime Access",
+      "body": "Prime a metà prezzo, 6,99 $ al mese, per chi riceve sussidi pubblici.",
+      "cta": "Verifica i requisiti"
+    },
+    "babyregistry": {
+      "title": "Lista nascita Amazon",
+      "body": "Scatola di benvenuto gratuita e uno sconto al completamento della lista.",
+      "cta": "Crea una lista"
+    },
+    "weddingregistry": {
+      "title": "Lista nozze Amazon",
+      "body": "Uno sconto al completamento della lista e resi facili entro 180 giorni.",
+      "cta": "Crea una lista"
+    },
+    "musicunlimited": {
+      "title": "Amazon Music Unlimited",
+      "body": "Brani e playlist senza pubblicità, da provare gratis per i nuovi iscritti.",
+      "cta": "Prova gratis"
+    },
+    "kindleunlimited": {
+      "title": "Kindle Unlimited",
+      "body": "Leggi tra milioni di libri e ascolta audiolibri, da provare gratis.",
+      "cta": "Inizia a leggere"
+    },
+    "subscribesave": {
+      "title": "Iscriviti e risparmia",
+      "body": "Risparmia sui prodotti di tutti i giorni, consegnati con la cadenza che scegli.",
+      "cta": "Inizia a risparmiare"
+    },
+    "abracadabra": {
+      "title": "Abracadabra NYC",
+      "body": "Costumi, cosplay, oggetti di scena e da collezione dal famoso negozio di costumi di New York.",
+      "cta": "Vai al negozio"
+    },
+    "marshall": {
+      "title": "Marshall",
+      "body": "Cuffie, altoparlanti e auricolari premium con l'iconico look da amplificatore Marshall.",
+      "cta": "Scopri Marshall"
+    },
+    "gearup": {
+      "title": "GearUP",
+      "body": "Riduci lag e ping con un game booster per PC e dispositivi mobili.",
+      "cta": "Prova GearUP"
+    },
+    "amazonDisclosure": "In qualità di Affiliato Amazon, Chronopin riceve un guadagno dagli acquisti idonei.",
+    "ebayDisclosure": "Chronopin può guadagnare una commissione quando acquisti tramite i link eBay.",
+    "awinDisclosure": "Chronopin può guadagnare una commissione quando acquisti tramite i link BRKOX."
+  },
+  "es": {
+    "sponsored": "Patrocinado",
+    "seeOnAmazon": "Ver en Amazon",
+    "seeOnEbay": "Verlo en eBay",
+    "seeOnBrkox": "Verlo en BRKOX",
+    "legoBody": "Accesorios independientes para sets LEGO®. No fabricados ni avalados por el Grupo LEGO.",
+    "seeOnTidewe": "Verlo en TideWe",
+    "huntingBody": "Escondites de caza, vadeadores, ropa calefactada y equipo para exteriores.",
+    "seeOnWbfs": "Ver en World Businesses for Sale",
+    "businessBody": "Negocios, franquicias y empresas en línea a la venta.",
+    "watchBody": "Relojes {brand} de segunda mano en eBay, con Garantía de autenticidad en los anuncios aptos.",
+    "urgencyLeft": "Solo quedan {count}",
+    "urgencyLow": "Precio más bajo en {days} días",
+    "advertise": {
+      "title": "Anúnciate en Chronopin",
+      "body": "Llega a quienes siguen lo que viene. Desde 5 $ por 1.000 impresiones.",
+      "cta": "Crea tu anuncio"
+    },
+    "heavyuser": {
+      "title": "Lee sin límites",
+      "body": "Sin anuncios ni límite de lectura, por 4 $ al mes o 5 $ por 30 días.",
+      "cta": "Hazte usuario intensivo"
+    },
+    "sponsoredProgram": {
+      "title": "Patrocinado",
+      "cta": "Visitar sitio"
+    },
+    "prime": {
+      "title": "Prueba Amazon Prime gratis",
+      "body": "Envíos rápidos y gratis, Prime Video y mucho más.",
+      "cta": "Empezar la prueba gratis"
+    },
+    "audible": {
+      "title": "Prueba Audible gratis",
+      "body": "Audiolibros, pódcasts y originales, gratis para nuevos miembros.",
+      "cta": "Empezar a escuchar"
+    },
+    "business": {
+      "title": "Amazon Business",
+      "body": "Precios para empresas, descuentos por volumen y facturación. Registro gratuito.",
+      "cta": "Crear una cuenta gratis"
+    },
+    "primevideo": {
+      "title": "Mira en Prime Video",
+      "body": "Películas, series, anime y deportes en directo.",
+      "cta": "Empezar a ver"
+    },
+    "haul": {
+      "title": "Amazon Haul",
+      "body": "Precios muy bajos en moda, hogar y más.",
+      "cta": "Comprar en Haul"
+    },
+    "fresh": {
+      "title": "Amazon Fresh",
+      "body": "Compra del supermercado a domicilio, de lo básico a productos frescos.",
+      "cta": "Comprar alimentos"
+    },
+    "pets": {
+      "title": "Comida y accesorios para mascotas",
+      "body": "Comida, premios y básicos para perros, gatos y más, a domicilio.",
+      "cta": "Comprar para mascotas"
+    },
+    "tradein": {
+      "title": "Amazon Trade-In",
+      "body": "Consigue una tarjeta regalo de Amazon por dispositivos, juegos y más.",
+      "cta": "Entregar un producto"
+    },
+    "primeyoung": {
+      "title": "Prime para jóvenes",
+      "body": "De 18 a 24 años: envío rápido y gratis y Prime Video, gratis los primeros 6 meses.",
+      "cta": "Empezar gratis"
+    },
+    "primeaccess": {
+      "title": "Amazon Prime Access",
+      "body": "Prime a mitad de precio, 6,99 $ al mes, para quienes reciben ayudas del gobierno.",
+      "cta": "Comprobar requisitos"
+    },
+    "babyregistry": {
+      "title": "Lista de bebé de Amazon",
+      "body": "Caja de bienvenida gratis y un descuento al completar la lista.",
+      "cta": "Crear una lista"
+    },
+    "weddingregistry": {
+      "title": "Lista de bodas de Amazon",
+      "body": "Un descuento al completar la lista y devoluciones fáciles durante 180 días.",
+      "cta": "Crear una lista"
+    },
+    "musicunlimited": {
+      "title": "Amazon Music Unlimited",
+      "body": "Canciones y listas sin anuncios, gratis para probar si eres nuevo.",
+      "cta": "Probar gratis"
+    },
+    "kindleunlimited": {
+      "title": "Kindle Unlimited",
+      "body": "Lee entre millones de libros y escucha audiolibros, gratis para probar.",
+      "cta": "Empezar a leer"
+    },
+    "subscribesave": {
+      "title": "Suscríbete y ahorra",
+      "body": "Ahorra en productos del día a día entregados cuando tú quieras.",
+      "cta": "Empezar a ahorrar"
+    },
+    "abracadabra": {
+      "title": "Abracadabra NYC",
+      "body": "Disfraces, cosplay, accesorios y coleccionables de la famosa tienda de disfraces de Nueva York.",
+      "cta": "Ir a la tienda"
+    },
+    "marshall": {
+      "title": "Marshall",
+      "body": "Auriculares, altavoces y auriculares internos premium con el icónico look de amplificador Marshall.",
+      "cta": "Ver Marshall"
+    },
+    "gearup": {
+      "title": "GearUP",
+      "body": "Reduce el lag y el ping con un optimizador de juegos para PC y móvil.",
+      "cta": "Probar GearUP"
+    },
+    "amazonDisclosure": "Como Afiliado de Amazon, Chronopin obtiene ingresos por las compras adscritas que cumplen los requisitos aplicables.",
+    "ebayDisclosure": "Chronopin puede ganar una comisión cuando compras a través de los enlaces de eBay.",
+    "awinDisclosure": "Chronopin puede ganar una comisión cuando compras a través de los enlaces de BRKOX."
+  },
+  "en": {
+    "sponsored": "Sponsored",
+    "seeOnAmazon": "See it on Amazon",
+    "seeOnEbay": "See it on eBay",
+    "seeOnBrkox": "See it at BRKOX",
+    "legoBody": "Independent accessories for LEGO® sets. Not made or endorsed by the LEGO Group.",
+    "seeOnTidewe": "See it at TideWe",
+    "huntingBody": "Hunting blinds, waders, heated clothing and outdoor gear.",
+    "seeOnWbfs": "See it at World Businesses for Sale",
+    "businessBody": "Businesses, franchises and online ventures listed for sale.",
+    "watchBody": "Pre-owned {brand} watches on eBay, with Authenticity Guarantee on eligible listings.",
+    "urgencyLeft": "Only {count} left",
+    "urgencyLow": "{days}-day low price",
+    "advertise": {
+      "title": "Advertise on Chronopin",
+      "body": "Reach people who follow what is coming next. From $5 for 1,000 views.",
+      "cta": "Create your ad"
+    },
+    "heavyuser": {
+      "title": "Read without limits",
+      "body": "No ads and no reading limit, for $4 a month or $5 for 30 days.",
+      "cta": "Go heavy user"
+    },
+    "sponsoredProgram": {
+      "title": "Sponsored",
+      "cta": "Visit site"
+    },
+    "prime": {
+      "title": "Try Amazon Prime free",
+      "body": "Fast, free delivery, Prime Video and more.",
+      "cta": "Start a free trial"
+    },
+    "audible": {
+      "title": "Try Audible free",
+      "body": "Audiobooks, podcasts and originals, free to try for new members.",
+      "cta": "Start listening"
+    },
+    "business": {
+      "title": "Amazon Business",
+      "body": "Business prices, quantity discounts and invoicing. Free to join.",
+      "cta": "Create a free account"
+    },
+    "primevideo": {
+      "title": "Watch on Prime Video",
+      "body": "Movies, series, anime and live sports to stream.",
+      "cta": "Start watching"
+    },
+    "haul": {
+      "title": "Amazon Haul",
+      "body": "Ultra-low prices on fashion, home and more.",
+      "cta": "Shop Haul"
+    },
+    "fresh": {
+      "title": "Amazon Fresh",
+      "body": "Groceries delivered, from everyday staples to fresh produce.",
+      "cta": "Shop groceries"
+    },
+    "pets": {
+      "title": "Pet food and supplies",
+      "body": "Food, treats and essentials for dogs, cats and more, delivered.",
+      "cta": "Shop pet supplies"
+    },
+    "tradein": {
+      "title": "Amazon Trade-In",
+      "body": "Get an Amazon gift card for eligible devices, games and more.",
+      "cta": "Trade in"
+    },
+    "primeyoung": {
+      "title": "Prime for Young Adults",
+      "body": "Ages 18–24: fast, free delivery and Prime Video, free for the first 6 months.",
+      "cta": "Start free"
+    },
+    "primeaccess": {
+      "title": "Amazon Prime Access",
+      "body": "Prime at half price, $6.99 a month, for people on government assistance.",
+      "cta": "Check eligibility"
+    },
+    "babyregistry": {
+      "title": "Amazon Baby Registry",
+      "body": "Free welcome box and a completion discount when you build a registry.",
+      "cta": "Create a registry"
+    },
+    "weddingregistry": {
+      "title": "Amazon Wedding Registry",
+      "body": "A completion discount and easy 180-day returns when you build a registry.",
+      "cta": "Create a registry"
+    },
+    "musicunlimited": {
+      "title": "Amazon Music Unlimited",
+      "body": "Songs and playlists without ads, free to try for new members.",
+      "cta": "Try it free"
+    },
+    "kindleunlimited": {
+      "title": "Kindle Unlimited",
+      "body": "Read from millions of books and listen to audiobooks, free to try.",
+      "cta": "Start reading"
+    },
+    "subscribesave": {
+      "title": "Subscribe & Save",
+      "body": "Save on everyday items delivered on your schedule.",
+      "cta": "Start saving"
+    },
+    "abracadabra": {
+      "title": "Abracadabra NYC",
+      "body": "Costumes, cosplay, props and collectibles from the famous New York costume shop.",
+      "cta": "Shop the store"
+    },
+    "marshall": {
+      "title": "Marshall",
+      "body": "Premium headphones, speakers and earbuds with the iconic Marshall amp look.",
+      "cta": "Shop Marshall"
+    },
+    "gearup": {
+      "title": "GearUP",
+      "body": "Cut game lag and ping with a game booster for PC and mobile.",
+      "cta": "Try GearUP"
+    },
+    "amazonDisclosure": "As an Amazon Associate, Chronopin earns from qualifying purchases.",
+    "ebayDisclosure": "Chronopin may earn a commission when you buy through eBay links.",
+    "awinDisclosure": "Chronopin may earn a commission when you buy through BRKOX links."
+  },
+  "zh": {
+    "sponsored": "赞助",
+    "seeOnAmazon": "在亚马逊查看",
+    "seeOnEbay": "在 eBay 上查看",
+    "seeOnBrkox": "在 BRKOX 上查看",
+    "legoBody": "适用于 LEGO® 套装的独立配件，非乐高集团制造或认可。",
+    "seeOnTidewe": "前往 TideWe 查看",
+    "huntingBody": "狩猎隐蔽帐篷、涉水裤、加热服装和户外装备。",
+    "seeOnWbfs": "在 World Businesses for Sale 查看",
+    "businessBody": "待售的企业、特许经营和网络业务。",
+    "watchBody": "eBay 上的二手 {brand} 腕表，符合条件的商品享有真品保证。",
+    "urgencyLeft": "仅剩 {count} 件",
+    "urgencyLow": "{days} 天最低价",
+    "advertise": {
+      "title": "在 Chronopin 投放广告",
+      "body": "触达关注即将发生之事的人。1,000 次展示起价 5 美元。",
+      "cta": "创建广告"
+    },
+    "heavyuser": {
+      "title": "无限制阅读",
+      "body": "无广告、无阅读限制，每月 4 美元或 30 天 5 美元。",
+      "cta": "成为重度用户"
+    },
+    "sponsoredProgram": {
+      "title": "赞助",
+      "cta": "访问网站"
+    },
+    "prime": {
+      "title": "免费试用 Amazon Prime",
+      "body": "快速免费配送、Prime Video 等更多权益。",
+      "cta": "开始免费试用"
+    },
+    "audible": {
+      "title": "免费试用 Audible",
+      "body": "有声书、播客和原创节目，新会员可免费试用。",
+      "cta": "开始收听"
+    },
+    "business": {
+      "title": "Amazon Business",
+      "body": "企业价格、批量折扣和发票服务。免费注册。",
+      "cta": "创建免费账户"
+    },
+    "primevideo": {
+      "title": "在 Prime Video 观看",
+      "body": "电影、剧集、动画和体育直播。",
+      "cta": "开始观看"
+    },
+    "haul": {
+      "title": "Amazon Haul",
+      "body": "时尚、家居等商品，超低价格。",
+      "cta": "逛 Haul"
+    },
+    "fresh": {
+      "title": "Amazon Fresh",
+      "body": "日常用品到新鲜农产品，杂货送货上门。",
+      "cta": "选购杂货"
+    },
+    "pets": {
+      "title": "宠物食品和用品",
+      "body": "狗、猫等宠物的食品、零食和必需品，送货上门。",
+      "cta": "选购宠物用品"
+    },
+    "tradein": {
+      "title": "亚马逊以旧换新",
+      "body": "用符合条件的设备、游戏等换取亚马逊礼品卡。",
+      "cta": "以旧换新"
+    },
+    "primeyoung": {
+      "title": "青年版 Prime",
+      "body": "18–24 岁：快速免费配送和 Prime Video，前 6 个月免费。",
+      "cta": "免费开始"
+    },
+    "primeaccess": {
+      "title": "亚马逊 Prime Access",
+      "body": "领取政府援助的用户可半价享受 Prime，每月 6.99 美元。",
+      "cta": "查看是否符合条件"
+    },
+    "babyregistry": {
+      "title": "亚马逊宝宝礼物清单",
+      "body": "创建清单即可获得免费欢迎礼盒和完成折扣。",
+      "cta": "创建清单"
+    },
+    "weddingregistry": {
+      "title": "亚马逊婚礼礼物清单",
+      "body": "创建清单即可获得完成折扣和 180 天轻松退货。",
+      "cta": "创建清单"
+    },
+    "musicunlimited": {
+      "title": "亚马逊 Music Unlimited",
+      "body": "无广告的歌曲和歌单，新会员可免费试用。",
+      "cta": "免费试用"
+    },
+    "kindleunlimited": {
+      "title": "Kindle Unlimited",
+      "body": "畅读数百万本图书并收听有声书，可免费试用。",
+      "cta": "开始阅读"
+    },
+    "subscribesave": {
+      "title": "订阅省钱",
+      "body": "按你的节奏配送日常用品，还能省钱。",
+      "cta": "开始省钱"
+    },
+    "abracadabra": {
+      "title": "Abracadabra NYC",
+      "body": "来自纽约知名服装店的戏服、Cosplay、道具和收藏品。",
+      "cta": "逛逛商店"
+    },
+    "marshall": {
+      "title": "Marshall",
+      "body": "拥有标志性音箱外观的 Marshall 高端耳机、音箱和耳塞。",
+      "cta": "选购 Marshall"
+    },
+    "gearup": {
+      "title": "GearUP",
+      "body": "用游戏加速器降低 PC 和手机游戏的卡顿与延迟。",
+      "cta": "试用 GearUP"
+    },
+    "amazonDisclosure": "作为亚马逊联盟成员，Chronopin 从符合条件的购买中获得收入。",
+    "ebayDisclosure": "通过 eBay 链接购买时，Chronopin 可能会获得佣金。",
+    "awinDisclosure": "通过 BRKOX 链接购买时，Chronopin 可能会获得佣金。"
+  },
+  "hi": {
+    "sponsored": "प्रायोजित",
+    "seeOnAmazon": "Amazon पर देखें",
+    "seeOnEbay": "eBay पर देखें",
+    "seeOnBrkox": "BRKOX पर देखें",
+    "legoBody": "LEGO® सेट के लिए स्वतंत्र एक्सेसरीज़। LEGO ग्रुप द्वारा निर्मित या अनुमोदित नहीं।",
+    "seeOnTidewe": "TideWe पर देखें",
+    "huntingBody": "शिकार के ब्लाइंड, वेडर, गर्म कपड़े और आउटडोर उपकरण।",
+    "seeOnWbfs": "World Businesses for Sale पर देखें",
+    "businessBody": "बिक्री के लिए सूचीबद्ध व्यवसाय, फ्रेंचाइज़ी और ऑनलाइन उद्यम।",
+    "watchBody": "eBay पर पुरानी {brand} घड़ियाँ, पात्र लिस्टिंग पर प्रामाणिकता की गारंटी के साथ।",
+    "urgencyLeft": "सिर्फ़ {count} बचे हैं",
+    "urgencyLow": "{days} दिनों में सबसे कम कीमत",
+    "advertise": {
+      "title": "Chronopin पर विज्ञापन दें",
+      "body": "आगे क्या आ रहा है, यह देखने वालों तक पहुँचें। 1,000 इंप्रेशन के लिए $5 से।",
+      "cta": "अपना विज्ञापन बनाएँ"
+    },
+    "heavyuser": {
+      "title": "बिना सीमा के पढ़ें",
+      "body": "कोई विज्ञापन नहीं, पढ़ने की कोई सीमा नहीं: $4 महीना या 30 दिन के $5।",
+      "cta": "हेवी यूज़र बनें"
+    },
+    "sponsoredProgram": {
+      "title": "प्रायोजित",
+      "cta": "साइट देखें"
+    },
+    "prime": {
+      "title": "Amazon Prime मुफ़्त आज़माएँ",
+      "body": "तेज़ और मुफ़्त डिलीवरी, Prime Video और बहुत कुछ।",
+      "cta": "मुफ़्त ट्रायल शुरू करें"
+    },
+    "audible": {
+      "title": "Audible मुफ़्त आज़माएँ",
+      "body": "ऑडियोबुक, पॉडकास्ट और ओरिजिनल, नए सदस्यों के लिए मुफ़्त ट्रायल।",
+      "cta": "सुनना शुरू करें"
+    },
+    "business": {
+      "title": "Amazon Business",
+      "body": "व्यावसायिक कीमतें, थोक छूट और इनवॉइस। जुड़ना मुफ़्त है।",
+      "cta": "मुफ़्त खाता बनाएँ"
+    },
+    "primevideo": {
+      "title": "Prime Video पर देखें",
+      "body": "फ़िल्में, सीरीज़, एनीमे और लाइव खेल स्ट्रीम करें।",
+      "cta": "देखना शुरू करें"
+    },
+    "haul": {
+      "title": "Amazon Haul",
+      "body": "फ़ैशन, घर और बहुत कुछ पर बेहद कम कीमतें।",
+      "cta": "Haul पर ख़रीदें"
+    },
+    "fresh": {
+      "title": "Amazon Fresh",
+      "body": "रोज़मर्रा की चीज़ों से ताज़ी उपज तक, किराना घर पर।",
+      "cta": "किराना ख़रीदें"
+    },
+    "pets": {
+      "title": "पालतू जानवरों का खाना और सामान",
+      "body": "कुत्तों, बिल्लियों और अन्य के लिए खाना, ट्रीट और ज़रूरी सामान, घर पर।",
+      "cta": "पालतू सामान ख़रीदें"
+    },
+    "tradein": {
+      "title": "Amazon Trade-In",
+      "body": "योग्य डिवाइस, गेम और अन्य चीज़ों के बदले Amazon गिफ़्ट कार्ड पाएँ।",
+      "cta": "ट्रेड-इन करें"
+    },
+    "primeyoung": {
+      "title": "युवा वयस्कों के लिए Prime",
+      "body": "18–24 वर्ष: तेज़, मुफ़्त डिलीवरी और Prime Video, पहले 6 महीने मुफ़्त।",
+      "cta": "मुफ़्त शुरू करें"
+    },
+    "primeaccess": {
+      "title": "Amazon Prime Access",
+      "body": "सरकारी सहायता पाने वालों के लिए आधी कीमत पर Prime, $6.99 प्रति माह।",
+      "cta": "पात्रता जाँचें"
+    },
+    "babyregistry": {
+      "title": "Amazon बेबी रजिस्ट्री",
+      "body": "रजिस्ट्री बनाने पर मुफ़्त वेलकम बॉक्स और पूर्णता पर छूट।",
+      "cta": "रजिस्ट्री बनाएँ"
+    },
+    "weddingregistry": {
+      "title": "Amazon वेडिंग रजिस्ट्री",
+      "body": "रजिस्ट्री बनाने पर पूर्णता पर छूट और 180 दिनों में आसान रिटर्न।",
+      "cta": "रजिस्ट्री बनाएँ"
+    },
+    "musicunlimited": {
+      "title": "Amazon Music Unlimited",
+      "body": "विज्ञापन-मुक्त गाने और प्लेलिस्ट, नए सदस्यों के लिए मुफ़्त ट्रायल।",
+      "cta": "मुफ़्त आज़माएँ"
+    },
+    "kindleunlimited": {
+      "title": "Kindle Unlimited",
+      "body": "लाखों किताबें पढ़ें और ऑडियोबुक सुनें, मुफ़्त आज़माएँ।",
+      "cta": "पढ़ना शुरू करें"
+    },
+    "subscribesave": {
+      "title": "Subscribe & Save",
+      "body": "रोज़मर्रा की चीज़ें अपने समय पर मँगवाएँ और बचत करें।",
+      "cta": "बचत शुरू करें"
+    },
+    "abracadabra": {
+      "title": "Abracadabra NYC",
+      "body": "न्यूयॉर्क की मशहूर कॉस्ट्यूम शॉप से कॉस्ट्यूम, कॉस्प्ले, प्रॉप्स और कलेक्टिबल्स।",
+      "cta": "स्टोर देखें"
+    },
+    "marshall": {
+      "title": "Marshall",
+      "body": "मार्शल एम्प के प्रतिष्ठित लुक वाले प्रीमियम हेडफ़ोन, स्पीकर और ईयरबड्स।",
+      "cta": "मार्शल देखें"
+    },
+    "gearup": {
+      "title": "GearUP",
+      "body": "PC और मोबाइल गेम में लैग और पिंग घटाएँ, गेम बूस्टर के साथ।",
+      "cta": "GearUP आज़माएँ"
+    },
+    "amazonDisclosure": "Amazon Associate के तौर पर, Chronopin को योग्य खरीद पर कमाई होती है।",
+    "ebayDisclosure": "eBay लिंक से खरीदारी करने पर Chronopin को कमीशन मिल सकता है।",
+    "awinDisclosure": "BRKOX लिंक से खरीदारी करने पर Chronopin को कमीशन मिल सकता है।"
+  },
+  "fr": {
+    "sponsored": "Sponsorisé",
+    "seeOnAmazon": "Voir sur Amazon",
+    "seeOnEbay": "Voir sur eBay",
+    "seeOnBrkox": "Voir chez BRKOX",
+    "legoBody": "Accessoires indépendants pour les sets LEGO®. Non fabriqués ni approuvés par le groupe LEGO.",
+    "seeOnTidewe": "Voir chez TideWe",
+    "huntingBody": "Affûts de chasse, waders, vêtements chauffants et équipement de plein air.",
+    "seeOnWbfs": "Voir sur World Businesses for Sale",
+    "businessBody": "Entreprises, franchises et activités en ligne à vendre.",
+    "watchBody": "Montres {brand} d'occasion sur eBay, avec Garantie d'authenticité sur les annonces éligibles.",
+    "urgencyLeft": "Plus que {count} en stock",
+    "urgencyLow": "Prix le plus bas depuis {days} jours",
+    "advertise": {
+      "title": "Faites de la publicité sur Chronopin",
+      "body": "Touchez ceux qui suivent ce qui arrive. Dès 5 $ les 1 000 affichages.",
+      "cta": "Créer votre annonce"
+    },
+    "heavyuser": {
+      "title": "Lisez sans limites",
+      "body": "Sans publicité ni limite de lecture, pour 4 $ par mois ou 5 $ les 30 jours.",
+      "cta": "Devenir gros utilisateur"
+    },
+    "sponsoredProgram": {
+      "title": "Sponsorisé",
+      "cta": "Visiter le site"
+    },
+    "prime": {
+      "title": "Essayez Amazon Prime gratuitement",
+      "body": "Livraison rapide et gratuite, Prime Video et plus encore.",
+      "cta": "Commencer l’essai gratuit"
+    },
+    "audible": {
+      "title": "Essayez Audible gratuitement",
+      "body": "Livres audio, podcasts et créations originales, gratuits à l’essai pour les nouveaux membres.",
+      "cta": "Commencer l’écoute"
+    },
+    "business": {
+      "title": "Amazon Business",
+      "body": "Prix professionnels, remises sur quantité et facturation. Inscription gratuite.",
+      "cta": "Créer un compte gratuit"
+    },
+    "primevideo": {
+      "title": "Regardez sur Prime Video",
+      "body": "Films, séries, anime et sport en direct en streaming.",
+      "cta": "Commencer à regarder"
+    },
+    "haul": {
+      "title": "Amazon Haul",
+      "body": "Des prix très bas sur la mode, la maison et plus encore.",
+      "cta": "Voir Haul"
+    },
+    "fresh": {
+      "title": "Amazon Fresh",
+      "body": "Vos courses livrées, des essentiels aux produits frais.",
+      "cta": "Faire ses courses"
+    },
+    "pets": {
+      "title": "Nourriture et accessoires pour animaux",
+      "body": "Nourriture, friandises et essentiels pour chiens, chats et plus, livrés.",
+      "cta": "Voir les produits"
+    },
+    "tradein": {
+      "title": "Amazon Reprise",
+      "body": "Obtenez une carte cadeau Amazon pour vos appareils, jeux et plus.",
+      "cta": "Faire reprendre"
+    },
+    "primeyoung": {
+      "title": "Prime pour les jeunes adultes",
+      "body": "De 18 à 24 ans : livraison rapide et gratuite et Prime Video, gratuits les 6 premiers mois.",
+      "cta": "Commencer gratuitement"
+    },
+    "primeaccess": {
+      "title": "Amazon Prime Access",
+      "body": "Prime à moitié prix, 6,99 $ par mois, pour les bénéficiaires d'aides publiques.",
+      "cta": "Vérifier l'éligibilité"
+    },
+    "babyregistry": {
+      "title": "Liste de naissance Amazon",
+      "body": "Une boîte de bienvenue gratuite et une remise à la finalisation de votre liste.",
+      "cta": "Créer une liste"
+    },
+    "weddingregistry": {
+      "title": "Liste de mariage Amazon",
+      "body": "Une remise à la finalisation de votre liste et des retours faciles sous 180 jours.",
+      "cta": "Créer une liste"
+    },
+    "musicunlimited": {
+      "title": "Amazon Music Unlimited",
+      "body": "Des titres et des playlists sans publicité, à essayer gratuitement pour les nouveaux membres.",
+      "cta": "Essayer gratuitement"
+    },
+    "kindleunlimited": {
+      "title": "Kindle Unlimited",
+      "body": "Lisez parmi des millions de livres et écoutez des livres audio, à essayer gratuitement.",
+      "cta": "Commencer à lire"
+    },
+    "subscribesave": {
+      "title": "Abonnez-vous et économisez",
+      "body": "Économisez sur vos produits du quotidien, livrés à votre rythme.",
+      "cta": "Commencer à économiser"
+    },
+    "abracadabra": {
+      "title": "Abracadabra NYC",
+      "body": "Costumes, cosplay, accessoires et objets de collection de la célèbre boutique new-yorkaise.",
+      "cta": "Voir la boutique"
+    },
+    "marshall": {
+      "title": "Marshall",
+      "body": "Casques, enceintes et écouteurs premium au look d'ampli Marshall emblématique.",
+      "cta": "Voir Marshall"
+    },
+    "gearup": {
+      "title": "GearUP",
+      "body": "Réduisez le lag et le ping avec un booster de jeu pour PC et mobile.",
+      "cta": "Essayer GearUP"
+    },
+    "amazonDisclosure": "En tant que Partenaire Amazon, Chronopin réalise un bénéfice sur les achats remplissant les conditions requises.",
+    "ebayDisclosure": "Chronopin peut percevoir une commission lorsque vous achetez via les liens eBay.",
+    "awinDisclosure": "Chronopin peut percevoir une commission lorsque vous achetez via les liens BRKOX."
+  },
+  "ms": {
+    "sponsored": "Ditaja",
+    "seeOnAmazon": "Lihat di Amazon",
+    "seeOnEbay": "Lihat di eBay",
+    "seeOnBrkox": "Lihat di BRKOX",
+    "legoBody": "Aksesori bebas untuk set LEGO®. Tidak dibuat atau disahkan oleh LEGO Group.",
+    "seeOnTidewe": "Lihat di TideWe",
+    "huntingBody": "Khemah penyamaran memburu, wader, pakaian berpemanas dan peralatan luar.",
+    "seeOnWbfs": "Lihat di World Businesses for Sale",
+    "businessBody": "Perniagaan, francais dan usaha dalam talian yang dijual.",
+    "watchBody": "Jam tangan {brand} terpakai di eBay, dengan Jaminan Ketulenan pada penyenaraian yang layak.",
+    "urgencyLeft": "Tinggal {count}",
+    "urgencyLow": "Harga terendah {days} hari",
+    "advertise": {
+      "title": "Beriklan di Chronopin",
+      "body": "Jangkau mereka yang mengikuti apa yang akan datang. Bermula $5 untuk 1,000 paparan.",
+      "cta": "Cipta iklan anda"
+    },
+    "heavyuser": {
+      "title": "Baca tanpa had",
+      "body": "Tiada iklan, tiada had bacaan: $4 sebulan atau $5 untuk 30 hari.",
+      "cta": "Jadi pengguna aktif"
+    },
+    "sponsoredProgram": {
+      "title": "Ditaja",
+      "cta": "Lawati laman"
+    },
+    "prime": {
+      "title": "Cuba Amazon Prime secara percuma",
+      "body": "Penghantaran pantas dan percuma, Prime Video dan banyak lagi.",
+      "cta": "Mulakan percubaan percuma"
+    },
+    "audible": {
+      "title": "Cuba Audible secara percuma",
+      "body": "Buku audio, podcast dan karya asli, percuma dicuba untuk ahli baharu.",
+      "cta": "Mula mendengar"
+    },
+    "business": {
+      "title": "Amazon Business",
+      "body": "Harga perniagaan, diskaun kuantiti dan invois. Percuma untuk menyertai.",
+      "cta": "Cipta akaun percuma"
+    },
+    "primevideo": {
+      "title": "Tonton di Prime Video",
+      "body": "Filem, siri, anime dan sukan secara langsung untuk distrim.",
+      "cta": "Mula menonton"
+    },
+    "haul": {
+      "title": "Amazon Haul",
+      "body": "Harga sangat rendah untuk fesyen, rumah dan banyak lagi.",
+      "cta": "Beli di Haul"
+    },
+    "fresh": {
+      "title": "Amazon Fresh",
+      "body": "Barangan runcit dihantar, daripada keperluan harian hingga hasil segar.",
+      "cta": "Beli barangan runcit"
+    },
+    "pets": {
+      "title": "Makanan dan bekalan haiwan peliharaan",
+      "body": "Makanan, snek dan keperluan untuk anjing, kucing dan lain-lain, dihantar.",
+      "cta": "Beli bekalan haiwan"
+    },
+    "tradein": {
+      "title": "Amazon Trade-In",
+      "body": "Dapatkan kad hadiah Amazon untuk peranti, permainan dan lain-lain yang layak.",
+      "cta": "Tukar beli"
+    },
+    "primeyoung": {
+      "title": "Prime untuk Dewasa Muda",
+      "body": "Umur 18–24 tahun: penghantaran pantas percuma dan Prime Video, percuma 6 bulan pertama.",
+      "cta": "Mula percuma"
+    },
+    "primeaccess": {
+      "title": "Amazon Prime Access",
+      "body": "Prime separuh harga, $6.99 sebulan, untuk penerima bantuan kerajaan.",
+      "cta": "Semak kelayakan"
+    },
+    "babyregistry": {
+      "title": "Daftar Bayi Amazon",
+      "body": "Kotak sambutan percuma dan diskaun apabila daftar dilengkapkan.",
+      "cta": "Cipta daftar"
+    },
+    "weddingregistry": {
+      "title": "Daftar Perkahwinan Amazon",
+      "body": "Diskaun apabila daftar dilengkapkan dan pemulangan mudah dalam 180 hari.",
+      "cta": "Cipta daftar"
+    },
+    "musicunlimited": {
+      "title": "Amazon Music Unlimited",
+      "body": "Lagu dan senarai main tanpa iklan, percuma dicuba untuk ahli baharu.",
+      "cta": "Cuba percuma"
+    },
+    "kindleunlimited": {
+      "title": "Kindle Unlimited",
+      "body": "Baca berjuta-juta buku dan dengar buku audio, percuma dicuba.",
+      "cta": "Mula membaca"
+    },
+    "subscribesave": {
+      "title": "Langgan & Jimat",
+      "body": "Jimat untuk barang harian yang dihantar mengikut jadual anda.",
+      "cta": "Mula jimat"
+    },
+    "abracadabra": {
+      "title": "Abracadabra NYC",
+      "body": "Kostum, cosplay, prop dan barangan koleksi dari kedai kostum terkenal di New York.",
+      "cta": "Beli-belah sekarang"
+    },
+    "marshall": {
+      "title": "Marshall",
+      "body": "Fon kepala, pembesar suara dan fon telinga premium dengan rupa ampli Marshall yang ikonik.",
+      "cta": "Lihat Marshall"
+    },
+    "gearup": {
+      "title": "GearUP",
+      "body": "Kurangkan lag dan ping permainan PC dan mudah alih dengan penggalak permainan.",
+      "cta": "Cuba GearUP"
+    },
+    "amazonDisclosure": "Sebagai Rakan Kongsi Amazon, Chronopin memperoleh pendapatan daripada pembelian yang layak.",
+    "ebayDisclosure": "Chronopin mungkin memperoleh komisen apabila anda membeli melalui pautan eBay.",
+    "awinDisclosure": "Chronopin mungkin memperoleh komisen apabila anda membeli melalui pautan BRKOX."
+  },
+  "th": {
+    "sponsored": "ผู้สนับสนุน",
+    "seeOnAmazon": "ดูบน Amazon",
+    "seeOnEbay": "ดูบน eBay",
+    "seeOnBrkox": "ดูที่ BRKOX",
+    "legoBody": "อุปกรณ์เสริมอิสระสำหรับเซ็ต LEGO® ไม่ได้ผลิตหรือรับรองโดย LEGO Group",
+    "seeOnTidewe": "ดูที่ TideWe",
+    "huntingBody": "เต็นท์พรางล่าสัตว์ ชุดลุยน้ำ เสื้อผ้าทำความร้อน และอุปกรณ์กลางแจ้ง",
+    "seeOnWbfs": "ดูที่ World Businesses for Sale",
+    "businessBody": "ธุรกิจ แฟรนไชส์ และธุรกิจออนไลน์ที่ประกาศขาย",
+    "watchBody": "นาฬิกา {brand} มือสองบน eBay พร้อมการรับประกันความแท้สำหรับรายการที่เข้าเงื่อนไข",
+    "urgencyLeft": "เหลือเพียง {count} ชิ้น",
+    "urgencyLow": "ราคาต่ำสุดใน {days} วัน",
+    "advertise": {
+      "title": "ลงโฆษณาบน Chronopin",
+      "body": "เข้าถึงคนที่ติดตามสิ่งที่กำลังจะมา เริ่มต้น $5 ต่อ 1,000 การแสดงผล",
+      "cta": "สร้างโฆษณาของคุณ"
+    },
+    "heavyuser": {
+      "title": "อ่านได้ไม่จำกัด",
+      "body": "ไม่มีโฆษณา ไม่จำกัดการอ่าน เดือนละ $4 หรือ $5 ต่อ 30 วัน",
+      "cta": "เป็นผู้ใช้ตัวยง"
+    },
+    "sponsoredProgram": {
+      "title": "ผู้สนับสนุน",
+      "cta": "เข้าชมเว็บไซต์"
+    },
+    "prime": {
+      "title": "ทดลองใช้ Amazon Prime ฟรี",
+      "body": "จัดส่งเร็วฟรี Prime Video และอีกมากมาย",
+      "cta": "เริ่มทดลองใช้ฟรี"
+    },
+    "audible": {
+      "title": "ทดลองใช้ Audible ฟรี",
+      "body": "หนังสือเสียง พอดแคสต์ และออริจินัล สมาชิกใหม่ทดลองใช้ฟรี",
+      "cta": "เริ่มฟัง"
+    },
+    "business": {
+      "title": "Amazon Business",
+      "body": "ราคาสำหรับธุรกิจ ส่วนลดตามจำนวน และใบแจ้งหนี้ สมัครฟรี",
+      "cta": "สร้างบัญชีฟรี"
+    },
+    "primevideo": {
+      "title": "ดูบน Prime Video",
+      "body": "ภาพยนตร์ ซีรีส์ อนิเมะ และกีฬาถ่ายทอดสด",
+      "cta": "เริ่มดู"
+    },
+    "haul": {
+      "title": "Amazon Haul",
+      "body": "ราคาต่ำสุด ๆ สำหรับแฟชั่น ของใช้ในบ้าน และอื่น ๆ",
+      "cta": "ช้อป Haul"
+    },
+    "fresh": {
+      "title": "Amazon Fresh",
+      "body": "ส่งของชำถึงบ้าน ตั้งแต่ของใช้ประจำวันจนถึงของสด",
+      "cta": "ซื้อของชำ"
+    },
+    "pets": {
+      "title": "อาหารและอุปกรณ์สัตว์เลี้ยง",
+      "body": "อาหาร ขนม และของจำเป็นสำหรับสุนัข แมว และอื่น ๆ ส่งถึงบ้าน",
+      "cta": "ช้อปอุปกรณ์สัตว์เลี้ยง"
+    },
+    "tradein": {
+      "title": "Amazon Trade-In",
+      "body": "รับบัตรของขวัญ Amazon สำหรับอุปกรณ์ เกม และอื่น ๆ ที่เข้าเงื่อนไข",
+      "cta": "เทรดอิน"
+    },
+    "primeyoung": {
+      "title": "Prime สำหรับคนรุ่นใหม่",
+      "body": "อายุ 18–24 ปี: จัดส่งฟรีรวดเร็วและ Prime Video ฟรี 6 เดือนแรก",
+      "cta": "เริ่มใช้ฟรี"
+    },
+    "primeaccess": {
+      "title": "Amazon Prime Access",
+      "body": "Prime ครึ่งราคา เดือนละ $6.99 สำหรับผู้ได้รับความช่วยเหลือจากรัฐ",
+      "cta": "ตรวจสอบสิทธิ์"
+    },
+    "babyregistry": {
+      "title": "ทะเบียนของขวัญเบบี้ Amazon",
+      "body": "รับกล่องต้อนรับฟรีและส่วนลดเมื่อสร้างทะเบียนครบ",
+      "cta": "สร้างทะเบียน"
+    },
+    "weddingregistry": {
+      "title": "ทะเบียนของขวัญแต่งงาน Amazon",
+      "body": "รับส่วนลดเมื่อสร้างทะเบียนครบ และคืนสินค้าง่ายภายใน 180 วัน",
+      "cta": "สร้างทะเบียน"
+    },
+    "musicunlimited": {
+      "title": "Amazon Music Unlimited",
+      "body": "เพลงและเพลย์ลิสต์ไม่มีโฆษณา สมาชิกใหม่ลองใช้ฟรี",
+      "cta": "ลองใช้ฟรี"
+    },
+    "kindleunlimited": {
+      "title": "Kindle Unlimited",
+      "body": "อ่านหนังสือหลายล้านเล่มและฟังหนังสือเสียง ลองใช้ฟรี",
+      "cta": "เริ่มอ่าน"
+    },
+    "subscribesave": {
+      "title": "สมัครรับและประหยัด",
+      "body": "ประหยัดกับของใช้ประจำวัน จัดส่งตามกำหนดของคุณ",
+      "cta": "เริ่มประหยัด"
+    },
+    "abracadabra": {
+      "title": "Abracadabra NYC",
+      "body": "ชุดแฟนซี คอสเพลย์ พร็อพ และของสะสมจากร้านชุดชื่อดังของนิวยอร์ก",
+      "cta": "ดูร้านค้า"
+    },
+    "marshall": {
+      "title": "Marshall",
+      "body": "หูฟัง ลำโพง และอีลบัดระดับพรีเมียมในลุคแอมป์สุดไอคอนิกของ Marshall",
+      "cta": "ดู Marshall"
+    },
+    "gearup": {
+      "title": "GearUP",
+      "body": "ลดอาการแล็กและค่าปิงในเกมพีซีและมือถือด้วยตัวเร่งเกม",
+      "cta": "ลองใช้ GearUP"
+    },
+    "amazonDisclosure": "ในฐานะพันธมิตรของ Amazon, Chronopin ได้รับรายได้จากการซื้อที่เข้าเกณฑ์",
+    "ebayDisclosure": "Chronopin อาจได้รับค่าคอมมิชชันเมื่อคุณซื้อผ่านลิงก์ eBay",
+    "awinDisclosure": "Chronopin อาจได้รับค่าคอมมิชชันเมื่อคุณซื้อผ่านลิงก์ BRKOX"
+  },
+  "ru": {
+    "sponsored": "Реклама",
+    "seeOnAmazon": "Смотреть на Amazon",
+    "seeOnEbay": "Смотреть на eBay",
+    "seeOnBrkox": "Смотреть на BRKOX",
+    "legoBody": "Независимые аксессуары для наборов LEGO®. Не производятся и не одобрены LEGO Group.",
+    "seeOnTidewe": "Смотреть в TideWe",
+    "huntingBody": "Охотничьи скрадки, вейдерсы, одежда с подогревом и туристическое снаряжение.",
+    "seeOnWbfs": "Смотреть на World Businesses for Sale",
+    "businessBody": "Бизнесы, франшизы и онлайн-проекты на продажу.",
+    "watchBody": "Часы {brand} с пробегом на eBay, с гарантией подлинности на подходящих лотах.",
+    "urgencyLeft": "Осталось всего {count}",
+    "urgencyLow": "Минимальная цена за {days} дн.",
+    "advertise": {
+      "title": "Рекламируйтесь на Chronopin",
+      "body": "Расскажите о себе тем, кто следит за грядущим. От 5 $ за 1000 показов.",
+      "cta": "Создать объявление"
+    },
+    "heavyuser": {
+      "title": "Читайте без ограничений",
+      "body": "Без рекламы и лимита на чтение: 4 $ в месяц или 5 $ за 30 дней.",
+      "cta": "Стать активным читателем"
+    },
+    "sponsoredProgram": {
+      "title": "Реклама",
+      "cta": "Перейти на сайт"
+    },
+    "prime": {
+      "title": "Попробуйте Amazon Prime бесплатно",
+      "body": "Быстрая бесплатная доставка, Prime Video и многое другое.",
+      "cta": "Начать бесплатный период"
+    },
+    "audible": {
+      "title": "Попробуйте Audible бесплатно",
+      "body": "Аудиокниги, подкасты и оригинальные проекты, бесплатно для новых участников.",
+      "cta": "Начать слушать"
+    },
+    "business": {
+      "title": "Amazon Business",
+      "body": "Цены для бизнеса, скидки за объём и счета. Регистрация бесплатна.",
+      "cta": "Создать бесплатный аккаунт"
+    },
+    "primevideo": {
+      "title": "Смотрите на Prime Video",
+      "body": "Фильмы, сериалы, аниме и спортивные трансляции.",
+      "cta": "Начать просмотр"
+    },
+    "haul": {
+      "title": "Amazon Haul",
+      "body": "Сверхнизкие цены на одежду, товары для дома и не только.",
+      "cta": "Перейти в Haul"
+    },
+    "fresh": {
+      "title": "Amazon Fresh",
+      "body": "Доставка продуктов, от повседневных товаров до свежих.",
+      "cta": "Купить продукты"
+    },
+    "pets": {
+      "title": "Корма и товары для питомцев",
+      "body": "Корм, лакомства и всё необходимое для собак, кошек и других, с доставкой.",
+      "cta": "Товары для питомцев"
+    },
+    "tradein": {
+      "title": "Amazon Trade-In",
+      "body": "Получите подарочную карту Amazon за подходящие устройства, игры и другое.",
+      "cta": "Сдать по программе"
+    },
+    "primeyoung": {
+      "title": "Prime для молодёжи",
+      "body": "От 18 до 24 лет: быстрая бесплатная доставка и Prime Video, первые 6 месяцев бесплатно.",
+      "cta": "Начать бесплатно"
+    },
+    "primeaccess": {
+      "title": "Amazon Prime Access",
+      "body": "Prime за полцены, 6,99 $ в месяц, для получателей государственной помощи.",
+      "cta": "Проверить право"
+    },
+    "babyregistry": {
+      "title": "Список для малыша на Amazon",
+      "body": "Бесплатный приветственный набор и скидка после завершения списка.",
+      "cta": "Создать список"
+    },
+    "weddingregistry": {
+      "title": "Свадебный список на Amazon",
+      "body": "Скидка после завершения списка и лёгкий возврат в течение 180 дней.",
+      "cta": "Создать список"
+    },
+    "musicunlimited": {
+      "title": "Amazon Music Unlimited",
+      "body": "Песни и плейлисты без рекламы, новым участникам — бесплатный пробный период.",
+      "cta": "Попробовать бесплатно"
+    },
+    "kindleunlimited": {
+      "title": "Kindle Unlimited",
+      "body": "Миллионы книг и аудиокниг, можно попробовать бесплатно.",
+      "cta": "Начать читать"
+    },
+    "subscribesave": {
+      "title": "Подписка со скидкой",
+      "body": "Экономьте на товарах повседневного спроса с доставкой по вашему графику.",
+      "cta": "Начать экономить"
+    },
+    "abracadabra": {
+      "title": "Abracadabra NYC",
+      "body": "Костюмы, косплей, реквизит и коллекционные предметы из знаменитого нью-йоркского магазина.",
+      "cta": "В магазин"
+    },
+    "marshall": {
+      "title": "Marshall",
+      "body": "Премиальные наушники, колонки и вкладыши в культовом стиле усилителей Marshall.",
+      "cta": "Смотреть Marshall"
+    },
+    "gearup": {
+      "title": "GearUP",
+      "body": "Уменьшите лаги и пинг с помощью игрового бустера для ПК и мобильных.",
+      "cta": "Попробовать GearUP"
+    },
+    "amazonDisclosure": "Как партнёр Amazon, Chronopin получает доход с соответствующих покупок.",
+    "ebayDisclosure": "Chronopin может получать комиссию, когда вы покупаете по ссылкам eBay.",
+    "awinDisclosure": "Chronopin может получать комиссию, когда вы покупаете по ссылкам BRKOX."
+  },
+  "pt": {
+    "sponsored": "Patrocinado",
+    "seeOnAmazon": "Ver na Amazon",
+    "seeOnEbay": "Ver no eBay",
+    "seeOnBrkox": "Ver na BRKOX",
+    "legoBody": "Acessórios independentes para sets LEGO®. Não são feitos nem endossados pelo Grupo LEGO.",
+    "seeOnTidewe": "Ver na TideWe",
+    "huntingBody": "Esconderijos de caça, waders, roupas aquecidas e equipamentos para atividades ao ar livre.",
+    "seeOnWbfs": "Ver em World Businesses for Sale",
+    "businessBody": "Negócios, franquias e empresas online à venda.",
+    "watchBody": "Relógios {brand} usados no eBay, com Garantia de autenticidade nos anúncios elegíveis.",
+    "urgencyLeft": "Restam apenas {count}",
+    "urgencyLow": "Menor preço em {days} dias",
+    "advertise": {
+      "title": "Anuncie no Chronopin",
+      "body": "Alcance quem acompanha o que vem por aí. A partir de US$ 5 por 1.000 impressões.",
+      "cta": "Criar seu anúncio"
+    },
+    "heavyuser": {
+      "title": "Leia sem limites",
+      "body": "Sem anúncios nem limite de leitura, por US$ 4 ao mês ou US$ 5 por 30 dias.",
+      "cta": "Seja um usuário intenso"
+    },
+    "sponsoredProgram": {
+      "title": "Patrocinado",
+      "cta": "Visitar site"
+    },
+    "prime": {
+      "title": "Experimente o Amazon Prime grátis",
+      "body": "Entrega rápida e grátis, Prime Video e muito mais.",
+      "cta": "Começar o teste grátis"
+    },
+    "audible": {
+      "title": "Experimente o Audible grátis",
+      "body": "Audiolivros, podcasts e originais, grátis para novos membros experimentarem.",
+      "cta": "Começar a ouvir"
+    },
+    "business": {
+      "title": "Amazon Business",
+      "body": "Preços empresariais, descontos por quantidade e faturamento. Cadastro gratuito.",
+      "cta": "Criar uma conta grátis"
+    },
+    "primevideo": {
+      "title": "Assista no Prime Video",
+      "body": "Filmes, séries, anime e esportes ao vivo em streaming.",
+      "cta": "Começar a assistir"
+    },
+    "haul": {
+      "title": "Amazon Haul",
+      "body": "Preços baixíssimos em moda, casa e mais.",
+      "cta": "Comprar no Haul"
+    },
+    "fresh": {
+      "title": "Amazon Fresh",
+      "body": "Mercado entregue em casa, do básico aos produtos frescos.",
+      "cta": "Fazer compras"
+    },
+    "pets": {
+      "title": "Ração e acessórios para pets",
+      "body": "Ração, petiscos e itens essenciais para cães, gatos e mais, entregues.",
+      "cta": "Comprar para pets"
+    },
+    "tradein": {
+      "title": "Amazon Trade-In",
+      "body": "Ganhe um cartão-presente da Amazon por dispositivos, jogos e mais elegíveis.",
+      "cta": "Fazer troca"
+    },
+    "primeyoung": {
+      "title": "Prime para jovens adultos",
+      "body": "De 18 a 24 anos: entrega rápida e grátis e Prime Video, grátis nos primeiros 6 meses.",
+      "cta": "Começar grátis"
+    },
+    "primeaccess": {
+      "title": "Amazon Prime Access",
+      "body": "Prime pela metade do preço, US$ 6,99 por mês, para quem recebe auxílio do governo.",
+      "cta": "Verificar elegibilidade"
+    },
+    "babyregistry": {
+      "title": "Lista de bebê da Amazon",
+      "body": "Caixa de boas-vindas grátis e um desconto ao concluir a lista.",
+      "cta": "Criar uma lista"
+    },
+    "weddingregistry": {
+      "title": "Lista de casamento da Amazon",
+      "body": "Um desconto ao concluir a lista e devoluções fáceis em até 180 dias.",
+      "cta": "Criar uma lista"
+    },
+    "musicunlimited": {
+      "title": "Amazon Music Unlimited",
+      "body": "Músicas e playlists sem anúncios, grátis para testar para novos membros.",
+      "cta": "Testar grátis"
+    },
+    "kindleunlimited": {
+      "title": "Kindle Unlimited",
+      "body": "Leia entre milhões de livros e ouça audiolivros, grátis para testar.",
+      "cta": "Começar a ler"
+    },
+    "subscribesave": {
+      "title": "Assine e Economize",
+      "body": "Economize em itens do dia a dia entregues no ritmo que você escolher.",
+      "cta": "Começar a economizar"
+    },
+    "abracadabra": {
+      "title": "Abracadabra NYC",
+      "body": "Fantasias, cosplay, adereços e colecionáveis da famosa loja de fantasias de Nova York.",
+      "cta": "Ver a loja"
+    },
+    "marshall": {
+      "title": "Marshall",
+      "body": "Fones de ouvido, caixas de som e earbuds premium com o icônico visual de amplificador Marshall.",
+      "cta": "Ver Marshall"
+    },
+    "gearup": {
+      "title": "GearUP",
+      "body": "Reduza o lag e o ping com um acelerador de jogos para PC e celular.",
+      "cta": "Testar o GearUP"
+    },
+    "amazonDisclosure": "Como Associado da Amazon, o Chronopin ganha com compras qualificadas.",
+    "ebayDisclosure": "O Chronopin pode ganhar uma comissão quando você compra pelos links do eBay.",
+    "awinDisclosure": "O Chronopin pode ganhar uma comissão quando você compra pelos links da BRKOX."
+  },
+  "vi": {
+    "sponsored": "Được tài trợ",
+    "seeOnAmazon": "Xem trên Amazon",
+    "seeOnEbay": "Xem trên eBay",
+    "seeOnBrkox": "Xem tại BRKOX",
+    "legoBody": "Phụ kiện độc lập cho bộ LEGO®. Không do LEGO Group sản xuất hoặc xác nhận.",
+    "seeOnTidewe": "Xem tại TideWe",
+    "huntingBody": "Lều ngụy trang đi săn, quần lội nước, quần áo sưởi ấm và dụng cụ ngoài trời.",
+    "seeOnWbfs": "Xem tại World Businesses for Sale",
+    "businessBody": "Doanh nghiệp, nhượng quyền và kinh doanh trực tuyến đang rao bán.",
+    "watchBody": "Đồng hồ {brand} đã qua sử dụng trên eBay, có Bảo đảm tính xác thực cho các tin đăng đủ điều kiện.",
+    "urgencyLeft": "Chỉ còn {count}",
+    "urgencyLow": "Giá thấp nhất trong {days} ngày",
+    "advertise": {
+      "title": "Quảng cáo trên Chronopin",
+      "body": "Tiếp cận những người theo dõi điều sắp diễn ra. Từ $5 cho 1.000 lượt hiển thị.",
+      "cta": "Tạo quảng cáo của bạn"
+    },
+    "heavyuser": {
+      "title": "Đọc không giới hạn",
+      "body": "Không quảng cáo, không giới hạn đọc: $4 mỗi tháng hoặc $5 cho 30 ngày.",
+      "cta": "Trở thành người dùng nhiều"
+    },
+    "sponsoredProgram": {
+      "title": "Được tài trợ",
+      "cta": "Truy cập trang"
+    },
+    "prime": {
+      "title": "Dùng thử Amazon Prime miễn phí",
+      "body": "Giao hàng nhanh miễn phí, Prime Video và nhiều hơn nữa.",
+      "cta": "Bắt đầu dùng thử miễn phí"
+    },
+    "audible": {
+      "title": "Dùng thử Audible miễn phí",
+      "body": "Sách nói, podcast và nội dung gốc, thành viên mới được dùng thử miễn phí.",
+      "cta": "Bắt đầu nghe"
+    },
+    "business": {
+      "title": "Amazon Business",
+      "body": "Giá doanh nghiệp, chiết khấu theo số lượng và hóa đơn. Tham gia miễn phí.",
+      "cta": "Tạo tài khoản miễn phí"
+    },
+    "primevideo": {
+      "title": "Xem trên Prime Video",
+      "body": "Phim, phim bộ, anime và thể thao trực tiếp.",
+      "cta": "Bắt đầu xem"
+    },
+    "haul": {
+      "title": "Amazon Haul",
+      "body": "Giá cực thấp cho thời trang, đồ gia dụng và hơn thế.",
+      "cta": "Mua trên Haul"
+    },
+    "fresh": {
+      "title": "Amazon Fresh",
+      "body": "Giao thực phẩm tận nhà, từ đồ thiết yếu đến hàng tươi.",
+      "cta": "Mua thực phẩm"
+    },
+    "pets": {
+      "title": "Thức ăn và đồ dùng thú cưng",
+      "body": "Thức ăn, đồ ăn vặt và đồ thiết yếu cho chó, mèo và hơn thế, giao tận nhà.",
+      "cta": "Mua đồ thú cưng"
+    },
+    "tradein": {
+      "title": "Amazon Trade-In",
+      "body": "Nhận thẻ quà tặng Amazon cho thiết bị, trò chơi và hơn thế đủ điều kiện.",
+      "cta": "Đổi cũ lấy thẻ"
+    },
+    "primeyoung": {
+      "title": "Prime cho thanh niên",
+      "body": "Từ 18–24 tuổi: giao hàng nhanh miễn phí và Prime Video, miễn phí 6 tháng đầu.",
+      "cta": "Dùng thử miễn phí"
+    },
+    "primeaccess": {
+      "title": "Amazon Prime Access",
+      "body": "Prime nửa giá, 6,99 đô la mỗi tháng, cho người nhận trợ cấp của chính phủ.",
+      "cta": "Kiểm tra điều kiện"
+    },
+    "babyregistry": {
+      "title": "Danh sách quà em bé Amazon",
+      "body": "Hộp quà chào mừng miễn phí và ưu đãi khi hoàn thành danh sách.",
+      "cta": "Tạo danh sách"
+    },
+    "weddingregistry": {
+      "title": "Danh sách quà cưới Amazon",
+      "body": "Ưu đãi khi hoàn thành danh sách và đổi trả dễ dàng trong 180 ngày.",
+      "cta": "Tạo danh sách"
+    },
+    "musicunlimited": {
+      "title": "Amazon Music Unlimited",
+      "body": "Bài hát và danh sách phát không quảng cáo, thành viên mới dùng thử miễn phí.",
+      "cta": "Dùng thử miễn phí"
+    },
+    "kindleunlimited": {
+      "title": "Kindle Unlimited",
+      "body": "Đọc hàng triệu cuốn sách và nghe sách nói, dùng thử miễn phí.",
+      "cta": "Bắt đầu đọc"
+    },
+    "subscribesave": {
+      "title": "Đăng ký và Tiết kiệm",
+      "body": "Tiết kiệm cho đồ dùng hằng ngày, giao theo lịch của bạn.",
+      "cta": "Bắt đầu tiết kiệm"
+    },
+    "abracadabra": {
+      "title": "Abracadabra NYC",
+      "body": "Trang phục, cosplay, đạo cụ và đồ sưu tầm từ cửa hàng hóa trang nổi tiếng của New York.",
+      "cta": "Xem cửa hàng"
+    },
+    "marshall": {
+      "title": "Marshall",
+      "body": "Tai nghe, loa và tai nghe nhét tai cao cấp mang diện mạo ampli Marshall đặc trưng.",
+      "cta": "Xem Marshall"
+    },
+    "gearup": {
+      "title": "GearUP",
+      "body": "Giảm lag và ping khi chơi game PC và di động với trình tăng tốc game.",
+      "cta": "Dùng thử GearUP"
+    },
+    "amazonDisclosure": "Là thành viên Amazon Associate, Chronopin nhận thu nhập từ các giao dịch mua đủ điều kiện.",
+    "ebayDisclosure": "Chronopin có thể nhận hoa hồng khi bạn mua hàng qua liên kết eBay.",
+    "awinDisclosure": "Chronopin có thể nhận hoa hồng khi bạn mua hàng qua liên kết BRKOX."
+  },
+  "ko": {
+    "sponsored": "스폰서",
+    "seeOnAmazon": "아마존에서 보기",
+    "seeOnEbay": "eBay에서 보기",
+    "seeOnBrkox": "BRKOX에서 보기",
+    "legoBody": "LEGO® 세트용 독립 액세서리입니다. LEGO 그룹이 제조하거나 승인한 제품이 아닙니다.",
+    "seeOnTidewe": "TideWe에서 보기",
+    "huntingBody": "사냥용 블라인드, 웨이더, 열선 의류, 아웃도어 장비.",
+    "seeOnWbfs": "World Businesses for Sale에서 보기",
+    "businessBody": "매물로 나온 사업체, 프랜차이즈, 온라인 사업.",
+    "watchBody": "eBay의 중고 {brand} 시계. 해당 상품에는 정품 보증이 적용됩니다.",
+    "urgencyLeft": "{count}개 남음",
+    "urgencyLow": "{days}일 최저가",
+    "advertise": {
+      "title": "Chronopin에 광고하기",
+      "body": "다가오는 일을 챙겨 보는 사람들에게 닿으세요. 1,000회 노출에 5달러부터.",
+      "cta": "광고 만들기"
+    },
+    "heavyuser": {
+      "title": "제한 없이 읽기",
+      "body": "광고도 열람 제한도 없이, 월 4달러 또는 30일 5달러.",
+      "cta": "헤비 유저 되기"
+    },
+    "sponsoredProgram": {
+      "title": "스폰서",
+      "cta": "사이트 방문"
+    },
+    "prime": {
+      "title": "Amazon Prime 무료 체험",
+      "body": "빠른 무료 배송, Prime Video 등 다양한 혜택.",
+      "cta": "무료 체험 시작"
+    },
+    "audible": {
+      "title": "Audible 무료 체험",
+      "body": "오디오북, 팟캐스트, 오리지널 콘텐츠. 신규 회원은 무료로 체험할 수 있습니다.",
+      "cta": "듣기 시작"
+    },
+    "business": {
+      "title": "Amazon Business",
+      "body": "비즈니스 가격, 수량 할인, 청구서 결제. 가입은 무료입니다.",
+      "cta": "무료 계정 만들기"
+    },
+    "primevideo": {
+      "title": "Prime Video에서 보기",
+      "body": "영화, 시리즈, 애니메이션, 스포츠 생중계 스트리밍.",
+      "cta": "보기 시작"
+    },
+    "haul": {
+      "title": "Amazon Haul",
+      "body": "패션, 홈 등 초저가 상품.",
+      "cta": "Haul 쇼핑"
+    },
+    "fresh": {
+      "title": "Amazon Fresh",
+      "body": "생필품부터 신선식품까지 장보기 배송.",
+      "cta": "장보기"
+    },
+    "pets": {
+      "title": "반려동물 사료 및 용품",
+      "body": "강아지, 고양이 등을 위한 사료, 간식, 필수품 배송.",
+      "cta": "반려동물 용품 보기"
+    },
+    "tradein": {
+      "title": "Amazon 보상 판매",
+      "body": "대상 기기, 게임 등을 아마존 기프트 카드로 교환하세요.",
+      "cta": "보상 판매하기"
+    },
+    "primeyoung": {
+      "title": "청년을 위한 프라임",
+      "body": "18~24세: 빠른 무료 배송과 프라임 비디오, 첫 6개월 무료.",
+      "cta": "무료로 시작"
+    },
+    "primeaccess": {
+      "title": "아마존 프라임 액세스",
+      "body": "정부 지원을 받는 분께 프라임을 반값인 월 6.99달러에.",
+      "cta": "자격 확인"
+    },
+    "babyregistry": {
+      "title": "아마존 베이비 레지스트리",
+      "body": "레지스트리를 만들면 무료 웰컴 박스와 완성 할인 혜택.",
+      "cta": "레지스트리 만들기"
+    },
+    "weddingregistry": {
+      "title": "아마존 웨딩 레지스트리",
+      "body": "레지스트리를 만들면 완성 할인과 180일 간편 반품.",
+      "cta": "레지스트리 만들기"
+    },
+    "musicunlimited": {
+      "title": "아마존 뮤직 언리미티드",
+      "body": "광고 없이 즐기는 음악과 플레이리스트, 신규 회원은 무료 체험.",
+      "cta": "무료 체험"
+    },
+    "kindleunlimited": {
+      "title": "킨들 언리미티드",
+      "body": "수백만 권의 책과 오디오북을 무료로 체험해 보세요.",
+      "cta": "읽기 시작"
+    },
+    "subscribesave": {
+      "title": "정기 배송 할인",
+      "body": "일상용품을 원하는 주기로 받고 절약하세요.",
+      "cta": "절약 시작"
+    },
+    "abracadabra": {
+      "title": "Abracadabra NYC",
+      "body": "뉴욕의 유명 의상 가게에서 만나는 코스튬, 코스프레, 소품, 수집품.",
+      "cta": "매장 보기"
+    },
+    "marshall": {
+      "title": "Marshall",
+      "body": "마샬 앰프의 상징적인 디자인을 담은 프리미엄 헤드폰, 스피커, 이어버드.",
+      "cta": "마샬 보기"
+    },
+    "gearup": {
+      "title": "GearUP",
+      "body": "PC와 모바일 게임의 렉과 핑을 줄여 주는 게임 부스터.",
+      "cta": "GearUP 체험하기"
+    },
+    "amazonDisclosure": "Chronopin은 Amazon Associates로서 적격 구매에 대한 수익을 얻습니다.",
+    "ebayDisclosure": "eBay 링크를 통해 구매하시면 Chronopin이 수수료를 받을 수 있습니다.",
+    "awinDisclosure": "BRKOX 링크를 통해 구매하시면 Chronopin이 수수료를 받을 수 있습니다."
+  },
+  "id": {
+    "sponsored": "Bersponsor",
+    "seeOnAmazon": "Lihat di Amazon",
+    "seeOnEbay": "Lihat di eBay",
+    "seeOnBrkox": "Lihat di BRKOX",
+    "legoBody": "Aksesori independen untuk set LEGO®. Tidak dibuat atau didukung oleh LEGO Group.",
+    "seeOnTidewe": "Lihat di TideWe",
+    "huntingBody": "Tenda penyamaran berburu, wader, pakaian berpemanas, dan perlengkapan luar ruangan.",
+    "seeOnWbfs": "Lihat di World Businesses for Sale",
+    "businessBody": "Bisnis, waralaba, dan usaha online yang dijual.",
+    "watchBody": "Jam tangan {brand} bekas di eBay, dengan Jaminan Keaslian pada listing yang memenuhi syarat.",
+    "urgencyLeft": "Tersisa {count}",
+    "urgencyLow": "Harga terendah {days} hari",
+    "advertise": {
+      "title": "Beriklan di Chronopin",
+      "body": "Jangkau orang yang mengikuti apa yang akan datang. Mulai $5 untuk 1.000 tayangan.",
+      "cta": "Buat iklan Anda"
+    },
+    "heavyuser": {
+      "title": "Baca tanpa batas",
+      "body": "Tanpa iklan dan tanpa batas membaca: $4 per bulan atau $5 untuk 30 hari.",
+      "cta": "Jadi pengguna berat"
+    },
+    "sponsoredProgram": {
+      "title": "Bersponsor",
+      "cta": "Kunjungi situs"
+    },
+    "prime": {
+      "title": "Coba Amazon Prime gratis",
+      "body": "Pengiriman cepat dan gratis, Prime Video, dan banyak lagi.",
+      "cta": "Mulai uji coba gratis"
+    },
+    "audible": {
+      "title": "Coba Audible gratis",
+      "body": "Buku audio, podcast, dan karya orisinal, gratis dicoba untuk anggota baru.",
+      "cta": "Mulai mendengarkan"
+    },
+    "business": {
+      "title": "Amazon Business",
+      "body": "Harga bisnis, diskon jumlah, dan faktur. Gratis bergabung.",
+      "cta": "Buat akun gratis"
+    },
+    "primevideo": {
+      "title": "Tonton di Prime Video",
+      "body": "Film, serial, anime, dan olahraga langsung untuk ditonton.",
+      "cta": "Mulai menonton"
+    },
+    "haul": {
+      "title": "Amazon Haul",
+      "body": "Harga super murah untuk fesyen, rumah, dan lainnya.",
+      "cta": "Belanja di Haul"
+    },
+    "fresh": {
+      "title": "Amazon Fresh",
+      "body": "Belanjaan diantar, dari kebutuhan sehari-hari hingga produk segar.",
+      "cta": "Belanja bahan makanan"
+    },
+    "pets": {
+      "title": "Makanan dan perlengkapan hewan",
+      "body": "Makanan, camilan, dan kebutuhan anjing, kucing, dan lainnya, diantar.",
+      "cta": "Belanja perlengkapan hewan"
+    },
+    "tradein": {
+      "title": "Amazon Trade-In",
+      "body": "Dapatkan kartu hadiah Amazon untuk perangkat, game, dan lainnya yang memenuhi syarat.",
+      "cta": "Tukar tambah"
+    },
+    "primeyoung": {
+      "title": "Prime untuk Dewasa Muda",
+      "body": "Usia 18–24 tahun: pengiriman cepat gratis dan Prime Video, gratis 6 bulan pertama.",
+      "cta": "Mulai gratis"
+    },
+    "primeaccess": {
+      "title": "Amazon Prime Access",
+      "body": "Prime setengah harga, $6,99 per bulan, bagi penerima bantuan pemerintah.",
+      "cta": "Cek kelayakan"
+    },
+    "babyregistry": {
+      "title": "Registri Bayi Amazon",
+      "body": "Kotak sambutan gratis dan diskon saat registri selesai dibuat.",
+      "cta": "Buat registri"
+    },
+    "weddingregistry": {
+      "title": "Registri Pernikahan Amazon",
+      "body": "Diskon saat registri selesai dibuat dan pengembalian mudah dalam 180 hari.",
+      "cta": "Buat registri"
+    },
+    "musicunlimited": {
+      "title": "Amazon Music Unlimited",
+      "body": "Lagu dan playlist tanpa iklan, gratis dicoba untuk anggota baru.",
+      "cta": "Coba gratis"
+    },
+    "kindleunlimited": {
+      "title": "Kindle Unlimited",
+      "body": "Baca jutaan buku dan dengarkan buku audio, gratis dicoba.",
+      "cta": "Mulai membaca"
+    },
+    "subscribesave": {
+      "title": "Berlangganan & Hemat",
+      "body": "Hemat untuk kebutuhan sehari-hari yang dikirim sesuai jadwalmu.",
+      "cta": "Mulai hemat"
+    },
+    "abracadabra": {
+      "title": "Abracadabra NYC",
+      "body": "Kostum, cosplay, properti, dan barang koleksi dari toko kostum terkenal di New York.",
+      "cta": "Belanja sekarang"
+    },
+    "marshall": {
+      "title": "Marshall",
+      "body": "Headphone, speaker, dan earbud premium dengan tampilan ampli Marshall yang ikonik.",
+      "cta": "Lihat Marshall"
+    },
+    "gearup": {
+      "title": "GearUP",
+      "body": "Kurangi lag dan ping game PC dan seluler dengan game booster.",
+      "cta": "Coba GearUP"
+    },
+    "amazonDisclosure": "Sebagai Amazon Associate, Chronopin memperoleh penghasilan dari pembelian yang memenuhi syarat.",
+    "ebayDisclosure": "Chronopin dapat memperoleh komisi saat kamu membeli lewat tautan eBay.",
+    "awinDisclosure": "Chronopin dapat memperoleh komisi saat kamu membeli lewat tautan BRKOX."
+  },
+  "ja": {
+    "sponsored": "スポンサー",
+    "seeOnAmazon": "Amazonで見る",
+    "seeOnEbay": "eBayで見る",
+    "seeOnBrkox": "BRKOXで見る",
+    "legoBody": "LEGO®セット用の独立系アクセサリー。LEGOグループによる製造・承認ではありません。",
+    "seeOnTidewe": "TideWeで見る",
+    "huntingBody": "ハンティング用ブラインド、ウェーダー、電熱ウェア、アウトドア用品。",
+    "seeOnWbfs": "World Businesses for Saleで見る",
+    "businessBody": "売りに出ている事業、フランチャイズ、オンラインビジネス。",
+    "watchBody": "eBayの中古{brand}腕時計。対象の出品には真贋保証が付きます。",
+    "urgencyLeft": "残り{count}点",
+    "urgencyLow": "{days}日間の最安値",
+    "advertise": {
+      "title": "Chronopinに広告を出す",
+      "body": "これから起こることを追う人に届けます。1,000回表示で5ドルから。",
+      "cta": "広告を作成"
+    },
+    "heavyuser": {
+      "title": "制限なしで読もう",
+      "body": "広告なし、閲覧制限なし。月4ドル、または30日間5ドル。",
+      "cta": "ヘビーユーザーになる"
+    },
+    "sponsoredProgram": {
+      "title": "スポンサー",
+      "cta": "サイトを見る"
+    },
+    "prime": {
+      "title": "Amazonプライムを無料で体験",
+      "body": "お急ぎ便無料、Prime Videoなど特典がいっぱい。",
+      "cta": "無料体験を始める"
+    },
+    "audible": {
+      "title": "Audibleを無料で体験",
+      "body": "オーディオブック、ポッドキャスト、オリジナル作品。新規会員は無料で体験できます。",
+      "cta": "聴き始める"
+    },
+    "business": {
+      "title": "Amazonビジネス",
+      "body": "法人価格、数量割引、請求書払い。登録は無料です。",
+      "cta": "無料アカウントを作成"
+    },
+    "primevideo": {
+      "title": "Prime Videoで観る",
+      "body": "映画、ドラマ、アニメ、スポーツ中継を配信。",
+      "cta": "観始める"
+    },
+    "haul": {
+      "title": "Amazon Haul",
+      "body": "ファッションやホーム用品などが超低価格。",
+      "cta": "Haulを見る"
+    },
+    "fresh": {
+      "title": "Amazonフレッシュ",
+      "body": "日用品から生鮮食品まで、食料品をお届け。",
+      "cta": "食料品を買う"
+    },
+    "pets": {
+      "title": "ペットフード・ペット用品",
+      "body": "犬や猫などのフード、おやつ、必需品をお届け。",
+      "cta": "ペット用品を見る"
+    },
+    "tradein": {
+      "title": "Amazon下取りプログラム",
+      "body": "対象のデバイスやゲームなどをAmazonギフトカードに交換。",
+      "cta": "下取りに出す"
+    },
+    "primeyoung": {
+      "title": "ヤングアダルト向けPrime",
+      "body": "18〜24歳向け。お急ぎ便無料とPrime Videoが最初の6か月は無料。",
+      "cta": "無料で始める"
+    },
+    "primeaccess": {
+      "title": "Amazon Prime Access",
+      "body": "公的支援を受けている方は、Primeが半額の月額6.99ドル。",
+      "cta": "対象か確認する"
+    },
+    "babyregistry": {
+      "title": "Amazonベビーレジストリ",
+      "body": "レジストリを作ると、無料のウェルカムボックスと達成割引。",
+      "cta": "レジストリを作成"
+    },
+    "weddingregistry": {
+      "title": "Amazonウェディングレジストリ",
+      "body": "レジストリを作ると、達成割引と180日間の簡単返品。",
+      "cta": "レジストリを作成"
+    },
+    "musicunlimited": {
+      "title": "Amazon Music Unlimited",
+      "body": "広告なしで曲やプレイリストを。新規会員は無料で体験できます。",
+      "cta": "無料で試す"
+    },
+    "kindleunlimited": {
+      "title": "Kindle Unlimited",
+      "body": "数百万冊の本とオーディオブックが読み放題・聴き放題。無料体験あり。",
+      "cta": "読み始める"
+    },
+    "subscribesave": {
+      "title": "定期おトク便",
+      "body": "日用品を好きなペースで届けてお得に。",
+      "cta": "節約を始める"
+    },
+    "abracadabra": {
+      "title": "Abracadabra NYC",
+      "body": "ニューヨークの有名コスチューム店の衣装、コスプレ、小道具、コレクターズアイテム。",
+      "cta": "ショップを見る"
+    },
+    "marshall": {
+      "title": "Marshall",
+      "body": "アンプのアイコニックなデザインが光る、マーシャルのヘッドホン、スピーカー、イヤホン。",
+      "cta": "マーシャルを見る"
+    },
+    "gearup": {
+      "title": "GearUP",
+      "body": "PCもスマホも、ゲームブースターでラグとpingを軽減。",
+      "cta": "GearUPを試す"
+    },
+    "amazonDisclosure": "Amazonのアソシエイトとして、Chronopinは適格販売により収入を得ています。",
+    "ebayDisclosure": "eBayのリンクから購入されると、Chronopinが報酬を受け取る場合があります。",
+    "awinDisclosure": "BRKOXのリンクから購入されると、Chronopinが報酬を受け取る場合があります。"
+  }
+}

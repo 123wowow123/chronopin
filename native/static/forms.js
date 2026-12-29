@@ -59,8 +59,7 @@ for(const form of document.querySelectorAll('form[data-request]')){
       });
     }
     form.addEventListener('invalid',event=>{
-      const section=event.target.closest('details');
-      if(section)section.open=true;
+      for(let section=event.target.closest('details');section;section=section.parentElement.closest('details'))section.open=true;
     },true);
   }
   form.addEventListener('submit',async event=>{
@@ -170,6 +169,7 @@ for(const form of document.querySelectorAll('form[data-request]')){
         }
         body[group.dataset.set]=records;
       }
+      if(form.pinExtras&&!form.pinExtras(body))return;
       if(editing&&Object.keys(body).length===0){status.textContent='No changes to save.';return;}
     }
     button.disabled=true;

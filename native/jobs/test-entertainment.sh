@@ -49,6 +49,7 @@ SELECT setval(pg_get_serial_sequence('"Pin"','id'),(SELECT max(id) FROM "Pin"));
 UPDATE "Pin" SET "productName"='Example' WHERE id=1;
 INSERT INTO "PinTag"("pinId",name,kind,source) VALUES (1,'Gaming','category','user');
 SQL
+. native/jobs/test-sentiment.sh
 cli <<'SCRIPT'
 cd /fixtures
 echo '{"123":{"type":"game","name":"Example","comingSoon":true,"demo":124,"platforms":["windows"],"descriptors":[],"maturityRating":"E","price":10}}' >cache.json
@@ -195,3 +196,9 @@ DO $$ BEGIN
  ASSERT (SELECT count(*) FROM "PinMedium" WHERE "pinId" IN (1965,20928,20934))=6, 'contest images';
 END $$;
 SQL
+
+. native/jobs/test-daily-media.sh
+
+. native/jobs/test-seed-paths.sh
+
+. native/jobs/test-predictions.sh

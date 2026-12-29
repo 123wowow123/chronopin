@@ -1,5 +1,5 @@
 // Public projections only. Never select entire tables or use request-supplied names.
-pub(super) const RESOURCES: &[(&str, &str)] = &[
+pub(crate) const RESOURCES: &[(&str, &str)] = &[
     (
         "aircraft-performance",
         r#"SELECT "range"::float8 AS "range", "capacity"::float8 AS "capacity", "efficiency"::float8 AS "efficiency", "speed"::float8 AS "speed", "runway"::float8 AS "runway", "comfort"::float8 AS "comfort", "reviews", "source", "basis", "sourceUrl", "rubricYear", "checkedAt" FROM "PinAircraftPerf" WHERE "pinId" = $1"#,

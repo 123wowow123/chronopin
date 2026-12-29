@@ -1,0 +1,63 @@
+use super::pin_form;
+use std::{fs, process::Command};
+
+#[test]
+#[ignore = "requires a local Chrome binary, set CHROME_BIN"]
+fn edit_and_preview() {
+    let p = serde_json::json!({"id":123,"title":"Map pin","utcStartDateTime":"2026-05-01T00:00:00Z","description":"<b>First</b>","longFormSummary":"Unchanged"});
+    let form = pin_form(&p, chrono_tz::UTC, None);
+    let dir = std::env::temp_dir().join(format!("chronopin-browser-{}", std::process::id()));
+    fs::create_dir(&dir).unwrap();
+    let file = dir.join("test.html");
+    let mut doc = String::from(
+        r#"<!doctype html><html><head><meta charset=utf-8><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline';"><style>.edit-map,.map-viewport{width:500px;height:300px}</style></head><body><output id="result"></output>"#,
+    );
+    doc.push_str(&form.replace("<script defer src=", "<script type='text/plain' data-src="));
+    doc.push_str(r#"<details class="pin-map" data-lat="45" data-lon="0" data-track="null" data-shape="true" data-pin="123"><summary>Map</summary><div class="map-viewport"></div><div data-map-tools></div></details>"#);
+    for script in [
+        include_str!("../../static/vendor/leaflet.js"),
+        include_str!("mock.js"),
+        include_str!("../../static/forms.js"),
+        include_str!("../../static/map-tools.js"),
+        include_str!("../../static/pin-editor.js"),
+        include_str!("editor.js"),
+    ] {
+        doc.push_str("<script>");
+        doc.push_str(&script.replace("</script>", r"<\/script>"));
+        doc.push_str("\n</script>");
+    }
+    fs::write(&file, doc).unwrap();
+    let output =
+        Command::new(std::env::var("CHROME_BIN").unwrap_or_else(|_| "google-chrome".into()))
+            .args([
+                "--headless",
+                "--disable-extensions",
+                "--disable-background-networking",
+                "--disable-component-update",
+                "--no-first-run",
+                "--disable-sync",
+                "--disable-default-apps",
+                "--virtual-time-budget=5000",
+                "--dump-dom",
+            ])
+            .arg(format!("--user-data-dir={}", dir.join("profile").display()))
+            .arg(url::Url::from_file_path(file).unwrap().as_str())
+            .output()
+            .unwrap();
+    fs::remove_dir_all(dir).unwrap();
+    let dom = String::from_utf8_lossy(&output.stdout);
+    let result = dom
+        .split_once("<output id=\"result\">")
+        .and_then(|(_, t)| t.split_once("</output>"))
+        .map(|(s, _)| s)
+        .unwrap_or("page did not load");
+    assert_eq!(
+        result,
+        "PASS",
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+            .chars()
+            .take(500)
+            .collect::<String>()
+    );
+}

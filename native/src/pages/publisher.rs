@@ -32,6 +32,7 @@ fn pin_form(p: &Value, tz: Tz, parent: Option<i32>) -> String {
     }
     let all = p["allDay"] == true;
     let date = editor::stamp(p, "utcStartDateTime", tz);
+    let geo = editor::geo(p);
     let advanced = editor::advanced(p, tz, parent.is_some());
     let checked = if all { " checked" } else { "" };
     let _ = write!(
@@ -41,8 +42,8 @@ fn pin_form(p: &Value, tz: Tz, parent: Option<i32>) -> String {
         <label><input type="checkbox" name="allDay"{checked}> All day</label>
         <label>Source URL<input type="url" name="sourceUrl" placeholder="https://" value="{}"></label>
         <label>Location<input name="address" value="{}"></label>
-        <label>Description<textarea name="description" rows="8">{}</textarea></label>
-        {advanced}<button type="submit" disabled>{label}</button><p role="status"></p></form>{FORMS}"#,
+        {geo}<label>Description<textarea name="description" rows="8">{}</textarea></label>
+        {advanced}<button type="submit" disabled>{label}</button><p role="status"></p></form>{FORMS}<script defer src="/assets/map-tools.js"></script><script defer src="/assets/pin-editor.js"></script>"#,
         esc(field(p, "title")),
         tz.name(),
         esc(field(p, "sourceUrl")),
@@ -385,3 +386,7 @@ pub(super) async fn daily(State(app): State<App>, Query(p): Query<Params>) -> Re
     )
         .into_response())
 }
+
+#[cfg(test)]
+#[path = "../../tests/pages_browser/editor.rs"]
+mod pages_browser;

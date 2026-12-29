@@ -17,11 +17,8 @@
   }
   form.elements.show.addEventListener('change',switchLayer);
   switchLayer();
-  const map=L.map(element,{preferCanvas:true}).setView([28,0],2);
-  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{
-    attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
-    maxZoom:19
-  }).addTo(map);
+  if(!window.L||!window.cpMaps){status.textContent='Map unavailable.';return;}
+  const map=window.cpMaps.create(element);
   const layer=L.featureGroup().addTo(map);
   const link=(title,path)=>{
     const a=document.createElement('a');
@@ -95,6 +92,22 @@
       markers.set(p.id,marker);
     }
     if(layer.getBounds().isValid())map.fitBounds(layer.getBounds(),{padding:[30,30],maxZoom:13});
+    if(!market){
+      const visiblePins=()=>{
+        const ids=[],bounds=map.getBounds();
+        for(const [id,marker] of markers){
+          if(bounds.contains(marker.getLatLng())) ids.push(id);
+          if(ids.length===40) break;
+        }
+        element.dataset.visiblePins=ids.join(',');
+      };
+      map.on('moveend',visiblePins);
+      if(markers.size) visiblePins();
+    }
+    const focusId=selected>0?selected:!market&&rows.length===1?rows[0].id:0;
+    const latlng=markers.get(focusId)?.getLatLng();
+    window.cpMaps.decorate(map,document.querySelector('[data-map-tools]'),market?0:focusId,latlng?[latlng.lat,latlng.lng]:null)
+      .catch(()=>status.textContent='Some map layers could not be loaded.');
     let offset=0;
     function append(){
       for(const p of rows.slice(offset,offset+30)){

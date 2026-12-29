@@ -101,29 +101,19 @@ pub(super) async fn run(
     db: &Client,
     cmd: &str,
     f: &Flags,
-    pin: Option<i32>,
+    ids: &[i32],
     limit: i64,
     apply: bool,
 ) -> Result<()> {
     let mut changes = vec![];
     let mut review = vec![];
-    if cmd == "media:dedupe" {
-        let rows=db.query(r#"WITH candidates AS (SELECT pm.id,pm."pinId",m."originalUrl",row_number() OVER(PARTITION BY pm."pinId",m."originalUrl" ORDER BY (m."thumbName" IS NOT NULL) DESC,pm.id) n FROM "PinMedium" pm JOIN "Medium" m ON m.id=pm."mediumId" JOIN "Pin" p ON p.id=pm."pinId" AND p."utcDeletedDateTime" IS NULL WHERE pm."utcDeletedDateTime" IS NULL AND m.type='1' AND m."originalUrl" LIKE 'https://%' AND ($1::int IS NULL OR pm."pinId"=$1)) SELECT id,"pinId","originalUrl" FROM candidates WHERE n>1 ORDER BY id LIMIT $2"#,&[&pin,&limit]).await?;
-        for r in rows {
-            let id: i32 = r.get(0);
-            let url: &str = r.get(2);
-            if apply {
-                db.execute(r#"UPDATE "PinMedium" pm SET "utcDeletedDateTime"=now() FROM "Medium" m WHERE pm.id=$1 AND m.id=pm."mediumId" AND m."originalUrl"=$2 AND EXISTS(SELECT 1 FROM "PinMedium" other JOIN "Medium" o ON o.id=other."mediumId" WHERE other."pinId"=pm."pinId" AND other.id<>pm.id AND other."utcDeletedDateTime" IS NULL AND o.type='1' AND o."originalUrl"=$2)"#,&[&id,&url]).await?;
-            }
-            changes.push(json!({"pinId":r.get::<_,i32>(1),"duplicate":id}));
-        }
-    } else if cmd == "media:video-thumbs" {
+    if cmd == "media:video-thumbs" {
         let store = if apply {
             Some(media::store(f, false)?)
         } else {
             None
         };
-        let rows=db.query(r#"SELECT id,"originalUrl" FROM "Medium" m WHERE type='3' AND "thumbName" IS NULL AND "originalUrl" IS NOT NULL AND ($1::int IS NULL OR EXISTS(SELECT 1 FROM "PinMedium" pm WHERE pm."pinId"=$1 AND pm."mediumId"=m.id)) ORDER BY id LIMIT $2"#,&[&pin,&limit]).await?;
+        let rows=db.query(r#"SELECT id,"originalUrl" FROM "Medium" m WHERE type='3' AND "thumbName" IS NULL AND "originalUrl" IS NOT NULL AND (cardinality($1::int[])=0 OR EXISTS(SELECT 1 FROM "PinMedium" pm WHERE pm."pinId"=$1 AND pm."mediumId"=m.id)) ORDER BY id LIMIT $2"#,&[&ids,&limit]).await?;
         for r in rows {
             let id: i32 = r.get(0);
             let Some(video) = youtube(r.get(1)) else {
@@ -145,7 +135,7 @@ pub(super) async fn run(
         } else {
             Value::Null
         };
-        let rows=db.query(r#"SELECT m.id,m.url,m.price::float8 FROM "Merchant" m JOIN "Pin" p ON p.id=m."pinId" WHERE p."utcDeletedDateTime" IS NULL AND m.url LIKE 'https://%' AND ($1::int IS NULL OR p.id=$1) AND ($2 OR m."priceCheckedDateTime" IS NULL OR m."priceCheckedDateTime"<now()-interval '24 hours') ORDER BY m."priceCheckedDateTime" NULLS FIRST,m.id LIMIT $3"#,&[&pin,&f.contains_key("all"),&limit]).await?;
+        let rows=db.query(r#"SELECT m.id,m.url,m.price::float8 FROM "Merchant" m JOIN "Pin" p ON p.id=m."pinId" WHERE p."utcDeletedDateTime" IS NULL AND m.url LIKE 'https://%' AND (cardinality($1::int[])=0 OR p.id=ANY($1)) AND ($2 OR m."priceCheckedDateTime" IS NULL OR m."priceCheckedDateTime"<now()-interval '24 hours') ORDER BY m."priceCheckedDateTime" NULLS FIRST,m.id LIMIT $3"#,&[&ids,&f.contains_key("all"),&limit]).await?;
         for r in rows {
             let id: i32 = r.get(0);
             let raw: &str = r.get(1);
@@ -223,7 +213,7 @@ mod tests {
 pub(super) async fn pictures(
     db: &mut Client,
     f: &Flags,
-    pin: Option<i32>,
+    ids: &[i32],
     limit: i64,
     apply: bool,
 ) -> Result<()> {
@@ -234,6 +224,17 @@ pub(super) async fn pictures(
     };
     let mut items = vec![];
     let auto = !f.contains_key("file");
+    let offset = f
+        .get("offset")
+        .map(|x| x.parse::<i64>())
+        .transpose()?
+        .unwrap_or_default();
+    let delay = f
+        .get("delay")
+        .map(|x| x.parse::<f64>())
+        .transpose()?
+        .unwrap_or(4.);
+    let minimum = f.contains_key("min");
     if let Some(file) = f.get("file") {
         let rows = input(file)?;
         for row in rows.as_array().ok_or("Expected image records")? {
@@ -241,18 +242,37 @@ pub(super) async fn pictures(
                 .as_i64()
                 .and_then(|n| i32::try_from(n).ok())
                 .ok_or("Missing pin ID")?;
-            if pin.is_none_or(|n| id == n) {
+            if ids.is_empty() || ids.contains(&id) {
                 items.push((id, row.clone()))
             }
         }
     } else {
-        for row in db.query(r#"SELECT p.id,p."sourceUrl" FROM "Pin" p WHERE p."utcDeletedDateTime" IS NULL AND p."sourceUrl" LIKE 'https://%' AND ($1::int IS NULL OR p.id=$1) AND (SELECT count(*) FROM "PinMedium" pm WHERE pm."pinId"=p.id AND pm."utcDeletedDateTime" IS NULL)<3 ORDER BY p.id LIMIT $2"#,&[&pin,&limit]).await?{
- items.push((row.get(0),json!({"pageUrl":row.get::<_,&str>(1)})));
- }
+        let rows=db.query(r#"SELECT p.id,p."sourceUrl" FROM "Pin" p
+        CROSS JOIN LATERAL (SELECT count(*) AS total,count(*) FILTER (WHERE m.type='1') AS pics FROM "PinMedium" pm JOIN "Medium" m ON m.id=pm."mediumId" WHERE pm."pinId"=p.id AND pm."utcDeletedDateTime" IS NULL) counts
+        WHERE p."utcDeletedDateTime" IS NULL AND p."sourceUrl" LIKE 'https://%' AND (cardinality($1::int[])=0 OR p.id=ANY($1)) AND (counts.total<3 OR counts.pics=0) AND (NOT $3::bool OR counts.pics=0)
+        ORDER BY (counts.pics>0),counts.total,p.id LIMIT $2 OFFSET $4"#,&[&ids,&limit,&minimum,&offset]).await?;
+        for row in rows {
+            items.push((row.get(0), json!({"pageUrl":row.get::<_,&str>(1)})));
+        }
+        if !apply {
+            println!(
+                "{}",
+                json!({"apply":false,"selected":items.iter().map(|(id,_)|id).collect::<Vec<_>>()})
+            );
+            return Ok(());
+        }
     }
     let mut added = vec![];
     let mut review = vec![];
-    for (id, mut row) in items.into_iter().take(limit as usize) {
+    for (index, (id, mut row)) in items
+        .into_iter()
+        .skip(if auto { 0 } else { offset as usize })
+        .take(limit as usize)
+        .enumerate()
+    {
+        if auto && index > 0 {
+            tokio::time::sleep(Duration::from_secs_f64(delay)).await;
+        }
         row["key"] = json!(id.to_string());
         let Ok((proof, bytes)) = media::activity_photos::prepare_entry(&row, auto).await else {
             review.push(id);
@@ -277,7 +297,7 @@ pub(super) async fn pictures(
         {
             continue;
         }
-        let skip:bool=tx.query_one(r#"SELECT (count(*)>=3 AND bool_or(m.type='1')) OR coalesce(bool_or(m."thumbName"=$2 OR m."originalUrl"=$3),false) FROM "PinMedium" pm JOIN "Medium" m ON pm."mediumId"=m.id WHERE pm."pinId"=$1 AND pm."utcDeletedDateTime" IS NULL"#,&[&id,&name,&src]).await?.get(0);
+        let skip:bool=tx.query_one(r#"SELECT ((count(*)>=3 OR $4::bool) AND coalesce(bool_or(m.type='1'),false)) OR coalesce(bool_or(m."thumbName"=$2 OR m."originalUrl"=$3),false) FROM "PinMedium" pm JOIN "Medium" m ON pm."mediumId"=m.id WHERE pm."pinId"=$1 AND pm."utcDeletedDateTime" IS NULL"#,&[&id,&name,&src,&minimum]).await?.get(0);
         if skip {
             continue;
         }

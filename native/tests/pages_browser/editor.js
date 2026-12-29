@@ -1,0 +1,46 @@
+(async()=>{
+  const wait=()=>new Promise(r=>setTimeout(r,80)),find=s=>document.querySelector(s);
+  const check=(ok,msg)=>{if(!ok)throw Error(msg);};
+  const form=find('[data-request=pin]'),body=find('.rich-body');
+  const click=(i,y,x)=>maps[i].fire('click',{latlng:L.latLng(y,x)});
+  try{
+    check(body?.textContent==='First','initial rich content');
+    body.focus();
+    const data=new DataTransfer();
+    data.setData('text/html','<b onclick="bad()">Second</b><a href="javascript:bad()">Unsafe</a>');
+    body.dispatchEvent(new ClipboardEvent('paste',{clipboardData:data,cancelable:true}));
+    find('[aria-label="HTML"]').click();
+    const area=form.elements.description;
+    check(!area.hidden&&area.value.includes('Second')&&!area.value.includes('bad()'),'safe paste '+area.value);
+    area.value='<h2>New title</h2>';
+    find('[aria-label="HTML"]').click();
+    check(body.querySelector('h2'),'source mode');
+    find('[aria-label="Image URL"]').click();await wait();
+    check(body.querySelector('img')?.alt==='Alt text','image upload');
+    find('.pin-location').open=true;await wait();
+    click(0,21.5,179);
+    find('[data-track]').open=true;await wait();
+    find('[data-draw]').click();
+    click(0,23,179);click(0,24,-179);click(0,25,-178);
+    find('[data-undo]').click();
+    form.requestSubmit();await wait();
+    const v=payloads[0];
+    check(v?.latitude===21.5&&v.longitude===179,'location '+JSON.stringify(v));
+    check(v.description.includes('mock.jpg')&&!('longFormSummary' in v),'HTML payload');
+    check(JSON.stringify(v.flightPath.points)==='[[23,179],[24,181]]','wrapped track');
+    find('[data-clear-point]').click();find('[data-clear-track]').click();
+    form.requestSubmit();await wait();
+    check(payloads[1]?.flightPath===null,'clear track');
+    find('.pin-map').open=true;await wait();
+    check(find('.map-key svg')?.getAttribute('aria-label').includes('33 m'),'elevation');
+    const plan=find('[aria-label="District plan"]');
+    plan.value='NW';plan.onchange();
+    check(document.querySelectorAll('.map-key label').length===2,'compare');
+    const view=find('[aria-label="Compare boundaries"]');
+    view.value='before';view.onchange();
+    check(document.querySelectorAll('.map-key label').length===1,'before');
+    find('[data-map-tools] button').click();click(1,0,0);click(1,0,1);
+    check(find('[data-map-tools]').textContent.includes('111.19 km'),'measure');
+  }catch(e){errors.push(e.stack);}
+  find('#result').textContent=errors.join(' | ')||'PASS';
+})();

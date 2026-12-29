@@ -208,7 +208,7 @@ async fn source(f: &Flags, file: &str, url: &str) -> Result<Value> {
         fetch(url).await
     }
 }
-async fn proposals(f: &Flags, cmd: &str) -> Result<Vec<(Value, Option<Value>)>> {
+pub(crate) async fn proposals(f: &Flags, cmd: &str) -> Result<Vec<(Value, Option<Value>)>> {
     if cmd == "events:volcanoes" {
         return Ok(serde_json::from_str::<Vec<Value>>(VOLCANOES)?
             .into_iter()

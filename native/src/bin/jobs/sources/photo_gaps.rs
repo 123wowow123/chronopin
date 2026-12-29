@@ -207,6 +207,10 @@ pub(crate) async fn run(db: &Client, cmd: &str, args: &[String]) -> Job<()> {
         &["no-hints"],
         &["kind", "ids", "skip", "limit", "odds", "wiki", "out"],
     )?;
+    let result = scan(db, &f).await?;
+    output(&f, result)
+}
+pub(crate) async fn scan(db: &Client, f: &BTreeMap<String, String>) -> Job<V> {
     let kind = category(f.get("kind").map(String::as_str).unwrap_or("person"))?;
     let include = ids(f.get("ids"))?;
     let skip = ids(f.get("skip"))?;
@@ -281,7 +285,7 @@ pub(crate) async fn run(db: &Client, cmd: &str, args: &[String]) -> Job<()> {
             }
         }
     }
-    output(&f, json!({"gaps":gaps,"remaining":remaining}))
+    Ok(json!({"gaps":gaps,"remaining":remaining}))
 }
 
 fn candidate(r: &V, title: &str, provider: &V) -> Job<Option<V>> {

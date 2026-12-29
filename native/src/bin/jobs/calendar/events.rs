@@ -377,16 +377,24 @@ pub(super) async fn save_result(
         }
         return Ok(());
     }
+    persist(db, id, info).await?;
+    Ok(())
+}
+pub(crate) async fn persist(
+    db: &impl tokio_postgres::GenericClient,
+    id: i32,
+    info: &Value,
+) -> Result<bool> {
     // Never replace a human edit. Empty reads only advance the check date.
     if !present(info) {
-        db.execute(r#"INSERT INTO "PinEventInfo"("pinId",source,"checkedAt") SELECT id,$2,now() FROM "Pin" WHERE id=$1 AND "utcDeletedDateTime" IS NULL ON CONFLICT("pinId") DO UPDATE SET "checkedAt"=now() WHERE "PinEventInfo".source<>'hand'"#,&[&id,&text(info,"source")]).await?;
-        return Ok(());
+        let affected=db.execute(r#"INSERT INTO "PinEventInfo"("pinId",source,"checkedAt") SELECT id,$2,now() FROM "Pin" WHERE id=$1 AND "utcDeletedDateTime" IS NULL ON CONFLICT("pinId") DO UPDATE SET "checkedAt"=now() WHERE "PinEventInfo".source<>'hand'"#,&[&id,&text(info,"source")]).await?;
+        return Ok(affected == 1);
     }
-    db.execute(r#"INSERT INTO "PinEventInfo"("pinId",performers,"ticketUrl","lowPrice","highPrice","priceCurrency",tiers,itinerary,availability,"onSaleDate",source,"sourceUrl","checkedAt")
+    let affected=db.execute(r#"INSERT INTO "PinEventInfo"("pinId",performers,"ticketUrl","lowPrice","highPrice","priceCurrency",tiers,itinerary,availability,"onSaleDate",source,"sourceUrl","checkedAt")
  SELECT p.id,r.performers,r."ticketUrl",r."lowPrice",r."highPrice",r."priceCurrency",r.tiers,r.itinerary,r.availability,r."onSaleDate",r.source,r."sourceUrl",now()
  FROM "Pin" p CROSS JOIN jsonb_populate_record(NULL::"PinEventInfo",$2) r WHERE p.id=$1 AND p."utcDeletedDateTime" IS NULL
  ON CONFLICT("pinId") DO UPDATE SET performers=excluded.performers,"ticketUrl"=excluded."ticketUrl","lowPrice"=excluded."lowPrice","highPrice"=excluded."highPrice","priceCurrency"=excluded."priceCurrency",tiers=excluded.tiers,itinerary=excluded.itinerary,availability=excluded.availability,"onSaleDate"=excluded."onSaleDate",source=excluded.source,"sourceUrl"=excluded."sourceUrl","checkedAt"=now() WHERE "PinEventInfo".source<>'hand'"#,&[&id,&info]).await?;
-    Ok(())
+    Ok(affected == 1)
 }
 async fn model(task: &Value) -> Result<Option<Value>> {
     if offline()
@@ -441,6 +449,67 @@ async fn collect_page(
     }
     let (base, bytes) = download(url, 4 * 1024 * 1024).await?;
     Ok(html_page(&base, &String::from_utf8_lossy(&bytes), event))
+}
+async fn task(record: Value, fixtures: Option<&str>, extra: &Value) -> Result<Option<Value>> {
+    let id = i32::try_from(record["id"].as_i64().ok_or("Missing id")?)?;
+    let day = record["allDay"] == true;
+    let stamp = |k: &str| {
+        record[k].as_str().map(|t| {
+            if day {
+                format!(
+                    "{}{}",
+                    &t[..10],
+                    if k == "finish" { " (exclusive)" } else { "" }
+                )
+            } else {
+                t.to_owned()
+            }
+        })
+    };
+    let mut event = json!({"title":record["title"],"start":stamp("start"),"end":stamp("finish"),"venue":record["address"]});
+    if record["venue"] == true && record["event"] != true {
+        event["kind"] = "venue".into();
+    }
+    let mut pages = vec![];
+    let mut seen = BTreeSet::new();
+    let links = record["sourceUrl"].as_str().into_iter().chain(
+        list(&record, "refs")
+            .iter()
+            .chain(list(&extra, &id.to_string()))
+            .filter_map(Value::as_str),
+    );
+    for (index, url) in links.filter(|s| seen.insert(*s)).take(12).enumerate() {
+        match collect_page(url, fixtures, id, index, &event).await {
+            Ok(page) => pages.push(page),
+            Err(e) => eprintln!("Skipping #{id} page {index}: {e}"),
+        }
+    }
+    if pages.is_empty() {
+        return Ok(None);
+    }
+    let task = json!({"pinId":id,"event":event,"pages":pages});
+    Ok(Some(task))
+}
+
+pub(crate) async fn pending(db: &Client, limit: usize) -> Result<Value> {
+    let fixtures = env::var("CHRONOPIN_EVENTS_DIR").ok();
+    let candidates = db
+        .query(PINS, &[&None::<Vec<i32>>, &20i32, &1000i64])
+        .await?;
+    if !candidates.is_empty() && offline() && fixtures.is_none() {
+        return Err("Offline mode requires CHRONOPIN_EVENTS_DIR".into());
+    }
+    let mut tasks = vec![];
+    let due = candidates.len();
+    for row in candidates.into_iter().take(limit) {
+        if let Some(t) = task(row.get(0), fixtures.as_deref(), &Value::Null).await? {
+            tasks.push(t);
+        }
+    }
+    Ok(json!({"pins":tasks,"rules":RULES,"remaining":due.saturating_sub(tasks.len())}))
+}
+pub(crate) fn reading(task: &Value, answer: &Value) -> Result<Value> {
+    merge(task, answer, "session")
 }
 pub(super) async fn run(db: &Client, args: &[String]) -> Result<()> {
     let f = parse(
@@ -519,43 +588,10 @@ pub(super) async fn run(db: &Client, args: &[String]) -> Result<()> {
     let mut tasks = vec![];
     for row in db.query(PINS, &[&ids, &hours, &n]).await? {
         let record: Value = row.get(0);
-        let id = i32::try_from(record["id"].as_i64().ok_or("Missing id")?)?;
-        let day = record["allDay"] == true;
-        let stamp = |k: &str| {
-            record[k].as_str().map(|t| {
-                if day {
-                    format!(
-                        "{}{}",
-                        &t[..10],
-                        if k == "finish" { " (exclusive)" } else { "" }
-                    )
-                } else {
-                    t.to_owned()
-                }
-            })
-        };
-        let mut event = json!({"title":record["title"],"start":stamp("start"),"end":stamp("finish"),"venue":record["address"]});
-        if record["venue"] == true && record["event"] != true {
-            event["kind"] = "venue".into();
-        }
-        let mut pages = vec![];
-        let mut seen = BTreeSet::new();
-        let links = record["sourceUrl"].as_str().into_iter().chain(
-            list(&record, "refs")
-                .iter()
-                .chain(list(&extra, &id.to_string()))
-                .filter_map(Value::as_str),
-        );
-        for (index, url) in links.filter(|s| seen.insert(*s)).take(12).enumerate() {
-            match collect_page(url, fixtures, id, index, &event).await {
-                Ok(page) => pages.push(page),
-                Err(e) => eprintln!("Skipping #{id} page {index}: {e}"),
-            }
-        }
-        if pages.is_empty() {
+        let Some(task) = task(record, fixtures, &extra).await? else {
             continue;
-        }
-        let task = json!({"pinId":id,"event":event,"pages":pages});
+        };
+        let id = i32::try_from(task["pinId"].as_i64().ok_or("Missing id")?)?;
         if f.contains_key("export") {
             tasks.push(task);
         } else {

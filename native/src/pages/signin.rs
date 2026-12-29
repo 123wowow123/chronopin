@@ -58,9 +58,16 @@ pub(super) fn link(page: &str, destination: &str) -> String {
         format!("{page}?redirect={}", component(destination))
     }
 }
+// A credential is only a hint to show the bell. The preview authenticates independently.
+tokio::task_local! {static CREDENTIALS:bool;}
+pub(super) fn has_credentials() -> bool {
+    CREDENTIALS.try_with(|yes| *yes).unwrap_or(false)
+}
 pub(super) async fn remember(req: Request, next: Next) -> Response {
     let uri = req.uri().clone();
-    let mut result = next.run(req).await;
+    let auth = req.headers().contains_key(header::AUTHORIZATION)
+        || crate::cookie(req.headers(), "token").is_some();
+    let mut result = CREDENTIALS.scope(auth, next.run(req)).await;
     if result.status().is_redirection()
         && result
             .headers()

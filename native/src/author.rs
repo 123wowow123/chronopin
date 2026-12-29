@@ -101,6 +101,23 @@ fn sanitize(v: &V, new: bool) -> Result<V> {
             data.insert(key.to_string(), x.clone());
         }
     }
+    // Keep both coordinates together. PostgreSQL's geography input accepts EWKT.
+    // Never forward arbitrary geography text from the request.
+    match (v.get("latitude"), v.get("longitude")) {
+        (None, None) => {}
+        (Some(V::Null), Some(V::Null)) => {
+            data.insert("location".into(), V::Null);
+        }
+        (Some(y), Some(x)) => {
+            let lat = y.as_f64().filter(|n| n.abs() <= 90.).ok_or(BAD)?;
+            let lon = x.as_f64().filter(|n| n.abs() <= 180.).ok_or(BAD)?;
+            data.insert(
+                "location".into(),
+                json!(format!("SRID=4326;POINT({lon} {lat})")),
+            );
+        }
+        _ => return Err(BAD),
+    }
     if new || data.contains_key("title") {
         let title = v["title"]
             .as_str()
@@ -403,4 +420,29 @@ fn identities() {
         json!({"title":"hello","utcStartDateTime":"2026-01-01"})
     );
     assert!(sanitize(&json!({"sourceUrl":"javascript:alert(1)"}), false).is_err());
+}
+
+#[test]
+fn coordinates_are_paired() {
+    for v in [
+        json!({"latitude":15}),
+        json!({"latitude":null,"longitude":23}),
+        json!({"latitude":91,"longitude":0}),
+        json!({"latitude":0,"longitude":181}),
+        json!({"latitude":"1","longitude":"2"}),
+    ] {
+        assert!(sanitize(&v, false).is_err());
+    }
+    assert_eq!(
+        sanitize(&json!({"latitude":-23.25,"longitude":0}), false).unwrap(),
+        json!({"location":"SRID=4326;POINT(0 -23.25)"})
+    );
+    assert_eq!(
+        sanitize(&json!({"latitude":null,"longitude":null}), false).unwrap(),
+        json!({"location":null})
+    );
+    assert_eq!(
+        sanitize(&json!({"location":"POINT(1 2)"}), false).unwrap(),
+        json!({})
+    );
 }
