@@ -9,7 +9,18 @@ pub(super) fn projection() -> String {
         .map(|(key, sql)| format!("'{key}',(SELECT jsonb_agg(x) FROM ({sql}) AS x)"))
         .collect::<Vec<_>>()
         .join(",");
-    format!("jsonb_build_object({fields})")
+    // Skip the cross-model scan for unrelated pins. Only public training metrics
+    // and model names are projected, respecting the reader's blocks.
+    let comparison = r#"CASE WHEN EXISTS(SELECT 1 FROM "PinModelTraining" WHERE "pinId"=$1) THEN
+    (SELECT jsonb_agg(m) FROM (
+      SELECT p.id AS "pinId",p.title AS name,to_char(p."utcStartDateTime" AT TIME ZONE 'UTC','YYYY-MM-DD') AS date,
+        t."parametersBillions" AS params,t."trainingComputeFlop" AS compute,t."trainingDays" AS days,t.basis
+      FROM "PinModelTraining" t JOIN "Pin" p ON p.id=t."pinId" WHERE p."utcDeletedDateTime" IS NULL
+      AND NOT EXISTS(SELECT 1 FROM "CompanyBlock" b WHERE b."userId"=$2 AND b."companyId"=p."companyId")
+      AND NOT EXISTS(SELECT 1 FROM "UserBlock" b WHERE (b."blockerId",b."blockedId") IN (($2,p."userId"),(p."userId",$2)))
+      ORDER BY (p.id=$1) DESC,p."utcStartDateTime" DESC,p.id LIMIT 400
+    ) m) END"#;
+    format!("jsonb_build_object({fields},'comparison',{comparison})")
 }
 fn heading(k: &str) -> &str {
     match k {
@@ -504,7 +515,22 @@ pub(super) fn render(pin: &Value, signals: &Value) -> String {
             id(pin)
         );
     }
-    if !stocks.is_empty() || !items(pin, "series").is_empty() {
+    let compare = !items(data, "comparison").is_empty()
+        || items(pin, "categories").iter().any(|v| v == "AI")
+        || items(pin, "tags")
+            .iter()
+            .any(|v| matches!(field(v, "name"), "AI" | "AI Models" | "Video Generation"))
+        || !items(data, "llm-performance").is_empty()
+        || !items(data, "video-performance").is_empty();
+    if compare {
+        let _ = write!(
+            out,
+            r#"<section class="insight model-plot" data-model-pin="{}" data-models="{}"><h2>Compare models</h2><div class="editor-actions"><select aria-label="Metric"></select><select aria-label="Release year"></select><label><input type="checkbox" checked> Log scale</label><button type="button">Load chart</button></div><div data-graph></div><output aria-live="polite"></output></section>"#,
+            id(pin),
+            esc(&json!(items(data, "comparison")).to_string())
+        );
+    }
+    if compare || !stocks.is_empty() || !items(pin, "series").is_empty() {
         out.push_str(r#"<script defer src="/assets/series.js"></script>"#);
     }
     out
@@ -583,4 +609,17 @@ fn scoped_market_controls() {
     assert!(html.contains("p:example") && html.contains("k:KX-SERIES"));
     assert!(!html.contains("evil.example"));
     assert!(!market_panels(&p, false).contains("data-move-list"));
+}
+
+#[test]
+fn models_are_scoped() {
+    let data = json!({"analytics":{"comparison":[{"pinId":3,"name":"<bad>","params":3}]}});
+    let html = render(&json!({"id":3}), &data);
+    assert!(
+        html.contains("data-model-pin=") && html.contains("&lt;bad&gt;") && !html.contains("<bad>")
+    );
+    assert!(
+        render(&json!({"id":1,"tags":[{"name":"AI Models"}]}), &Value::Null)
+            .contains("/assets/series.js")
+    );
 }
