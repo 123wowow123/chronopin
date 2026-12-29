@@ -97,7 +97,13 @@ impl Store {
         }
         Ok(obj.bytes().await?.to_vec())
     }
-    pub(super) async fn save(&self, name: &str, data: Vec<u8>, mime: &str, replace: bool) -> Result<bool> {
+    pub(super) async fn save(
+        &self,
+        name: &str,
+        data: Vec<u8>,
+        mime: &str,
+        replace: bool,
+    ) -> Result<bool> {
         let k = Key::parse(name)?;
         let mut opts = PutOptions {
             mode: if replace {
@@ -613,4 +619,86 @@ mod tests {
             (960, 600)
         );
     }
+}
+
+pub(super) async fn push(db: &Client, args: &[String]) -> Result<()> {
+    development()?;
+    let f = parse(args, &["apply"], &["dir", "to", "azure"])?;
+    let dest = match (f.get("to"), f.get("azure")) {
+        (Some(dir), None) => {
+            if let Some(src) = f.get("dir") {
+                let a = fs::canonicalize(dir)?;
+                let b = fs::canonicalize(src)?;
+                if a.starts_with(&b) || b.starts_with(&a) {
+                    return Err("Use separate source and target directories".into());
+                }
+            }
+            store(&Flags::from([("dir".into(), dir.clone())]), false)?
+        }
+        (None, Some(account)) => {
+            if env::var("CHRONOPIN_OFFLINE").as_deref() == Ok("1") {
+                return Err("Network disabled".into());
+            }
+            if !(3..=24).contains(&account.len())
+                || !account
+                    .bytes()
+                    .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit())
+            {
+                return Err("Invalid Azure account".into());
+            }
+            let azure = MicrosoftAzureBuilder::new()
+                .with_account(account)
+                .with_container_name("thumb")
+                .with_access_key(env::var("CHRONOPIN_THUMB_TARGET_KEY")?)
+                .build()?;
+            Store {
+                objects: Box::new(azure),
+                local: false,
+            }
+        }
+        _ => return Err("Use either --to DIR or --azure ACCOUNT".into()),
+    };
+    let src = store(&f, true)?;
+    let rows = db
+        .query(
+            r#"SELECT "thumbName"::text FROM "Medium" WHERE "thumbName" IS NOT NULL
+ UNION SELECT 's/' || "thumbName" FROM "Medium" WHERE "thumbName" IS NOT NULL
+ UNION SELECT "pictureUrl" FROM "User" WHERE "pictureUrl" LIKE 'avatar/%' ORDER BY 1"#,
+            &[],
+        )
+        .await?;
+    let mut sent = 0;
+    let mut missing = 0;
+    let mut present = 0;
+    let apply = f.contains_key("apply");
+    for row in &rows {
+        let name: &str = row.get(0);
+        if !valid(name) {
+            return Err(format!("Invalid thumbnail key {name:?}").into());
+        }
+        if dest.exists(name).await? {
+            present += 1;
+            continue;
+        }
+        if !src.exists(name).await? {
+            missing += 1;
+            continue;
+        }
+        if !apply {
+            println!("Would copy {name}");
+            continue;
+        }
+        let bytes = src.read(name).await?;
+        let mime = image::guess_format(&bytes)?.to_mime_type();
+        if dest.save(name, bytes, mime, false).await? {
+            sent += 1
+        } else {
+            present += 1
+        }
+    }
+    println!(
+        "{} referenced, {present} present, {missing} absent from source, {sent} copied",
+        rows.len()
+    );
+    Ok(())
 }

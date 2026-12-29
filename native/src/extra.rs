@@ -62,6 +62,7 @@ mod guide;
 mod holdings;
 mod jinsei;
 mod live;
+pub(crate) use live::direct;
 pub(crate) use wiki::compiler as wiki_compiler;
 mod markets;
 mod models;

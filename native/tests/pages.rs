@@ -187,6 +187,10 @@ async fn render_legacy_pages() {
         ("/es", "/es/map"),
         ("/es/?pin=994001", "/es/map"),
         (
+            "/?around=2028-02-29&created_within=2w&f=watch",
+            "2028-02-29 · 2w · Watching",
+        ),
+        (
             "/ja/login?redirect=%2Fcreate",
             r#"data-landing="/ja/create""#,
         ),
@@ -227,6 +231,15 @@ async fn render_legacy_pages() {
         .await
         .unwrap();
     assert_eq!(res.headers()["location"], "/es/login?redirect=%2Fprofile");
+    let watched = client
+        .get(format!("{SERVER}/es/?hasFavorite=1"))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(
+        watched.headers()["location"],
+        "/es/login?redirect=%2F%3FhasFavorite%3D1"
+    );
     let res = client
         .get(format!("{SERVER}/fr/api/users/994001"))
         .bearer_auth(&admin)

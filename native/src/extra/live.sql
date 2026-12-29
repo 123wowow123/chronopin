@@ -14,4 +14,7 @@ WITH changes AS (
  UNION ALL
  SELECT "pinId",'view',3 FROM "PinView" WHERE "utcCreatedDateTime">=$1 AND "utcCreatedDateTime"<$2
 )
-SELECT id,action FROM changes ORDER BY priority,id DESC LIMIT 100
+SELECT DISTINCT ON (id) id,action,
+ CASE WHEN action='view' THEN coalesce((SELECT "viewCount"::int FROM "PinBaseCache" WHERE id=changes.id),
+ (SELECT count(*)::int FROM "PinView" WHERE "pinId"=changes.id)) END AS "viewCount"
+ FROM changes ORDER BY id,priority

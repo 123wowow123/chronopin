@@ -100,6 +100,17 @@ fn timer(seconds: u64) -> tokio::time::Interval {
 fn event(kind: &str, body: &V) -> Event {
     Event::default().event(kind).data(body.to_string())
 }
+fn volume(markets: &[V]) -> Option<f64> {
+    let amount = markets
+        .iter()
+        .filter_map(|m| m["volume"].as_f64())
+        .filter(|n| *n > 0.)
+        .sum::<f64>();
+    (amount > 0. && amount.is_finite()).then_some(amount)
+}
+const STORE_VOLUME: &str = r#"UPDATE "Pin" SET "marketVolume"=$2,"marketVolumeAt"=now()
+ WHERE id=$1 AND "utcDeletedDateTime" IS NULL AND ("marketVolumeAt" IS NULL OR "marketVolumeAt"<=now()-interval '1 hour'
+ OR "marketVolume" IS NULL OR abs("marketVolume"-$2)>0.02*"marketVolume")"#;
 async fn prices(app: &App, sub: Subscriptions, send: &mpsc::Sender<Event>) {
     let stocks = async {
         if sub.stocks.is_empty() {
@@ -129,6 +140,11 @@ async fn prices(app: &App, sub: Subscriptions, send: &mpsc::Sender<Event>) {
                     .filter_map(|r| async { r.ok().flatten() })
                     .collect::<Vec<_>>()
                     .await;
+                if let Some(dollars) = volume(&markets)
+                    && let Ok(db) = app.pool.get().await
+                {
+                    let _ = db.execute(STORE_VOLUME, &[&id, &dollars]).await;
+                }
                 json!({"pinId":id,"markets":markets})
             })
             .buffer_unordered(4);
@@ -170,26 +186,98 @@ pub(super) fn alert(ids: &[i32], payload: &V) {
         ));
     }
 }
+#[derive(Clone, Copy)]
+struct Direct {
+    actor: i32,
+    peer: i32,
+    mid: i32,
+    kind: &'static str,
+}
+impl Direct {
+    fn other(&self, user: i32) -> Option<i32> {
+        if user == self.actor {
+            Some(self.peer)
+        } else if user == self.peer {
+            Some(self.actor)
+        } else {
+            None
+        }
+    }
+    async fn load(&self, app: &App, user: i32) -> Option<V> {
+        let other = self.other(user)?;
+        let db = app.pool.get().await.ok()?;
+        let sql = include_str!("direct.sql")
+            .replace("{message}", include_str!("../../sql/chat/message.sql"));
+        let row = db
+            .query_opt(&sql, &[&self.mid, &user, &other])
+            .await
+            .ok()??;
+        let m: V = row.get(0);
+        if self.kind == "read" {
+            Some(
+                json!({"kind":"read","conversationId":m["conversationId"],"userId":self.actor,"messageId":self.mid}),
+            )
+        } else {
+            Some(json!({"kind":self.kind,"message":m,"with":row.get::<_,V>(1)}))
+        }
+    }
+}
+static DIRECT: LazyLock<broadcast::Sender<Direct>> = LazyLock::new(|| broadcast::channel(256).0);
+pub(crate) fn direct(actor: i32, peer: i32, mid: i32, kind: &'static str) {
+    if actor > 0 && peer > 0 && actor != peer && mid > 0 {
+        let _ = DIRECT.send(Direct {
+            actor,
+            peer,
+            mid,
+            kind,
+        });
+    }
+}
 async fn counts(app: App, headers: HeaderMap, user: i32, send: mpsc::Sender<Event>) {
     let zone = crate::cookie(&headers, "tz").unwrap_or_else(|| "UTC".into());
     let mut alerts = ALERTS.subscribe();
+    let mut direct = DIRECT.subscribe();
+    let mut today = tokio::time::Instant::now();
     let mut last = (None, None);
     let mut refresh = timer(15);
     let q = Params::from([("limit".into(), "1".into())]);
     loop {
+        let mut dm = None;
+        let mut alert = None;
         tokio::select! {
-        _=refresh.tick()=>{},
-        item=alerts.recv()=>{
-        if let Ok((ids,payload))=item&&ids.contains(&user){
-        if auth::viewer(&app,&headers).await.ok()!=Some(user){break}
-        if send.send(event("alert",&payload)).await.is_err(){break}
+            _=refresh.tick()=>{},
+            item=alerts.recv()=>match item{
+                Ok((ids,payload)) if ids.contains(&user)=>alert=Some(payload),
+                _=>continue,
+            },
+            item=direct.recv()=>match item{
+                Ok(message) if message.other(user).is_some()=>dm=Some(message),
+                _=>continue,
+            },
         }
-        continue
-        }
-        }
-        // Revalidate long-lived streams before sending any private counters.
+        // Every private delivery checks the current session, including long-open streams.
         if auth::viewer(&app, &headers).await.ok() != Some(user) {
             break;
+        }
+        if let Some(message) = dm
+            && let Some(data) = message.load(&app, user).await
+            && send.send(event("dm", &data)).await.is_err()
+        {
+            break;
+        }
+        if let Some(payload) = alert
+            && send.send(event("alert", &payload)).await.is_err()
+        {
+            break;
+        }
+        if tokio::time::Instant::now() >= today {
+            today = tokio::time::Instant::now() + Duration::from_secs(60);
+            if let Ok(db) = app.pool.get().await {
+                let tz = zone.parse::<chrono_tz::Tz>().unwrap_or(chrono_tz::UTC);
+                let _ = db
+                    .query(include_str!("../../sql/today.sql"), &[&user, &tz.name()])
+                    .await;
+            }
         }
         let (bell, inbox) = tokio::join!(
             crate::notifications::unread(&app, user, &zone),
@@ -259,13 +347,22 @@ async fn poll(app: App, send: News) {
                 Some("unfavorite") => "pin:unfavorite",
                 Some("like") => "pin:like",
                 Some("unlike") => "pin:unlike",
-                Some("view") => "pin:view",
+                Some("view") => {
+                    let _ = send.send(("pin:view", json!({"id":id,"viewCount":r["viewCount"]})));
+                    continue;
+                }
                 _ => "pin:update",
             };
             kinds.entry(id).or_insert(kind);
         }
         let ids = kinds.keys().copied().collect::<Vec<_>>();
-        if let Ok(cards) = crate::pages::cards(&app, &ids, 0, None).await {
+        for batch in ids.chunks(100) {
+            if send.receiver_count() == 0 {
+                break;
+            }
+            let Ok(cards) = crate::pages::cards(&app, batch, 0, None).await else {
+                continue;
+            };
             for card in cards {
                 if let Some(&kind) = card["id"].as_i64().and_then(|n| kinds.get(&(n as i32))) {
                     let _ = send.send((kind, card));
@@ -331,6 +428,31 @@ async fn open(State(app): State<App>, h: HeaderMap) -> Result<Response> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn market_volume_is_positive_and_finite() {
+        assert_eq!(volume(&[json!({"volume":-4}), json!({})]), None);
+        assert_eq!(
+            volume(&[
+                json!({"volume":23}),
+                json!({"volume":77}),
+                json!({"volume":null})
+            ]),
+            Some(100.)
+        );
+        assert!(volume(&[json!({"volume":f64::MAX}), json!({"volume":f64::MAX})]).is_none());
+    }
+    #[test]
+    fn direct_only_targets_participants() {
+        let signal = Direct {
+            actor: 10,
+            peer: 20,
+            mid: 3,
+            kind: "message",
+        };
+        assert_eq!(signal.other(10), Some(20));
+        assert_eq!(signal.other(20), Some(10));
+        assert_eq!(signal.other(30), None);
+    }
     #[test]
     fn subscription_bounds() {
         assert_eq!(

@@ -169,9 +169,7 @@ pub(super) async fn sidebar(app: &App) -> Result<String> {
          WHERE pm."pinId"=p.id AND pm."utcDeletedDateTime" IS NULL ORDER BY pm.weight DESC,pm.id LIMIT 1)
       FROM ranked r JOIN "Pin" p ON p.id=r.id ORDER BY r.group_id,r.hits DESC,p."utcCreatedDateTime" DESC"#;
     let rows = db.query(sql, &[]).await.map_err(db_error)?;
-    let mut out = String::from(
-        r#"<aside><form action="/"><label>Refreshed within <select name="created_within"><option value="">All</option><option value="12h">12 hours</option><option value="1d">24 hours</option><option value="3d">3 days</option><option value="1w">1 week</option><option value="1mo">1 month</option></select></label><button>Apply</button><nav><a href="/tags">Tags</a><a href="/companies">Companies</a><a href="/">Today</a></nav></form>"#,
-    );
+    let mut out = String::new();
     for (group, title) in [(1, "Trending"), (2, "New pins")] {
         let mut links = String::new();
         for row in rows.iter().filter(|row| row.get::<_, i32>(2) == group) {
@@ -190,7 +188,7 @@ pub(super) async fn sidebar(app: &App) -> Result<String> {
             let _ = write!(out, "<section><h2>{title}</h2>{links}</section>");
         }
     }
-    out.push_str(r#"<div data-placement="timeline-side"></div></aside>"#);
+    out.push_str(r#"<div data-placement="timeline-side"></div>"#);
     Ok(out)
 }
 

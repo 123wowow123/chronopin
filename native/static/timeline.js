@@ -108,7 +108,10 @@ if (timeline && 'IntersectionObserver' in window) {
   timeline.querySelectorAll('[data-start]').forEach(slot=>impressions.observe(slot));
 
   const initial = new URLSearchParams(location.search);
-  const target = initial.get('pin') ? document.getElementById('pin-'+initial.get('pin')) : timeline.querySelector('.today');
+  const date=initial.get('around')?.slice(0,10);
+  const days=Array.from(timeline.querySelectorAll('[data-day]'));
+  const nearest=date&&(days.find(day=>day.dataset.day>=date)||days.at(-1));
+  const target = (initial.get('pin')&&document.getElementById('pin-'+initial.get('pin'))) || nearest || timeline.querySelector('.today');
   if (!location.hash && !initial.has('from_date_time') && !scrollY) target?.scrollIntoView();
   // Keep measured anchor slots for restoration. Detached contents are held
   // as markup so offscreen media and layout objects can be reclaimed.

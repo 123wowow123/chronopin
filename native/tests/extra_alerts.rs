@@ -25,6 +25,7 @@ async fn alert_cycle() {
     db.batch_execute(r#"
  INSERT INTO "Company"(id,name) VALUES(995001,'Alert fixture') ON CONFLICT DO NOTHING;
  INSERT INTO "Pin"(id,"userId",title,"utcStartDateTime","companyId") VALUES(995001,995001,'Alert timeline','2026-12-01',995001) ON CONFLICT DO NOTHING;
+ UPDATE "User" SET "emailVerifiedDateTime"=NULL,role='user' WHERE id IN (995001,995002);
  DELETE FROM "OwnTicker" WHERE "userId" IN (995001,995002);
  INSERT INTO "MoveAlert"(id,"userId","pinId",kind,subject,label,threshold) VALUES(995001,995001,995001,'stock','TEST','Test',5) ON CONFLICT (id) DO UPDATE SET "utcDeletedDateTime"=NULL;"#).await.unwrap();
     let client = Client::new();
@@ -384,7 +385,9 @@ async fn alert_cycle() {
         (1, "stocks/AAPL/hurdle", 403),
         (0, "stocks/INVALIDINVALID/hurdle", 400),
         (0, "youtube/transcript?url=bad", 400),
-        (0, "podcasts/transcript?url=http://127.0.0.1", 403),
+        // The unverified account is stopped before parsing the URL.
+        (1, "podcasts/transcript?url=http://127.0.0.1", 403),
+        (0, "podcasts/transcript?url=http://127.0.0.1", 400),
     ] {
         assert_eq!(
             request(viewer, Method::GET, path)

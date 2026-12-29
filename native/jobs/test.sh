@@ -10,7 +10,7 @@ if [ -n "${JOBS_BINARY:-}" ]; then
     exe=/jobs
 else
     binary=${CARGO_VOLUME:-cp-native-build}:/build:ro
-    exe=/build/target/release/jobs
+    exe=/build/${JOBS_BUILD_TARGET:-target/release}/jobs
 fi
 cleanup(){
     docker rm -f "$name-cli" "$db" >/dev/null 2>&1 || :
@@ -257,6 +257,16 @@ echo 'iVBORw0KGgoAAAANSUhEUgAAAAMAAAACCAIAAAASFvFNAAAAEElEQVR4nGNwSeuAIAY4CwBGNA
 "$RUN" thumbs:cards --dir thumb --pin-ids 31 | grep '1 made'
 "$RUN" thumbs:cards --dir thumb --pin-ids 31 | grep '1 present'
 test -s thumb/s/demo.png
+mkdir target-thumbs
+"$RUN" thumbs:push --dir thumb --to target-thumbs | grep 'Would copy s/demo.png'
+test ! -e target-thumbs/s/demo.png
+echo keep >target-thumbs/demo.png
+"$RUN" thumbs:push --dir thumb --to target-thumbs --apply | grep '1 copied'
+grep keep target-thumbs/demo.png
+cmp thumb/s/demo.png target-thumbs/s/demo.png
+"$RUN" thumbs:push --dir thumb --to target-thumbs --apply | grep '0 copied'
+"$RUN" warm --base https://example.org --dry-run | grep 'api/pins/tag-counts?created_within=1m'
+if "$RUN" warm --base http://example.org --dry-run; then exit 1; fi
 test -s thumb/card/v1/demo.png
 "$RUN" images:prepared --dir thumb --prefix root --dry-run | grep '3 missing'
 test ! -d thumb/r
@@ -635,4 +645,29 @@ grep 'due.*false' senate-replies
 SCRIPT
 [ "$(sql -c 'SELECT count(*) FROM "PersonTrade" WHERE "filingId"=$$senate-export$$ AND "amountHigh"=15000')" = 1 ]
 [ "$(sql -c 'SELECT jsonb_array_length(actions) FROM "JobRun" WHERE id=901')" = 1 ]
+# Share only the disposable database's loopback network. pg_dump and pg_restore
+# are supplied by the same Postgres image used by the server.
+docker run --rm -i --network "container:$db" -v "$binary" \
+    -v "$PWD/scripts/db/schema:/repo/scripts/db/schema:ro" \
+    -v "$PWD/src/server/data:/repo/src/server/data:ro" \
+    -v "$name:/fixtures" -w /repo -e "RUN=$exe" \
+    --entrypoint sh chronopin-postgis:17 -eu <<'SCRIPT'
+export CHRONOPIN_OFFLINE=1
+export DATABASE_URL=postgres://postgres@127.0.0.1/test
+"$RUN" db:dump-local --target test --file /fixtures/check.dump
+test "$(stat -c %a /fixtures/check.dump)" = 600
+if "$RUN" db:dump-local --target test --file /fixtures/check.dump; then exit 1; fi
+if "$RUN" db:pull-prod --target other --file /fixtures/check.dump --yes; then exit 1; fi
+export DATABASE_URL=postgres://postgres@127.0.0.1/local_copy
+createdb -h 127.0.0.1 -U postgres local_copy
+psql "$DATABASE_URL" -c 'CREATE TABLE sentinel(id int)'
+"$RUN" db:pull-prod --target local_copy --file /fixtures/check.dump | grep 'Pass --yes'
+pg_dump -Fc -h 127.0.0.1 -U postgres -t 'public."PersonTrade"' test >/fixtures/invalid.dump
+if "$RUN" db:pull-prod --target local_copy --file /fixtures/invalid.dump --yes; then exit 1; fi
+psql "$DATABASE_URL" -c 'SELECT * FROM sentinel'
+"$RUN" db:pull-prod --target local_copy --file /fixtures/check.dump --yes
+test -s /fixtures/check.dump
+test "$(psql "$DATABASE_URL" -Atc 'SELECT count(*) FROM "PersonTrade" WHERE "filingId"=$$nil-min$$')" = 1
+test "$(psql "$DATABASE_URL" -Atc "SELECT count(*) FROM pg_database WHERE datname ~ '^cp_(in|old)_'")" = 0
+SCRIPT
 echo 'Rust job integration checks passed'

@@ -11,6 +11,8 @@ use tokio_postgres::{Client, NoTls};
 mod checks;
 #[path = "jobs/migration.rs"]
 mod migration;
+#[path = "jobs/operations.rs"]
+mod operations;
 
 #[path = "jobs/tables.rs"]
 mod tables;
@@ -92,6 +94,10 @@ type Result<T> = std::result::Result<T, Box<dyn std::error::Error>>;
 type Flags = BTreeMap<String, String>;
 
 const USAGE: &str = r#"jobs <command> [options]
+  warm --base URL [--dry-run]
+  db:pull-prod --file DUMP --target LOCAL_DATABASE [--yes]
+  db:dump-local --file NEW_DUMP --target LOCAL_DATABASE
+  thumbs:push [--dir SOURCE_DIR] (--to TARGET_DIR | --azure ACCOUNT) [--apply]
   create:db [--reset]                 Apply numbered SQL files and seed migration 0148
   db:reset                            Recreate the development schema
   db:check-pin-cache [--rebuild|--fix]
@@ -288,6 +294,9 @@ async fn run() -> Result<()> {
     let root = env::var_os("CHRONOPIN_ROOT")
         .map(PathBuf::from)
         .unwrap_or(env::current_dir()?);
+    if matches!(command.as_str(), "warm" | "db:pull-prod" | "db:dump-local") {
+        return operations::run(&root, command, args).await;
+    }
     if command == "restaurants:specials" {
         return restaurants::manage(args).await;
     }
@@ -373,6 +382,7 @@ async fn run() -> Result<()> {
         "references:reasoning:list" => references::list(&db, args, true).await?,
         "references:reasoning:apply" => references::explain(&mut db, args).await?,
         "references:apply" => references::apply(&mut db, args).await?,
+        "thumbs:push" => media::push(&db, args).await?,
         "thumbs:pull" | "thumbs:small" | "thumbs:cards" => media::run(&db, command, args).await?,
         "industry:btos" | "industry:forecasts" | "industry:ramp" | "industry:ornn" => {
             industry::run(&mut db, &root, command, args).await?
