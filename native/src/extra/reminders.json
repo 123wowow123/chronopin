@@ -4,53 +4,69 @@
     "one": "Starts in {count} minute · a pin you watch",
     "other": "Starts in {count} minutes · a pin you watch",
     "rose": "{label} rose from {from} to {to}",
-    "fell": "{label} fell from {from} to {to}"
+    "fell": "{label} fell from {from} to {to}",
+    "tickerUp": "{symbol} closed up {change} on {multiple}× its average volume ({day})",
+    "tickerDown": "{symbol} closed down {change} on {multiple}× its average volume ({day})"
   },
   "es": {
     "start": "Empieza ahora · un pin que sigues",
     "one": "Empieza en {count} minuto · un pin que sigues",
     "other": "Empieza en {count} minutos · un pin que sigues",
     "rose": "{label} subió de {from} a {to}",
-    "fell": "{label} bajó de {from} a {to}"
+    "fell": "{label} bajó de {from} a {to}",
+    "tickerUp": "{symbol} cerró con una subida del {change} con {multiple}× su volumen medio ({day})",
+    "tickerDown": "{symbol} cerró con una caída del {change} con {multiple}× su volumen medio ({day})"
   },
   "fr": {
     "start": "Commence maintenant · un pin que vous suivez",
     "one": "Commence dans {count} minute · un pin que vous suivez",
     "other": "Commence dans {count} minutes · un pin que vous suivez",
     "rose": "{label} est passé de {from} à {to}, en hausse",
-    "fell": "{label} est passé de {from} à {to}, en baisse"
+    "fell": "{label} est passé de {from} à {to}, en baisse",
+    "tickerUp": "{symbol} a clôturé en hausse de {change} avec {multiple}× son volume moyen ({day})",
+    "tickerDown": "{symbol} a clôturé en baisse de {change} avec {multiple}× son volume moyen ({day})"
   },
   "de": {
     "start": "Beginnt jetzt · ein Pin, den du beobachtest",
     "one": "Beginnt in {count} Minute · ein Pin, den du beobachtest",
     "other": "Beginnt in {count} Minuten · ein Pin, den du beobachtest",
     "rose": "{label} stieg von {from} auf {to}",
-    "fell": "{label} fiel von {from} auf {to}"
+    "fell": "{label} fiel von {from} auf {to}",
+    "tickerUp": "{symbol} schloss {change} im Plus bei {multiple}× dem Durchschnittsvolumen ({day})",
+    "tickerDown": "{symbol} schloss {change} im Minus bei {multiple}× dem Durchschnittsvolumen ({day})"
   },
   "ja": {
     "start": "まもなく開始 · ウォッチ中のピン",
     "soon": "{count}分後に開始 · ウォッチ中のピン",
     "rose": "{label}が{from}から{to}に上昇",
-    "fell": "{label}が{from}から{to}に下落"
+    "fell": "{label}が{from}から{to}に下落",
+    "tickerUp": "{symbol}は平均の{multiple}倍の出来高で{change}上昇して引けました（{day}）",
+    "tickerDown": "{symbol}は平均の{multiple}倍の出来高で{change}下落して引けました（{day}）"
   },
   "zh": {
     "start": "现在开始 · 你关注的图钉",
     "soon": "{count}分钟后开始 · 你关注的图钉",
     "rose": "{label}从 {from} 升至 {to}",
-    "fell": "{label}从 {from} 降至 {to}"
+    "fell": "{label}从 {from} 降至 {to}",
+    "tickerUp": "{symbol}以{multiple}倍均量收涨{change}（{day}）",
+    "tickerDown": "{symbol}以{multiple}倍均量收跌{change}（{day}）"
   },
   "ko": {
     "start": "지금 시작 · 지켜보는 핀",
     "soon": "{count}분 후 시작 · 지켜보는 핀",
     "rose": "{label}이(가) {from}에서 {to}(으)로 상승",
-    "fell": "{label}이(가) {from}에서 {to}(으)로 하락"
+    "fell": "{label}이(가) {from}에서 {to}(으)로 하락",
+    "tickerUp": "{symbol}: 평균의 {multiple}배 거래량으로 {change} 상승 마감 ({day})",
+    "tickerDown": "{symbol}: 평균의 {multiple}배 거래량으로 {change} 하락 마감 ({day})"
   },
   "hi": {
     "start": "अभी शुरू हो रहा है · एक पिन जिसे आप देख रहे हैं",
     "one": "{count} मिनट में शुरू होगा · एक पिन जिसे आप देख रहे हैं",
     "other": "{count} मिनट में शुरू होगा · एक पिन जिसे आप देख रहे हैं",
     "rose": "{label} {from} से बढ़कर {to} हुआ",
-    "fell": "{label} {from} से घटकर {to} हुआ"
+    "fell": "{label} {from} से घटकर {to} हुआ",
+    "tickerUp": "{symbol} औसत वॉल्यूम के {multiple}× पर {change} चढ़कर बंद हुआ ({day})",
+    "tickerDown": "{symbol} औसत वॉल्यूम के {multiple}× पर {change} गिरकर बंद हुआ ({day})"
   },
   "ar": {
     "start": "يبدأ الآن · دبوس تراقبه",
@@ -60,20 +76,26 @@
     "many": "يبدأ خلال {count} دقيقة · دبوس تراقبه",
     "other": "يبدأ خلال {count} دقيقة · دبوس تراقبه",
     "rose": "ارتفع {label} من {from} إلى {to}",
-    "fell": "انخفض {label} من {from} إلى {to}"
+    "fell": "انخفض {label} من {from} إلى {to}",
+    "tickerUp": "أغلق {symbol} مرتفعًا {change} بحجم {multiple}× متوسطه ({day})",
+    "tickerDown": "أغلق {symbol} منخفضًا {change} بحجم {multiple}× متوسطه ({day})"
   },
   "th": {
     "start": "เริ่มแล้วตอนนี้ · หมุดที่คุณติดตาม",
     "soon": "เริ่มในอีก {count} นาที · หมุดที่คุณติดตาม",
     "rose": "{label} เพิ่มขึ้นจาก {from} เป็น {to}",
-    "fell": "{label} ลดลงจาก {from} เป็น {to}"
+    "fell": "{label} ลดลงจาก {from} เป็น {to}",
+    "tickerUp": "{symbol} ปิดบวก {change} ด้วยปริมาณ {multiple} เท่าของค่าเฉลี่ย ({day})",
+    "tickerDown": "{symbol} ปิดลบ {change} ด้วยปริมาณ {multiple} เท่าของค่าเฉลี่ย ({day})"
   },
   "it": {
     "start": "Inizia ora · un pin che segui",
     "one": "Inizia tra {count} minuto · un pin che segui",
     "other": "Inizia tra {count} minuti · un pin che segui",
     "rose": "{label} è salito da {from} a {to}",
-    "fell": "{label} è sceso da {from} a {to}"
+    "fell": "{label} è sceso da {from} a {to}",
+    "tickerUp": "{symbol} ha chiuso in rialzo del {change} con {multiple}× il volume medio ({day})",
+    "tickerDown": "{symbol} ha chiuso in ribasso del {change} con {multiple}× il volume medio ({day})"
   },
   "ru": {
     "start": "Начинается сейчас · отслеживаемый пин",
@@ -82,31 +104,41 @@
     "many": "Начнётся через {count} минут · отслеживаемый пин",
     "other": "Начнётся через {count} минуты · отслеживаемый пин",
     "rose": "{label}: рост с {from} до {to}",
-    "fell": "{label}: падение с {from} до {to}"
+    "fell": "{label}: падение с {from} до {to}",
+    "tickerUp": "{symbol}: закрытие с ростом на {change} при объёме {multiple}× среднего ({day})",
+    "tickerDown": "{symbol}: закрытие с падением на {change} при объёме {multiple}× среднего ({day})"
   },
   "pt": {
     "start": "Começando agora · um pin que você acompanha",
     "one": "Começa em {count} minuto · um pin que você acompanha",
     "other": "Começa em {count} minutos · um pin que você acompanha",
     "rose": "{label} subiu de {from} para {to}",
-    "fell": "{label} caiu de {from} para {to}"
+    "fell": "{label} caiu de {from} para {to}",
+    "tickerUp": "{symbol} fechou em alta de {change} com {multiple}× o volume médio ({day})",
+    "tickerDown": "{symbol} fechou em baixa de {change} com {multiple}× o volume médio ({day})"
   },
   "ms": {
     "start": "Bermula sekarang · pin yang anda tonton",
     "soon": "Bermula dalam {count} minit · pin yang anda tonton",
     "rose": "{label} naik daripada {from} kepada {to}",
-    "fell": "{label} turun daripada {from} kepada {to}"
+    "fell": "{label} turun daripada {from} kepada {to}",
+    "tickerUp": "{symbol} ditutup naik {change} dengan {multiple}× purata volumnya ({day})",
+    "tickerDown": "{symbol} ditutup turun {change} dengan {multiple}× purata volumnya ({day})"
   },
   "vi": {
     "start": "Đang bắt đầu · một ghim bạn đang quan sát",
     "soon": "Bắt đầu sau {count} phút · một ghim bạn đang quan sát",
     "rose": "{label} tăng từ {from} lên {to}",
-    "fell": "{label} giảm từ {from} xuống {to}"
+    "fell": "{label} giảm từ {from} xuống {to}",
+    "tickerUp": "{symbol} đóng cửa tăng {change} với khối lượng {multiple}× trung bình ({day})",
+    "tickerDown": "{symbol} đóng cửa giảm {change} với khối lượng {multiple}× trung bình ({day})"
   },
   "id": {
     "start": "Dimulai sekarang · pin yang Anda pantau",
     "soon": "Dimulai dalam {count} menit · pin yang Anda pantau",
     "rose": "{label} naik dari {from} ke {to}",
-    "fell": "{label} turun dari {from} ke {to}"
+    "fell": "{label} turun dari {from} ke {to}",
+    "tickerUp": "{symbol} ditutup naik {change} dengan {multiple}× volume rata-rata ({day})",
+    "tickerDown": "{symbol} ditutup turun {change} dengan {multiple}× volume rata-rata ({day})"
   }
 }

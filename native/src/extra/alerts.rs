@@ -192,7 +192,7 @@ fn threshold(v: &V) -> Result<f64> {
     let n = (number(v).ok_or(BAD)? * 100. + 0.5).floor() / 100.;
     (1.0..=100.0).contains(&n).then_some(n).ok_or(BAD)
 }
-fn chances(odds: &V) -> Result<V> {
+pub(super) fn chances(odds: &V) -> Result<V> {
     let mut prices = json!({});
     for o in odds["outcomes"].as_array().into_iter().flatten() {
         if let (Some(k), Some(n)) = (o["label"].as_str(), o["probability"].as_f64()) {

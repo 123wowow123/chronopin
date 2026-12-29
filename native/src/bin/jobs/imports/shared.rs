@@ -65,3 +65,10 @@ pub(super) async fn taste(tx: &Transaction<'_>, n: i32, raw: &V) -> super::Resul
     super::super::rubrics::store(tx, "PinTaste", n, validated).await?;
     Ok(())
 }
+
+pub(super) async fn contenders(tx: &Transaction<'_>, id: i32, rows: &V) -> super::Result<u64> {
+    let saved = collections::replace(tx, id, ("candidates", "PinCandidate", ""), rows)
+        .await
+        .map_err(|e| format!("Invalid market candidates {e}"))?;
+    Ok(saved.len() as u64)
+}

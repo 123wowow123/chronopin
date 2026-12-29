@@ -137,6 +137,38 @@ async fn import(tx: &Transaction<'_>, cmd: &str, f: &Flags) -> Result<u64> {
     ) {
         return products::run(tx, cmd, f).await;
     }
+    if cmd == "markets:contenders" {
+        let data: Value = serde_json::from_str(include_str!("imports/contests.json"))?;
+        let batch = &data[f.get("batch").ok_or("Use --batch")?];
+        let url = batch["market"].as_str().ok_or("Unknown contest")?;
+        let pin = if let Some(x) = f.get("pin") {
+            x.parse::<i32>()?
+        } else {
+            id(&batch["pinId"])?
+        };
+        if let Some(path) = f.get("out") {
+            serde_json::to_writer_pretty(fs::File::create_new(path)?, batch)?;
+        }
+        locked(tx, pin).await?;
+        tx.query_opt(r#"SELECT 1 FROM "Pin" p WHERE id=$1 AND (p."sourceUrl"=$2 OR EXISTS (SELECT 1 FROM "PinReference" r WHERE r."pinId"=p.id AND r.url=$2))"#,&[&pin,&url]).await?.ok_or("Pin does not reference this market")?;
+        if tx.query_opt(r#"SELECT 1 FROM "PinCandidate" WHERE "pinId"=$1 AND ("sourceUrl" IS DISTINCT FROM $2 OR "asOf">'2026-11-11' OR "workPinId" IS NOT NULL) LIMIT 1"#,&[&pin,&url]).await?.is_some(){return Err("Preserving revised or linked candidates".into());}
+        let n = shared::contenders(tx, pin, &batch["rows"]).await?;
+        corporate::contest(tx, pin, f, batch).await?;
+        return Ok(n);
+    }
+    if cmd == "models:perf-tiles" {
+        let data = read(Path::new(f.get("file").ok_or("Pass --file FILE")?))?;
+        let pin = id(&data["pinId"])?;
+        let value = shared::check("performance", &data, &Value::Null)?;
+        if !value["tables"]
+            .as_array()
+            .is_some_and(|rows| rows.iter().any(|t| t["display"] == "tiles"))
+        {
+            return Err("Expected a tile table".into());
+        }
+        locked(tx, pin).await?;
+        return Ok(tx.execute(r#"INSERT INTO "PinPerf" ("pinId",charts,tables,"checkedAt") VALUES($1,'[]'::jsonb,$2,now()) ON CONFLICT ("pinId") DO UPDATE SET tables=excluded.tables,"checkedAt"=now()"#,&[&pin,&value["tables"]]).await?);
+    }
     if cmd == "models:personality" {
         return panels::run(tx, f).await;
     }
@@ -304,6 +336,14 @@ pub(super) async fn run(db: &mut Client, cmd: &str, args: &[String]) -> Result<(
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn telemetry() -> Result<()> {
+        let v: Value = serde_json::from_str(include_str!("imports/telemetry.json"))?;
+        let out = shared::check("performance", &v, &Value::Null)?;
+        assert_eq!(v["tables"], out["tables"]);
+        assert_eq!(out["tables"][0]["display"], "tiles");
+        Ok(())
+    }
     #[test]
     fn ratings() {
         assert!(

@@ -117,6 +117,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     };
     let listener = tokio::net::TcpListener::bind(&bind).await?;
     pages::start_digest(app.clone());
+    extra::start_alerts(app.clone());
     println!("Chronopin listening on {bind}");
     axum::serve(
         listener,

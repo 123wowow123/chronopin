@@ -2,6 +2,9 @@ use super::*;
 use chrono::{TimeZone, Timelike};
 use chrono_tz::America::New_York;
 include!("odds.rs");
+pub(super) fn ref_key(m:&Market)->(&'static str,String) {
+    (m.source, m.key.clone())
+}
 // Daily highs, lows and volume are consumed by the HTTP charts.
 #[allow(dead_code)]
 mod quotes {
@@ -56,7 +59,7 @@ pub(super) async fn volume_job(db: &Client, args: &[String]) -> Job<()> {
             .chain(row.try_get::<_, Vec<String>>(4)?)
             .filter_map(|u| parse(&u))
         {
-            if seen.insert((m.source, m.key.clone()))
+            if seen.insert(ref_key(&m))
                 && let Ok(Some(v)) = odds(m).await
             {
                 values.push(v["volume"].as_f64().unwrap_or_default().max(0.))

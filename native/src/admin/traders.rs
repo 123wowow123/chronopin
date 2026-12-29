@@ -51,15 +51,16 @@ async fn alerts(State(app): State<App>, h: HeaderMap) -> Result<Json<V>> {
         for d in days.iter().rev() {
             let alert = json!({"symbol":symbol,"day":d["day"],"change":d["change"],"multiple":d["multiple"]});
             let db = app.pool.get().await.map_err(db_error)?;
-            let ids=db.query(r#"INSERT INTO "Notification" ("userId","actorId",type,ticker) SELECT t."userId",t."userId",'ticker',$2::jsonb FROM "OwnTicker" t JOIN "User" u ON u.id=t."userId" AND u."utcDeletedDateTime" IS NULL WHERE t.symbol=$1 AND (t."utcCreatedDateTime" AT TIME ZONE 'America/New_York')::date<=($2->>'day')::date ON CONFLICT DO NOTHING RETURNING "userId""#,&[&symbol,&alert]).await.map_err(db_error)?.into_iter().map(|r|r.get::<_,i32>(0)).collect::<Vec<_>>();
+            let users = db
+                .query(
+                    include_str!("../extra/ticker-claim.sql"),
+                    &[&symbol, &alert],
+                )
+                .await
+                .map_err(db_error)?;
             drop(db);
-            sent += ids.len();
-            let body = format!(
-                "{:+.2}% on {:.1}× normal volume",
-                d["change"].as_f64().unwrap_or_default() * 100.,
-                d["multiple"].as_f64().unwrap_or_default()
-            );
-            push::send(&app,&ids,&json!({"title":symbol,"body":body,"url":"/trades","tag":format!("ticker-{symbol}-{}",d["day"])})).await;
+            sent += users.len();
+            crate::extra::notify_tickers(&app, users, &alert).await;
         }
     }
     Ok(Json(
