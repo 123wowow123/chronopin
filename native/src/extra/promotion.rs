@@ -28,7 +28,7 @@ fn holidays(region: Region, year: i32) -> BTreeSet<String> {
     for year in year - 1..=year + 1 {
         let date = |m, d| NaiveDate::from_ymd_opt(year, m, d).unwrap();
         let mut dates = BTreeSet::new();
-        let monday = |month, n: u32| {
+        let monday = |month, n: u8| {
             NaiveDate::from_weekday_of_month_opt(year, month, Weekday::Mon, n).unwrap()
         };
         let observed = |dates: &mut BTreeSet<NaiveDate>, day: NaiveDate, sat: bool| {
