@@ -35,7 +35,8 @@ docker run --rm -d --name "$name-cli" --network "$name" -v "$binary" \
       -v "$PWD/scripts/db/schema:/repo/scripts/db/schema:ro" \
       -v "$PWD/src/server/data:/repo/src/server/data:ro" \
       -v "$name:/fixtures" -w /repo -e "DATABASE_URL=postgres://postgres@$db/test" \
-      -e CHRONOPIN_OFFLINE=1 -e SESSION_SECRET=test-secret-never-deployed -e "RUN=$exe" alpine sleep infinity >/dev/null
+      -e CHRONOPIN_OFFLINE=1 -e SESSION_SECRET=test-secret-never-deployed -e "JOBS_REAL_BINARY=$exe" -e RUN=/fixtures/test-jobs alpine sleep infinity >/dev/null
+. native/jobs/test-recorder.sh
 cli(){ docker exec -i "$name-cli" sh -eu; }
 cli <<'SCRIPT'
 "$RUN" create:db
@@ -204,3 +205,4 @@ SQL
 . native/jobs/test-predictions.sh
 
 . native/jobs/test-media-controls.sh
+record_results

@@ -21,7 +21,7 @@ docker network create --internal "$name" >/dev/null
 trap cleanup EXIT
 trap 'exit 1' INT TERM
 docker volume create "$name" >/dev/null
-docker run -d --rm --name "$db" --network "$name" --tmpfs /var/lib/postgresql/data:rw,size=768m \
+docker run -d --rm --name "$db" --network "$name" --network-alias cp-rust-test-db --tmpfs /var/lib/postgresql/data:rw,size=768m \
     -e POSTGRES_DB=test -e POSTGRES_HOST_AUTH_METHOD=trust chronopin-postgis:17 >/dev/null
 n=0
 until docker exec "$db" pg_isready -h 127.0.0.1 -U postgres -d test >/dev/null 2>&1; do
@@ -31,11 +31,15 @@ until docker exec "$db" pg_isready -h 127.0.0.1 -U postgres -d test >/dev/null 2
 done
 sql(){ docker exec -i "$db" psql -v ON_ERROR_STOP=1 -U postgres -d test -At "$@"; }
 docker run --rm -d --name "$name-cli" --network "$name" -v "$binary" \
+      -v "$PWD/scripts/hotels:/repo/scripts/hotels:ro" \
+      -v "$PWD/scripts/restaurants:/repo/scripts/restaurants:ro" \
+      -v "$PWD/docs/restaurant-china-guides.json:/repo/docs/restaurant-china-guides.json:ro" \
       -v "$PWD/scripts/industry:/repo/scripts/industry:ro" \
       -v "$PWD/scripts/db/schema:/repo/scripts/db/schema:ro" \
       -v "$PWD/src/server/data:/repo/src/server/data:ro" \
-      -v "$name:/fixtures" -w /repo -e "DATABASE_URL=postgres://postgres@$db/test" \
-      -e SESSION_SECRET=test-secret-never-deployed -e "RUN=$exe" alpine sleep infinity >/dev/null
+      -v "$name:/fixtures" -w /repo -e "DATABASE_URL=postgres://postgres@cp-rust-test-db/test" \
+      -e SESSION_SECRET=test-secret-never-deployed -e "JOBS_REAL_BINARY=$exe" -e RUN=/fixtures/test-jobs alpine sleep infinity >/dev/null
+. native/jobs/test-recorder.sh
 cli(){ docker exec -i "$name-cli" sh -eu; }
 cli <<'SCRIPT'
 "$RUN" create:db
@@ -664,7 +668,7 @@ SCRIPT
 docker run --rm -i --network "container:$db" -v "$binary" \
     -v "$PWD/scripts/db/schema:/repo/scripts/db/schema:ro" \
     -v "$PWD/src/server/data:/repo/src/server/data:ro" \
-    -v "$name:/fixtures" -w /repo -e "RUN=$exe" \
+    -v "$name:/fixtures" -w /repo -e "JOBS_REAL_BINARY=$exe" -e RUN=/fixtures/test-jobs \
     --entrypoint sh chronopin-postgis:17 -eu <<'SCRIPT'
 export CHRONOPIN_OFFLINE=1
 export DATABASE_URL=postgres://postgres@127.0.0.1/test
@@ -722,4 +726,9 @@ SCRIPT
 . native/jobs/test-ads.sh
 . native/jobs/test-daily.sh
 . native/jobs/test-commands.sh
+. native/jobs/test-hospitality.sh
+. native/jobs/test-geodata.sh
+. native/jobs/test-power.sh
+. native/jobs/test-imports.sh
 echo 'Rust job integration checks passed'
+record_results
