@@ -6,6 +6,7 @@ test:
 	docker build -t chronopin-postgis:17 Docker/postgis
 	sh native/tests/isolated.sh
 	sh native/jobs/test.sh
+	sh native/jobs/test-entertainment.sh
 
 image:
 	docker build -f native/Dockerfile -t chronopin-native:local .
