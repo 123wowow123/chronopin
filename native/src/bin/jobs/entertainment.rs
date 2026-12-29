@@ -2,6 +2,8 @@ use super::*;
 use std::collections::BTreeSet;
 use std::time::Duration;
 use url::Url;
+#[path = "entertainment/catalog.rs"]
+mod catalog;
 #[path = "entertainment/listings.rs"]
 mod listings;
 #[path = "../../media/remote.rs"]
@@ -150,7 +152,7 @@ pub(super) async fn run(db: &mut Client, cmd: &str, args: &[String]) -> Result<(
         parse(
             args,
             &["apply", "all", "dry-run"],
-            &["cache", "limit", "pin", "dir", "file"],
+            &["cache", "limit", "pin", "dir", "file", "out", "ids"],
         )?
     };
     let apply = f.contains_key("apply") && !f.contains_key("dry-run");
@@ -163,11 +165,17 @@ pub(super) async fn run(db: &mut Client, cmd: &str, args: &[String]) -> Result<(
     if limit <= 0 {
         return Err("Positive --limit required".into());
     }
+    if cmd == "media:top-up" {
+        return listings::pictures(db, &f, pin, limit, apply).await;
+    }
     if matches!(
         cmd,
         "merchants:prices" | "media:video-thumbs" | "media:dedupe"
     ) {
         return listings::run(db, cmd, &f, pin, limit, apply).await;
+    }
+    if !matches!(cmd, "players:backfill" | "games:info" | "merchants:steam") {
+        return catalog::run(db, cmd, &f, pin, limit, apply).await;
     }
     if players && apply {
         let n = apply_players(db, &input(&f["apply"])?).await?;

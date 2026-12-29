@@ -2,7 +2,7 @@ use super::*;
 use std::os::unix::fs::OpenOptionsExt;
 use tokio_postgres::Transaction;
 
-const TABLES: [&str; 9] = [
+pub(super) const TABLES: [&str; 9] = [
     "PinTaste",
     "PinCarPerf",
     "PinGasCarPerf",

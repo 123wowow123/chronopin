@@ -484,6 +484,7 @@ dependencies = [
  "unicode-normalization",
  "url",
  "web-push-native",
+ "zip",
 ]
 
 [[package]]

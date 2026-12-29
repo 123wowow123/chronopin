@@ -1,3 +1,5 @@
+#[path = "../bin/jobs/sources/feed.rs"]
+mod feed;
 use super::*;
 pub(super) fn routes() -> Router<App> {
     Router::new()
@@ -100,6 +102,12 @@ async fn decide(
     }
     tx.execute(r#"UPDATE "PinDuplicate" SET status=$3,"decidedByUserId"=$4,"utcDecidedDateTime"=now() WHERE "pinId"=$1 AND "otherPinId"=$2"#,&[&lo,&hi,&status,&uid]).await.map_err(db_error)?;
     if status == "confirmed" {
+        if let Some(id) = feed::feed(&tx, lo, hi, Some(uid), crate::pages::wiki_key)
+            .await
+            .map_err(db_error)?
+        {
+            super::sources::refresh::sync_tx(&tx, id).await?;
+        }
         tx.execute(include_str!("rethread.sql"), &[&a])
             .await
             .map_err(db_error)?;
@@ -109,53 +117,7 @@ async fn decide(
     crate::timeline::invalidate(&app).await;
     Ok(private(json!({"pinId":a,"otherPinId":b,"status":status})))
 }
-fn source_key(input: &str) -> &str {
-    let s = input.trim();
-    for prefix in ["https://", "http://"] {
-        if s.get(..prefix.len())
-            .is_some_and(|p| p.eq_ignore_ascii_case(prefix))
-        {
-            return &s[prefix.len()..];
-        }
-    }
-    s
-}
-fn hits(v: &V) -> Vec<(i32, f64)> {
-    v["res"]
-        .as_array()
-        .into_iter()
-        .flatten()
-        .take(10)
-        .filter_map(|r| {
-            let id = i32::try_from(r["index"].as_i64()?).ok()?;
-            let score = r["match"].as_f64()?;
-            (id > 0 && score >= 0.8).then_some((id, score))
-        })
-        .collect()
-}
-async fn nearest(text: &str) -> Option<Vec<(i32, f64)>> {
-    if text.trim().is_empty()
-        || cfg!(test)
-        || std::env::var("CHRONOPIN_OFFLINE").as_deref() == Ok("1")
-    {
-        return None;
-    }
-    let base = std::env::var("FAISS_URL").ok()?;
-    let client = reqwest::Client::builder()
-        .timeout(std::time::Duration::from_secs(6))
-        .redirect(reqwest::redirect::Policy::none())
-        .build()
-        .ok()?;
-    let res = client
-        .get(format!("{}/faiss/search", base.trim_end_matches('/')))
-        .query(&[("q", text), ("model", "both"), ("k", "10")])
-        .send()
-        .await
-        .ok()?
-        .error_for_status()
-        .ok()?;
-    Some(hits(&res.json().await.ok()?))
-}
+include!("../bin/jobs/sources/similarity.rs");
 async fn find(State(app): State<App>, h: HeaderMap, Query(q): Query<Params>) -> Result<Response> {
     actor(&app, &h, false).await?;
     let val = |k: &str| q.get(k).map(String::as_str).unwrap_or_default();

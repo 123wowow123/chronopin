@@ -31,12 +31,18 @@ mod models;
 mod predicted;
 #[path = "jobs/prequels.rs"]
 mod prequels;
+#[path = "jobs/publish.rs"]
+mod publish;
 #[path = "jobs/remote_admin.rs"]
 mod remote_admin;
+#[path = "jobs/research.rs"]
+mod research;
 #[path = "jobs/rubrics.rs"]
 mod rubrics;
 #[path = "jobs/sentiment.rs"]
 mod sentiment;
+#[path = "jobs/sources.rs"]
+mod sources;
 
 #[path = "jobs/seeds.rs"]
 mod seeds;
@@ -144,6 +150,56 @@ const USAGE: &str = r#"jobs <command> [options]
   specialty-days:traditions [--locale LIST] [--limit N] [--export FILE|--apply FILE] [--catalog DIR] [--dry-run]
   specialty-days:traditions-generate [--locale LIST] [--limit N] [--export FILE|--apply FILE] [--catalog DIR] [--dry-run]
   astronomy:eclipses [--decades LIST] [--from DATE] [--fixtures DIR] [--base URL] [--limit N] [--refresh] [--out FILE] [--dry-run]
+  wiki:sync [options in native/jobs/SOURCES.md]
+  wiki:recover-dead [options in native/jobs/SOURCES.md]
+  wiki:refetch-blocked [options in native/jobs/SOURCES.md]
+  wiki:transcripts [options in native/jobs/SOURCES.md]
+  okf:export [options in native/jobs/SOURCES.md]
+  okf:lint [options in native/jobs/SOURCES.md]
+  stocks:sync [options in native/jobs/SOURCES.md]
+  markets:volume [options in native/jobs/SOURCES.md]
+  references:podcasts [options in native/jobs/SOURCES.md]
+  wiki:prod [options in native/jobs/SOURCES.md]
+  industry:forecasts:prod [--base URL --token-file PATH|--cache FILE] [--out FILE] [--apply]
+  reviews:sentiment:prod [--base URL --token-file PATH|--cache FILE] [--out FILE] [--apply]
+  reviews:critic:prod [--base URL --token-file PATH|--cache FILE] [--out FILE] [--apply]
+  hotels:rubric:prod [--base URL --token-file PATH|--cache FILE] [--out FILE] [--apply]
+  products:competitors:prod [--base URL --token-file PATH|--cache FILE] [--out FILE] [--apply]
+  restaurants:dining:prod [--base URL --token-file PATH|--cache FILE] [--out FILE] [--apply]
+  media:studio-locations [options in native/jobs/ENTERTAINMENT.md]
+  media:manga-scores [options in native/jobs/ENTERTAINMENT.md]
+  media:screen [options in native/jobs/ENTERTAINMENT.md]
+  merchants:movies [options in native/jobs/ENTERTAINMENT.md]
+  games:markets [options in native/jobs/ENTERTAINMENT.md]
+  media:alt-videos [options in native/jobs/ENTERTAINMENT.md]
+  media:score-markets [options in native/jobs/ENTERTAINMENT.md]
+  media:videos [options in native/jobs/ENTERTAINMENT.md]
+  media:twitch [options in native/jobs/ENTERTAINMENT.md]
+  media:awards [options in native/jobs/ENTERTAINMENT.md]
+  media:top-up [options in native/jobs/ENTERTAINMENT.md]
+  earthquakes [--feed KEY] [--min-mag N] [--media] [--head ID --parent ID --prev-head ID] [--base URL] [--dry-run] [--limit N] [--fixtures DIR] [--out FILE]
+  launches:upcoming [--provider LIST] [--base URL] [--dry-run] [--limit N] [--fixtures DIR] [--out FILE]
+  spacex:launches [--base URL] [--dry-run] [--limit N] [--fixtures DIR] [--out FILE]
+  tv:premieres [--min-weight N] [--from DATE --to DATE] [--base URL] [--dry-run] [--limit N] [--fixtures DIR] [--out FILE]
+  health:trials [--min-enrollment N] [--from DATE --to DATE] [--base URL] [--dry-run] [--limit N] [--fixtures DIR] [--out FILE]
+  companies:parents [--set CHILD=PARENT]... [--all] [--dry-run] [--apply FILE] [--out FILE]
+  companies:executives [--all] [--company NAME] [--apply FILE] [--out FILE] [--dry-run]
+  events:refresh [--ids LIST --hours N --limit N --pause N --export FILE --extra FILE --fixtures DIR|--import FILE --tasks FILE] [--apply --push BASE]
+  duplicates:suggest [--id N] [--dry-run]
+  duplicates:verify [--id N] [--dry-run] [--all]
+  duplicates:feed [--id N] [--dry-run]
+  suggestions:review [--id N] [--limit N] [--dry-run] [--retry-failed] [--export FILE|--apply FILE]
+  products:pictures [--company-id ID] [--retry] [--dry-run] [--export FILE|--apply FILE]
+  sports:tournaments [--dry-run] [--limit N] [--fixtures DIR] [--base URL] [--out FILE] [--refresh]
+  places:resolve [--ids A,B --fixtures DIR --limit N --pause N --category NAME --apply]
+  places:refresh [--ids A,B --fixtures DIR --limit N --pause N --hours N --apply]
+  ai:retirements [options in native/jobs/RESEARCH.md]
+  models:frontier-tag [options in native/jobs/RESEARCH.md]
+  series:attach [options in native/jobs/RESEARCH.md]
+  trends:discover [options in native/jobs/RESEARCH.md]
+  commodities:oil [options in native/jobs/RESEARCH.md]
+  jobs:prices [options in native/jobs/RESEARCH.md]
+  people:import (--congress [--file JSON --limit N] | --former [--dir DIR]) [--dry-run]
   companies:marketcap [--id ID] [--all] [--file FILE] [--dry-run]
   companies:wiki [--id ID] [--dry-run]
   gov:wiki [--committees] [--filings] [--dry-run]
@@ -248,6 +304,12 @@ async fn run() -> Result<()> {
     ) {
         return calendar::files(&root, command, args).await;
     }
+    if matches!(command.as_str(), "wiki:prod") {
+        return sources::offline(&root, command, args).await;
+    }
+    if command == "okf:lint" && args.iter().any(|v| v == "--dir" || v.starts_with("--dir=")) {
+        return sources::offline(&root, command, args).await;
+    }
     if command == "images:prepared" {
         return media::prepare(args).await;
     }
@@ -333,6 +395,51 @@ async fn run() -> Result<()> {
             entertainment::run(&mut db, command, args).await?
         }
         "astronomy:eclipses" => calendar::run(&mut db, &root, command, args).await?,
+        "wiki:sync"
+        | "wiki:recover-dead"
+        | "wiki:refetch-blocked"
+        | "wiki:transcripts"
+        | "okf:export"
+        | "okf:lint"
+        | "stocks:sync"
+        | "markets:volume"
+        | "references:podcasts" => sources::run(&mut db, &root, command, args).await?,
+        "industry:forecasts:prod"
+        | "reviews:sentiment:prod"
+        | "reviews:critic:prod"
+        | "hotels:rubric:prod"
+        | "products:competitors:prod"
+        | "restaurants:dining:prod" => publish::run(&mut db, &root, command, args).await?,
+        "media:studio-locations"
+        | "media:manga-scores"
+        | "media:screen"
+        | "merchants:movies"
+        | "games:markets"
+        | "media:alt-videos"
+        | "media:score-markets"
+        | "media:videos"
+        | "media:twitch"
+        | "media:awards"
+        | "media:top-up" => entertainment::run(&mut db, command, args).await?,
+        "earthquakes" | "launches:upcoming" | "spacex:launches" | "tv:premieres"
+        | "health:trials" => calendar::run(&mut db, &root, command, args).await?,
+        "companies:parents" | "companies:executives" => {
+            companies::directory::run(&mut db, command, args).await?
+        }
+        "events:refresh" => calendar::run(&mut db, &root, command, args).await?,
+        "duplicates:suggest" | "duplicates:verify" | "duplicates:feed" | "suggestions:review" => {
+            sources::run(&mut db, &root, command, args).await?
+        }
+        "products:pictures" => companies::pictures::run(&mut db, args).await?,
+        "sports:tournaments" => calendar::run(&mut db, &root, command, args).await?,
+        "places:resolve" | "places:refresh" => calendar::run(&mut db, &root, command, args).await?,
+        "ai:retirements"
+        | "models:frontier-tag"
+        | "series:attach"
+        | "trends:discover"
+        | "commodities:oil"
+        | "jobs:prices" => research::run(&mut db, &root, command, args).await?,
+        "people:import" => people::run(&mut db, &root, command, args).await?,
         "people:committees" => committees::run(&mut db, args).await?,
         "restaurants:seed" => restaurants::catalog(&db, args).await?,
         "restaurants:specials:seed" | "restaurants:special-pins" => {

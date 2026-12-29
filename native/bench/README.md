@@ -23,3 +23,28 @@ These are short bursts on a shared Docker host with warmed connections to Postgr
 | 100,000 | 3.82 | 67.11 | 332.73 | 538.83 | 1,787.81 |
 | 1,000,000 | 2.24 | 41.47 | 222.63 | 470.47 | 1,869.13 |
 | 10,000,000 | 2.58 | 49.23 | 242.07 | 492.48 | 1,929.81 |
+
+
+## Release rerun on 29 December 2026
+
+The executable came from the Rust source in `5a505d0`. Subsequent changes to CLI, routes and account handling need their own measurements. This run includes the viewer-block predicate and the synthetic user ID column required by it. It ran alongside compilation on a shared Apple Silicon Docker host. PostgreSQL 17.11 had three CPUs and 1800 MiB. The web service had two CPUs and 384 MiB. Redis was disabled.
+
+All 9,975 responses passed status, count and expected-title checks. Each row with multiple clients measures a burst over already connected sockets. The one-client row measures 100 requests. Readers should include connection setup and network latency when estimating browser experience. These figures cover only the timeline API.
+
+| Pins | Clients | Requests | Requests/s | Median ms | p95 ms | p99 ms |
+|---:|---:|---:|---:|---:|---:|---:|
+| 100,000 | 25 | 25 | 628.20 | 37.44 | 39.80 | 39.80 |
+| 100,000 | 1 | 100 | 502.76 | 1.92 | 2.57 | 2.97 |
+| 100,000 | 100 | 200 | 2157.38 | 30.38 | 45.06 | 46.25 |
+| 100,000 | 500 | 1000 | 2107.13 | 132.46 | 230.97 | 255.33 |
+| 100,000 | 1000 | 2000 | 2311.35 | 209.65 | 433.42 | 475.22 |
+| 1,000,000 | 25 | 25 | 1427.49 | 16.84 | 17.51 | 17.51 |
+| 1,000,000 | 1 | 100 | 532.73 | 1.91 | 2.13 | 2.18 |
+| 1,000,000 | 100 | 200 | 2118.55 | 33.53 | 45.89 | 48.29 |
+| 1,000,000 | 500 | 1000 | 2277.79 | 122.12 | 212.70 | 230.64 |
+| 1,000,000 | 1000 | 2000 | 2423.09 | 210.55 | 398.33 | 419.18 |
+| 10,000,000 | 25 | 25 | 96.74 | 233.61 | 256.74 | 258.42 |
+| 10,000,000 | 1 | 100 | 307.59 | 2.63 | 4.72 | 14.15 |
+| 10,000,000 | 100 | 200 | 1995.15 | 28.13 | 51.01 | 51.22 |
+| 10,000,000 | 500 | 1000 | 1076.91 | 241.79 | 578.20 | 596.94 |
+| 10,000,000 | 1000 | 2000 | 1651.04 | 327.75 | 599.96 | 640.41 |

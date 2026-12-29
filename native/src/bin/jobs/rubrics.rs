@@ -13,7 +13,7 @@ fn spec(kind: &str) -> Result<values::Spec> {
         .find(|s| s.0 == kind)
         .ok_or_else(|| "Unknown rubric".into())
 }
-fn body(kind: &str, item: &Value, url: Option<&str>) -> Result<Value> {
+pub(super) fn body(kind: &str, item: &Value, url: Option<&str>) -> Result<Value> {
     let mut fields = if kind == "taste" {
         let mut input = item.as_object().ok_or("Invalid profile")?.clone();
         input.remove("pinId");
@@ -71,7 +71,7 @@ async fn citation(
     if !primary {
         tx.execute(
             r#"INSERT INTO "PinReference" ("pinId",url,title,confidence,reasoning)
- SELECT $1,$2,$3,90,$4 WHERE NOT EXISTS(SELECT 1 FROM "PinReference" WHERE "pinId"=$1 AND url=$2)"#,
+ SELECT $1::int,$2::text,$3::text,90,$4::text WHERE NOT EXISTS(SELECT 1 FROM "PinReference" WHERE "pinId"=$1 AND url=$2::text)"#,
             &[&pin, &link, &title, &reasoning],
         )
         .await?;

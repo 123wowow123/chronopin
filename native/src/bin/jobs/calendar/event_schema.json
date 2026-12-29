@@ -1,0 +1,100 @@
+{
+  "type": "object",
+  "properties": {
+    "performers": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "Person",
+              "PerformingGroup"
+            ]
+          },
+          "url": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "type",
+          "url"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "lowPrice": {
+      "type": [
+        "number",
+        "null"
+      ]
+    },
+    "highPrice": {
+      "type": [
+        "number",
+        "null"
+      ]
+    },
+    "priceCurrency": {
+      "type": "string"
+    },
+    "tiers": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "label": {
+            "type": "string"
+          },
+          "price": {
+            "type": "number"
+          },
+          "note": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "label",
+          "price",
+          "note"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "availability": {
+      "type": "string",
+      "enum": [
+        "",
+        "InStock",
+        "SoldOut",
+        "PreOrder"
+      ]
+    },
+    "onSaleDate": {
+      "type": "string"
+    },
+    "ticketUrl": {
+      "type": "string"
+    },
+    "sourceUrl": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "performers",
+    "lowPrice",
+    "highPrice",
+    "priceCurrency",
+    "tiers",
+    "availability",
+    "onSaleDate",
+    "ticketUrl",
+    "sourceUrl"
+  ],
+  "additionalProperties": false
+}

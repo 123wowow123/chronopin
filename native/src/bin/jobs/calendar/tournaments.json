@@ -1,0 +1,179 @@
+[
+  {
+    "article": "2027 Cricket World Cup",
+    "venue": "Wanderers Stadium",
+    "assumed": true,
+    "body": "International Cricket Council",
+    "bodyWiki": "International_Cricket_Council",
+    "tags": [
+      "Cricket",
+      "World Cup"
+    ]
+  },
+  {
+    "article": "2027 World Athletics Championships",
+    "venue": "Beijing National Stadium",
+    "body": "World Athletics",
+    "bodyWiki": "World_Athletics",
+    "verb": "Open",
+    "tags": [
+      "Athletics"
+    ]
+  },
+  {
+    "article": "2027 Pan American Games",
+    "venue": "National Stadium of Peru",
+    "venueQuery": "Estadio Nacional, Lima, Peru",
+    "body": "Panam Sports",
+    "bodyWiki": "Panam_Sports",
+    "verb": "Open",
+    "tags": [
+      "Multi-sport event"
+    ]
+  },
+  {
+    "article": "2027 Africa Cup of Nations",
+    "venue": "Moi International Sports Centre",
+    "assumed": true,
+    "body": "Confederation of African Football",
+    "bodyWiki": "Confederation_of_African_Football",
+    "tags": [
+      "Football"
+    ]
+  },
+  {
+    "article": "2028 Summer Olympics",
+    "venue": "Los Angeles Memorial Coliseum",
+    "body": "International Olympic Committee",
+    "bodyWiki": "International_Olympic_Committee",
+    "verb": "Open",
+    "tags": [
+      "Olympics",
+      "Multi-sport event"
+    ]
+  },
+  {
+    "article": "2028 Summer Paralympics",
+    "venue": "Los Angeles Memorial Coliseum",
+    "body": "International Paralympic Committee",
+    "bodyWiki": "International_Paralympic_Committee",
+    "verb": "Open",
+    "tags": [
+      "Paralympics",
+      "Multi-sport event"
+    ]
+  },
+  {
+    "article": "2028 ICC Men's T20 World Cup",
+    "venue": "Melbourne Cricket Ground",
+    "assumed": true,
+    "body": "International Cricket Council",
+    "bodyWiki": "International_Cricket_Council",
+    "tags": [
+      "Cricket",
+      "World Cup"
+    ]
+  },
+  {
+    "article": "2030 FIFA World Cup",
+    "venue": "Estadio Centenario",
+    "body": "FIFA",
+    "bodyWiki": "FIFA",
+    "tags": [
+      "Football",
+      "World Cup"
+    ]
+  },
+  {
+    "article": "2030 Winter Olympics",
+    "venue": "Allianz Riviera",
+    "assumed": true,
+    "body": "International Olympic Committee",
+    "bodyWiki": "International_Olympic_Committee",
+    "verb": "Open",
+    "tags": [
+      "Olympics",
+      "Winter sports"
+    ]
+  },
+  {
+    "article": "2030 Commonwealth Games",
+    "venue": "Narendra Modi Stadium",
+    "assumed": true,
+    "body": "Commonwealth Sport",
+    "bodyWiki": "Commonwealth_Sport",
+    "verb": "Open",
+    "tags": [
+      "Multi-sport event"
+    ]
+  },
+  {
+    "article": "2031 Rugby World Cup",
+    "venue": "MetLife Stadium",
+    "assumed": true,
+    "body": "World Rugby",
+    "bodyWiki": "World_Rugby",
+    "tags": [
+      "Rugby union",
+      "World Cup"
+    ]
+  },
+  {
+    "article": "2031 FIFA Women's World Cup",
+    "venue": "MetLife Stadium",
+    "assumed": true,
+    "body": "FIFA",
+    "bodyWiki": "FIFA",
+    "tags": [
+      "Football",
+      "Women's football",
+      "World Cup"
+    ]
+  },
+  {
+    "article": "2032 Summer Olympics",
+    "venue": "Lang Park",
+    "assumed": true,
+    "body": "International Olympic Committee",
+    "bodyWiki": "International_Olympic_Committee",
+    "verb": "Open",
+    "tags": [
+      "Olympics",
+      "Multi-sport event"
+    ]
+  },
+  {
+    "article": "2032 Summer Paralympics",
+    "venue": "Lang Park",
+    "assumed": true,
+    "body": "International Paralympic Committee",
+    "bodyWiki": "International_Paralympic_Committee",
+    "verb": "Open",
+    "tags": [
+      "Paralympics",
+      "Multi-sport event"
+    ]
+  },
+  {
+    "article": "2034 FIFA World Cup",
+    "venue": "King Fahd Sports City",
+    "assumed": true,
+    "body": "FIFA",
+    "bodyWiki": "FIFA",
+    "tags": [
+      "Football",
+      "World Cup"
+    ]
+  },
+  {
+    "article": "2034 Winter Olympics",
+    "venue": "Rice–Eccles Stadium",
+    "body": "International Olympic Committee",
+    "bodyWiki": "International_Olympic_Committee",
+    "verb": "Open",
+    "tags": [
+      "Olympics",
+      "Winter sports"
+    ]
+  }
+]
