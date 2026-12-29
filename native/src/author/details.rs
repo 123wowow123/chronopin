@@ -88,7 +88,7 @@ async fn change(
                             .ok_or(BAD)?,
                     )
                 };
-                if let Some(r)=tx.query_opt(r#"INSERT INTO "Merchant" ("pinId",label,url,price) SELECT $1,$2,$3,$4::float8 WHERE NOT EXISTS(SELECT 1 FROM "Merchant" WHERE "pinId"=$1 AND url=$3) RETURNING id"#,&[&id,&label,&link,&price]).await.map_err(write_error)?{
+                if let Some(r)=tx.query_opt(r#"INSERT INTO "Merchant" ("pinId",label,url,price) SELECT $1,$2::text,$3::text,$4::float8 WHERE NOT EXISTS(SELECT 1 FROM "Merchant" WHERE "pinId"=$1 AND url=$3) RETURNING id"#,&[&id,&label,&link,&price]).await.map_err(write_error)?{
  added.push(json!({"id":r.get::<_,i32>(0),"label":label,"url":link,"price":price}));
  }
             }
