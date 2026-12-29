@@ -28,9 +28,18 @@ services:
       db:
         condition: service_healthy
     command: ["jobs", "create:db"]
+  faiss:
+    image: ${NATIVE_FAISS_IMAGE:-chronopin-faiss:local}
+    profiles: ["search"]
+    volumes:
+      - search-index:/data
   web:
     image: chronopin-native:local
+    env_file:
+      - path: ./.env.providers
+        required: false
     environment:
+      CHRONOPIN_LOCAL_MAIL: ${CHRONOPIN_LOCAL_MAIL:-0}
       DATABASE_URL: postgres://chronopin:${NATIVE_DB_PASSWORD}@db:5432/chronopin
       REDIS_URL: redis://redis:6379
       SESSION_SECRET: ${NATIVE_SESSION_SECRET:?set NATIVE_SESSION_SECRET}
@@ -57,3 +66,4 @@ services:
       retries: 5
 volumes:
   pg:
+  search-index:
