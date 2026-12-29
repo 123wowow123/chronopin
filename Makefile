@@ -1,19 +1,26 @@
-.PHONY: build test image benchmark
+.PHONY: build test image benchmark smoke check-source
 build:
 	cargo build --manifest-path native/Cargo.toml --locked --release --bins
 
-test:
+test: check-source
 	docker build -t chronopin-postgis:17 Docker/postgis
 	sh native/tests/isolated.sh
 	sh native/jobs/test.sh
 	sh native/jobs/test-entertainment.sh
 
-image:
+image: check-source
 	docker build -f native/Dockerfile -t chronopin-native:local .
 	docker run --rm --network none chronopin-native:local sh -ec 'test -x /usr/local/bin/chronopin && test -x /usr/local/bin/jobs && ! command -v node && ! command -v npm'
 
+smoke:
+	sh native/tests/image.sh
+
 benchmark:
-	sh native/bench/run.sh
+	CHRONOPIN_IMAGE="$${CHRONOPIN_IMAGE:-chronopin-native:local}" sh native/bench/run.sh
+
+check-source:
+	@files="$$(find . -type d \( -name .git -o -name .scrape -o -name target \) -prune -o \( -name node_modules -o -name package.json -o -name package-lock.json -o -name pnpm-lock.yaml -o -name yarn.lock -o -name '*.ts' -o -name '*.tsx' -o -name '*.mts' -o -name '*.cts' -o -name '*.cjs' \) -print)" && \
+	test -z "$$files" || { echo "Unexpected Node or TypeScript paths" >&2; echo "$$files" >&2; exit 1; }
 
 .PHONY: archive
 archive:

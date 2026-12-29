@@ -6,6 +6,8 @@ This branch builds the Chronopin web service and jobs CLI in Rust. Axum serves s
 
 ## Run locally
 
-Follow the [local setup](native/README.md) to run the stack. From the checkout root with Docker running, `make test` builds and tests both Rust binaries using disposable services. Run `make image` to build and inspect the application image. Run `make benchmark` after the tests to measure timeline reads with synthetic data.
+Follow the [local setup](native/README.md) to run the stack. From the checkout root with Docker running, `make test` builds and tests both Rust binaries using disposable services. Run `make image` to build and inspect the application image. Run `make smoke` to start the image on an internal Docker network with an empty database and Redis. Run `make benchmark` to measure the [timeline workload](native/bench/README.md) against that image with synthetic data. Both commands clean up their disposable services.
+
+The [Apple login guide](native/README.md#sign-in-with-apple) lists the four credentials and required return URL. The sign-in button stays hidden until configured. The alert worker is opt-in.
 
 No deployment is configured on this branch.
