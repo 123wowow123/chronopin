@@ -42,6 +42,7 @@ mod metadata;
 mod profile;
 mod publisher;
 mod restaurant_admin;
+mod signin;
 mod sky;
 mod source_wiki;
 mod special;
@@ -111,7 +112,7 @@ pub fn routes() -> Router<App> {
         .merge(profile::routes())
         .merge(guides::routes())
         .merge(publisher::routes());
-    locale::routes(pages)
+    locale::routes(pages.route_layer(axum::middleware::from_fn(signin::remember)))
         .route("/api/horoscope", get(publisher::daily))
         .route("/api/horoscope/me", get(publisher::personal))
         .merge(ads::routes())

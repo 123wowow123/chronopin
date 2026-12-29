@@ -158,13 +158,35 @@ async fn subscriptions(
         }
     }
 }
+// Keep audience-scoped events separate from the public pin stream. The
+// receiver must still have the matching session when delivery takes place.
+type Alert = (std::sync::Arc<HashSet<i32>>, std::sync::Arc<V>);
+static ALERTS: LazyLock<broadcast::Sender<Alert>> = LazyLock::new(|| broadcast::channel(128).0);
+pub(super) fn alert(ids: &[i32], payload: &V) {
+    if ALERTS.receiver_count() > 0 {
+        let _ = ALERTS.send((
+            std::sync::Arc::new(ids.iter().copied().collect()),
+            std::sync::Arc::new(payload.clone()),
+        ));
+    }
+}
 async fn counts(app: App, headers: HeaderMap, user: i32, send: mpsc::Sender<Event>) {
     let zone = crate::cookie(&headers, "tz").unwrap_or_else(|| "UTC".into());
+    let mut alerts = ALERTS.subscribe();
     let mut last = (None, None);
     let mut refresh = timer(15);
     let q = Params::from([("limit".into(), "1".into())]);
     loop {
-        refresh.tick().await;
+        tokio::select! {
+        _=refresh.tick()=>{},
+        item=alerts.recv()=>{
+        if let Ok((ids,payload))=item&&ids.contains(&user){
+        if auth::viewer(&app,&headers).await.ok()!=Some(user){break}
+        if send.send(event("alert",&payload)).await.is_err(){break}
+        }
+        continue
+        }
+        }
         // Revalidate long-lived streams before sending any private counters.
         if auth::viewer(&app, &headers).await.ok() != Some(user) {
             break;

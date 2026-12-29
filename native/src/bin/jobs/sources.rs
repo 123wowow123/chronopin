@@ -121,6 +121,8 @@ mod maintenance;
 mod okf;
 #[path = "sources/podcasts.rs"]
 mod podcasts;
+#[path = "sources/replacements.rs"]
+pub(crate) mod replacements;
 #[path = "sources/review.rs"]
 mod review;
 #[path = "sources/trading.rs"]

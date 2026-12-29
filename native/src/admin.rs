@@ -2,7 +2,7 @@ mod company;
 mod filings;
 mod manage;
 mod markets;
-mod push;
+pub(crate) mod push;
 mod table;
 mod traders;
 use crate::{App, db_error, social::actor, timeline};

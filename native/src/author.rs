@@ -274,6 +274,9 @@ async fn save_as(
     tx.commit().await.map_err(db_error)?;
     drop(c);
     timeline::invalidate(&app).await;
+    if pin.is_none() && data["parentId"].is_number() {
+        crate::extra::welcome_thread(&app, id).await;
+    }
     Ok(answer(
         if pin.is_none() { S::CREATED } else { S::OK },
         timeline::detail_for(&app, id, user, None).await?,

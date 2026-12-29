@@ -73,6 +73,7 @@ mod sources;
 pub(crate) mod stocks;
 mod suggestions;
 mod thread;
+pub(crate) use thread::welcome_thread;
 mod transcript;
 mod valuation;
 mod weather;

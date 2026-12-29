@@ -51,7 +51,7 @@ fn build(endpoint: &str, key: &str, auth: &str, body: &V) -> Option<reqwest::Req
     .ok()?;
     reqwest::Request::try_from(message).ok()
 }
-pub(super) async fn send(app: &App, ids: &[i32], body: &V) -> usize {
+pub(crate) async fn send(app: &App, ids: &[i32], body: &V) -> usize {
     if ids.is_empty() || !enabled() {
         return 0;
     }

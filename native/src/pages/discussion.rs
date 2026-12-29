@@ -84,7 +84,10 @@ fn comments(pin: i32, viewer: i32, admin: bool, rows: &Value) -> String {
             r#"<form action="/api/pins/{pin}/comment" method="post" data-request="comment"><label>Add a comment<textarea required name="text" rows="3"></textarea></label><button disabled>Post comment</button><span role="status"></span></form>"#
         );
     } else {
-        html.push_str(r#"<p><a href="/login">Sign in</a> to comment or add a review.</p>"#);
+        let _ = write!(
+            html,
+            r#"<p><a href="/login?redirect=%2Fpin%2F{pin}%23comments">Sign in</a> to comment or add a review.</p>"#
+        );
     }
     for c in rows.as_array().into_iter().flatten() {
         let n = id(c);

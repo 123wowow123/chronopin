@@ -41,7 +41,13 @@ pub(super) fn routes(pages: Router<App>) -> Router<App> {
             .route_layer(from_fn(move |req: Request, next: Next| {
                 dispatch(lang, req, next)
             }));
-        all = all.nest(&format!("/{lang}"), tagged);
+        // Axum nests the root at /es but internal links and GET forms use /es/.
+        all = all.nest(&format!("/{lang}"), tagged).route(
+            &format!("/{lang}/"),
+            get(home).layer(from_fn(move |req: Request, next: Next| {
+                dispatch(lang, req, next)
+            })),
+        );
     }
     all
 }

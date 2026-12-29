@@ -1,0 +1,97 @@
+#!/bin/sh
+# Integration suite with its own disposable PostGIS and no external network.
+# Provide a compiled jobs executable via JOBS_BINARY or the named Cargo volume.
+set -eu
+cd "$(dirname "$0")/../.."
+name=cp-media-test-$$
+db=$name-db
+if [ -n "${JOBS_BINARY:-}" ]; then
+    binary=$JOBS_BINARY:/jobs:ro
+    exe=/jobs
+else
+    binary=${CARGO_VOLUME:-cp-native-build}:/build:ro
+    exe=${JOBS_EXE:-/build/target/release/jobs}
+fi
+cleanup(){
+    docker rm -f "$name-cli" "$db" >/dev/null 2>&1 || :
+    docker network rm "$name" >/dev/null 2>&1 || :
+    docker volume rm "$name" >/dev/null 2>&1 || :
+}
+docker network create --internal "$name" >/dev/null
+trap cleanup EXIT
+trap 'exit 1' INT TERM
+docker volume create "$name" >/dev/null
+docker run -d --rm --name "$db" --network "$name" --tmpfs /var/lib/postgresql/data:rw,size=768m \
+    -e POSTGRES_DB=test -e POSTGRES_HOST_AUTH_METHOD=trust chronopin-postgis:17 >/dev/null
+n=0
+until docker exec "$db" pg_isready -h 127.0.0.1 -U postgres -d test >/dev/null 2>&1; do
+    n=$((n+1))
+    [ "$n" -lt 60 ] || exit 1
+    sleep 1
+done
+sql(){ docker exec -i "$db" psql -v ON_ERROR_STOP=1 -U postgres -d test -At "$@"; }
+docker run --rm -d --name "$name-cli" --network "$name" -v "$binary" \
+      -v "$PWD/scripts/industry:/repo/scripts/industry:ro" \
+      -v "$PWD/scripts/db/schema:/repo/scripts/db/schema:ro" \
+      -v "$PWD/src/server/data:/repo/src/server/data:ro" \
+      -v "$name:/fixtures" -w /repo -e "DATABASE_URL=postgres://postgres@$db/test" \
+      -e CHRONOPIN_OFFLINE=1 -e SESSION_SECRET=test-secret-never-deployed -e "RUN=$exe" alpine sleep infinity >/dev/null
+cli(){ docker exec -i "$name-cli" sh -eu; }
+cli <<'SCRIPT'
+"$RUN" create:db
+SCRIPT
+sql <<'SQL'
+INSERT INTO "User"(id,"userName","firstName","lastName",email)
+VALUES (150,'example','Example','User','media@example.com');
+INSERT INTO "Pin"(id,"userId",title,"dateConfidence","allDay","utcStartDateTime","sourceUrl")
+VALUES (1,150,'Example','scheduled',true,'2026-10-08','https://store.steampowered.com/app/123/');
+INSERT INTO "PinTag"("pinId",name,kind,source) VALUES (1,'Gaming','category','user');
+SQL
+cli <<'SCRIPT'
+cd /fixtures
+echo '{"123":{"type":"game","name":"Example","comingSoon":true,"demo":124,"platforms":["windows"],"descriptors":[],"maturityRating":"E","price":10}}' >cache.json
+"$RUN" players:backfill --plan plan.json --cache cache.json
+printf '%s\n' '{"https://store.steampowered.com/app/123/":"<script type=\"application/ld+json\">{\"offers\":{\"priceCurrency\":\"USD\",\"price\":12}}</script>"}' >listing.json
+cat > findings.json <<'DATA'
+[{"pinId":1,"video":{"url":"https://www.youtube.com/watch?v=01234567890","authorName":"Example","authorUrl":"https://www.youtube.com/@example"},"episodes":{"episodeCount":2,"episodeStatus":"complete"},"ratings":[{"source":"IMDb","score":8,"scoreMax":10,"url":"https://www.imdb.com/title/tt1234567/"}],"awards":[{"body":"Example","award":"Best","year":2026,"work":"Example","result":"won","sourceUrl":"https://example.org/awards"}],"references":[{"title":"Example","url":"https://polymarket.com/event/example"}],"merchants":[{"label":"Fandango","url":"https://www.fandango.com/example"}],"market":{"site":"Metacritic","score":75,"url":"https://kalshi.com/example","settled":true}}]
+DATA
+echo '{"points":[{"pinId":1,"price":1,"elo":42,"year":2026}]}' >chart.json
+echo "<table aria-labelledby=history><tr><th>Model<th>$(date -u '+%b %d, %Y')<th>Change<tr><td>16GB DDR4<td>\$50<td>+</table>" > prices.html
+mkdir store
+echo iVBORw0KGgoAAAANSUhEUgAAAyAAAAHCAQAAAAA/GJBlAAAAQ0lEQVR4nO3BgQAAAADDoPlTX+EAVQEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAvAaxigABBuORigAAAABJRU5ErkJggg== | base64 -d >fixture.png
+echo '[{"pinId":1,"pageUrl":"https://example.org/story","imageUrl":"https://example.org/photo.png","credit":"Example","file":"fixture.png"}]' >images.json
+for i in 1 2; do
+ "$RUN" media:top-up --file images.json --dir store --apply
+ "$RUN" players:backfill --apply plan.json
+ "$RUN" merchants:steam --cache cache.json --apply
+ "$RUN" games:info --cache cache.json --apply
+ "$RUN" merchants:prices --file listing.json --all --apply
+ for cmd in media:screen games:markets media:awards media:score-markets merchants:movies; do
+   "$RUN" "$cmd" --file findings.json --apply
+ done
+ "$RUN" models:frontier-tag --file chart.json --apply
+ "$RUN" jobs:prices --file prices.html --feed ram --apply
+done
+echo '<item><title>Example</title><ht:approx_traffic>200+</ht:approx_traffic></item>' >trend.xml
+"$RUN" trends:discover --all --file trend.xml
+echo '<h3 id="2026-02-02-name">Ends</h3><table><tr><td>May 3, 2026</td><td>Model-X</td></tr></table>' >retire.html
+"$RUN" ai:retirements --file retire.html --from 2026-01-01
+echo '{"markets":[{"event_ticker":"KXWTI-26DEC31","close_time":"2026-12-31T17:00:00Z","expiration_value":"60","status":"finalized"}]}' >oil.json
+"$RUN" commodities:oil --file oil.json
+"$RUN" series:attach --source fred --series CPIAUCSL --id 1 --remove --apply
+SCRIPT
+sql <<'SQL'
+DO $$ BEGIN
+ ASSERT (SELECT count(*) FROM "PinSteamApp")=2, 'game and demo';
+ ASSERT (SELECT count(*) FROM "Merchant")=2, 'stores';
+ ASSERT EXISTS(SELECT 1 FROM "Merchant" WHERE label='Steam' AND price=12), 'Steam price';
+ ASSERT (SELECT count(*) FROM "PinGameInfo")=1, 'game info';
+ ASSERT (SELECT count(*) FROM "PinRating")=2, 'ratings';
+ ASSERT (SELECT count(*) FROM "PinReference")=1, 'market';
+ ASSERT (SELECT count(*) FROM "PinAward")=1, 'award';
+ ASSERT (SELECT count(*) FROM "PinMedium")=2, 'video';
+ ASSERT (SELECT "episodeCount" FROM "Pin" WHERE id=1)=2, 'episodes';
+ ASSERT (SELECT count(*) FROM "PinTag" WHERE name='Frontier Model')=1, 'model';
+ ASSERT EXISTS(SELECT 1 FROM "IndustryForecast" WHERE slug='pc-retail-ram' AND jsonb_array_length(snapshot::jsonb->0->'points')=1), 'history';
+END $$;
+SQL

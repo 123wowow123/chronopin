@@ -111,7 +111,7 @@ async fn suggest(db: &mut Client, selected: Option<i32>, dry: bool) -> Job<()> {
     Ok(())
 }
 async fn context(db: &Client, id: i32) -> Job<Option<V>> {
-    Ok(db.query_opt(r#"SELECT jsonb_build_object('title',title,'description',left(description,3000),'sourceUrl',"sourceUrl",'start',"utcStartDateTime",'end',"utcEndDateTime",'allDay',"allDay",'dateConfidence',"dateConfidence",'version',p.xmin::text,
+    Ok(db.query_opt(r#"SELECT jsonb_build_object('title',title,'company',(SELECT name FROM "Company" WHERE id=p."companyId"),'description',left(description,3000),'sourceUrl',"sourceUrl",'start',"utcStartDateTime",'end',"utcEndDateTime",'allDay',"allDay",'dateConfidence',"dateConfidence",'version',p.xmin::text,
  'references',coalesce((SELECT jsonb_agg(jsonb_build_object('url',r.url,'title',r.title,'startDate',r."startDate",'endDate',r."endDate",'publishedDate',r."publishedDate",'confidence',r.confidence,'reasoning',r.reasoning) ORDER BY r.id) FROM "PinReference" r WHERE r."pinId"=p.id),'[]'))
  FROM "Pin" p WHERE id=$1 AND "utcDeletedDateTime" IS NULL"#,&[&id]).await?.map(|r|r.get(0)))
 }
@@ -222,13 +222,26 @@ async fn feedback(db: &mut Client, args: &[String]) -> Job<()> {
             }
             (reply, p.model.as_str(), Some(seen))
         };
+        let fresh = refs(&v, verified.as_ref());
+        let need = shown
+            .iter()
+            .filter(|m| {
+                m["kind"] == "picture"
+                    && array(&v["media"]).iter().any(|f| {
+                        matches!(txt(f, "problem"), "poor" | "wrong")
+                            && research::label(f) == m["label"]
+                    })
+            })
+            .count();
+        let available =
+            replacements::prepare(db, pin, &ctx, &fresh, &v, need, provider.as_ref()).await?;
         let reason = txt(&v, "verdictReasoning")
             .chars()
             .take(4000)
             .collect::<String>();
         let tx = db.transaction().await?;
         if tx.query_opt(r#"SELECT f.id FROM "AiFeedback" f JOIN "Pin" p ON p.id=f."pinId" WHERE f.id=$1 AND f.xmin::text=$2 AND p.xmin::text=$3 AND f.status='open' AND p."utcDeletedDateTime" IS NULL FOR UPDATE OF f,p"#,&[&n,&r.get::<_,&str>(5),&txt(&ctx,"version")]).await?.is_none(){continue}
-        let fresh = refs(&v, verified.as_ref());
+
         let mut added = if let Some(user) = r.get::<_, Option<i32>>(4) {
             feed::add(&tx, pin, user, None, &fresh, wiki_key).await?
         } else {
@@ -237,7 +250,7 @@ async fn feedback(db: &mut Client, args: &[String]) -> Job<()> {
         for a in &mut added {
             *a = json!({"url":a["url"],"title":a["title"],"confidence":a["confidence"]});
         }
-        let media = demote(&tx, pin, &shown, &v).await?;
+        let media = demote(&tx, pin, &shown, &v, &available).await?;
         let status = if added.is_empty() && media.is_none() {
             "dismissed"
         } else {
@@ -267,7 +280,13 @@ async fn feedback(db: &mut Client, args: &[String]) -> Job<()> {
     );
     Ok(())
 }
-async fn demote(tx: &Transaction<'_>, pin: i32, shown: &[V], v: &V) -> Job<Option<V>> {
+async fn demote(
+    tx: &Transaction<'_>,
+    pin: i32,
+    shown: &[V],
+    v: &V,
+    available: &[replacements::Candidate],
+) -> Job<Option<V>> {
     let mut seen = HashSet::new();
     let mut changes = vec![];
     for f in array(&v["media"]) {
@@ -291,11 +310,36 @@ async fn demote(tx: &Transaction<'_>, pin: i32, shown: &[V], v: &V) -> Job<Optio
     if changes.is_empty() {
         return Ok(None);
     }
+    let mut pictures = changes
+        .iter()
+        .filter(|c| {
+            shown
+                .iter()
+                .any(|m| m["mediumId"] == c["mediumId"] && m["kind"] == "picture")
+        })
+        .collect::<Vec<_>>();
+    pictures.sort_by(|a, b| {
+        a["weight"]
+            .as_f64()
+            .unwrap_or(1.)
+            .total_cmp(&b["weight"].as_f64().unwrap_or(1.))
+    });
+    let added = replacements::attach(tx, pin, available, pictures.len()).await?;
+    let replaced = pictures
+        .into_iter()
+        .take(added.len())
+        .filter_map(|m| m["mediumId"].as_i64())
+        .collect::<HashSet<_>>();
     for c in &mut changes {
         let id = c["mediumId"].as_i64().unwrap() as i32;
-        c["dropped"]=(tx.execute(r#"UPDATE "PinMedium" pm SET "utcDeletedDateTime"=now() FROM "Medium" m WHERE pm."pinId"=$1 AND pm."mediumId"=$2 AND pm."utcDeletedDateTime" IS NULL AND pm.weight<=0.25 AND m.id=pm."mediumId" AND (m.type<>'1' OR EXISTS(SELECT 1 FROM "PinMedium" x JOIN "Medium" y ON y.id=x."mediumId" WHERE x."pinId"=$1 AND x."mediumId"<>$2 AND y.type='1' AND coalesce(x.weight,1)>0.25 AND x."utcDeletedDateTime" IS NULL))"#,&[&pin,&id]).await?==1).into();
+        c["dropped"]=(tx.execute(r#"UPDATE "PinMedium" pm SET "utcDeletedDateTime"=now() FROM "Medium" m WHERE pm."pinId"=$1 AND pm."mediumId"=$2 AND pm."utcDeletedDateTime" IS NULL AND ($3 OR pm.weight<=0.25) AND m.id=pm."mediumId" AND (m.type<>'1' OR EXISTS(SELECT 1 FROM "PinMedium" x JOIN "Medium" y ON y.id=x."mediumId" WHERE x."pinId"=$1 AND x."mediumId"<>$2 AND y.type='1' AND coalesce(x.weight,1)>0.25 AND x."utcDeletedDateTime" IS NULL))"#,&[&pin,&id,&replaced.contains(&(id as i64))]).await?==1).into();
     }
-    Ok(Some(json!({"demoted":changes,"added":[]})))
+    tx.execute(
+        r#"UPDATE "Pin" SET "utcUpdatedDateTime"=now() WHERE id=$1"#,
+        &[&pin],
+    )
+    .await?;
+    Ok(Some(json!({"demoted":changes,"added":added})))
 }
 #[cfg(test)]
 mod tests {

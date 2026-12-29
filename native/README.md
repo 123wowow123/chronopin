@@ -49,6 +49,7 @@ Isolated tests use local keys and fixtures for client signing, identity validati
 docker build -t chronopin-postgis:17 Docker/postgis
 sh native/tests/isolated.sh
 sh native/jobs/test.sh
+sh native/jobs/test-entertainment.sh
 sh native/bench/run.sh
 ```
 

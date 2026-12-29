@@ -211,11 +211,79 @@ async fn accept(
     tx.commit().await.map_err(db_error)?;
     drop(db);
     crate::timeline::invalidate(&app).await;
+    welcome_thread(&app, id).await;
     Ok(private(json!({"parentId":requested})))
+}
+fn thread_body(locale: &str) -> &'static str {
+    match locale.split(['-', '_']).next().unwrap_or("en") {
+        "ar" => "جديد · سلسلة تراقبها",
+        "de" => "Neu · ein Thread, den du beobachtest",
+        "es" => "Nuevo · un hilo que sigues",
+        "fr" => "Nouveau · un fil que vous suivez",
+        "hi" => "नया · एक थ्रेड जिसे आप देख रहे हैं",
+        "id" => "Baru di utas yang Anda pantau",
+        "it" => "Nuovo · un thread che segui",
+        "ja" => "新着 · ウォッチ中のスレッド",
+        "ko" => "새 핀 · 지켜보는 스레드",
+        "ms" => "Baharu dalam utas yang anda tonton",
+        "pt" => "Novo · uma thread que você acompanha",
+        "ru" => "Новое · отслеживаемая цепочка",
+        "th" => "ใหม่ · เธรดที่คุณติดตาม",
+        "vi" => "Mới trong một chuỗi bạn đang quan sát",
+        "zh" => "新内容 · 你关注的串",
+        _ => "New in a thread you watch",
+    }
+}
+pub(crate) async fn welcome_thread(app: &App, id: i32) {
+    let Ok(db) = app.pool.get().await else { return };
+    let rows = match db.query(include_str!("welcome.sql"), &[&id]).await {
+        Ok(rows) => rows,
+        Err(e) => {
+            db_error(e);
+            return;
+        }
+    };
+    drop(db);
+    let Some(first) = rows.first() else { return };
+    let title: &str = first.get(2);
+    let image = first
+        .get::<_, Option<&str>>(3)
+        .filter(|name| {
+            name.bytes()
+                .all(|b| b.is_ascii_alphanumeric() || b"/._-".contains(&b))
+                && !name.starts_with('/')
+                && !name.contains("..")
+        })
+        .map(|name| {
+            let base = std::env::var("NEXT_PUBLIC_THUMB_URL_PREFIX")
+                .unwrap_or_else(|_| "https://img.chronopin.com/thumb/".into());
+            format!("{}/{name}", base.trim_end_matches('/'))
+        });
+    let mut recipients = HashMap::<_, Vec<i32>>::new();
+    for r in &rows {
+        recipients
+            .entry(thread_body(r.get::<_, Option<&str>>(1).unwrap_or("en")))
+            .or_default()
+            .push(r.get(0));
+    }
+    for (body, ids) in recipients {
+        let payload = json!({"pinId":id,"type":"thread","title":title,"body":body,"url":crate::pages::pin_path(id,title),"image":image,"tag":format!("pin-{id}-thread")});
+        super::live::alert(&ids, &payload);
+        let app = app.clone();
+        tokio::spawn(async move {
+            crate::admin::push::send(&app, &ids, &payload).await;
+        });
+    }
 }
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn thread_locale_fallback() {
+        assert_eq!(thread_body("fr-CA"), thread_body("fr"));
+        assert_ne!(thread_body("fr"), thread_body("en"));
+        assert_eq!(thread_body("unknown"), thread_body("en"));
+    }
     #[test]
     fn same_day_prefers_latest_eligible_version() {
         let mut rows = vec![];
