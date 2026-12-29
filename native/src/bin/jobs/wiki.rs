@@ -1,4 +1,4 @@
-use super::*;
+use serde_json::{Value, json};
 use unicode_normalization::UnicodeNormalization;
 const ROOT: &str = "https://www.chronopin.com";
 const NOTICE: &str = "A sector match identifies a possible conflict for further review. It does not establish wrongdoing. Membership reflects current seats.";
@@ -104,7 +104,7 @@ impl Page {
         json!({"page":page,"title":self.title,"sources":self.sources})
     }
 }
-fn company(c: &Value) -> Value {
+pub(super) fn company(c: &Value) -> Value {
     let name = text(&c["name"]);
     let mut page = Page {
         title: name.into(),
@@ -196,7 +196,7 @@ fn company(c: &Value) -> Value {
         tags,
     )
 }
-fn committee(c: &Value, about: &Value) -> Value {
+pub(super) fn committee(c: &Value, about: &Value) -> Value {
     let id = text(&c["id"]);
     let name = text(&c["name"]);
     let chamber = text(&c["chamber"]);
@@ -272,7 +272,7 @@ fn committee(c: &Value, about: &Value) -> Value {
         tags,
     )
 }
-fn filing(data: &Value) -> Value {
+pub(super) fn filing(data: &Value) -> Value {
     let rows = items(data);
     let head = &rows[0];
     let who = text(&head["filer"]);
@@ -345,72 +345,6 @@ fn filing(data: &Value) -> Value {
         tags,
     )
 }
-pub(super) async fn run(db: &mut Client, cmd: &str, args: &[String]) -> Result<()> {
-    let companies = cmd == "companies:wiki";
-    let f = if companies {
-        parse(args, &["dry-run"], &["id"])?
-    } else {
-        parse(args, &["dry-run", "committees", "filings"], &[])?
-    };
-    let dry = f.contains_key("dry-run");
-    let tx = db.transaction().await?;
-    if companies {
-        let sectors: Value = serde_json::from_str(include_str!("ticker_sectors.json"))?;
-        let only = f.get("id").map(|s| s.parse::<i32>()).transpose()?;
-        let rows = tx
-            .query(include_str!("company_facts.sql"), &[&only, &sectors])
-            .await?;
-        for row in &rows {
-            let id: i32 = row.get(0);
-            let data = company(&row.get(1));
-            if !dry {
-                tx.execute(r#"INSERT INTO "CompanyWiki" ("companyId",page,sources,"wikiVersion","utcBuiltDateTime") VALUES ($1,$2,$3,1,now())
- ON CONFLICT ("companyId") DO UPDATE SET page=excluded.page,sources=excluded.sources,"wikiVersion"=1,"utcBuiltDateTime"=now()"#,&[&id,&data["page"].as_str(),&data["sources"]]).await?;
-            }
-        }
-        println!(
-            "{} company wikis {}",
-            rows.len(),
-            if dry { "checked" } else { "built" }
-        );
-    } else {
-        let about: Value = serde_json::from_str(include_str!("committee_about.json"))?;
-        let both = !f.contains_key("committees") && !f.contains_key("filings");
-        for (kind, field, sql) in [
-            (
-                "committee",
-                "committees",
-                include_str!("committee_facts.sql"),
-            ),
-            ("filing", "filings", include_str!("filing_facts.sql")),
-        ] {
-            if !both && !f.contains_key(field) {
-                continue;
-            }
-            let rows = tx.query(sql, &[]).await?;
-            for row in &rows {
-                let key: &str = row.get(0);
-                let v: Value = row.get(1);
-                let data = if kind == "committee" {
-                    committee(&v, &about)
-                } else {
-                    filing(&v)
-                };
-                if !dry {
-                    tx.execute(r#"INSERT INTO "GovWiki" (kind,key,title,page,sources,"wikiVersion","utcBuiltDateTime") VALUES ($1,$2,left($3,300),$4,$5,1,now())
- ON CONFLICT (kind,key) DO UPDATE SET title=excluded.title,page=excluded.page,sources=excluded.sources,"wikiVersion"=1,"utcBuiltDateTime"=now()"#,&[&kind,&key,&data["title"].as_str(),&data["page"].as_str(),&data["sources"]]).await?;
-                }
-            }
-            println!(
-                "{} {kind} wikis {}",
-                rows.len(),
-                if dry { "checked" } else { "built" }
-            );
-        }
-    }
-    tx.commit().await?;
-    Ok(())
-}
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -432,4 +366,53 @@ mod tests {
         assert!(text(&v["page"]).contains("possible-conflict"));
         assert!(text(&v["page"]).contains(NOTICE));
     }
+}
+
+pub(crate) async fn rebuild(
+    tx: &tokio_postgres::Transaction<'_>,
+    kind: &str,
+    key: &str,
+) -> Result<bool, String> {
+    let error = |e: tokio_postgres::Error| e.to_string();
+    if kind == "company" {
+        let id = key.parse::<i32>().map_err(|e| e.to_string())?;
+        let sectors: Value =
+            serde_json::from_str(include_str!("ticker_sectors.json")).map_err(|e| e.to_string())?;
+        let Some(row) = tx
+            .query_opt(include_str!("company_facts.sql"), &[&id, &sectors])
+            .await
+            .map_err(error)?
+        else {
+            return Ok(false);
+        };
+        let data = company(&row.get(1));
+        tx.execute(r#"INSERT INTO "CompanyWiki" ("companyId",page,sources,"wikiVersion","utcBuiltDateTime") VALUES ($1,$2,$3,1,now())
+ ON CONFLICT ("companyId") DO UPDATE SET page=excluded.page,sources=excluded.sources,"wikiVersion"=1,"utcBuiltDateTime"=now()"#,&[&id,&data["page"].as_str(),&data["sources"]]).await.map_err(error)?;
+    } else {
+        let sql = match kind {
+            "filing" => include_str!("filing_facts.sql").replace(
+                "FROM trades t GROUP BY",
+                r#"FROM trades t WHERE chamber||':'||"filingId"=$1 GROUP BY"#,
+            ),
+            "committee" => include_str!("committee_facts.sql")
+                .replace("ORDER BY g.id", "WHERE g.id=$1 ORDER BY g.id"),
+            _ => return Err("Unknown wiki kind".into()),
+        };
+        let Some(row) = tx.query_opt(&sql, &[&key]).await.map_err(error)? else {
+            return Ok(false);
+        };
+        let v: Value = row.get(1);
+        let data = if kind == "committee" {
+            committee(
+                &v,
+                &serde_json::from_str(include_str!("committee_about.json"))
+                    .map_err(|e| e.to_string())?,
+            )
+        } else {
+            filing(&v)
+        };
+        tx.execute(r#"INSERT INTO "GovWiki" (kind,key,title,page,sources,"wikiVersion","utcBuiltDateTime") VALUES ($1,$2,left($3,300),$4,$5,1,now())
+ ON CONFLICT (kind,key) DO UPDATE SET title=excluded.title,page=excluded.page,sources=excluded.sources,"wikiVersion"=1,"utcBuiltDateTime"=now()"#,&[&kind,&key,&data["title"].as_str(),&data["page"].as_str(),&data["sources"]]).await.map_err(error)?;
+    }
+    Ok(true)
 }

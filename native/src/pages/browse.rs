@@ -190,7 +190,7 @@ pub(super) async fn sidebar(app: &App) -> Result<String> {
             let _ = write!(out, "<section><h2>{title}</h2>{links}</section>");
         }
     }
-    out.push_str("</aside>");
+    out.push_str(r#"<div data-placement="timeline-side"></div></aside>"#);
     Ok(out)
 }
 

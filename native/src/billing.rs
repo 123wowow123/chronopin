@@ -162,7 +162,7 @@ async fn session(State(app): State<App>, h: HeaderMap, uri: Uri, body: Bytes) ->
     let mut customer = user[kind].clone();
     let mut subscription = !wechat;
     let mut target = id;
- let mut ad_version=V::Null;
+    let mut ad_version = V::Null;
     let mut success = success.to_string();
     let mut metadata = json!({meta:id.to_string()});
     if kind == "ad" {
@@ -185,8 +185,8 @@ async fn session(State(app): State<App>, h: HeaderMap, uri: Uri, body: Bytes) ->
             if user["verified"] != true {
                 return Err(S::FORBIDDEN);
             }
-            ad_version=ad["utcUpdatedDateTime"].clone();
- if ad["status"] != "draft" || ad["needsRefund"]==true {
+            ad_version = ad["utcUpdatedDateTime"].clone();
+            if ad["status"] != "draft" || ad["needsRefund"] == true {
                 return Err(CONFLICT);
             }
             amount = ad_price(&ad)?;
@@ -265,11 +265,13 @@ async fn session(State(app): State<App>, h: HeaderMap, uri: Uri, body: Bytes) ->
         }
         stripe("checkout/sessions", Some(form)).await?
     };
-    if kind=="ad"&&!portal{
- let session=response["id"].as_str().ok_or(OFF)?;
- let count=app.pool.get().await.map_err(db_error)?.execute(r#"UPDATE "SponsoredAd" SET "stripeSessionId"=$1 WHERE id=$2 AND "userId"=$3 AND status='draft' AND "needsRefund" IS NOT TRUE AND to_jsonb("utcUpdatedDateTime")=$4"#,&[&session,&target,&id,&ad_version]).await.map_err(db_error)?;
- if count!=1{return Err(CONFLICT)}
- }
+    if kind == "ad" && !portal {
+        let session = response["id"].as_str().ok_or(OFF)?;
+        let count=app.pool.get().await.map_err(db_error)?.execute(r#"UPDATE "SponsoredAd" SET "stripeSessionId"=$1 WHERE id=$2 AND "userId"=$3 AND status='draft' AND "needsRefund" IS NOT TRUE AND to_jsonb("utcUpdatedDateTime")=$4"#,&[&session,&target,&id,&ad_version]).await.map_err(db_error)?;
+        if count != 1 {
+            return Err(CONFLICT);
+        }
+    }
     Ok(Json(json!({"url":response["url"].as_str().ok_or(OFF)?})))
 }
 #[test]

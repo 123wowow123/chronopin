@@ -59,6 +59,16 @@ for feed in tag/ai company/apple thread/1558;do
   request -f "$base/calendar/$feed.ics" | grep '^END:VCALENDAR' >/dev/null
 done
 status calendar/unknown/test.ics 404
+check "pins/autocomplete?q=Tag%3Aconf" '.tags | any(.name=="Confirmed")'
+check "pins/autocomplete?q=Company%3AApp" '.companies|length>0'
+check "pins/autocomplete?q=misconduct%3A%3E3" '.people|length>0'
+check "pins/autocomplete?q=Hallow" '.holidays|any(.name=="Halloween")'
+check "pins/autocomplete?q=Solstice" '.holidays|any(.kind=="astronomy")'
+for view in top upcoming discounts iconic courts trucks new; do
+ check "restaurants/guide?region=san-diego&view=$view" 'has("details") and (.items|length)<=25 and (.total>=0)'
+done
+status 'restaurants/guide?region=unknown&view=top' 404
+status 'restaurants/guide?region=san-diego' 400
 check push 'has("publicKey")'
 for path in place/autocomplete place/reverse podcasts/search pins/duplicates pins/1/duplicates pins/1/ai-feedback own-tickers move-alerts people/sidebar pins/1/subthread pins/sentiments; do status "$path" 401; done
 status stocks/AAPL 404

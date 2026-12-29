@@ -48,7 +48,12 @@ const SPECS: &[Spec] = &[
 ];
 pub fn routes() -> Router<App> {
     let mut r = Router::new();
-    for &spec in SPECS.iter().chain(measurements::SPECS) {
+    for &spec in SPECS
+        .iter()
+        .chain(measurements::SPECS)
+        .chain(collections::SPECS)
+        .chain(collections::RECORDS)
+    {
         r = r.route(
             &format!("/api/pins/{{id}}/{}", spec.0),
             put(
@@ -212,6 +217,30 @@ async fn write(app: App, h: HeaderMap, id: i32, spec: Spec, body: Option<V>) -> 
         return Err(DENIED);
     }
     let (kind, table, _) = spec;
+    if !admin && matches!(kind, "market-impact" | "forecast") {
+        return Err(DENIED);
+    }
+    if let Some(b) = &body
+        && collections::SPECS.contains(&spec)
+    {
+        let values = collections::replace(&tx, id, spec, b).await?;
+        tx.commit().await.map_err(db_error)?;
+        drop(db);
+        timeline::invalidate(&app).await;
+        if kind == "players" {
+            let res = crate::extra::forecasts::players(State(app), Path(id)).await?;
+            let bytes = axum::body::to_bytes(res.into_body(), 4 * 1024 * 1024)
+                .await
+                .map_err(|_| S::BAD_GATEWAY)?;
+            let players: V = if bytes.is_empty() {
+                json!([])
+            } else {
+                serde_json::from_slice(&bytes).map_err(|_| S::BAD_GATEWAY)?
+            };
+            return Ok(answer(S::OK, json!({"apps":values,"players":players})));
+        }
+        return crate::api::read_resource(&app, id, kind).await;
+    }
     if let Some(b) = &body {
         let old = tx
             .query_opt(
@@ -224,6 +253,18 @@ async fn write(app: App, h: HeaderMap, id: i32, spec: Spec, body: Option<V>) -> 
             .unwrap_or(V::Null);
         let data = if measurements::SPECS.contains(&spec) {
             measurements::validate(kind, b)?
+        } else if collections::RECORDS.contains(&spec) {
+            if kind == "game-info" && b.get("ratings").is_some() {
+                children::write(
+                    &tx,
+                    id,
+                    actor,
+                    owner.unwrap_or(actor),
+                    &json!({"ratings":b["ratings"]}),
+                )
+                .await?;
+            }
+            collections::record(kind, b, &old)?
         } else {
             validate(spec, b, &old)?
         };

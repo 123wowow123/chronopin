@@ -424,4 +424,36 @@ grep 'NoMatchForFixture' results/sweep-unmatched.json
 grep '"open": 1' results/sweep-people.json
 "$RUN" people:notes results/sweep-notes.json --dry-run
 SCRIPT
+sql <<'SQL'
+INSERT INTO "User" ("userName","firstName","lastName") VALUES ('@TravelDesk','Travel','Desk');
+SQL
+cli <<'SCRIPT'
+"$RUN" activities:seed --cities austin --dry-run | grep 'pins would be added'
+"$RUN" activities:seed --cities austin | grep 'pins added'
+"$RUN" activities:seed --cities austin | grep '^0 pins added, .* linked, 0 photos attached'
+"$RUN" db:check-pin-cache
+SCRIPT
+sql <<'SQL'
+DO $$
+BEGIN
+IF NOT EXISTS (SELECT 1 FROM "Pin" p JOIN "User" u ON u.id=p."userId" JOIN "PinReference" r ON r."pinId"=p.id JOIN "PinTag" t ON t."pinId"=p.id JOIN "PinMedium" m ON m."pinId"=p.id WHERE u."userName"='@TravelDesk' AND p.location IS NOT NULL AND t.name='Seasonal' AND r.confidence=85) THEN RAISE EXCEPTION 'Missing activity evidence'; END IF;
+END $$;
+SQL
+sql <<'SQL'
+INSERT INTO "PinView" ("pinId",viewer) VALUES(31,'u:20') ON CONFLICT DO NOTHING;
+SQL
+cli <<'SCRIPT'
+export CHRONOPIN_OFFLINE=1
+"$RUN" user-wiki:build --user 20 --out /fixtures/private-wiki | grep '1 user wikis built'
+test -s /fixtures/private-wiki/users/20-partner.md
+grep '/pin/31/updated' /fixtures/private-wiki/users/20-partner.md
+"$RUN" restaurants:seed --user-id 20 --regions san-diego --dry-run >/fixtures/dining.json
+grep -q '"dryRun":true' /fixtures/dining.json
+"$RUN" restaurants:specials:seed --dry-run
+"$RUN" restaurants:specials:seed
+"$RUN" restaurants:specials:seed | grep '0 inserted'
+"$RUN" restaurants:special-pins --region san-diego >/fixtures/missing
+grep 'require reviewed' /fixtures/missing
+SCRIPT
+[ "$(sql -c 'SELECT profile->'\''clicked'\''->>0 FROM "UserWiki" WHERE "userId"=20')" = 31 ]
 echo 'Rust job integration checks passed'

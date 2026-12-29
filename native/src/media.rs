@@ -23,10 +23,14 @@ const OFF: S = S::SERVICE_UNAVAILABLE;
 const MISSING: S = S::NOT_FOUND;
 const MB: usize = 1024 * 1024;
 const LARGE: S = S::PAYLOAD_TOO_LARGE;
+mod import;
+mod products;
 mod reviews;
 static SLOTS: tokio::sync::Semaphore = tokio::sync::Semaphore::const_new(2);
 pub fn routes() -> Router<App> {
     Router::new()
+        .merge(import::routes())
+        .merge(products::routes())
         .route(
             "/api/pins/{id}/reviews",
             put(reviews::save)

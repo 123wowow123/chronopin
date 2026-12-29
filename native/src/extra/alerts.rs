@@ -19,7 +19,7 @@ pub(super) fn routes() -> Router<App> {
             post(subscription).delete(subscription),
         )
 }
-fn read(headers: &HeaderMap, body: &[u8]) -> Result<V> {
+pub(super) fn read(headers: &HeaderMap, body: &[u8]) -> Result<V> {
     let mime = headers
         .get(header::CONTENT_TYPE)
         .and_then(|v| v.to_str().ok())

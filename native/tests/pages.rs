@@ -414,6 +414,8 @@ async fn render_legacy_pages() {
     assert!(result["venuesValidated"].as_u64().unwrap() > 100);
     assert_eq!(result["pinsAdded"], json!([]));
     assert!(!result["pinsWouldAdd"].as_array().unwrap().is_empty());
+    ad_cycle(&client, &admin, &reader, &db).await;
+    translation_cycle(&client, &admin, &reader, &db).await;
 }
 
 async fn assert_pin_visibility(client: &Client, token: &str, expected: bool) {
@@ -432,5 +434,340 @@ async fn assert_pin_visibility(client: &Client, token: &str, expected: bool) {
             .iter()
             .any(|p| p["id"] == 994001);
         assert_eq!(visible, expected, "{endpoint} visibility mismatch");
+    }
+}
+
+async fn ad_cycle(client: &Client, admin: &str, user: &str, db: &tokio_postgres::Client) {
+    let own = format!("{SERVER}/api/advertise/ads");
+    let moderation = format!("{SERVER}/api/admin/sponsored-ads");
+    // A fixture account in the disposable test DB, never a deployed ad.
+    db.batch_execute(
+        r#"UPDATE "User" SET "emailVerifiedDateTime"=now() WHERE id=994002;
+ DELETE FROM "SponsoredAd" WHERE "userId"=994002 AND url='https://campaign.invalid/start';"#,
+    )
+    .await
+    .unwrap();
+    let fields = json!({"title":"Campaign","body":"Launch","impressions":1000,"url":"https://campaign.invalid/start","priceCents":1,"status":"active"});
+    assert_eq!(
+        client
+            .get(&moderation)
+            .bearer_auth(user)
+            .send()
+            .await
+            .unwrap()
+            .status(),
+        403
+    );
+    assert_eq!(
+        client
+            .post(&moderation)
+            .bearer_auth(user)
+            .json(&fields)
+            .send()
+            .await
+            .unwrap()
+            .status(),
+        403
+    );
+    let created = client
+        .post(&own)
+        .bearer_auth(user)
+        .json(&fields)
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(created.status(), 201);
+    let campaign = created.json::<Value>().await.unwrap();
+    assert_eq!(campaign["status"], "draft");
+    assert_eq!(campaign["priceCents"], 500);
+    let id = campaign["id"].as_i64().unwrap();
+    let url = format!("{own}/{id}");
+    let manage = format!("{moderation}/{id}");
+    let translations = format!("{manage}/translations");
+    let key = format!("u:{id}");
+    assert_eq!(
+        client
+            .patch(&url)
+            .bearer_auth(admin)
+            .json(&fields)
+            .send()
+            .await
+            .unwrap()
+            .status(),
+        404
+    );
+    let send = |v: Value| client.patch(&url).bearer_auth(user).json(&v);
+    assert_eq!(
+        send(json!({"dailyLimit":0})).send().await.unwrap().status(),
+        422
+    );
+    assert_eq!(
+        send(json!({"dailyLimit":1})).send().await.unwrap().status(),
+        200
+    );
+    let source = client
+        .get(&translations)
+        .bearer_auth(admin)
+        .send()
+        .await
+        .unwrap()
+        .json::<Value>()
+        .await
+        .unwrap();
+    let payload = json!({"sourceHash":source["sourceHash"],"translations":{"es":{"title":"Campaña","body":"Lanzamiento"}}});
+    assert_eq!(
+        client
+            .post(&translations)
+            .bearer_auth(admin)
+            .json(&payload)
+            .send()
+            .await
+            .unwrap()
+            .status(),
+        200
+    );
+    let pending = client
+        .get(format!("{moderation}/translations"))
+        .bearer_auth(admin)
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(pending.status(), 200);
+    assert_eq!(
+        client
+            .patch(&manage)
+            .bearer_auth(admin)
+            .json(&json!({"status":"in_review"}))
+            .send()
+            .await
+            .unwrap()
+            .status(),
+        200
+    );
+    assert_eq!(send(fields.clone()).send().await.unwrap().status(), 409);
+    let approve = || {
+        client
+            .post(&manage)
+            .bearer_auth(admin)
+            .json(&json!({"action":"approve"}))
+    };
+    assert_eq!(approve().send().await.unwrap().status(), 200);
+    assert_eq!(approve().send().await.unwrap().status(), 409);
+    for paused in [true, false] {
+        assert_eq!(
+            send(json!({"paused":paused}))
+                .send()
+                .await
+                .unwrap()
+                .status(),
+            200
+        )
+    }
+    let serve = || client.get(format!("{SERVER}/api/ads?slot=pin-side&lang=es"));
+    let bots = serve()
+        .header("user-agent", "fixturebot")
+        .send()
+        .await
+        .unwrap()
+        .json::<Value>()
+        .await
+        .unwrap();
+    assert_eq!(bots["ads"], json!([]));
+    for (viewer, expected) in [(admin, true), (user, true), (user, false)] {
+        let res = serve().bearer_auth(viewer).send().await.unwrap();
+        assert_eq!(res.status(), 200);
+        let data = res.json::<Value>().await.unwrap();
+        let found = data["ads"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|a| a["key"] == key);
+        assert_eq!(found.is_some(), expected);
+        if let Some(ad) = found {
+            assert_eq!(ad["title"], "Campaña");
+            assert!(ad.get("userId").is_none())
+        }
+    }
+    for viewer in [admin, user, user] {
+        let res = client
+            .post(format!("{SERVER}/api/ads/click"))
+            .bearer_auth(viewer)
+            .json(&json!({"slot":"pin-side","key":key,"page":"/pin/994001"}))
+            .send()
+            .await
+            .unwrap();
+        assert_eq!(res.status(), 204)
+    }
+    let res = client.get(&manage).bearer_auth(admin).send().await.unwrap();
+    assert_eq!(res.status(), 200);
+    let v = res.json::<Value>().await.unwrap();
+    for k in ["uniques", "clicks", "impressions"] {
+        assert_eq!(v["stats"][k], 1, "{k}")
+    }
+    assert_eq!(
+        client
+            .get(&own)
+            .bearer_auth(user)
+            .send()
+            .await
+            .unwrap()
+            .status(),
+        200
+    );
+    assert_eq!(
+        client
+            .delete(&url)
+            .bearer_auth(user)
+            .send()
+            .await
+            .unwrap()
+            .status(),
+        409
+    );
+    assert_eq!(
+        client
+            .patch(&manage)
+            .bearer_auth(admin)
+            .json(&json!({"title":"Revised","status":"in_review"}))
+            .send()
+            .await
+            .unwrap()
+            .status(),
+        200
+    );
+    assert_eq!(
+        client
+            .post(&translations)
+            .bearer_auth(admin)
+            .json(&payload)
+            .send()
+            .await
+            .unwrap()
+            .status(),
+        409
+    );
+    assert_eq!(
+        client
+            .post(&manage)
+            .bearer_auth(admin)
+            .json(&json!({"action":"reject","reason":"Test"}))
+            .send()
+            .await
+            .unwrap()
+            .status(),
+        200
+    );
+    assert_eq!(
+        client
+            .delete(&url)
+            .bearer_auth(user)
+            .send()
+            .await
+            .unwrap()
+            .status(),
+        204
+    );
+}
+
+async fn translation_cycle(client: &Client, admin: &str, user: &str, db: &tokio_postgres::Client) {
+    db.batch_execute(r#"INSERT INTO "PinProTip"(id,"pinId",tip) VALUES(994001,994001,'Bring water') ON CONFLICT(id) DO NOTHING;
+ DELETE FROM "PinTranslation" WHERE "pinId"=994001 AND locale='es';
+ DELETE FROM "PinProTipTranslation" WHERE "proTipId"=994001 AND locale='es';
+ DELETE FROM "CompanyProductTranslation" WHERE "productId"=994001 AND locale='es';"#).await.unwrap();
+    let base = format!("{SERVER}/api/admin/");
+    let get = |name: &str| client.get(format!("{base}{name}")).bearer_auth(admin);
+    let save = |name: &str, body: Value| {
+        client
+            .post(format!("{base}{name}"))
+            .bearer_auth(admin)
+            .json(&body)
+    };
+    for path in [
+        "translations",
+        "content-translations",
+        "translations/audit",
+        "pro-tip-translations",
+    ] {
+        assert_eq!(
+            client
+                .get(format!("{base}{path}"))
+                .bearer_auth(user)
+                .send()
+                .await
+                .unwrap()
+                .status(),
+            403
+        );
+    }
+    for path in [
+        "translations?locale=en",
+        "content-translations?table=nope",
+        "translations/audit?only=nope",
+        "translations/audit?sinceDays=0",
+    ] {
+        assert_eq!(get(path).send().await.unwrap().status(), 400, "{path}");
+    }
+    let audit = get("translations/audit?sinceDays=1").send().await.unwrap();
+    assert_eq!(audit.status(), 200);
+    assert_eq!(
+        audit.json::<Value>().await.unwrap()["checks"]
+            .as_object()
+            .unwrap()
+            .len(),
+        7
+    );
+    let catalog = get("content-translations").send().await.unwrap();
+    assert_eq!(catalog.status(), 200);
+    assert_eq!(
+        catalog.json::<Value>().await.unwrap()["tables"]
+            .as_array()
+            .unwrap()
+            .len(),
+        15
+    );
+    for (name, route, key) in [
+        (
+            "translations",
+            "translations?locale=es&after=994000",
+            "pins",
+        ),
+        (
+            "pro-tip-translations",
+            "pro-tip-translations?locale=es&after=994000",
+            "tips",
+        ),
+        (
+            "content-translations",
+            "content-translations?table=company-product&locale=es&limit=500",
+            "rows",
+        ),
+    ] {
+        let res = get(route).send().await.unwrap();
+        assert_eq!(res.status(), 200, "{name}");
+        let data = res.json::<Value>().await.unwrap();
+        let selected = data[key]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|r| r["id"] == 994001 || r["proTipId"] == 994001 || r["key"]["id"] == 994001)
+            .unwrap();
+        let mut payload = json!({"table":"company-product","translations":[{"pinId":994001,"proTipId":994001,"key":{"id":994001},"locale":"es","title":"Primera página","tip":"Trae agua","fields":{"name":"Ejemplo","summary":"Ejemplo"},"sourceHash":"stale"}]});
+        let skipped = save(name, payload.clone())
+            .send()
+            .await
+            .unwrap()
+            .json::<Value>()
+            .await
+            .unwrap();
+        assert_eq!(skipped["saved"], 0);
+        assert_eq!(skipped["skipped"].as_array().unwrap().len(), 1);
+        payload["translations"][0]["sourceHash"] = selected["sourceHash"].clone();
+        let response = save(name, payload).send().await.unwrap();
+        assert_eq!(response.status(), 200, "{name}");
+        assert_eq!(
+            response.json::<Value>().await.unwrap()["saved"],
+            1,
+            "{name}"
+        );
     }
 }

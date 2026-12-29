@@ -80,7 +80,7 @@ async fn paid(tx: &Transaction<'_>, o: &V) -> Result<()> {
     let customer = o["customer"].as_str();
     if let Some(id) = user(&m["sponsoredAdId"]) {
         let sub = o["subscription"].as_str();
-        tx.execute(r#"UPDATE "SponsoredAd" AS a SET status=CASE WHEN u.role='admin' THEN 'active' ELSE 'in_review' END,"approvedDateTime"=CASE WHEN u.role='admin' THEN now() END,"utcUpdatedDateTime"=now(),"paidDateTime"=now(),"stripePaymentIntent"=$2,"stripeSessionId"=$3,"stripeSubscriptionId"=$4,"stripeCustomerId"=$5 FROM "User" u WHERE a.id=$1 AND a."userId"=u.id AND a.status='draft' AND a."stripeSessionId"=$4 AND a."needsRefund" IS NOT TRUE"#,&[&id,&o["payment_intent"].as_str(),&session,&sub,&customer]).await.map_err(db_error)?;
+        tx.execute(r#"UPDATE "SponsoredAd" AS a SET status=CASE WHEN u.role='admin' THEN 'active' ELSE 'in_review' END,"approvedDateTime"=CASE WHEN u.role='admin' THEN now() END,"utcUpdatedDateTime"=now(),"paidDateTime"=now(),"stripePaymentIntent"=$2,"stripeSessionId"=$3,"stripeSubscriptionId"=$4,"stripeCustomerId"=$5 FROM "User" u WHERE a.id=$1 AND a."userId"=u.id AND a.status='draft' AND a."stripeSessionId"=$3 AND a."needsRefund" IS NOT TRUE"#,&[&id,&o["payment_intent"].as_str(),&session,&sub,&customer]).await.map_err(db_error)?;
         return Ok(());
     }
     let heavy = user(&m["heavyUserId"]);

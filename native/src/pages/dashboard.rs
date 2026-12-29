@@ -351,6 +351,12 @@ async fn page(
     }
     out.push_str(r#"<a href="/admin/restaurants">Restaurants</a>"#);
     let _ = write!(out, "</nav><h1>{}</h1>", report.title);
+    if report.path == "sponsored" {
+        out.push_str(&ads::controls(true));
+    }
+    if report.path == "settings/translations" {
+        out.push_str(&translations::controls());
+    }
     if report.path == "settings" {
         out.push_str(&settings());
     }

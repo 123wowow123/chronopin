@@ -19,7 +19,7 @@ pub(super) fn routes() -> Router<App> {
                 )
             }),
         )
-        .route("/api/admin/restaurant-seed", post(seed::run));
+        .route("/api/admin/restaurant-seed", post(seed_catalog));
     for kind in ["content", "specials"] {
         api = api
             .route(&format!("/api/admin/restaurant-{kind}"), post(save))
@@ -245,4 +245,17 @@ pub(super) async fn page(State(app): State<App>, h: HeaderMap) -> Result<Respons
     }
     body.push_str(r#"</datalist></section><script defer src="/assets/restaurants.js"></script>"#);
     Ok(doc("Restaurant guides", "", &body).into_response())
+}
+
+async fn seed_catalog(
+    State(app): State<App>,
+    h: HeaderMap,
+    Json(v): Json<Value>,
+) -> Result<Json<Value>> {
+    let who = authorized(&app, &h).await?;
+    let result = seed::run(&app, who, v).await?;
+    if result["dryRun"] == false {
+        timeline::invalidate(&app).await;
+    }
+    Ok(Json(result))
 }

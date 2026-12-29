@@ -2,7 +2,7 @@ use super::*;
 use std::collections::HashSet;
 use url::Url;
 
-fn source_key(s: &str) -> String {
+pub(super) fn source_key(s: &str) -> String {
     let Ok(url) = Url::parse(s) else {
         return s.to_owned();
     };
