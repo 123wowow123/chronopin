@@ -2,14 +2,22 @@ use super::*;
 use chrono::{Datelike, NaiveDate};
 use regex::Regex;
 use std::{collections::BTreeSet, io::Write, sync::LazyLock, time::Duration};
+#[path = "calendar/discovery.rs"]
+mod discovery;
 #[path = "calendar/eclipses.rs"]
 mod eclipses;
+#[path = "calendar/events.rs"]
+mod events;
 #[path = "calendar/feeds.rs"]
 mod feeds;
 #[path = "calendar/icons.rs"]
 mod icons;
 #[path = "calendar/labels.rs"]
 mod labels;
+#[path = "calendar/places.rs"]
+mod places;
+#[path = "calendar/sports.rs"]
+mod sports;
 fn save(path: &Path, data: &[u8]) -> Result<()> {
     let dir = path
         .parent()
@@ -94,9 +102,21 @@ pub(super) async fn files(root: &Path, cmd: &str, args: &[String]) -> Result<()>
         _ => Err(format!("Unknown calendar job {cmd}").into()),
     }
 }
-pub(super) async fn run(db: &mut Client, _root: &Path, cmd: &str, args: &[String]) -> Result<()> {
+pub(super) async fn run(db: &mut Client, root: &Path, cmd: &str, args: &[String]) -> Result<()> {
+    if matches!(cmd, "places:resolve" | "places:refresh") {
+        return places::run(db, root, cmd, args).await;
+    }
+    if cmd == "sports:tournaments" {
+        return sports::run(db, args).await;
+    }
+    if cmd == "events:refresh" {
+        return events::run(db, args).await;
+    }
     if cmd != "astronomy:eclipses" {
-        return Err("Unknown astronomy job".into());
+        return discovery::run(db, cmd, args).await;
     }
     eclipses::run(db, args).await
 }
+#[cfg(test)]
+#[path = "calendar/fixtures.rs"]
+mod fixtures;

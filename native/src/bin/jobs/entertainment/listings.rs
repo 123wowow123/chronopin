@@ -220,3 +220,79 @@ mod tests {
         assert_eq!(youtube("https://example.org/watch?v=01234567890"), None);
     }
 }
+pub(super) async fn pictures(
+    db: &mut Client,
+    f: &Flags,
+    pin: Option<i32>,
+    limit: i64,
+    apply: bool,
+) -> Result<()> {
+    let store = if apply {
+        Some(media::store(f, false)?)
+    } else {
+        None
+    };
+    let mut items = vec![];
+    let auto = !f.contains_key("file");
+    if let Some(file) = f.get("file") {
+        let rows = input(file)?;
+        for row in rows.as_array().ok_or("Expected image records")? {
+            let id = row["pinId"]
+                .as_i64()
+                .and_then(|n| i32::try_from(n).ok())
+                .ok_or("Missing pin ID")?;
+            if pin.is_none_or(|n| id == n) {
+                items.push((id, row.clone()))
+            }
+        }
+    } else {
+        for row in db.query(r#"SELECT p.id,p."sourceUrl" FROM "Pin" p WHERE p."utcDeletedDateTime" IS NULL AND p."sourceUrl" LIKE 'https://%' AND ($1::int IS NULL OR p.id=$1) AND (SELECT count(*) FROM "PinMedium" pm WHERE pm."pinId"=p.id AND pm."utcDeletedDateTime" IS NULL)<3 ORDER BY p.id LIMIT $2"#,&[&pin,&limit]).await?{
+ items.push((row.get(0),json!({"pageUrl":row.get::<_,&str>(1)})));
+ }
+    }
+    let mut added = vec![];
+    let mut review = vec![];
+    for (id, mut row) in items.into_iter().take(limit as usize) {
+        row["key"] = json!(id.to_string());
+        let Ok((proof, bytes)) = media::activity_photos::prepare_entry(&row, auto).await else {
+            review.push(id);
+            continue;
+        };
+        let name = format!("{}.webp", proof["sha256"].as_str().ok_or("Missing hash")?);
+        let src = proof["imageSourceUrl"].as_str().ok_or("Missing source")?;
+        let credit = proof["credit"].as_str().ok_or("Missing credit")?;
+        let url = proof["sourceUrl"].as_str().ok_or("Missing credit URL")?;
+        let (w, h) = (
+            proof["width"].as_i64().ok_or("Missing width")? as i32,
+            proof["height"].as_i64().ok_or("Missing height")? as i32,
+        );
+        let tx = db.transaction().await?;
+        if tx
+            .query_opt(
+                r#"SELECT 1 FROM "Pin" WHERE id=$1 AND "utcDeletedDateTime" IS NULL FOR UPDATE"#,
+                &[&id],
+            )
+            .await?
+            .is_none()
+        {
+            continue;
+        }
+        let skip:bool=tx.query_one(r#"SELECT (count(*)>=3 AND bool_or(m.type='1')) OR coalesce(bool_or(m."thumbName"=$2 OR m."originalUrl"=$3),false) FROM "PinMedium" pm JOIN "Medium" m ON pm."mediumId"=m.id WHERE pm."pinId"=$1 AND pm."utcDeletedDateTime" IS NULL"#,&[&id,&name,&src]).await?.get(0);
+        if skip {
+            continue;
+        }
+        if let Some(store) = &store {
+            store
+                .save(&name, bytes.clone(), "image/webp", false)
+                .await?;
+            if store.read(&name).await? != bytes {
+                return Err("Photo verification failed".into());
+            }
+            tx.execute(r#"WITH image AS (INSERT INTO "Medium"(type,"originalUrl","authorName","authorUrl","thumbName","thumbWidth","thumbHeight") VALUES('1',$2,$3,$4,$5,$6,$7) RETURNING id) INSERT INTO "PinMedium"("pinId","mediumId") SELECT $1,id FROM image"#,&[&id,&src,&credit,&url,&name,&w,&h]).await?;
+            tx.commit().await?;
+        }
+        added.push(proof);
+    }
+    println!("{}", json!({"apply":apply,"photos":added,"review":review}));
+    Ok(())
+}

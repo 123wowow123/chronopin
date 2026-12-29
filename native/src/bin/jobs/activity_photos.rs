@@ -54,7 +54,7 @@ pub(crate) async fn download(url: Url, max: usize) -> Result<(Url, Vec<u8>)> {
     }
     Ok((target, data))
 }
-async fn prepare_entry(v: &Value, auto: bool) -> Result<(Value, Vec<u8>)> {
+pub(crate) async fn prepare_entry(v: &Value, auto: bool) -> Result<(Value, Vec<u8>)> {
     let key = text(v, "key")?;
     let page = https(text(v, "pageUrl")?)?;
     let (image, credit) = if auto {

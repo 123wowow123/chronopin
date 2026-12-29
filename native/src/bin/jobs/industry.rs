@@ -479,3 +479,11 @@ fn survey_answers() {
     answers.set_value((1, 3), Data::String("No".into()));
     assert!(btos_series(&dates, &answers).is_err());
 }
+
+pub(super) fn validate_forecast(value: &Value) -> Result<()> {
+    validate(value)
+}
+
+pub(super) fn validate_prices(previous: &Value, next: &Value) -> Result<()> {
+    check_change(previous, next)
+}

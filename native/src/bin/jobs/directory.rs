@@ -49,18 +49,7 @@ fn former(x: &Value, terms: &[Value], last: &Value) -> Result<Value> {
         state.clone()
     } else {
         let d = last["district"].as_i64().unwrap_or(0);
-        let ord = if d <= 0 {
-            "at-large".to_owned()
-        } else {
-            let suffix = match (d % 100, d % 10) {
-                (11..=13, _) => "th",
-                (_, 1) => "st",
-                (_, 2) => "nd",
-                (_, 3) => "rd",
-                _ => "th",
-            };
-            format!("{d}{suffix}")
-        };
+        let ord = district_label(d);
         format!("{state}'s {ord} congressional district")
     };
     let person = &x["name"];
@@ -282,5 +271,137 @@ mod tests {
         let p=creator(hit(&v).unwrap(),&json!({"claims":{"P569":[{"mainsnak":{"datavalue":{"value":{"time":"+2000-00-00T00:00:00Z"}}}}]}})).unwrap();
         assert_eq!(p["office"], "Canadian YouTuber");
         assert!(p["birthDate"].is_null());
+    }
+}
+
+fn current(role: &Value) -> Result<Option<Value>> {
+    static STATES: LazyLock<BTreeMap<String, String>> =
+        LazyLock::new(|| serde_json::from_str(include_str!("states.json")).unwrap());
+    let p = &role["person"];
+    let Some(bio) = p["bioguideid"].as_str().filter(|s| !s.is_empty()) else {
+        return Ok(None);
+    };
+    let Some(kind @ ("senator" | "representative")) = role["role_type"].as_str() else {
+        return Ok(None);
+    };
+    let code = required(role, "state")?;
+    let state = STATES.get(code).ok_or("Unknown jurisdiction")?;
+    let d = role["district"].as_i64().unwrap_or(0);
+    let office = match (kind, code) {
+        ("senator", _) => format!("United States Senator from {state}"),
+        (_, "PR") => format!("Resident Commissioner from {state}"),
+        (_, "DC" | "VI" | "AS" | "GU" | "MP") => {
+            format!("Delegate to the United States House of Representatives from {state}")
+        }
+        _ => format!(
+            "United States Representative from {state}'s {} congressional district",
+            district_label(d)
+        ),
+    };
+    let first = required(p, "nickname").or_else(|_| required(p, "firstname"))?;
+    let name = format!(
+        "{first} {} {}",
+        required(p, "lastname")?,
+        p["namemod"].as_str().unwrap_or_default()
+    );
+    let id = p["link"].as_str().and_then(|s| {
+        s.trim_end_matches('/')
+            .rsplit('/')
+            .next()?
+            .parse::<i32>()
+            .ok()
+    });
+    Ok(Some(
+        json!({"name":name.trim(),"role":kind,"office":office,"jurisdiction":state,"party":role["party"],"birthDate":p["birthday"],"bioguideId":bio,"govtrackId":id,"websiteUrl":role["website"]}),
+    ))
+}
+
+pub(super) async fn import(db: &mut Client, args: &[String]) -> Result<()> {
+    let f = parse(
+        args,
+        &["congress", "former", "dry-run"],
+        &["file", "dir", "limit"],
+    )?;
+    if f.contains_key("former") {
+        if f.keys()
+            .any(|k| !matches!(k.as_str(), "former" | "dir" | "dry-run"))
+        {
+            return Err("Use --former [--dir PATH] [--dry-run]".into());
+        }
+        let mut a = vec![];
+        if let Some(dir) = f.get("dir") {
+            a.extend(["--dir".to_string(), dir.clone()])
+        }
+        if !f.contains_key("dry-run") {
+            a.push("--apply".into())
+        }
+        return terms(db, &a).await;
+    }
+    if !f.contains_key("congress") || f.contains_key("dir") {
+        return Err("Choose --congress [--file JSON] or --former [--dir DIR]".into());
+    }
+    let input = if let Some(file) = f.get("file") {
+        serde_json::from_reader(fs::File::open(file)?)?
+    } else {
+        get(
+            "https://www.govtrack.us/api/v2/role?current=true&limit=700&format=json",
+            &[],
+        )
+        .await?
+    };
+    let limit = f
+        .get("limit")
+        .map(|s| s.parse::<usize>())
+        .transpose()?
+        .unwrap_or(usize::MAX);
+    let tx = db.transaction().await?;
+    let mut count = 0;
+    for r in input["objects"]
+        .as_array()
+        .ok_or("Expected GovTrack objects")?
+        .iter()
+        .take(limit)
+    {
+        if let Some(person) = current(r)? {
+            if f.contains_key("dry-run") {
+                println!("{person}")
+            } else {
+                shared::save(&tx, &person, None)
+                    .await
+                    .map_err(|e| e.to_string())?;
+            }
+            count += 1;
+        }
+    }
+    tx.commit().await?;
+    println!("{count} congressional profiles processed");
+    Ok(())
+}
+
+#[test]
+fn current_member() {
+    let p=current(&json!({"role_type":"representative","state":"TX","district":13,"person":{"nickname":"Bob","lastname":"Test","bioguideid":"BBBB01","link":"https://govtrack.us/a/102/"}})).unwrap().unwrap();
+    assert_eq!(p["govtrackId"], 102);
+    assert_eq!(p["name"], "Bob Test");
+    assert!(p["office"].as_str().unwrap().contains("13th"));
+    assert!(
+        current(&json!({"role_type":"president"}))
+            .unwrap()
+            .is_none()
+    );
+}
+
+fn district_label(d: i64) -> String {
+    if d <= 0 {
+        "at-large".to_owned()
+    } else {
+        let suffix = match (d % 100, d % 10) {
+            (11..=13, _) => "th",
+            (_, 1) => "st",
+            (_, 2) => "nd",
+            (_, 3) => "rd",
+            _ => "th",
+        };
+        format!("{d}{suffix}")
     }
 }

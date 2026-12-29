@@ -254,6 +254,7 @@ pub(super) async fn run(
     args: &[String],
 ) -> Result<()> {
     match command {
+        "people:import" => directory::import(db, args).await,
         "people:terms" => directory::terms(db, args).await,
         "people:netizens" => directory::creators(db, args).await,
         "people:sweep" => sweep::run(db, args).await,

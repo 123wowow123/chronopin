@@ -103,17 +103,20 @@ fn market_cap(v: &Value) -> Option<i64> {
         .ok()
         .filter(|&n| n > 0)
 }
-fn claim<'a>(entity: &'a Value, key: &str) -> Option<&'a str> {
+fn claim_value<'a>(entity: &'a Value, key: &str) -> Option<&'a Value> {
     let claims = entity["claims"][key]
         .as_array()?
         .iter()
-        .filter(|v| v["rank"] != "deprecated" && v["mainsnak"]["datavalue"]["value"].is_string());
+        .filter(|v| v["rank"] != "deprecated" && !v["mainsnak"]["datavalue"]["value"].is_null());
     let hit = claims
         .clone()
         .find(|c| c["rank"] == "preferred")
         .or_else(|| claims.clone().rfind(|c| c["qualifiers"]["P582"].is_null()))
         .or_else(|| claims.last())?;
-    hit["mainsnak"]["datavalue"]["value"].as_str()
+    Some(&hit["mainsnak"]["datavalue"]["value"])
+}
+fn claim<'a>(entity: &'a Value, key: &str) -> Option<&'a str> {
+    claim_value(entity, key)?.as_str()
 }
 fn icon(site: &str) -> Option<String> {
     let url = Url::parse(site).ok()?;
@@ -256,7 +259,7 @@ async fn fetch(client: &reqwest::Client, cmd: &str, row: &Row) -> Result<Value> 
         return Ok(result);
     }
     if let Some(qid) = page["pageprops"]["wikibase_item"].as_str() {
-        let props = if cmd == "companies:logos" {
+        let props = if matches!(cmd, "companies:logos" | "companies:parents") {
             "claims"
         } else {
             "labels|aliases"
@@ -426,3 +429,8 @@ mod tests {
         assert_eq!(title("Pine", &v), None)
     }
 }
+
+#[path = "company_jobs.rs"]
+pub(super) mod directory;
+#[path = "pictures.rs"]
+pub(super) mod pictures;

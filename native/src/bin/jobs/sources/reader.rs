@@ -39,7 +39,7 @@ fn kind(raw: &str) -> &'static str {
     }
     if path.ends_with(".pdf") { "pdf" } else { "web" }
 }
-async fn sync_tx(tx:&Transaction<'_>,id:i32)->Result<()>{
+pub(crate) async fn sync_tx(tx: &Transaction<'_>, id: i32) -> Result<()> {
     let pin=tx.query_opt(r#"SELECT "sourceUrl",coalesce(btrim("longFormSummary"),'')<>'' AND NOT EXISTS(SELECT FROM "PinSource" WHERE "pinId"=$1) FROM "Pin" WHERE id=$1 AND "utcDeletedDateTime" IS NULL FOR UPDATE"#,&[&id]).await.map_err(db_error)?.ok_or(MISSING)?;
     let first: bool = pin.try_get(1).map_err(db_error)?;
     let mut links = BTreeMap::new();
@@ -71,7 +71,7 @@ async fn sync_tx(tx:&Transaction<'_>,id:i32)->Result<()>{
         ids.push(sid);
     }
     tx.execute(r#"UPDATE "PinSource" SET "utcRemovedDateTime"=now() WHERE "pinId"=$1 AND "utcRemovedDateTime" IS NULL AND NOT ("sourceId"=ANY($2::int[]))"#,&[&id,&ids]).await.map_err(db_error)?;
-Ok(())
+    Ok(())
 }
 struct Provider {
     client: reqwest::Client,
@@ -166,24 +166,24 @@ fn valid_cites(html: &str, links: &[V]) -> bool {
     }
     found
 }
-async fn read_text(url:&str,source_kind:&str)->Option<String>{
-        if matches!(source_kind, "youtube" | "podcast") {
-            let result = if source_kind == "youtube" {
-                transcript::video(url, None).await
-            } else {
-                transcript::episode(url, None).await
-            };
-            result.ok().and_then(|v| {
-                v["text"]
-                    .as_str()
-                    .filter(|s| !s.trim().is_empty())
-                    .map(|s| s.chars().take(240000).collect::<String>())
-            })
-        } else if let Ok(addr) = address(url)
-            && let Ok((_, bytes)) = bounded(addr, 4 * 1024 * 1024).await
-        {
-            extract(&bytes)
+async fn read_text(url: &str, source_kind: &str) -> Option<String> {
+    if matches!(source_kind, "youtube" | "podcast") {
+        let result = if source_kind == "youtube" {
+            transcript::video(url, None).await
         } else {
-            None
-        }
+            transcript::episode(url, None).await
+        };
+        result.ok().and_then(|v| {
+            v["text"]
+                .as_str()
+                .filter(|s| !s.trim().is_empty())
+                .map(|s| s.chars().take(240000).collect::<String>())
+        })
+    } else if let Ok(addr) = address(url)
+        && let Ok((_, bytes)) = bounded(addr, 4 * 1024 * 1024).await
+    {
+        extract(&bytes)
+    } else {
+        None
+    }
 }

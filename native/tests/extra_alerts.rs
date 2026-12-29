@@ -130,6 +130,10 @@ async fn alert_cycle() {
     db.batch_execute(r#"
  DELETE FROM "AiFeedback" WHERE "userId"=995001;
  INSERT INTO "Pin"(id,"userId",title,"utcStartDateTime","companyId","sourceUrl") VALUES (995002,995001,'Candidate','2026-12-01',995001,'https://example.invalid/candidate') ON CONFLICT DO NOTHING;
+ UPDATE "Pin" SET "utcCreatedDateTime"=now()-interval '2 hours' WHERE id=995001;
+ UPDATE "Pin" SET "utcCreatedDateTime"=now() WHERE id=995002;
+ DELETE FROM "PinReference" WHERE "pinId"=995001 AND url='https://example.invalid/candidate';
+ DELETE FROM "PinUpdate" WHERE "pinId"=995001 AND "relatedPinId"=995002;
  INSERT INTO "PinDuplicate"("pinId","otherPinId",reason) VALUES (995001,995002,'similar') ON CONFLICT("pinId","otherPinId") DO UPDATE SET status='suggested';"#).await.unwrap();
     let suggest = "pins/995001/ai-feedback";
     assert_eq!(
@@ -176,6 +180,7 @@ async fn alert_cycle() {
     for (user, state, code) in [
         (1, "confirmed", 403),
         (0, "confirmed", 200),
+        (0, "confirmed", 200),
         (0, "rejected", 200),
     ] {
         assert_eq!(
@@ -188,6 +193,10 @@ async fn alert_cycle() {
             code
         );
     }
+    let feed=db.query_one(r#"SELECT
+    (SELECT count(*) FROM "PinReference" WHERE "pinId"=995001 AND url='https://example.invalid/candidate'),
+    (SELECT count(*) FROM "PinUpdate" WHERE "pinId"=995001 AND "relatedPinId"=995002 AND kind='duplicate')"#,&[]).await.unwrap();
+    assert_eq!((feed.get::<_, i64>(0), feed.get::<_, i64>(1)), (1, 1));
     let flight = "00101".repeat(370);
     let controls = &flight[..1848];
     let guest = client

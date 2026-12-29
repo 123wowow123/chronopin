@@ -1,3 +1,4 @@
+pub(super) const EXISTING: &str = r#"SELECT id,coalesce("sourceUrl"=$2,false) AS mine FROM "Pin" WHERE "utcDeletedDateTime" IS NULL AND title ~* '\meclipse\M' AND "utcStartDateTime">=$1::date AND "utcStartDateTime"<$1::date+1 ORDER BY mine,id LIMIT 1"#;
 use super::*;
 use chrono::{NaiveDateTime, NaiveTime, Utc};
 use scraper::{Html, Selector};
@@ -333,16 +334,11 @@ pub(super) async fn run(db: &mut Client, args: &[String]) -> Result<()> {
             }
         }
     }
-    let base = f
-        .get("base")
-        .map(String::as_str)
-        .unwrap_or("http://localhost:3000")
-        .trim_end_matches('/');
-    let mut token = None;
+    let mut publisher = discovery::Publisher::new(&source, &f)?;
     let mut catalogs = BTreeMap::new();
     let mut exported = vec![];
     for e in events.into_values().take(limit) {
-        let existing=db.query_opt(r#"SELECT id,coalesce("sourceUrl"=$2,false) AS mine FROM "Pin" WHERE "utcDeletedDateTime" IS NULL AND title ~* '\meclipse\M' AND "utcStartDateTime">=$1::date AND "utcStartDateTime"<$1::date+1 ORDER BY mine,id LIMIT 1"#,&[&e.date,&e.path()]).await?;
+        let existing = db.query_opt(EXISTING, &[&e.date, &e.path()]).await?;
         if let Some(row) = &existing
             && (!f.contains_key("refresh") || !row.get::<_, bool>(1))
         {
@@ -386,35 +382,9 @@ pub(super) async fn run(db: &mut Client, args: &[String]) -> Result<()> {
         let pin = body(&e, &point, &place);
         println!("{} {}", e.date, pin["title"]);
         if !dry {
-            if token.is_none() {
-                let site = url::Url::parse(base)?;
-                if site.origin().ascii_serialization() != base
-                    || !(site.scheme() == "https"
-                        || site.scheme() == "http"
-                            && matches!(site.host_str(), Some("localhost" | "127.0.0.1" | "[::1]")))
-                {
-                    return Err("Use an HTTPS origin or loopback --base".into());
-                }
-                let login:Value=source.http.post(format!("{base}/auth/local")).json(&json!({"email":env::var("CURATOR_EMAIL")?,"password":env::var("CURATOR_PASSWORD")?})).send().await?.error_for_status()?.json().await?;
-                token = Some(
-                    login["token"]
-                        .as_str()
-                        .ok_or("No session token")?
-                        .to_string(),
-                );
-            }
-            let req = if let Some(row) = existing {
-                source
-                    .http
-                    .put(format!("{base}/api/pins/{}", row.get::<_, i32>(0)))
-            } else {
-                source.http.post(format!("{base}/api/pins"))
-            };
-            req.bearer_auth(token.as_deref().ok_or("Missing token")?)
-                .json(&pin)
-                .send()
-                .await?
-                .error_for_status()?;
+            publisher
+                .submit(existing.map(|r| r.get(0)), "", pin.clone())
+                .await?;
         }
         exported.push(pin);
     }

@@ -3,13 +3,13 @@ use regex::Regex;
 use sha2::{Digest, Sha256};
 use std::{collections::BTreeMap, time::Duration};
 use tokio_postgres::Transaction;
-mod refresh;
+pub(super) mod refresh;
 pub(super) fn routes() -> Router<App> {
     Router::new()
         .route("/api/pins/{id}/sources", get(view).post(refresh::run))
         .route("/api/pins/{id}/okf", get(export))
 }
-use crate::pages::{pin_path,wiki_key};
+use crate::pages::{pin_path, wiki_key};
 include!("../bin/jobs/sources/bundle.rs");
 const LINT: &str = r#"SELECT row_to_json(r) FROM (SELECT id,"check",severity,"pinId","sourceId",path,message,detail,"utcCreatedDateTime" FROM "OkfLintFinding"
  WHERE "pinId"=$1 OR "sourceId" IN (SELECT "sourceId" FROM "PinSource" WHERE "pinId"=$1 AND "utcRemovedDateTime" IS NULL)

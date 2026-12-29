@@ -130,3 +130,9 @@ footer{padding:20px;display:flex;gap:16px;flex-wrap:wrap;justify-content:center;
 .ad-tile{display:block;overflow:hidden;padding:12px 0;overflow-wrap:anywhere}.ad-tile small,.ad-tile strong{display:block;margin-bottom:4px}.ad-tile img{float:inline-start;margin-inline-end:12px;border-radius:8px;object-fit:cover}.ad-tile small{opacity:.78}#record textarea{display:block;box-sizing:border-box;width:100%;font:14px/1.5 monospace}#result{white-space:pre-wrap;overflow-wrap:anywhere}#creative:not([hidden]),#record:not([hidden]),#seed{display:grid;gap:12px;max-width:48rem;margin-block:1rem}#campaigns section{padding-block:12px;border-block-start:1px solid currentColor}#campaigns{overflow-wrap:anywhere}#campaigns button{margin:4px}#creative label,#record label,#seed label{display:grid;gap:4px}#campaigns input,#campaigns textarea,#record input,#seed input{box-sizing:border-box;max-width:100%}#creative label[hidden],#record label[hidden]{display:none}
 #translate pre{white-space:pre-wrap;overflow-wrap:anywhere}#translation-rows form{display:grid;gap:1rem;margin-block:1rem}#translation-rows textarea{box-sizing:border-box;width:100%}#translation-rows details{padding:12px 0;border-bottom:1px solid currentColor;overflow-wrap:anywhere}#translation-rows summary{cursor:pointer}
 #wiki-edit{display:grid;gap:10px}#wiki-edit textarea,#wiki-edit input[type=url]{display:block;box-sizing:border-box;width:100%}#wiki-list button{display:block;max-width:100%;overflow-wrap:anywhere;margin:6px 0}#activity-result{overflow-wrap:anywhere;white-space:pre-wrap}
+
+.workspace .product-depth-2{margin-inline-start:1rem}
+.workspace .product-depth-3{margin-inline-start:2rem}
+.workspace .product-depth-4{margin-inline-start:3rem}
+.workspace .product-depth-5{margin-inline-start:4rem}
+.workspace .product-depth-6{margin-inline-start:5rem}

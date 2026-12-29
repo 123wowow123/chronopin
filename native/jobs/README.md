@@ -200,3 +200,19 @@ Supply a JSON object keyed by company ID to replay responses instead of using th
 `products:taste`, `products:carperf` and `restaurants:dining` read the corresponding files from scripts/products or scripts/restaurants, with `--file PATH` to override the source. Taste imports preview unless `--apply` is supplied. **Car performance and dining write by default**. Use `--dry` for previews. `--out NEW_FILE` exports request bodies. The jobs reuse HTTP rubric validation, preserve hand-edited scores and skip unmatched or ambiguous pins. Invalid entries abort the transaction. Dining can add citations and prewritten wiki pages, records the local importer as the producer, and uses exact URL comparison for pin references. The jobs omit automatic cache invalidation and remote publishing.
 
 See [calendar, holidays and eclipses](CALENDAR.md) for the discovery, translation and favicon commands.
+
+See [sources and markets](SOURCES.md) for the wiki, podcast, stock and market jobs.
+
+## Corporate records
+
+- `companies:parents [--all] [--company ID_OR_NAME] [--dry-run] [--out FILE]` resolves current Wikidata P749 claims for companies with a Wikipedia article. Missing entities are skipped. A resolved entity without a parent clears its parent. Use repeated `--set CHILD=PARENT` for a manual relationship, or `--set CHILD=` to remove it. `--apply FILE` accepts an array with company, parent (string or null) and optional wikiUrl. Changes are transactional. Company cycles are rejected.
+- `companies:executives [--all] [--company ID_OR_NAME] [--delay SECONDS] [--out FILE]` looks up SEC DEF 14A compensation tables. It extracts simple single-header tables with separate name and title columns or a combined name and title cell. More complex reports, pay breakdowns and multi-year histories need manual review. Automatic lookup only prepares results. After reviewing them, use `--apply FILE` to replace the roster from a JSON array of company and executives fields. Each company needs one to 30 people with name and title. `--dry-run` previews the entries.
+- Both jobs support explicit `--prod --base HTTPS_ORIGIN --token-file PATH` writes by company name. The default applies reviewed entries to the configured database. No connection to a production system was used for testing.
+
+## Publishing
+
+`industry:forecasts:prod`, `reviews:sentiment:prod`, `reviews:critic:prod`, `hotels:rubric:prod`, `restaurants:dining:prod` and `products:competitors:prod` preview changes by default. `--out NEW_FILE` writes the proposed requests. Use `--base HTTPS_ORIGIN` or JOBS_PROD_BASE and `--token-file PATH` or CHRONOPIN_ADMIN_TOKEN for authenticated use. Only loopback development servers support HTTP. `--apply` enables writes. Each request is independent, so a failed batch can leave some rows published. An explicit bearer token replaces the old interactive login. Live publication remains unverified.
+
+The jobs match pins by exact source URL and skip ambiguous or missing matches. Critic imports preserve hand-set reviews and append new URLs. Sentiment fills empty ratings only. Supply `--file FILE` to override the dining catalog or `--dir DIRECTORY` for forecasts. To plan without a network connection, `--cache FILE` provides a JSON object with pins keyed by source URL and values like `[{"id":88}]`. Include remote review rows under the relevant table keyed by remote pin ID. Cached plans cannot be applied. Forecast previews use the local input files only.
+
+See [media and commerce](ENTERTAINMENT.md) for additional provider and file import commands.

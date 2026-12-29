@@ -34,7 +34,7 @@ async fn fetch(raw: &str) -> Result<String> {
     let (_, bytes) = bounded(url, 8 * 1024 * 1024).await?;
     String::from_utf8(bytes).map_err(|_| S::BAD_GATEWAY)
 }
-fn video_id(raw: &str) -> Option<String> {
+pub(super) fn video_id(raw: &str) -> Option<String> {
     let raw = raw.trim();
     let id = if let Ok(url) = Url::parse(raw) {
         let host = url.domain()?;

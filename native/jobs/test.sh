@@ -571,4 +571,26 @@ sql -c 'UPDATE "PinTaste" SET source=$$hand$$ WHERE "pinId"=3001'
 cli <<'SCRIPT'
 "$RUN" products:taste --file /fixtures/taste.json --apply | grep '1 valid, 0 saved, 1 manual'
 SCRIPT
+cli <<'SCRIPT'
+cd /fixtures
+export CHRONOPIN_OFFLINE=1
+"$RUN" companies:parents --set 'Test=Test Holding' | grep '1 companies updated'
+if "$RUN" companies:parents --set 'Test Holding=Test'; then exit 1; fi
+echo '[{"company":"Test","executives":[{"name":"Demo Exec","title":"CEO","salary":20000,"totalCompensation":50000,"fiscalYear":2025,"sourceUrl":"https://example.org/proxy"}]}]' >executives.json
+"$RUN" companies:executives --apply executives.json | grep '1 companies updated'
+"$RUN" industry:forecasts:prod --dir /repo/scripts/industry --out industry-plan.json | grep 'requests planned'
+echo '{"pins":{"https://test.example/3001":[{"id":88}]}}' >remote.json
+"$RUN" restaurants:dining:prod --file dining.json --cache remote.json --out dining-plan.json | grep '3 requests planned'
+grep '/api/pins/88/dining' dining-plan.json
+"$RUN" wiki:sync --pin 31 --dry-run
+"$RUN" wiki:refetch-blocked
+"$RUN" wiki:recover-dead
+"$RUN" wiki:transcripts --dry-run
+"$RUN" okf:export --pin 31 --out /fixtures/okf-sample
+"$RUN" okf:lint --dir /fixtures/okf-sample
+"$RUN" references:podcasts --id 31 --dry-run
+"$RUN" stocks:sync --pin 31 --dry-run
+"$RUN" markets:volume --ids 31
+SCRIPT
+[ "$(sql -c 'SELECT count(*) FROM "CompanyExecutive" WHERE "companyId"=9 AND name=$$Demo Exec$$')" = 1 ]
 echo 'Rust job integration checks passed'
