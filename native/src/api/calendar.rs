@@ -30,7 +30,7 @@ fn locale(p: &Params) -> &str {
         .filter(|s| LANGS.contains(s))
         .unwrap_or("en")
 }
-fn data(stem: &str) -> Result<&'static Value> {
+pub(crate) fn data(stem: &str) -> Result<&'static Value> {
     static FILES: LazyLock<HashMap<String, Value>> = LazyLock::new(|| {
         let root = std::env::var("CHRONOPIN_ROOT").unwrap_or_else(|_| ".".into());
         let base = [
@@ -107,7 +107,7 @@ async fn specialty(Query(p): Query<Params>) -> Result<Response> {
 // Finite date catalog exported from Chronopin's holiday definitions and
 // date-holidays for all supported years. Entries preserve observance order,
 // including multi-day holidays crossing into the following year.
-static HOLIDAYS: LazyLock<Value> =
+pub(crate) static HOLIDAYS: LazyLock<Value> =
     LazyLock::new(|| serde_json::from_str(include_str!("holidays.json")).expect("holiday catalog"));
 async fn cultural(Query(p): Query<Params>) -> Result<Response> {
     let lang = locale(&p);

@@ -301,4 +301,127 @@ IF (SELECT snapshot#>>'{0,points,2,value}' FROM "IndustryForecast" WHERE slug='o
 IF (SELECT snapshot#>>'{0,points,0,value}' FROM "IndustryForecast" WHERE slug='ramp-token-volume')::numeric IS DISTINCT FROM 9 THEN RAISE EXCEPTION 'Wrong token total';END IF;
 END $$;
 SQL
+sql <<'SQL'
+UPDATE "Pin" SET description='Nominated at the 97th Academy Awards.',"sourceUrl"='https://polymarket.com/event/test',"dateConfidence"='estimated' WHERE id=31;
+INSERT INTO "PinTag"("pinId",name,kind,source) VALUES(31,'Polymarket','topic','user'),(31,'Old','topic','auto');
+SQL
+cli <<'SCRIPT'
+"$RUN" tags:sync --pin 31 --dry-run | grep '1 would change'
+"$RUN" tags:sync --pin 31 --pin 99999 | grep '1 changed'
+"$RUN" tags:sync --pin 31 | grep '0 changed'
+"$RUN" db:check-pin-cache
+SCRIPT
+sql <<'SQL'
+DO $$
+BEGIN
+IF (SELECT count(*) FROM "PinTag" WHERE "pinId"=31 AND source='auto')<>2 OR NOT EXISTS(SELECT 1 FROM "PinTag" WHERE "pinId"=31 AND kind='nomination' AND name='Academy Awards 2025 Nominee') OR NOT EXISTS(SELECT 1 FROM "PinTag" WHERE "pinId"=31 AND source='user' AND name='Polymarket') THEN RAISE EXCEPTION 'Wrong tags'; END IF;
+END $$;
+SQL
+sql <<'SQL'
+INSERT INTO "PinAd"(id,"pinId",asin,url,title) VALUES(1,31,'B123456789','https://www.amazon.com/dp/B123456789','abc');
+INSERT INTO "HolidayAd"(id,holiday,asin,url,title,tier) VALUES(2,'diwali','B123456789','https://www.amazon.com/dp/B123456789','abc','value');
+SQL
+cli <<'SCRIPT'
+cd /fixtures
+export CHRONOPIN_OFFLINE=1
+"$RUN" ads:products list
+"$RUN" ads:holiday list diwali | grep B123456789
+"$RUN" ads:pin list 31 | grep B123456789
+"$RUN" ads:pin titles --export pending.json --locale fr | grep '1 exported'
+grep a9993e364706816aba3e25717850c26c9cd0d89d pending.json
+echo '[{"pinAdId":1,"holidayAdId":2,"locale":"fr","sourceHash":"a9993e364706816aba3e25717850c26c9cd0d89d","title":"Sac"},{"pinAdId":1,"holidayAdId":2,"locale":"ja","sourceHash":"outdated","title":"かばん"}]' >ad.json
+"$RUN" ads:pin titles --apply ad.json | grep '1 saved'
+"$RUN" ads:holiday titles --apply ad.json | grep '1 saved'
+"$RUN" ads:pin titles --export after.json --locale fr | grep '0 exported'
+"$RUN" ads:holiday titles --export after-holiday.json --locale fr | grep '0 exported'
+"$RUN" ads:holiday remove diwali b123456789 | grep true
+"$RUN" ads:holiday remove diwali b123456789 | grep false
+SCRIPT
+[ "$(sql -c 'SELECT count(*) FROM "HolidayAdTranslation"')" = 0 ]
+[ "$(sql -c 'SELECT title FROM "PinAdTranslation"')" = Sac ]
+sql <<'SQL'
+UPDATE "Pin" SET title='Updated',description='Source sentence.' WHERE id=31;
+SQL
+cli <<'SCRIPT'
+cd /fixtures
+export CHRONOPIN_OFFLINE=1
+"$RUN" translations:sync --pin 31 --locale fr --dry-run | grep '1 pins to translate'
+"$RUN" translations:sync --pin 31 --locale fr --export pt.json
+source_hash=$(sed -n 's/.*"sourceHash":"\([0-9a-f]*\)".*/\1/p' pt.json)
+test "$(echo -n "$source_hash" |wc -c)" -eq 40
+echo "[{\"pinId\":31,\"locale\":\"fr\",\"sourceHash\":\"$source_hash\",\"title\":\"Titre\",\"description\":\"Une phrase.\"},{\"pinId\":31,\"locale\":\"fr\",\"sourceHash\":\"stale\",\"title\":\"Replaced\"}]" >translated.json
+"$RUN" translations:sync --apply translated.json | grep '1 of 2 saved'
+"$RUN" translations:sync --pin 31 --locale fr --dry-run | grep '0 pins to translate'
+"$RUN" translations:sync --pin 31 --locale fr --force --dry-run | grep '1 pins to translate'
+SCRIPT
+sql <<'SQL'
+UPDATE "Pin" SET description='New sentence.' WHERE id=31;
+SQL
+cli <<'SCRIPT'
+cd /fixtures
+"$RUN" translations:sync --pin 31 --locale fr --export pt2.json
+grep -F '"changed":{"fr":["description"]}' pt2.json
+source_hash=$(sed -n 's/.*"sourceHash":"\([0-9a-f]*\)".*/\1/p' pt2.json)
+echo "[{\"pinId\":31,\"locale\":\"fr\",\"sourceHash\":\"$source_hash\",\"description\":\"Nouvelle phrase.\"}]" >translated2.json
+"$RUN" translations:sync --apply translated2.json | grep '1 of 1 saved'
+SCRIPT
+[ "$(sql -c 'SELECT title,description FROM "PinTranslation" WHERE "pinId"=31')" = 'Titre|Nouvelle phrase.' ]
+cli <<'SCRIPT'
+export CHRONOPIN_OFFLINE=1
+"$RUN" traders:seed --dry-run | grep '"validated":29'
+"$RUN" traders:seed | grep '"added":29'
+"$RUN" traders:seed | grep '"skipped":29'
+SCRIPT
+[ "$(sql -c 'SELECT count(*) FROM "TraderPosition" WHERE "entryPrice" IS NOT NULL')" = 5 ]
+sql <<'SQL'
+UPDATE "Company" SET "tickerSymbol"='GD',description='Demo description',"wikiUrl"='https://example.org/wiki' WHERE id=9;
+UPDATE "PersonTrade" SET ticker='GD',sector='defense' WHERE "personId"=55555;
+INSERT INTO "PersonCommittee" ("personId","committeeId",name,chamber,sectors,"sourceUrl") VALUES(55555,'HSAS','Armed Services','house',ARRAY['defense'],'https://example.org/committee');
+SQL
+cli <<'SCRIPT'
+"$RUN" companies:wiki --id 9 --dry-run | grep '1 company wikis checked'
+"$RUN" companies:wiki --id 9 | grep '1 company wikis built'
+"$RUN" gov:wiki
+"$RUN" gov:wiki --filings | grep '1 filing wikis built'
+SCRIPT
+sql <<'SQL'
+DO $$
+BEGIN
+IF NOT EXISTS(SELECT 1 FROM "CompanyWiki" WHERE "companyId"=9 AND page LIKE '%Armed Services%' AND page LIKE '%defense%') THEN RAISE EXCEPTION 'Missing oversight'; END IF;
+IF NOT EXISTS(SELECT 1 FROM "GovWiki" WHERE kind='filing' AND page LIKE '%possible-conflict%') THEN RAISE EXCEPTION 'Missing filing conflict'; END IF;
+IF NOT EXISTS(SELECT 1 FROM "GovWiki" WHERE kind='committee' AND key='HSAS' AND page LIKE '%GD (1)%') THEN RAISE EXCEPTION 'Missing committee trade'; END IF;
+END $$;
+SQL
+sql <<'SQL'
+UPDATE "Person" SET "bioguideId"='D123456' WHERE id=55555;
+INSERT INTO "CommitteeSector" ("committeeId",sectors) VALUES('HSAS02',ARRAY['healthcare']);
+SQL
+cli <<'SCRIPT'
+export CHRONOPIN_OFFLINE=1
+mkdir /fixtures/committees
+cd /fixtures/committees
+echo '[{"thomas_id":"HSAS","name":"Armed Services","type":"house","subcommittees":[{"thomas_id":"02","name":"Energy"}]}]' >committees-current.json
+echo '{"HSAS":[{"bioguide":"D123456","name":"Demo","rank":1}],"HSAS02":[{"bioguide":"D123456","name":"Demo","rank":2}]}' >committee-membership-current.json
+echo '{"0":{"ticker":"GD","cik_str":123}}' >company_tickers.json
+echo '{"sic":"3725","sicDescription":"Aircraft parts"}' >CIK0000000123.json
+"$RUN" people:committees --dir . --dry-run
+"$RUN" people:committees --dir .
+"$RUN" people:committees --dir . --sectors | grep '0 tickers processed'
+echo '{}' >committee-membership-current.json
+if "$RUN" people:committees --dir . --seats; then exit 1; fi
+SCRIPT
+[ "$(sql -c 'SELECT count(*) FROM "PersonCommittee"')" = 2 ]
+[ "$(sql -c "SELECT sectors[1] FROM \"PersonCommittee\" WHERE \"committeeId\"='HSAS02'")" = healthcare ]
+[ "$(sql -c "SELECT sector FROM \"TickerSector\" WHERE ticker='GD'")" = defense ]
+[ "$(sql -c 'SELECT sector FROM "PersonTrade" WHERE "personId"=55555')" = defense ]
+cli <<'SCRIPT'
+cd /fixtures
+echo '[{"name":"Demo","matter":{"status":"charged","sourceUrl":"https://example.org/one","title":"Statement from official","summary":"Fixture charge"}},{"name":"Demo","matter":{"status":"open"}},{"name":"NoMatchForFixture","matter":{"status":"open"}}]' >doj.json
+"$RUN" people:sweep --out results --date 2026-12-01 doj.json | grep '1 people matched, 1 with matters, 1 unmatched names'
+grep 'Fixture charge' results/sweep-matters.json
+grep 'blocked' results/sweep-notes.json
+grep 'NoMatchForFixture' results/sweep-unmatched.json
+grep '"open": 1' results/sweep-people.json
+"$RUN" people:notes results/sweep-notes.json --dry-run
+SCRIPT
 echo 'Rust job integration checks passed'

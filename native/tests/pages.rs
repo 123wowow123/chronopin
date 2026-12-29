@@ -216,6 +216,7 @@ async fn render_legacy_pages() {
     assert_eq!(res.status(), 404);
 
     for path in [
+        "/admin/restaurants",
         "/admin/users",
         "/admin/settings",
         "/admin/jobs/lint",
@@ -241,6 +242,7 @@ async fn render_legacy_pages() {
         assert_eq!(res.headers()["location"], "/login", "{path}");
     }
     for path in [
+        "/admin/restaurants",
         "/listings?new=item",
         "/listings?new=job",
         "/listings?new=vehicle",
@@ -269,6 +271,149 @@ async fn render_legacy_pages() {
         let body = res.text().await.unwrap();
         assert!(!body.contains("<script>alert(9)</script>"), "{path}");
     }
+    for (path, status, marker) in [
+        ("/pin-not-found?lang=es", 404, "Pin no encontrado"),
+        ("/pin-not-found?lang=ar&page", 404, "dir=\"rtl\""),
+        ("/sitemap-restaurants.xml", 200, "<urlset"),
+        ("/llms.txt", 200, "## Upcoming dates"),
+        ("/api/horoscope?sign=unknown", 400, ""),
+        ("/api/horoscope/me", 401, ""),
+    ] {
+        let response = client.get(format!("{SERVER}{path}")).send().await.unwrap();
+        assert_eq!(response.status(), status, "{path}");
+        assert!(response.text().await.unwrap().contains(marker), "{path}");
+    }
+    db.execute(r#"INSERT INTO "DailyHoroscope"(sign,day,text) VALUES ('aries',(now() AT TIME ZONE 'UTC')::date,'Fixture text') ON CONFLICT(sign,day) DO UPDATE SET text=excluded.text"#,&[]).await.unwrap();
+    let daily = client
+        .get(format!("{SERVER}/api/horoscope?sign=aries"))
+        .send()
+        .await
+        .unwrap()
+        .json::<Value>()
+        .await
+        .unwrap();
+    assert_eq!(daily["text"], "Fixture text");
+    for (token, expected) in [(&admin, json!("aries")), (&reader, Value::Null)] {
+        let response = client
+            .get(format!("{SERVER}/api/horoscope/me"))
+            .bearer_auth(token)
+            .send()
+            .await
+            .unwrap();
+        assert_eq!(response.status(), 200);
+        let data = response.json::<Value>().await.unwrap();
+        assert_eq!(data["sign"], expected);
+        assert!(data["transits"].as_array().unwrap().len() <= 3);
+        assert!(data.get("birthday").is_none());
+    }
+    let source = format!(
+        "https://fixture.invalid/{}",
+        chrono::Utc::now().timestamp_micros()
+    );
+    for (kind, profile) in [
+        (
+            "specials",
+            json!({"pinSourceUrl":source,"name":"Fixture","checkedAt":"2026-01-01","menus":[],"specials":[]}),
+        ),
+        (
+            "content",
+            json!({"pinSourceUrl":source,"details":{"pinSourceUrl":source,"name":"Fixture","checkedAt":"2026-01-01","phone":null,"websiteUrl":null,"openingHours":[]}}),
+        ),
+    ] {
+        let url = format!("{SERVER}/api/admin/restaurant-{kind}");
+        let mut body = json!({"profile":profile});
+        let create = |token: &str| client.post(&url).bearer_auth(token).json(&body);
+        assert_eq!(create(&reader).send().await.unwrap().status(), 403);
+        let created = create(&admin).send().await.unwrap();
+        assert_eq!(created.status(), 201, "{kind}");
+        let row = created.json::<Value>().await.unwrap();
+        let id = row["id"].as_i64().unwrap();
+        assert_eq!(create(&admin).send().await.unwrap().status(), 409);
+        let by_id = format!("{url}/{id}");
+        body["revision"] = row["revision"].clone();
+        let update = client
+            .put(&by_id)
+            .bearer_auth(&admin)
+            .json(&body)
+            .send()
+            .await
+            .unwrap();
+        assert_eq!(update.status(), 200);
+        let updated = update.json::<Value>().await.unwrap();
+        assert_eq!(
+            client
+                .delete(&by_id)
+                .bearer_auth(&admin)
+                .json(&body)
+                .send()
+                .await
+                .unwrap()
+                .status(),
+            409
+        );
+        let archive = client
+            .delete(&by_id)
+            .bearer_auth(&admin)
+            .json(&json!({"revision":updated["revision"]}))
+            .send()
+            .await
+            .unwrap();
+        assert_eq!(archive.status(), 200);
+        let archived = archive.json::<Value>().await.unwrap();
+        assert_eq!(archived["enabled"], false);
+        let revision = &archived["revision"];
+        let patch = client
+            .patch(&by_id)
+            .bearer_auth(&admin)
+            .json(&json!({"enabled":true,"revision":revision}))
+            .send()
+            .await
+            .unwrap();
+        assert_eq!(patch.status(), 200);
+        let current = client
+            .get(&by_id)
+            .bearer_auth(&admin)
+            .send()
+            .await
+            .unwrap()
+            .json::<Value>()
+            .await
+            .unwrap();
+        assert_eq!(current["enabled"], true);
+        let table = if kind == "specials" {
+            "RestaurantSpecialVenue"
+        } else {
+            "RestaurantContent"
+        };
+        let count:i64=db.query_one(r#"SELECT count(*) FROM "AdminAudit" WHERE "userId"=994001 AND "table"=$1 AND "key"->>'id'=$2"#,&[&table,&id.to_string()]).await.unwrap().get(0);
+        assert_eq!(count, 4);
+    }
+    let seed = |token: &str| {
+        client
+            .post(format!("{SERVER}/api/admin/restaurant-seed"))
+            .bearer_auth(token)
+    };
+    let preview = json!({"dryRun":true,"userId":994001});
+    assert_eq!(
+        seed(&reader).json(&preview).send().await.unwrap().status(),
+        403
+    );
+    assert_eq!(
+        seed(&admin)
+            .json(&json!({"dryRun":true,"regions":["not-a-place"]}))
+            .send()
+            .await
+            .unwrap()
+            .status(),
+        400
+    );
+    let res = seed(&admin).json(&preview).send().await.unwrap();
+    assert_eq!(res.status(), 200, "catalog preview");
+    let result = res.json::<Value>().await.unwrap();
+    assert_eq!(result["dryRun"], true);
+    assert!(result["venuesValidated"].as_u64().unwrap() > 100);
+    assert_eq!(result["pinsAdded"], json!([]));
+    assert!(!result["pinsWouldAdd"].as_array().unwrap().is_empty());
 }
 
 async fn assert_pin_visibility(client: &Client, token: &str, expected: bool) {

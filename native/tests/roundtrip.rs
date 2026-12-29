@@ -21,12 +21,54 @@ async fn account_and_watch_cycle() {
     pbkdf2::pbkdf2_hmac::<sha2::Sha512>(b"fixture-only", salt, 210000, &mut hash);
     let encoded = format!("pbkdf2$210000${}", STANDARD.encode(hash));
     db.execute(r#"INSERT INTO "User" (id,"userName","firstName","lastName",email,password,salt) VALUES
- (991001,'@fixtureone','Test','One','one@example.invalid',$1,$2),(991002,'@fixturetwo','Test','Two','two@example.invalid',$1,$2) ON CONFLICT(id) DO UPDATE SET password=$1,salt=$2"#,&[&encoded,&STANDARD.encode(salt)]).await.unwrap();
+ (991001,'@fixtureone','Test','One','one@example.invalid',$1,$2),(991002,'@fixturetwo','Test','Two','two@example.invalid',$1,$2) ON CONFLICT(id) DO UPDATE SET role='user',password=$1,salt=$2"#,&[&encoded,&STANDARD.encode(salt)]).await.unwrap();
     db.batch_execute(r#"INSERT INTO "Company"(id,name) VALUES (991001,'Test fixtures') ON CONFLICT DO NOTHING;
  INSERT INTO "Pin"(id,"userId",title,"utcStartDateTime","companyId") VALUES
  (991001,991001,'Test timeline','2026-12-01',991001),(991002,991002,'Next test','2026-12-02',991001) ON CONFLICT DO NOTHING;"#).await.unwrap();
     let client = Client::new();
     let base = "http://cp-test-web:3080";
+    let web = Client::builder()
+        .redirect(reqwest::redirect::Policy::none())
+        .build()
+        .unwrap();
+    let sign_in = web
+        .get(format!("{base}/login"))
+        .send()
+        .await
+        .unwrap()
+        .text()
+        .await
+        .unwrap();
+    assert!(sign_in.contains("Continue with Apple"));
+    let authorize = web.get(format!("{base}/auth/apple")).send().await.unwrap();
+    assert_eq!(authorize.status(), 303);
+    let dest = url::Url::parse(authorize.headers()["location"].to_str().unwrap()).unwrap();
+    assert_eq!(dest.host_str(), Some("appleid.apple.com"));
+    let params: std::collections::HashMap<_, _> = dest.query_pairs().into_owned().collect();
+    assert_eq!(params["response_mode"], "form_post");
+    assert_eq!(
+        params["redirect_uri"],
+        format!("{base}/auth/apple/callback")
+    );
+    assert_eq!(params["client_id"], "test.chronopin.web");
+    let state = authorize.headers()["set-cookie"].to_str().unwrap();
+    assert!(state.contains("HttpOnly") && state.contains("SameSite=None; Secure"));
+    let fail = web
+        .post(format!("{base}/auth/apple/callback"))
+        .header("cookie", state.split(';').next().unwrap())
+        .form(&[("code", "invalid"), ("state", "wrong")])
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(fail.status(), 303);
+    assert_eq!(fail.headers()["location"], "/login?oauth=failed");
+    assert!(
+        fail.headers()
+            .get_all("set-cookie")
+            .iter()
+            .all(|v| !v.to_str().unwrap().starts_with("token="))
+    );
+
     let login = client
         .post(format!("{base}/auth/local"))
         .json(&json!({"email":"one@example.invalid","password":"fixture-only"}))
@@ -888,6 +930,7 @@ async fn account_and_watch_cycle() {
         )
     };
     let reviews = "/api/pins/991001/reviews";
+    assert!(matches!(request(Method::DELETE,reviews).send().await.unwrap().status().as_u16(),204|404));
     let upload = request(Method::PUT, reviews)
         .multipart(
             form("photos")
@@ -1078,6 +1121,14 @@ async fn account_and_watch_cycle() {
             .status(),
         403
     );
+    assert_eq!(
+        request(Method::GET, "/api/admin/db")
+            .send()
+            .await
+            .unwrap()
+            .status(),
+        403
+    );
     let prefs = "/api/users/991002/preferences";
     for (theme, expected) in [("bad", 400), ("dark", 200)] {
         let response = request(Method::PUT, prefs)
@@ -1158,6 +1209,78 @@ async fn account_and_watch_cycle() {
             .unwrap()
             .status(),
         204
+    );
+    let tables = "/api/admin/db";
+    let catalog = request(Method::GET, tables).send().await.unwrap();
+    assert_eq!(catalog.status(), 200);
+    let body = catalog.json::<Value>().await.unwrap();
+    let all = body["tables"].as_array().unwrap();
+    assert!(!all.iter().any(|t| t["name"] == "Session"));
+    assert!(
+        all.iter().find(|t| t["name"] == "User").unwrap()["columns"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .all(|c| c["name"] != "password" && c["name"] != "salt")
+    );
+    let users = request(Method::GET, "/api/admin/db/User?id=991001")
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(users.status(), 200);
+    let page = users.json::<Value>().await.unwrap();
+    assert_eq!(page["total"], 1);
+    assert!(page["rows"][0].get("password").is_none());
+    let table = "/api/admin/db/Company";
+    assert_eq!(
+        request(Method::DELETE, table)
+            .send()
+            .await
+            .unwrap()
+            .status(),
+        400
+    );
+    let create = request(Method::POST, table)
+        .json(&json!({"name":format!("Temporary {seed}")}))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(create.status(), 201);
+    let company = create.json::<Value>().await.unwrap()["rows"][0]["id"]
+        .as_i64()
+        .unwrap();
+    let path = format!("{table}/{company}");
+    let edit = request(Method::PATCH, &path)
+        .json(&json!({"name":format!("Edited {seed}")}))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(edit.status(), 200);
+    assert_eq!(
+        edit.json::<Value>().await.unwrap()["name"],
+        format!("Edited {seed}")
+    );
+    assert_eq!(
+        request(Method::DELETE, &path)
+            .send()
+            .await
+            .unwrap()
+            .status(),
+        204
+    );
+    assert_eq!(
+        request(Method::GET, &path).send().await.unwrap().status(),
+        404
+    );
+    assert_eq!(
+        db.query_one(
+            r#"SELECT count(*) FROM "AdminAudit" WHERE "table"='Company' AND "key"->>'id'=$1"#,
+            &[&company.to_string()]
+        )
+        .await
+        .unwrap()
+        .get::<_, i64>(0),
+        3
     );
     let admin_users = json!({"users":[{"userName":format!("@second{seed}"),"email":format!("second{seed}@example.invalid"),"firstName":"One","lastName":"Two"},{}]});
     let res = request(Method::POST, "/api/admin/users")

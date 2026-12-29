@@ -25,6 +25,23 @@ pub(super) fn tools(full: bool) -> Vec<Value> {
         out.push(json!({"name":name,"description":description,"inputSchema":{"type":"object","properties":props,"required":required,"additionalProperties":false}}));
     };
     add(
+        "trader_positions_status",
+        "Local positions, most recent moves and archives for followed traders.",
+        "",
+    );
+    add("pin_ads", "List local ads for a pin.", "pinId!");
+    add("holiday_ads", "List local ads for a holiday.", "holiday!");
+    add(
+        "remove_pin_ad",
+        "Remove a single reviewed local pin listing.",
+        "pinId! asin!",
+    );
+    add(
+        "remove_holiday_ad",
+        "Remove a single reviewed local holiday listing.",
+        "holiday! asin!",
+    );
+    add(
         "industry_forecast_status",
         "Stored forecast panels and latest reference dates.",
         "",
@@ -128,6 +145,7 @@ pub(super) fn tools(full: bool) -> Vec<Value> {
             "report! failed",
         );
     }
+    out.push(json!({"name":"save_trader_positions","description":"Record up to 30 verified local positions. Include traderSlug, ticker, instrument, action, tradeDate, summary in your own words, sourceUrl and sourceTitle. No notifications or production writes.","inputSchema":{"type":"object","required":["positions"],"additionalProperties":false,"properties":{"positions":{"type":"array","maxItems":30,"items":{"type":"object"}}}}}));
     out.push(json!({"name":"save_industry_forecast","description":"Save one local forecast. Supply all prior editions and a verbatim source quotation for projections. Points are {x,value}.","inputSchema":{
      "type":"object","required":["slug","industry","title","tags","sources"],"additionalProperties":false,
      "properties":{"slug":{"type":"string"},"industry":{"type":"string"},"title":{"type":"string"},"tags":{"type":"array","items":{"type":"string"}},"prefix":{"type":"string"},"suffix":{"type":"string"},"projection":{"type":["object","null"]},"earlier":{"type":"array","items":{"type":"object"}},"sources":{"type":"array","items":{"type":"object"}},"note":{"type":"string"}}
@@ -210,6 +228,12 @@ pub(super) async fn call(
          tx.commit().await?;
          Ok(json!({"slug":v["slug"],"production":false}))
         }
+        "trader_positions_status"=>crate::traders::status(db).await,
+        "save_trader_positions"=>{
+        let positions=v["positions"].as_array().filter(|a|a.len()<=30).ok_or("Expected up to 30 positions")?;
+        crate::traders::save(db,positions,Some(id),false,false).await
+        }
+        "pin_ads"|"holiday_ads"|"remove_pin_ad"|"remove_holiday_ad"=>crate::ads::tool(db,tool,v,Some(id)).await,
         "industry_forecast_status"=>rows(db,r#"SELECT slug,title,tags,"checkedAt"::date AS "checkedAt",jsonb_path_query_array(live,'$[*].fredId') AS live,
  snapshot#>>'{0,points,-1,x}' AS "snapshotThrough",projection,jsonb_path_query_array(earlier,'$[*].label') AS earlier,
  (SELECT jsonb_agg(jsonb_build_object('url',s->'url','date',s->'date')) FROM jsonb_array_elements(sources) s) AS sources FROM "IndustryForecast" ORDER BY slug"#,&[]).await,

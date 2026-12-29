@@ -126,7 +126,7 @@ fn unique(e: tokio_postgres::Error) -> (StatusCode, V) {
     };
     (StatusCode::CONFLICT, body)
 }
-fn random<const N: usize>() -> Result<[u8; N]> {
+pub(super) fn random<const N: usize>() -> Result<[u8; N]> {
     let mut raw = [0; N];
     std::fs::File::open("/dev/urandom")
         .and_then(|mut f| f.read_exact(&mut raw))
@@ -269,7 +269,7 @@ async fn signup(
     queue(&app, created.id, &created.summary["email"]);
     signed(&app, created.id, "user".into(), &created.hash)
 }
-async fn batch(State(app): State<App>, h: HeaderMap, Json(v): Json<V>) -> Result<Response> {
+pub(crate) async fn batch(State(app): State<App>, h: HeaderMap, Json(v): Json<V>) -> Result<Response> {
     let by = admin(&app, &h, true).await?;
     let items = v["users"]
         .as_array()

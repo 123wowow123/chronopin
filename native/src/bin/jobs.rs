@@ -39,6 +39,17 @@ mod media;
 #[path = "jobs/tags.rs"]
 mod tags;
 
+#[path = "jobs/ads.rs"]
+mod ads;
+#[path = "jobs/committees.rs"]
+mod committees;
+#[path = "jobs/traders.rs"]
+mod traders;
+#[path = "jobs/translations.rs"]
+mod translations;
+#[path = "jobs/wiki.rs"]
+mod wiki;
+
 #[path = "jobs/industry.rs"]
 mod industry;
 
@@ -60,6 +71,7 @@ const USAGE: &str = r#"jobs <command> [options]
   references:apply --id ID [--time-zone IANA] --file PATH | --refs JSON
   people:apply | people:gap FILE... [--dry-run]
   people:radar FILE... [--skip-hosts A,B] [--dry-run]
+  people:sweep --out DIRECTORY [--date YYYY-MM-DD] FILE... [--dry-run]
   people:link-pins [--dry-run]
   people:notes FILE... [--topic legal] [--date YYYY-MM-DD] [--coverage partial] [--dry-run]
   people:assess | people:add-assessed FILE... [--dry-run]
@@ -72,6 +84,15 @@ const USAGE: &str = r#"jobs <command> [options]
   industry:forecasts [--dir PATH] [--dry-run]
   industry:btos [--file National.xlsx] [--dry-run]
   industry:ramp | industry:ornn [--file JSON_PATH] [--dry-run]
+  ads:products list
+  ads:pin | ads:holiday list ID | remove ID ASIN
+  ads:pin | ads:holiday titles [--apply PATH | --export NEW_PATH] [--locale A,B] [--limit N]
+  translations:sync [--pin ID [--force]] [--locale A,B] [--limit N] [--export NEW_PATH | --dry-run]
+  translations:sync --apply FILE
+  traders:seed [--file PATH] [--prices] [--dry-run]
+  companies:wiki [--id ID] [--dry-run]
+  gov:wiki [--committees] [--filings] [--dry-run]
+  people:committees [--seats] [--sectors] [--names] [--dir PATH] [--dry-run]
   tags:sync [--pin ID]... [--dry-run]
   threads:models [--apply]
   wiki:mark-unusable --dir PATH [--dry-run]
@@ -205,10 +226,16 @@ async fn run() -> Result<()> {
         "industry:btos" | "industry:forecasts" | "industry:ramp" | "industry:ornn" => {
             industry::run(&mut db, &root, command, args).await?
         }
-        "tags:sync" => tags::sync(&mut db,args).await?,
+        "ads:pin" | "ads:products" | "ads:holiday" => ads::run(&mut db, command, args).await?,
+        "translations:sync" => translations::run(&mut db, args).await?,
+        "traders:seed" => traders::run(&mut db, args).await?,
+        "companies:wiki" | "gov:wiki" => wiki::run(&mut db, command, args).await?,
+        "people:committees" => committees::run(&mut db, args).await?,
+        "tags:sync" => tags::sync(&mut db, args).await?,
         "people:apply"
         | "people:gap"
         | "people:radar"
+        | "people:sweep"
         | "people:link-pins"
         | "people:notes"
         | "people:assess"

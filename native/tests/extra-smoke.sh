@@ -40,8 +40,27 @@ check pins/hazards 'has("shapes")'
 check pins/1/stocks 'has("stocks")'
 check pins/highlights 'has("trending")'
 check jinsei 'has("leaders")'
+check 'music/playlist' '.playlist|length==411'
+check 'music/playlist?albumId=not-present' '.tracks==[]'
+check 'pins/1/earnings-trends' 'has("trends")'
+check viewer-country 'has("country")'
+check 'place/search?q=x' '.==[]'
+status 'place?tz=UTC' 204
+status 'weather?lat=93&lon=20' 400
+status 'weather?tz=UTC' 204
+status 'music/preview/bad-id' 404
+status 'pins/2147483647/weather' 404
+status pins/1/series 204
+status pins/4980/series 502
+status pins/1/model-chart 502
+status pins/1/eci-chart 502
+status pins/1/param-chart 502
+for feed in tag/ai company/apple thread/1558;do
+  request -f "$base/calendar/$feed.ics" | grep '^END:VCALENDAR' >/dev/null
+done
+status calendar/unknown/test.ics 404
 check push 'has("publicKey")'
-for path in pins/duplicates pins/1/duplicates pins/1/ai-feedback own-tickers move-alerts people/sidebar pins/1/subthread pins/sentiments; do status "$path" 401; done
+for path in place/autocomplete place/reverse podcasts/search pins/duplicates pins/1/duplicates pins/1/ai-feedback own-tickers move-alerts people/sidebar pins/1/subthread pins/sentiments; do status "$path" 401; done
 status stocks/AAPL 404
 status pins/1/trend 204
 status ebay/account-deletion 400

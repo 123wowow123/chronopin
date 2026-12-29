@@ -54,6 +54,12 @@ for(const form of document.querySelectorAll('form[data-request]')){
       if('userName' in body)body.userName='@'+body.userName.trim().replace(/^@+/,'');
       for(const k of ['birthday','phone'])if(!body[k])body[k]=null;
     }
+    if(mode==='dismiss'&&!confirm(form.action.includes('/photo-reports/')?'Dismiss all reports and make this photo visible again?':'Dismiss all reports for this item?'))return;
+    if(mode==='review'){
+      const pics=data.getAll('photos').filter(pic=>pic.size);
+      if(!pics.length)data.delete('photos');
+      if(pics.length>5||pics.some(pic=>pic.size>15*1024*1024)){status.textContent='Choose up to five photos, each at most 15 MB.';return;}
+    }
     if(mode==='alert-delete'&&!confirm('Remove this search alert?'))return;
     for(const box of form.querySelectorAll('input[type=checkbox][name]'))body[box.name]=box.checked;
     for(const field of form.querySelectorAll('input[type=number][name]'))body[field.name]=field.value===''?null:field.valueAsNumber;
@@ -145,7 +151,7 @@ for(const form of document.querySelectorAll('form[data-request]')){
     button.disabled=true;
     status.textContent='Saving…';
     try{
-      const payload=['avatar','photo'].includes(mode)?{body:data}:{headers:{'content-type':'application/json'},body:JSON.stringify(body)};
+      const payload=['avatar','photo','review'].includes(mode)?{body:data}:{headers:{'content-type':'application/json'},body:JSON.stringify(body)};
       const res=await fetch(form.action,{method:form.dataset.method||'POST',mode:'same-origin',...payload});
       const result=await res.json().catch(()=>null);
       if(!res.ok){

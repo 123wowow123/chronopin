@@ -106,7 +106,7 @@ fn pending(mut tip: V, langs: &[&str]) -> Option<V> {
     tip["locales"] = json!(missing);
     Some(tip)
 }
-fn source_key(raw: &str) -> String {
+pub(crate) fn source_key(raw: &str) -> String {
     let Ok(url) = url::Url::parse(raw) else {
         return raw.into();
     };
@@ -120,7 +120,7 @@ fn source_key(raw: &str) -> String {
         &url[url::Position::AfterPath..]
     )
 }
-fn rewrite(v: &mut V, prefix: &str) {
+pub(crate) fn rewrite(v: &mut V, prefix: &str) {
     match v {
         V::String(s) => {
             if let Some(name) = s.strip_prefix("https://chronopin.blob.core.windows.net/thumb/") {

@@ -8,7 +8,7 @@ use axum::{
 use regex::{Captures, Regex};
 use std::sync::LazyLock;
 
-const LANGUAGES: &[(&str, &str)] = &[
+pub(super) const LANGUAGES: &[(&str, &str)] = &[
     ("en", "English"),
     ("es", "Español"),
     ("fr", "Français"),
@@ -73,7 +73,7 @@ async fn dispatch(lang: &'static str, mut req: Request, next: Next) -> Response 
     }
     response
 }
-fn label<'a>(lang: &str, key: &'a str) -> &'a str {
+pub(super) fn label<'a>(lang: &str, key: &'a str) -> &'a str {
     LABELS[lang][key].as_str().unwrap_or(key)
 }
 pub(super) fn selector() -> String {

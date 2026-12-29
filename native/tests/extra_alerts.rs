@@ -22,56 +22,170 @@ async fn alert_cycle() {
     let encoded = format!("pbkdf2$210000${}", STANDARD.encode(hash));
     db.execute(r#"INSERT INTO "User" (id,"userName","firstName","lastName",email,password,salt) VALUES
  (995001,'@alertone','Test','One','alertone@example.invalid',$1,$2),(995002,'@alerttwo','Test','Two','alerttwo@example.invalid',$1,$2) ON CONFLICT(id) DO UPDATE SET password=$1,salt=$2"#,&[&encoded,&STANDARD.encode(salt)]).await.unwrap();
-db.batch_execute(r#"
+    db.batch_execute(r#"
  INSERT INTO "Company"(id,name) VALUES(995001,'Alert fixture') ON CONFLICT DO NOTHING;
  INSERT INTO "Pin"(id,"userId",title,"utcStartDateTime","companyId") VALUES(995001,995001,'Alert timeline','2026-12-01',995001) ON CONFLICT DO NOTHING;
  DELETE FROM "OwnTicker" WHERE "userId" IN (995001,995002);
  INSERT INTO "MoveAlert"(id,"userId","pinId",kind,subject,label,threshold) VALUES(995001,995001,995001,'stock','TEST','Test',5) ON CONFLICT (id) DO UPDATE SET "utcDeletedDateTime"=NULL;"#).await.unwrap();
-let client=Client::new();
-let base="http://cp-test-web:3080";
-let mut tokens=Vec::new();
-for email in ["alertone@example.invalid","alerttwo@example.invalid"]{
- let res=client.post(format!("{base}/auth/local")).json(&json!({"email":email,"password":"fixture-only"})).send().await.unwrap();
- assert_eq!(res.status(),200);
- tokens.push(res.json::<Value>().await.unwrap()["token"].as_str().unwrap().to_owned());
-}
-let request=|n:usize,m:Method,path:&str| client.request(m,format!("{base}/api/{path}")).bearer_auth(&tokens[n]);
-let post=request(0,Method::POST,"own-tickers").json(&json!({"symbols":["ABC","def","ABC"]})).send().await.unwrap();
-assert_eq!(post.status(),200);
-assert_eq!(post.json::<Value>().await.unwrap()["symbols"],json!(["ABC","DEF"]));
-for (user, count) in [(0,1),(1,0)]{
- let list=request(user,Method::GET,"move-alerts?pinId=995001").send().await.unwrap().json::<Value>().await.unwrap();
- assert_eq!(list["alerts"].as_array().unwrap().len(),count);
-}
-for (user,code) in [(1,404),(0,204),(0,404)]{
- assert_eq!(request(user,Method::DELETE,"move-alerts/995001").send().await.unwrap().status(),code);
-}
-assert_eq!(request(0,Method::POST,"move-alerts").json(&json!({})).send().await.unwrap().status(),403);
-for (user,expected) in [(1,json!([])),(0,json!(["DEF"]))]{
- assert_eq!(request(user,Method::DELETE,"own-tickers?symbol=ABC").send().await.unwrap().json::<Value>().await.unwrap()["symbols"],expected);
-}
-let body=json!({"endpoint":"https://example.invalid/extra","keys":{"auth":"fixture","p256dh":"fixture"}});
-for (user,method,count) in [(0,Method::POST,1_i64),(1,Method::DELETE,1),(0,Method::DELETE,0)]{
- assert_eq!(request(user,method,"push/subscription").json(&body).send().await.unwrap().status(),204);
- assert_eq!(db.query_one(r#"SELECT count(*) FROM "PushSubscription" WHERE "userId"=995001"#,&[]).await.unwrap().get::<_,i64>(0),count);
-}
-db.batch_execute(r#"
+    let client = Client::new();
+    let base = "http://cp-test-web:3080";
+    let mut tokens = Vec::new();
+    for email in ["alertone@example.invalid", "alerttwo@example.invalid"] {
+        let res = client
+            .post(format!("{base}/auth/local"))
+            .json(&json!({"email":email,"password":"fixture-only"}))
+            .send()
+            .await
+            .unwrap();
+        assert_eq!(res.status(), 200);
+        tokens.push(
+            res.json::<Value>().await.unwrap()["token"]
+                .as_str()
+                .unwrap()
+                .to_owned(),
+        );
+    }
+    let request = |n: usize, m: Method, path: &str| {
+        client
+            .request(m, format!("{base}/api/{path}"))
+            .bearer_auth(&tokens[n])
+    };
+    let post = request(0, Method::POST, "own-tickers")
+        .json(&json!({"symbols":["ABC","def","ABC"]}))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(post.status(), 200);
+    assert_eq!(
+        post.json::<Value>().await.unwrap()["symbols"],
+        json!(["ABC", "DEF"])
+    );
+    for (user, count) in [(0, 1), (1, 0)] {
+        let list = request(user, Method::GET, "move-alerts?pinId=995001")
+            .send()
+            .await
+            .unwrap()
+            .json::<Value>()
+            .await
+            .unwrap();
+        assert_eq!(list["alerts"].as_array().unwrap().len(), count);
+    }
+    for (user, code) in [(1, 404), (0, 204), (0, 404)] {
+        assert_eq!(
+            request(user, Method::DELETE, "move-alerts/995001")
+                .send()
+                .await
+                .unwrap()
+                .status(),
+            code
+        );
+    }
+    assert_eq!(
+        request(0, Method::POST, "move-alerts")
+            .json(&json!({}))
+            .send()
+            .await
+            .unwrap()
+            .status(),
+        403
+    );
+    for (user, expected) in [(1, json!([])), (0, json!(["DEF"]))] {
+        assert_eq!(
+            request(user, Method::DELETE, "own-tickers?symbol=ABC")
+                .send()
+                .await
+                .unwrap()
+                .json::<Value>()
+                .await
+                .unwrap()["symbols"],
+            expected
+        );
+    }
+    let body = json!({"endpoint":"https://example.invalid/extra","keys":{"auth":"fixture","p256dh":"fixture"}});
+    for (user, method, count) in [
+        (0, Method::POST, 1_i64),
+        (1, Method::DELETE, 1),
+        (0, Method::DELETE, 0),
+    ] {
+        assert_eq!(
+            request(user, method, "push/subscription")
+                .json(&body)
+                .send()
+                .await
+                .unwrap()
+                .status(),
+            204
+        );
+        assert_eq!(
+            db.query_one(
+                r#"SELECT count(*) FROM "PushSubscription" WHERE "userId"=995001"#,
+                &[]
+            )
+            .await
+            .unwrap()
+            .get::<_, i64>(0),
+            count
+        );
+    }
+    db.batch_execute(r#"
  DELETE FROM "AiFeedback" WHERE "userId"=995001;
  INSERT INTO "Pin"(id,"userId",title,"utcStartDateTime","companyId","sourceUrl") VALUES (995002,995001,'Candidate','2026-12-01',995001,'https://example.invalid/candidate') ON CONFLICT DO NOTHING;
  INSERT INTO "PinDuplicate"("pinId","otherPinId",reason) VALUES (995001,995002,'similar') ON CONFLICT("pinId","otherPinId") DO UPDATE SET status='suggested';"#).await.unwrap();
-let suggest="pins/995001/ai-feedback";
-assert_eq!(request(0,Method::POST,suggest).json(&json!({"feedback":"   "})).send().await.unwrap().status(),400);
-assert_eq!(request(0,Method::POST,suggest).json(&json!({"feedback":"Missing detail"})).send().await.unwrap().status(),201);
-for path in [suggest,"pins/995001/duplicates"]{
-for (user,n) in [(1,0),(0,1)]{
- let res=request(user,Method::GET,path).send().await.unwrap();
- assert_eq!(res.status(),200,"{path}");
- assert_eq!(res.json::<Value>().await.unwrap().as_array().unwrap().len(),n);
-}}
-let matches=request(0,Method::GET,"pins/duplicates?start=2026-12-01&sourceUrl=http://example.invalid/candidate").send().await.unwrap();
-assert_eq!(matches.status(),200);
-assert_eq!(matches.json::<Value>().await.unwrap()[0]["reason"],"sourceUrl");
-for (user,state,code) in [(1,"confirmed",403),(0,"confirmed",200),(0,"rejected",200)]{
- assert_eq!(request(user,Method::PUT,"pins/995002/duplicates/995001").json(&json!({"status":state})).send().await.unwrap().status(),code);
-}
+    let suggest = "pins/995001/ai-feedback";
+    assert_eq!(
+        request(0, Method::POST, suggest)
+            .json(&json!({"feedback":"   "}))
+            .send()
+            .await
+            .unwrap()
+            .status(),
+        400
+    );
+    assert_eq!(
+        request(0, Method::POST, suggest)
+            .json(&json!({"feedback":"Missing detail"}))
+            .send()
+            .await
+            .unwrap()
+            .status(),
+        201
+    );
+    for path in [suggest, "pins/995001/duplicates"] {
+        for (user, n) in [(1, 0), (0, 1)] {
+            let res = request(user, Method::GET, path).send().await.unwrap();
+            assert_eq!(res.status(), 200, "{path}");
+            assert_eq!(
+                res.json::<Value>().await.unwrap().as_array().unwrap().len(),
+                n
+            );
+        }
+    }
+    let matches = request(
+        0,
+        Method::GET,
+        "pins/duplicates?start=2026-12-01&sourceUrl=http://example.invalid/candidate",
+    )
+    .send()
+    .await
+    .unwrap();
+    assert_eq!(matches.status(), 200);
+    assert_eq!(
+        matches.json::<Value>().await.unwrap()[0]["reason"],
+        "sourceUrl"
+    );
+    for (user, state, code) in [
+        (1, "confirmed", 403),
+        (0, "confirmed", 200),
+        (0, "rejected", 200),
+    ] {
+        assert_eq!(
+            request(user, Method::PUT, "pins/995002/duplicates/995001")
+                .json(&json!({"status":state}))
+                .send()
+                .await
+                .unwrap()
+                .status(),
+            code
+        );
+    }
 }

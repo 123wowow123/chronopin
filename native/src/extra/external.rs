@@ -26,6 +26,12 @@ const HOSTS: &[&str] = &[
     "api.wikimedia.org",
     "www.wikidata.org",
     "api.eia.gov",
+    "www.eia.gov",
+    "epoch.ai",
+    "01.me",
+    "openrouter.ai",
+    "datasets-server.huggingface.co",
+    "data.ornn.com",
 ];
 const MAX_BYTES: usize = 5_000_000;
 static CLIENT: LazyLock<reqwest::Client> = LazyLock::new(|| {

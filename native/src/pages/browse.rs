@@ -2,25 +2,64 @@ use super::*;
 use crate::db_error;
 
 pub(super) fn routes() -> Router<App> {
-    let mut routes=Router::new()
-        .route("/map",get(map_page))
-        .route("/assets/leaflet.css",get(||async{asset("text/css; charset=utf-8",include_str!("../../static/vendor/leaflet.css"))}))
-        .route("/assets/leaflet.js",get(||async{asset("text/javascript; charset=utf-8",include_str!("../../static/vendor/leaflet.js"))}))
-        .route("/assets/leaflet-license.txt",get(||async{asset("text/plain; charset=utf-8",include_str!("../../static/vendor/LICENSE"))}))
-        .route("/assets/map.js",get(||async{asset("text/javascript; charset=utf-8",include_str!("../../static/map.js"))}))
-        .route("/tags",get(directory))
-        .route("/companies",get(directory))
-        .route("/people",get(directory))
-        .route("/person",get(||async{Redirect::temporary("/people")}))
-        .route("/person/{slug}",get(topic))
-        .route("/company/{slug}",get(topic))
-        .route("/tag/{slug}",get(topic))
-        .route("/forecasts",get(directory))
-        .route("/forecasts/{slug}",get(forecast))
-        .route("/on-this-day",get(|headers:HeaderMap|async move{Redirect::temporary(&format!("/on-this-day/{}",Utc::now().with_timezone(&zone(&headers)).format("%m-%d")))}))
-        .route("/on-this-day/{day}",get(history))
-        .route("/login",get(||async{doc("Sign in","",r#"<section class="prose"><h1>Welcome back</h1><p><a href="/signup">Create an account</a></p><form id="login" method="post" action="/auth/local"><label>Email<input type="email" name="email" autocomplete="email" required></label><label>Password<input type="password" name="password" autocomplete="current-password" required></label><button>Sign in</button><p role="alert"></p></form></section>"#)}))
-        ;
+    let mut routes = Router::new()
+        .route("/map", get(map_page))
+        .route(
+            "/assets/leaflet.css",
+            get(|| async {
+                asset(
+                    "text/css; charset=utf-8",
+                    include_str!("../../static/vendor/leaflet.css"),
+                )
+            }),
+        )
+        .route(
+            "/assets/leaflet.js",
+            get(|| async {
+                asset(
+                    "text/javascript; charset=utf-8",
+                    include_str!("../../static/vendor/leaflet.js"),
+                )
+            }),
+        )
+        .route(
+            "/assets/leaflet-license.txt",
+            get(|| async {
+                asset(
+                    "text/plain; charset=utf-8",
+                    include_str!("../../static/vendor/LICENSE"),
+                )
+            }),
+        )
+        .route(
+            "/assets/map.js",
+            get(|| async {
+                asset(
+                    "text/javascript; charset=utf-8",
+                    include_str!("../../static/map.js"),
+                )
+            }),
+        )
+        .route("/tags", get(directory))
+        .route("/companies", get(directory))
+        .route("/people", get(directory))
+        .route("/person", get(|| async { Redirect::temporary("/people") }))
+        .route("/person/{slug}", get(topic))
+        .route("/company/{slug}", get(topic))
+        .route("/tag/{slug}", get(topic))
+        .route("/forecasts", get(directory))
+        .route("/forecasts/{slug}", get(forecast))
+        .route(
+            "/on-this-day",
+            get(|headers: HeaderMap| async move {
+                Redirect::temporary(&format!(
+                    "/on-this-day/{}",
+                    Utc::now().with_timezone(&zone(&headers)).format("%m-%d")
+                ))
+            }),
+        )
+        .route("/on-this-day/{day}", get(history))
+        .route("/login", get(login));
     for (path, title, content) in [
         ("/about", "About", include_str!("../../static/about.html")),
         (
@@ -250,6 +289,14 @@ async fn directory(
     out.push_str("</nav></div>");
     Ok(doc(title, "", &out))
 }
+pub(crate) async fn topic_name(app: &App, kind: &str, slug: &str) -> Result<String> {
+    entries(app, kind)
+        .await?
+        .into_iter()
+        .find(|e| e.slug == slug)
+        .map(|e| e.name)
+        .ok_or(MISSING)
+}
 async fn topic(
     State(app): State<App>,
     headers: HeaderMap,
@@ -258,26 +305,10 @@ async fn topic(
     Query(mut p): Query<Params>,
 ) -> Result<Html<String>> {
     let kind = uri.path().split('/').nth(1).ok_or(MISSING)?;
-    let entry = entries(&app, kind)
-        .await?
-        .into_iter()
-        .find(|e| e.slug == slug)
-        .ok_or(MISSING)?;
-    p.insert(
-        "q".into(),
-        format!("{kind}:\"{}\"", entry.name.replace('"', "")),
-    );
+    let name = super::topic_name(&app, kind, &slug).await?;
+    p.insert("q".into(), format!("{kind}:\"{}\"", name.replace('"', "")));
     let viewer = crate::auth::viewer(&app, &headers).await?;
-    search::listing(
-        &app,
-        &p,
-        zone(&headers),
-        viewer,
-        &entry.name,
-        uri.path(),
-        "TRUE",
-    )
-    .await
+    search::listing(&app, &p, zone(&headers), viewer, &name, uri.path(), "TRUE").await
 }
 async fn history(
     State(app): State<App>,
@@ -381,4 +412,26 @@ async fn map_page() -> Html<String> {
             r#"<link rel="stylesheet" href="/assets/leaflet.css"><script src="/assets/leaflet.js" defer></script><script src="/assets/map.js" defer></script><form id="map-filter" class="filter" action="/map"><input name="q" aria-label="Filter map" placeholder="Search pins"><label>From <input type="date" name="from" value="{today}"></label><label>To <input type="date" name="to" value="{end}"></label><button>Update</button><span id="map-status" role="status">Loading pins…</span></form><div id="map" aria-label="Map of pins"></div>"#
         ),
     )
+}
+
+async fn login() -> Html<String> {
+    let mut body = String::from(
+        r#"<section class="prose"><h1>Welcome back</h1><p><a href="/signup">Create an account</a></p><form id="login" method="post" action="/auth/local"><label>Email<input type="email" name="email" autocomplete="email" required></label><label>Password<input type="password" name="password" autocomplete="current-password" required></label><button>Sign in</button><p role="alert"></p></form>"#,
+    );
+    for provider in crate::auth::providers() {
+        let name = match provider {
+            "google" => "Google",
+            "apple" => "Apple",
+            "facebook" => "Facebook",
+            "alibaba" => "Alibaba",
+            "alibabacn" => "Alibaba China",
+            _ => continue,
+        };
+        let _ = write!(
+            body,
+            r#"<p><a href="/auth/{provider}">Continue with {name}</a></p>"#
+        );
+    }
+    body.push_str("</section>");
+    doc("Sign in", "", &body)
 }

@@ -221,24 +221,35 @@ async fn horoscope(State(app): State<App>, headers: HeaderMap) -> Result<Respons
     if user <= 0 {
         return Ok(Redirect::temporary("/login").into_response());
     }
-    let db = app.pool.get().await.map_err(db_error)?;
-    let row=db.query_one(r#"SELECT row_to_json(x) FROM (SELECT u.birthday,u."localePreference",to_char(b."birthTime",'HH24:MI') AS time,b."birthLatitude" AS latitude,b."birthLongitude" AS longitude,b."birthPlaceName" AS name FROM "User" u LEFT JOIN "UserBirth" b ON b."userId"=u.id WHERE u.id=$1) x"#,&[&user]).await.map_err(db_error)?;
-    let birth: Value = row.get(0);
+    let (birth, sky) = reading(&app, user, true).await?;
     let mut out = String::from(
         r#"<section class="prose account"><a href="/profile">My profile</a><h1>Daily horoscope</h1>"#,
     );
     if let Ok(date) = field(&birth, "birthday").parse::<NaiveDate>() {
         let name = sign(date);
-        let today = Utc::now().with_timezone(&zone(&headers)).date_naive();
-        let hint=db.query_opt(r#"SELECT coalesce(t.text,h.text)::text FROM "DailyHoroscope" h LEFT JOIN "DailyHoroscopeTranslation" t ON h.day=t.day AND h.sign=t.sign AND t.locale=$3 WHERE h.sign=$1 AND h.day=$2"#,&[&name.to_lowercase(),&today,&field(&birth,"localePreference")]).await.map_err(db_error)?;
-        let reading = hint
-            .map(|r| r.get::<_, String>(0))
-            .unwrap_or_else(|| "No reading has been published for today.".into());
+        let today = field(&sky, "day");
+        let reading = sky["text"]
+            .as_str()
+            .unwrap_or("No reading has been published for today.");
         let _ = write!(
             out,
             "<h2>{name}</h2><time>{today}</time><p>{}</p>",
-            esc(&reading)
+            esc(reading)
         );
+        if !items(&sky, "transits").is_empty() {
+            out.push_str("<h2>Today's transits</h2><ul>");
+            for t in items(&sky, "transits") {
+                let _ = write!(
+                    out,
+                    "<li>{} {} natal {} ({}°)</li>",
+                    esc(field(t, "planet")),
+                    esc(field(t, "aspect")),
+                    esc(field(t, "natal")),
+                    t["orb"]
+                );
+            }
+            out.push_str("</ul>");
+        }
     } else {
         out.push_str(r#"<p>Add your birthday to <a href="/profile">your profile</a> to see your sun sign.</p>"#);
     }
@@ -282,4 +293,88 @@ mod tests {
         assert!(pin_form(&p, tz, None).contains("2026-01-01T16:00"));
         assert!(pin_form(&Value::Null, tz, Some(7)).contains(r#"name="parentId" value="7""#));
     }
+}
+
+const BIRTH: &str = r#"SELECT row_to_json(x) FROM (SELECT u.birthday,u."localePreference",to_char(b."birthTime",'HH24:MI') AS time,b."birthTimeZone" AS "timeZone",b."birthLatitude" AS latitude,b."birthLongitude" AS longitude,b."birthPlaceName" AS name FROM "User" u LEFT JOIN "UserBirth" b ON b."userId"=u.id WHERE u.id=$1 AND u."utcDeletedDateTime" IS NULL) x"#;
+async fn reading(app: &App, user: i32, localize: bool) -> Result<(Value, Value)> {
+    let db = app.pool.get().await.map_err(db_error)?;
+    let birth: Value = db
+        .query_opt(BIRTH, &[&user])
+        .await
+        .map_err(db_error)?
+        .ok_or(MISSING)?
+        .get(0);
+    let today = Utc::now().date_naive();
+    let Ok(date) = field(&birth, "birthday").parse::<NaiveDate>() else {
+        return Ok((
+            birth,
+            json!({"day":today,"sign":null,"transits":[],"text":null}),
+        ));
+    };
+    let name = sign(date).to_lowercase();
+    let (key, transits) = super::sky::transits(date, &birth, today);
+    let lang = if localize {
+        field(&birth, "localePreference")
+    } else {
+        ""
+    };
+    let row=db.query_one(r#"SELECT
+ (SELECT coalesce(t.text,h.text)::text FROM "TransitHoroscope" h LEFT JOIN "TransitHoroscopeTranslation" t ON h.day=t.day AND h.transits=t.transits AND t.locale=$4 WHERE h.transits=$1 AND h.day=$2 AND $1<>''),
+ (SELECT coalesce(t.text,h.text)::text FROM "DailyHoroscope" h LEFT JOIN "DailyHoroscopeTranslation" t ON h.day=t.day AND h.sign=t.sign AND t.locale=$4 WHERE h.sign=$3 AND h.day=$2)"#,&[&key,&today,&name,&lang]).await.map_err(db_error)?;
+    let own: Option<String> = row.get(0);
+    let personal = own.is_some();
+    let text = own.or_else(|| row.get(1));
+    Ok((
+        birth,
+        json!({"day":today,"sign":name,"transits":transits,"personal":personal,"text":text}),
+    ))
+}
+pub(super) async fn personal(State(app): State<App>, h: HeaderMap) -> Result<Response> {
+    let id = crate::social::actor(&app, &h, false).await?;
+    let (_, v) = reading(&app, id, false).await?;
+    Ok((
+        [
+            (header::CACHE_CONTROL, "private, max-age=600"),
+            (header::VARY, "Cookie, Authorization"),
+        ],
+        Json(v),
+    )
+        .into_response())
+}
+pub(super) async fn daily(State(app): State<App>, Query(p): Query<Params>) -> Result<Response> {
+    let name = p.get("sign").ok_or(BAD)?;
+    if !matches!(
+        name.as_str(),
+        "aries"
+            | "taurus"
+            | "gemini"
+            | "cancer"
+            | "leo"
+            | "virgo"
+            | "libra"
+            | "scorpio"
+            | "sagittarius"
+            | "capricorn"
+            | "aquarius"
+            | "pisces"
+    ) {
+        return Err(BAD);
+    }
+    let today = Utc::now().date_naive();
+    let db = app.pool.get().await.map_err(db_error)?;
+    let Some(row) = db
+        .query_opt(
+            r#"SELECT text::text FROM "DailyHoroscope" WHERE day=$1 AND sign=$2"#,
+            &[&today, name],
+        )
+        .await
+        .map_err(db_error)?
+    else {
+        return Ok(StatusCode::NO_CONTENT.into_response());
+    };
+    Ok((
+        [(header::CACHE_CONTROL, "public, max-age=600")],
+        Json(json!({"sign":name,"day":today,"text":row.get::<_,String>(0)})),
+    )
+        .into_response())
 }

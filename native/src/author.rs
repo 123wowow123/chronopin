@@ -22,6 +22,7 @@ pub fn routes() -> Router<App> {
     Router::new()
         .merge(rubrics::routes())
         .merge(comments::routes())
+        .route("/api/admin/pins", post(batch))
         .route("/api/pins", post(new_pin))
         .route("/api/pins/{id}", put(update).patch(update).delete(remove))
         .route("/api/pins/{id}/references", post(append))
@@ -148,12 +149,73 @@ fn sanitize(v: &V, new: bool) -> Result<V> {
     }
     Ok(V::Object(data))
 }
+pub(crate) async fn batch(
+    State(app): State<App>,
+    h: HeaderMap,
+    Json(v): Json<V>,
+) -> Result<Response> {
+    let by = actor(&app, &h, true).await?;
+    let db = app.pool.get().await.map_err(db_error)?;
+    db.query_opt(
+        r#"SELECT id FROM "User" WHERE id=$1 AND role='admin' AND "utcDeletedDateTime" IS NULL"#,
+        &[&by],
+    )
+    .await
+    .map_err(db_error)?
+    .ok_or(DENIED)?;
+    drop(db);
+    let items = v.get("pins").unwrap_or(&v);
+    let list = items
+        .as_array()
+        .map(Vec::as_slice)
+        .unwrap_or(std::slice::from_ref(items));
+    if list.is_empty() || list.len() > 100 {
+        return Err(BAD);
+    }
+    let mut rows = vec![];
+    let mut status = S::CREATED;
+    for (i, pin) in list.iter().enumerate() {
+        let result=async{
+ let target=if pin.get("userId").is_some()||pin.get("userName").is_some(){pin}else{&v};
+ let user=if !target["userId"].is_null(){target["userId"].as_i64().and_then(|n|i32::try_from(n).ok()).ok_or(BAD)?}
+ else if let Some(name)=target["userName"].as_str(){
+ app.pool.get().await.map_err(db_error)?.query_opt(r#"SELECT id FROM "User" WHERE "userName"=$1::text::citext AND "utcDeletedDateTime" IS NULL"#,&[&name]).await.map_err(db_error)?.ok_or(MISSING)?.get(0)
+ }else{by};
+ let response=save_as(app.clone(),h.clone(),None,pin.clone(),Some(user)).await?;
+ if response.status()!=S::CREATED{return Err(response.status())}
+ let body=axum::body::to_bytes(response.into_body(),8*1024*1024).await.map_err(|_|BAD)?;
+ let data:V=serde_json::from_slice(&body).map_err(|_|BAD)?;
+ Ok(json!({"index":i,"id":data["id"],"userId":user}))
+ }.await;
+        rows.push(result.unwrap_or_else(|e| {
+            status = S::MULTI_STATUS;
+            json!({"index":i,"error":e.to_string()})
+        }));
+    }
+    Ok(answer(status, json!({"results":rows})))
+}
 async fn save(app: App, h: HeaderMap, pin: Option<i32>, v: V) -> Result<Response> {
-    let user = actor(&app, &h, true).await?;
+    save_as(app, h, pin, v, None).await
+}
+async fn save_as(
+    app: App,
+    h: HeaderMap,
+    pin: Option<i32>,
+    v: V,
+    posting_as: Option<i32>,
+) -> Result<Response> {
+    let by = actor(&app, &h, true).await?;
+    let user = posting_as.unwrap_or(by);
     let data = sanitize(&v, pin.is_none())?;
     let mut c = app.pool.get().await.map_err(db_error)?;
     let tx = c.transaction().await.map_err(db_error)?;
-    let admin = rights(&tx, user, pin.is_none()).await?;
+    let admin = rights(&tx, by, pin.is_none() && posting_as.is_none()).await?;
+    if posting_as.is_some() {
+        if !admin {
+            return Err(DENIED);
+        }
+        rights(&tx, user, false).await?;
+    }
     let mut owner = user;
     let mut previous = None;
     if let Some(id) = pin {
@@ -205,6 +267,9 @@ async fn save(app: App, h: HeaderMap, pin: Option<i32>, v: V) -> Result<Response
         tx.query_one(&format!(r#"INSERT INTO "Pin" ({names},"userId") SELECT {names},$2 FROM jsonb_populate_record(NULL::"Pin",$1) RETURNING id"#),&[&data,&user]).await.map_err(write_error)?.get(0)
     };
     children::write(&tx, id, user, owner, &v).await?;
+    if posting_as.is_some() {
+        tx.execute(r#"INSERT INTO "AdminAudit" ("userId",action,"table","key","after") VALUES ($1,'insert','Pin',$2,$3)"#,&[&by,&json!({"id":id}),&json!({"userId":user,"title":data["title"]})]).await.map_err(db_error)?;
+    }
     if pin.is_none() {
         tx.execute(r#"INSERT INTO "Notification" ("userId","actorId",type,"pinId") SELECT f."followerId",$2,'pin',$1 FROM "Follow" f JOIN "User" u ON u.id=f."followerId" AND u."utcDeletedDateTime" IS NULL WHERE f."followeeId"=$2 AND f."utcDeletedDateTime" IS NULL AND f."followerId"<>$2 ON CONFLICT DO NOTHING"#,&[&id,&user]).await.map_err(db_error)?;
         tx.execute(r#"INSERT INTO "Notification" ("userId","actorId",type,"pinId","companyId") SELECT f."userId",$2,'company',$1,f."companyId" FROM "CompanyFollow" f JOIN "Pin" p ON p."companyId"=f."companyId" WHERE p.id=$1 AND f."utcDeletedDateTime" IS NULL AND f."userId"<>$2 ON CONFLICT DO NOTHING"#,&[&id,&user]).await.map_err(db_error)?;

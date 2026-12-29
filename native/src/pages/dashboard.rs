@@ -227,6 +227,9 @@ fn cell(key: &str, value: &Value) -> String {
 }
 
 pub(super) fn table(rows: &[Value]) -> String {
+    render_table(rows, false)
+}
+fn render_table(rows: &[Value], moderate: bool) -> String {
     let Some(first) = rows.first().and_then(Value::as_object) else {
         return "<p>No matching records.</p>".into();
     };
@@ -234,11 +237,27 @@ pub(super) fn table(rows: &[Value]) -> String {
     for k in first.keys() {
         let _ = write!(out, "<th scope=\"col\">{}</th>", esc(&k.replace('_', " ")));
     }
+    if moderate {
+        out.push_str("<th>Resolve</th>");
+    }
     out.push_str("</tr></thead><tbody>");
     for row in rows {
         out.push_str("<tr>");
         for k in first.keys() {
             let _ = write!(out, "<td>{}</td>", cell(k, &row[k]));
+        }
+        if moderate {
+            let kind = field(row, "kind").to_ascii_lowercase();
+            let id = row["item"].as_i64().unwrap_or(0);
+            let action = if kind == "photo" {
+                "Dismiss all and restore photo"
+            } else {
+                "Dismiss all"
+            };
+            let _ = write!(
+                out,
+                r#"<td><form method="post" action="/api/admin/{kind}-reports/{id}" data-request="dismiss" data-method="DELETE"><button disabled>{action}</button><span role="status"></span></form></td>"#
+            );
         }
         out.push_str("</tr>");
     }
@@ -330,6 +349,7 @@ async fn page(
             r.path, r.title
         );
     }
+    out.push_str(r#"<a href="/admin/restaurants">Restaurants</a>"#);
     let _ = write!(out, "</nav><h1>{}</h1>", report.title);
     if report.path == "settings" {
         out.push_str(&settings());
@@ -358,7 +378,10 @@ async fn page(
         r#"<button>Apply</button><a href="{}">Reset</a></form><p>{total} records</p>"#,
         esc(uri.path())
     );
-    out.push_str(&table(&values));
+    out.push_str(&render_table(&values, report.path == "comments"));
+    if report.path == "comments" {
+        out.push_str(r#"<script defer src="/assets/forms.js"></script>"#);
+    }
     out.push_str(&pager(&q, uri.path(), offset, 50, total));
     out.push_str("</section>");
     Ok((

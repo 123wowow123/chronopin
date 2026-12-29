@@ -1,0 +1,297 @@
+[
+  {
+    "traderSlug": "michael-burry",
+    "sourceUrl": "https://michaeljburry.substack.com/p/trading-post-october-5-2026",
+    "sourceTitle": "Trading Post October 5, 2026",
+    "tradeDate": "2026-10-05",
+    "ticker": "LULU",
+    "instrument": "stock",
+    "action": "sell",
+    "summary": "Sold lululemon to book a tax loss, planning to buy it back after the 30-day wash-sale window."
+  },
+  {
+    "traderSlug": "michael-burry",
+    "sourceUrl": "https://michaeljburry.substack.com/p/trading-post-october-5-2026",
+    "sourceTitle": "Trading Post October 5, 2026",
+    "tradeDate": "2026-10-05",
+    "ticker": "DECK",
+    "instrument": "stock",
+    "action": "buy",
+    "summary": "Swapped lululemon into Deckers as a similar-looking proxy while the wash-sale window runs."
+  },
+  {
+    "traderSlug": "michael-burry",
+    "sourceUrl": "https://michaeljburry.substack.com/p/trading-post-october-5-2026",
+    "sourceTitle": "Trading Post October 5, 2026",
+    "tradeDate": "2026-10-05",
+    "ticker": "FNMA",
+    "instrument": "stock",
+    "action": "sell",
+    "summary": "Sold all Fannie Mae into Freddie Mac for a tax loss; plans to swap back next month."
+  },
+  {
+    "traderSlug": "michael-burry",
+    "sourceUrl": "https://michaeljburry.substack.com/p/trading-post-october-5-2026",
+    "sourceTitle": "Trading Post October 5, 2026",
+    "tradeDate": "2026-10-05",
+    "ticker": "FMCC",
+    "instrument": "stock",
+    "action": "buy",
+    "summary": "Moved the Fannie Mae exposure into Freddie Mac, keeping a bet on the senior preferred decision."
+  },
+  {
+    "traderSlug": "michael-burry",
+    "sourceUrl": "https://michaeljburry.substack.com/p/trading-post-october-5-2026",
+    "sourceTitle": "Trading Post October 5, 2026",
+    "tradeDate": "2026-10-05",
+    "ticker": "FISV",
+    "instrument": "stock",
+    "action": "hold",
+    "summary": "Holding Fiserv through the tax-loss season; no good proxy and the price is cheap enough."
+  },
+  {
+    "traderSlug": "michael-burry",
+    "sourceUrl": "https://michaeljburry.substack.com/p/trading-post-october-5-2026",
+    "sourceTitle": "Trading Post October 5, 2026",
+    "tradeDate": "2026-10-05",
+    "ticker": "SFM",
+    "instrument": "call",
+    "action": "buy",
+    "summary": "Replaced Sprouts shares with far-dated, far out-of-the-money 2028-29 calls for leveraged upside."
+  },
+  {
+    "traderSlug": "michael-burry",
+    "sourceUrl": "https://michaeljburry.substack.com/p/trading-post-october-5-2026",
+    "sourceTitle": "Trading Post October 5, 2026",
+    "tradeDate": "2026-10-05",
+    "ticker": "ZTS",
+    "instrument": "call",
+    "action": "buy",
+    "summary": "Replaced Zoetis shares with far-dated, far out-of-the-money 2028-29 calls."
+  },
+  {
+    "traderSlug": "michael-burry",
+    "sourceUrl": "https://michaeljburry.substack.com/p/trading-post-october-5-2026",
+    "sourceTitle": "Trading Post October 5, 2026",
+    "tradeDate": "2026-10-05",
+    "ticker": "MET",
+    "instrument": "put",
+    "action": "buy",
+    "summary": "Bought more far out-of-the-money 2029 MetLife puts, a hedge on private-credit marks."
+  },
+  {
+    "traderSlug": "michael-burry",
+    "sourceUrl": "https://michaeljburry.substack.com/p/trading-post-october-5-2026",
+    "sourceTitle": "Trading Post October 5, 2026",
+    "tradeDate": "2026-10-05",
+    "ticker": "JD",
+    "instrument": "call",
+    "action": "buy",
+    "summary": "Bought more far out-of-the-money 2029 JD.com calls on Hong Kong-listed value."
+  },
+  {
+    "traderSlug": "michael-burry",
+    "sourceUrl": "https://michaeljburry.substack.com/p/trading-post-october-5-2026",
+    "sourceTitle": "Trading Post October 5, 2026",
+    "tradeDate": "2026-10-05",
+    "ticker": "BYDFF",
+    "instrument": "stock",
+    "action": "buy",
+    "summary": "Bought BYD common in decent size as it fell back to a level he had waited for."
+  },
+  {
+    "traderSlug": "hfi-research",
+    "sourceUrl": "https://www.hfir.com/p/trade-alert-long-rig",
+    "sourceTitle": "Trade Alert - Long RIG",
+    "tradeDate": "2026-10-22",
+    "ticker": "RIG",
+    "instrument": "stock",
+    "action": "buy",
+    "summary": "Opened a roughly $570k long in Transocean at about $6.05 a share.",
+    "entryPrice": 6.05
+  },
+  {
+    "traderSlug": "hfi-research",
+    "sourceUrl": "https://www.hfir.com/p/trade-alert-buying-parex-geopark",
+    "sourceTitle": "Trade Alert - Buying Parex, Geopark, And NSE (Colombian oil producer trade)",
+    "tradeDate": "2026-07-06",
+    "ticker": "PXT.TO",
+    "instrument": "stock",
+    "action": "buy",
+    "summary": "Bought about $200k of Parex Resources (Toronto) as part of a Colombian oil-producer trade."
+  },
+  {
+    "traderSlug": "hfi-research",
+    "sourceUrl": "https://www.hfir.com/p/trade-alert-buying-parex-geopark",
+    "sourceTitle": "Trade Alert - Buying Parex, Geopark, And NSE (Colombian oil producer trade)",
+    "tradeDate": "2026-07-06",
+    "ticker": "GPRK",
+    "instrument": "stock",
+    "action": "buy",
+    "summary": "Bought about $200k of GeoPark in the same Colombia trade, at about $9.28.",
+    "entryPrice": 9.28
+  },
+  {
+    "traderSlug": "hfi-research",
+    "sourceUrl": "https://www.hfir.com/p/trade-alert-buying-parex-geopark",
+    "sourceTitle": "Trade Alert - Buying Parex, Geopark, And NSE (Colombian oil producer trade)",
+    "tradeDate": "2026-07-06",
+    "ticker": "NSE.V",
+    "instrument": "stock",
+    "action": "buy",
+    "summary": "Added about $50k of NSE (TSX Venture) to the Colombia trade."
+  },
+  {
+    "traderSlug": "hfi-research",
+    "sourceUrl": "https://www.hfir.com/p/trade-alert-buying-nsev",
+    "sourceTitle": "Trade Alert - Buying NSE.V",
+    "tradeDate": "2026-07-02",
+    "ticker": "NSE.V",
+    "instrument": "stock",
+    "action": "buy",
+    "summary": "Bought 125,000 NSE shares: the only listed pure play on Venezuelan oil optionality plus a possible Colombia deal."
+  },
+  {
+    "traderSlug": "hfi-research",
+    "sourceUrl": "https://www.hfir.com/p/trade-alert-buying-su-and-mnr",
+    "sourceTitle": "Trade Alert - Buying SU And MNR",
+    "tradeDate": "2026-07-01",
+    "ticker": "SU",
+    "instrument": "stock",
+    "action": "buy",
+    "summary": "Bought about $200k of Suncor at about $53.44.",
+    "entryPrice": 53.44
+  },
+  {
+    "traderSlug": "hfi-research",
+    "sourceUrl": "https://www.hfir.com/p/trade-alert-buying-su-and-mnr",
+    "sourceTitle": "Trade Alert - Buying SU And MNR",
+    "tradeDate": "2026-07-01",
+    "ticker": "MNR",
+    "instrument": "stock",
+    "action": "buy",
+    "summary": "Bought about $200k of Mach Natural Resources at about $12.66.",
+    "entryPrice": 12.66
+  },
+  {
+    "traderSlug": "hfi-research",
+    "sourceUrl": "https://www.hfir.com/p/trade-alert-selling-bneto-and-buying",
+    "sourceTitle": "Trade Alert - Selling BNE.TO And Buying BNO",
+    "tradeDate": "2026-06-15",
+    "ticker": "BNE.TO",
+    "instrument": "stock",
+    "action": "sell",
+    "summary": "Sold all Bonterra Energy in the oil trading accounts at a 12.8% loss versus the 2023 cost basis."
+  },
+  {
+    "traderSlug": "hfi-research",
+    "sourceUrl": "https://www.hfir.com/p/trade-alert-selling-bneto-and-buying",
+    "sourceTitle": "Trade Alert - Selling BNE.TO And Buying BNO",
+    "tradeDate": "2026-06-15",
+    "ticker": "BNO",
+    "instrument": "stock",
+    "action": "buy",
+    "summary": "Bought about $250k of the Brent oil ETF (BNO) at about $45.92 with the proceeds.",
+    "entryPrice": 45.92
+  },
+  {
+    "traderSlug": "hfi-research",
+    "sourceUrl": "https://www.hfir.com/p/trade-alert-long-bno-calls-afb",
+    "sourceTitle": "Trade Alert - Long BNO Calls",
+    "tradeDate": "2026-06-09",
+    "ticker": "BNO",
+    "instrument": "call",
+    "action": "buy",
+    "summary": "Bought 420 Jan 2027 $60-strike BNO calls for $6.80 each, about $285,600."
+  },
+  {
+    "traderSlug": "hfi-research",
+    "sourceUrl": "https://www.hfir.com/p/trade-alert-long-bno-calls-276",
+    "sourceTitle": "Trade Alert - Long BNO Calls",
+    "tradeDate": "2026-05-08",
+    "ticker": "BNO",
+    "instrument": "call",
+    "action": "buy",
+    "summary": "Bought 265 Jan 2027 $70-strike BNO calls for $6.31 each, about $167,215."
+  },
+  {
+    "traderSlug": "le-shrub",
+    "sourceUrl": "https://www.shrubstack.com/p/the-ai-slop-of-hope-ii-trades",
+    "sourceTitle": "The AI Slop of Hope II - Trades",
+    "tradeDate": "2026-10-15",
+    "ticker": "BLDR",
+    "instrument": "stock",
+    "action": "buy",
+    "summary": "Took a small (about 1% of NAV) position in Builders FirstSource, down about 60% on the year."
+  },
+  {
+    "traderSlug": "le-shrub",
+    "sourceUrl": "https://www.shrubstack.com/p/the-ai-slop-of-hope-ii-trades",
+    "sourceTitle": "The AI Slop of Hope II - Trades",
+    "tradeDate": "2026-10-15",
+    "ticker": "BLDR",
+    "instrument": "call",
+    "action": "buy",
+    "summary": "Bought cheap November $60 BLDR calls alongside the shares."
+  },
+  {
+    "traderSlug": "le-shrub",
+    "sourceUrl": "https://www.shrubstack.com/p/the-ai-slop-of-hope-ii-trades",
+    "sourceTitle": "The AI Slop of Hope II - Trades",
+    "tradeDate": "2026-10-15",
+    "ticker": "QURE",
+    "instrument": "call",
+    "action": "buy",
+    "summary": "Bought uniQure November $30 calls for about $1, a bet on the Nov 2 FDA filing decision."
+  },
+  {
+    "traderSlug": "le-shrub",
+    "sourceUrl": "https://www.shrubstack.com/p/the-ai-slop-of-hope-ii-trades",
+    "sourceTitle": "The AI Slop of Hope II - Trades",
+    "tradeDate": "2026-10-15",
+    "ticker": "LXU",
+    "instrument": "stock",
+    "action": "buy",
+    "summary": "Bought 2-3% of NAV in LSB Industries, a nitrogen fertilizer name at about 4.7x EBITDA."
+  },
+  {
+    "traderSlug": "le-shrub",
+    "sourceUrl": "https://www.shrubstack.com/p/the-ai-slop-of-hope-ii-trades",
+    "sourceTitle": "The AI Slop of Hope II - Trades",
+    "tradeDate": "2026-10-15",
+    "ticker": "WOLF",
+    "instrument": "stock",
+    "action": "buy",
+    "summary": "Took a small (about 1% of NAV) position in Wolfspeed after its post-bankruptcy slide."
+  },
+  {
+    "traderSlug": "le-shrub",
+    "sourceUrl": "https://www.shrubstack.com/p/its-a-marathon-and-a-sprint",
+    "sourceTitle": "It's a Marathon and a Sprint",
+    "tradeDate": "2026-10-25",
+    "ticker": "WY",
+    "instrument": "call",
+    "action": "buy",
+    "summary": "Prefers Weyerhaeuser January 2027 $20 calls to the stock: timberland value and a housing-recovery option, results Oct 29."
+  },
+  {
+    "traderSlug": "le-shrub",
+    "sourceUrl": "https://www.shrubstack.com/p/its-a-marathon-and-a-sprint",
+    "sourceTitle": "It's a Marathon and a Sprint",
+    "tradeDate": "2026-10-25",
+    "ticker": "CCXI",
+    "instrument": "stock",
+    "action": "sell",
+    "summary": "Cutting the Agility Robotics SPAC position to about 1% of NAV before the loss of the SPAC redemption put."
+  },
+  {
+    "traderSlug": "le-shrub",
+    "sourceUrl": "https://www.shrubstack.com/p/its-a-marathon-and-a-sprint",
+    "sourceTitle": "It's a Marathon and a Sprint",
+    "tradeDate": "2026-10-25",
+    "ticker": "SNAP",
+    "instrument": "call",
+    "action": "hold",
+    "summary": "Holding Snap December $6 calls into the November 4 earnings."
+  }
+]

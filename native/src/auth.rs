@@ -22,10 +22,16 @@ type Result<T> = std::result::Result<T, StatusCode>;
 const OFF: StatusCode = StatusCode::SERVICE_UNAVAILABLE;
 const PRIVATE: (&str, &str) = ("cache-control", "private, no-store");
 mod account;
+pub(crate) use account::batch;
+mod oauth;mod digest;
+pub(crate) fn providers() -> Vec<&'static str> {
+    oauth::enabled()
+}
 pub(crate) mod birth;
 pub fn routes() -> Router<App> {
     Router::new()
         .merge(account::routes())
+        .merge(oauth::routes()).merge(digest::routes())
         .route("/auth/local", post(login))
         .route(
             "/api/users/{id}/password",

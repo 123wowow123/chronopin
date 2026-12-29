@@ -20,6 +20,7 @@ use url::{Url, form_urlencoded};
 
 mod account;
 mod browse;
+pub(crate) use browse::topic_name;
 mod chat;
 mod connections;
 mod dashboard;
@@ -29,8 +30,11 @@ mod embed;
 mod guides;
 mod locale;
 mod market;
+mod metadata;
 mod profile;
 mod publisher;
+mod restaurant_admin;
+mod sky;
 mod special;
 pub(crate) use search::cards;
 mod search;
@@ -89,21 +93,27 @@ pub fn routes() -> Router<App> {
         .route("/favicon.ico", get(logo))
         .route("/assets/logo.svg", get(logo))
         .merge(browse::routes())
+        .route("/admin/restaurants", get(restaurant_admin::page))
         .merge(dashboard::routes())
         .merge(embed::routes())
         .merge(special::routes())
         .merge(profile::routes())
         .merge(guides::routes())
         .merge(publisher::routes());
-    locale::routes(pages).layer(axum::middleware::map_response(
-        |mut response: Response| async move {
-            response
-                .headers_mut()
-                .entry(header::CACHE_CONTROL)
-                .or_insert(axum::http::HeaderValue::from_static("private, no-store"));
-            response
-        },
-    ))
+    locale::routes(pages)
+        .route("/api/horoscope", get(publisher::daily))
+        .route("/api/horoscope/me", get(publisher::personal))
+        .merge(metadata::routes())
+        .merge(restaurant_admin::routes())
+        .layer(axum::middleware::map_response(
+            |mut response: Response| async move {
+                response
+                    .headers_mut()
+                    .entry(header::CACHE_CONTROL)
+                    .or_insert(axum::http::HeaderValue::from_static("private, no-store"));
+                response
+            },
+        ))
 }
 
 fn asset(mime: &'static str, content: &'static str) -> Response {
@@ -143,7 +153,7 @@ fn slug(title: &str) -> String {
         .collect::<Vec<_>>()
         .join("-")
 }
-fn topic_slug(title: &str) -> String {
+pub(crate) fn topic_slug(title: &str) -> String {
     let mut s = slug(title);
     if s.is_empty() {
         s = title
