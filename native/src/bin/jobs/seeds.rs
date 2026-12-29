@@ -90,21 +90,40 @@ async fn calendar(tx: &Transaction<'_>, dir: &Path) -> Result<()> {
     Ok(())
 }
 
-// Only static table names reach this function. Select writable columns
-// from the database so omitted fields keep their PostgreSQL defaults.
+// Missing keys request SQL defaults. An explicit JSON null must stay null.
+// Mixed older/newer records need a per-row expression even within one batch.
+fn default_expression(field: &str, default: &str) -> String {
+    let key = field.replace('\'', "''");
+    let col = tables::quote(field);
+    format!("CASE WHEN raw.item ? '{key}' THEN r.{col} ELSE ({default}) END")
+}
+
+// Only static table names reach this function. Keep self-referencing rows in
+// the same statement, including companies whose parents appear later.
 async fn insert(tx: &Transaction<'_>, name: &str, rows: &[Value]) -> Result<()> {
     if rows.is_empty() {
         return Ok(());
     }
     let table = tables::quote(name);
-    let columns=tx.query("SELECT attname::text FROM pg_attribute WHERE attrelid=$1::text::regclass AND attnum>0 AND NOT attisdropped AND attgenerated='' ORDER BY attnum",&[&table]).await?;
+    let columns=tx.query("SELECT a.attname::text,pg_get_expr(d.adbin,d.adrelid) FROM pg_attribute a LEFT JOIN pg_attrdef d ON d.adrelid=a.attrelid AND d.adnum=a.attnum WHERE a.attrelid=$1::text::regclass AND a.attnum>0 AND NOT a.attisdropped AND a.attgenerated='' ORDER BY a.attnum",&[&table]).await?;
     let mut names = Vec::new();
+    let mut projections = Vec::new();
+    let mut mixed = false;
     let mut identity = false;
     for row in columns {
         let field: &str = row.get(0);
         if rows.iter().any(|v| v.get(field).is_some()) {
             identity |= field == "id";
-            names.push(tables::quote(field));
+            let col = tables::quote(field);
+            if let Some(default) = row.get::<_, Option<&str>>(1)
+                && rows.iter().any(|v| v.get(field).is_none())
+            {
+                mixed = true;
+                projections.push(default_expression(field, default));
+            } else {
+                projections.push(format!("r.{col}"));
+            }
+            names.push(col);
         }
     }
     if names.is_empty() {
@@ -116,8 +135,16 @@ async fn insert(tx: &Transaction<'_>, name: &str, rows: &[Value]) -> Result<()> 
     } else {
         ""
     };
+    let input = if mixed {
+        format!(
+            "jsonb_array_elements($1::jsonb) raw(item) CROSS JOIN LATERAL jsonb_populate_record(NULL::{table},raw.item) r"
+        )
+    } else {
+        format!("jsonb_populate_recordset(NULL::{table}, $1) r")
+    };
+    let select = projections.join(",");
     let sql = format!(
-        "INSERT INTO {table} ({list}) OVERRIDING SYSTEM VALUE SELECT {list} FROM jsonb_populate_recordset(NULL::{table}, $1) r {filter} ON CONFLICT DO NOTHING"
+        "INSERT INTO {table} ({list}) OVERRIDING SYSTEM VALUE SELECT {select} FROM {input} {filter} ON CONFLICT DO NOTHING"
     );
     let mut inserted = 0;
     // A company can reference a parent appearing later in the same file.
@@ -405,6 +432,13 @@ pub(super) async fn run(db: &mut Client, root: &Path, args: &[String], save: boo
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn omitted_defaults() {
+        assert_eq!(
+            default_expression("owner's", "now()"),
+            r#"CASE WHEN raw.item ? 'owner''s' THEN r."owner's" ELSE (now()) END"#
+        );
+    }
     #[test]
     fn historical_dates() {
         let mut v = json!({"user":{"id":3},"utcStartDateTime":"-002560-01-01T00:00:00.000Z","latitude":29.9,"longitude":31.1});

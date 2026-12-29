@@ -187,9 +187,21 @@ async fn save(db: &mut Client, dir: &Path, flags: &Flags) -> Result<()> {
     Ok(())
 }
 
+fn check_selection(manifest: &Manifest, flags: &Flags) -> Result<()> {
+    if let Some(selection) = flags.get("only") {
+        for name in selection.split(',').map(str::trim) {
+            if name == "schemaMigrations" || !manifest.tables.contains_key(name) {
+                return Err(format!("No restorable table named {name} in this snapshot").into());
+            }
+        }
+    }
+    Ok(())
+}
+
 async fn restore(db: &mut Client, dir: &Path, flags: &Flags) -> Result<()> {
     development()?;
     let manifest: Manifest = serde_json::from_reader(fs::File::open(dir.join("manifest.json"))?)?;
+    check_selection(&manifest, flags)?;
     let tx = db.transaction().await?;
     let tables = schema(&tx, flags).await?;
     tx.batch_execute("SET LOCAL session_replication_role=replica")
@@ -291,6 +303,12 @@ mod tests {
     #[test]
     fn sql_names() {
         assert_eq!(quote("a\"b"), "\"a\"\"b\"");
+    }
+    #[test]
+    fn refuses_missing_restore_selection() {
+        let snapshot = Manifest::default();
+        assert!(check_selection(&snapshot, &Flags::new()).is_ok());
+        assert!(check_selection(&snapshot, &Flags::from([("only".into(), "Pin".into())])).is_err());
     }
     #[test]
     fn filters() {

@@ -1,0 +1,192 @@
+{
+  "founding": [
+    {
+      "id": 20748,
+      "file": "Kingswellstudio.JPG",
+      "credit": "Coolcaesar, CC BY-SA 4.0: the Kingswell Avenue building in Los Feliz where the Disney Brothers Cartoon Studio started",
+      "src": "https://commons.wikimedia.org/wiki/File:Kingswellstudio.JPG"
+    },
+    {
+      "id": 20746,
+      "file": "Walt_Disney_Studios_in_1929.jpg",
+      "credit": "Walt Disney Studios on Hyperion Avenue, 1929 (public domain)",
+      "src": "https://commons.wikimedia.org/wiki/File:Walt_Disney_Studios_in_1929.jpg"
+    },
+    {
+      "id": 20751,
+      "file": "Tsmc_factory_hsinchu.JPG",
+      "credit": "Arusanov, public domain: a TSMC fab in Hsinchu Science Park, where TSMC was founded",
+      "src": "https://commons.wikimedia.org/wiki/File:Tsmc_factory_hsinchu.JPG"
+    }
+  ],
+  "cisco": [
+    {
+      "id": 20951,
+      "alternate": 20976,
+      "file": "ags_2.jpg",
+      "credit": "designated-router.com: a Cisco AGS+ router, front",
+      "src": "https://designated-router.com/wp-content/uploads/2021/09/PXL_20210902_063700944-scaled-e1630564831295-1024x654.jpg"
+    },
+    {
+      "id": 20951,
+      "alternate": 20976,
+      "file": "ags_4.jpg",
+      "credit": "Science Museum Group (image smg00177881): a Cisco AGS+ router",
+      "src": "https://storage.googleapis.com/gblogs-bucket/sites/40/medium_smg00177881.jpg"
+    },
+    {
+      "id": 20952,
+      "alternate": 20977,
+      "file": "si_2.jpg",
+      "credit": "A Cisco Silicon One chip (image via Informa Tech)",
+      "src": "https://eu-images.contentstack.com/v3/assets/blt8eb3cdfc1fce5194/bltbfde419b690e522e/662119354baabfda3958bb78/cisco_20silicon_20one_20chip.png"
+    },
+    {
+      "id": 20952,
+      "alternate": 20977,
+      "file": "si_0.jpg",
+      "credit": "Cisco blog: the Silicon One family of devices",
+      "src": "https://blogs.cisco.com/gcs/ciscoblogs/1/2022/07/Cisco-Silicon-One-A-1.jpg"
+    },
+    {
+      "id": 20953,
+      "alternate": 20978,
+      "file": "n7k_2.jpg",
+      "credit": "Techatlantix: a Cisco Nexus 7010 chassis",
+      "src": "https://techatlantix.com/media/catalog/product/n/7/n7k-c7010-n7k-c7010_5mecmdjtuge03xfh.jpg"
+    },
+    {
+      "id": 20953,
+      "alternate": 20978,
+      "file": "n7k_0.jpg",
+      "credit": "Firewall.cx: cabled line cards in a Cisco Nexus 7000 chassis",
+      "src": "https://www.firewall.cx/images/stories/cisco-nexus-7000-module-shutdown-replacement-removal-1L.jpg"
+    },
+    {
+      "id": 20961,
+      "alternate": 20980,
+      "file": "c9k_0.jpg",
+      "credit": "PC Connection product photo: a Cisco Catalyst 9300 switch",
+      "src": "https://service.pcconnection.com/images/inhouse/D4B04447-588E-4B2D-BD2B-0E9341716D33.jpg"
+    },
+    {
+      "id": 20961,
+      "alternate": 20980,
+      "file": "c9k_2.jpg",
+      "credit": "Network Outlet product photo: a Cisco Catalyst 9300 switch",
+      "src": "https://networkoutlet.com/cdn/shop/files/C9300-48S-A_1200x1200.jpg"
+    },
+    {
+      "id": 20961,
+      "alternate": 20980,
+      "file": "c9k_3.jpg",
+      "credit": "Triton Datacom product photo: a Cisco Catalyst 9300 switch",
+      "src": "https://www.tritondatacom.com/cdn/shop/files/C9300-48P-E-10-front.png"
+    },
+    {
+      "id": 20962,
+      "alternate": 20981,
+      "file": "meraki_0.jpg",
+      "credit": "Telecom4Good: the Meraki dashboard listing access points",
+      "src": "https://telecom4good.org/wp-content/uploads/2023/03/20-meraki-mr-configuration-mr-access-point-main-dashboard.jpg"
+    },
+    {
+      "id": 20962,
+      "alternate": 20981,
+      "file": "meraki_1.jpg",
+      "credit": "Stratus Infosystems: the Meraki dashboard map",
+      "src": "https://www.stratusinfosystems.com/wp-content/uploads/2021/04/meraki-dashboard-1.jpg"
+    },
+    {
+      "id": 20962,
+      "alternate": 20981,
+      "file": "meraki_3.jpg",
+      "credit": "Hydrasat: a Cisco Meraki MR cloud-managed access point",
+      "src": "https://hydrasat.com/wp-content/uploads/meraki-mr-poster-1080x675.jpg"
+    },
+    {
+      "id": 20955,
+      "alternate": 20982,
+      "file": "sf_0.jpg",
+      "credit": "Christo, CC BY-SA 4.0: a Cisco Sourcefire 3D 7120 appliance",
+      "src": "https://commons.wikimedia.org/wiki/File:Cisco_sourcefire_3D_7120.jpg"
+    },
+    {
+      "id": 20955,
+      "alternate": 20982,
+      "file": "sf_1.jpg",
+      "credit": "Thegreatlouboutini, CC BY-SA 4.0: Martin Roesch, Sourcefire founder",
+      "src": "https://commons.wikimedia.org/wiki/File:Martin_Roesch_at_Evanta_Global_CISO_Summit.jpg"
+    },
+    {
+      "id": 20956,
+      "alternate": 20983,
+      "file": "duo_0.jpg",
+      "credit": "Ann Arbor USA: Duo Security co-founders in Ann Arbor",
+      "src": "https://annarborusa.org/wp-content/uploads/2022/06/dugjongee-4.jpg"
+    },
+    {
+      "id": 20956,
+      "alternate": 20983,
+      "file": "duo_2.jpg",
+      "credit": "Duo Security co-founders Dug Song and Jon Oberheide (image via Ann Arbor SPARK)",
+      "src": "https://d3ggs9wi9hwg8r.cloudfront.net/wp-content/uploads/2025/07/28154658/dug-and-jon-2010-01-dmc_8623.jpg"
+    },
+    {
+      "id": 20957,
+      "alternate": 20984,
+      "file": "hyper_2.jpg",
+      "credit": "CIO: Cisco Hypershield",
+      "src": "https://www.cio.com/wp-content/uploads/2024/08/3487824-0-56605800-1724128827-Cisco-Hypershield-1200X800.jpg"
+    },
+    {
+      "id": 20957,
+      "alternate": 20984,
+      "file": "hyper_0.jpg",
+      "credit": "Cisco blog: Hypershield global control plane over public and private cloud",
+      "src": "https://blogs.cisco.com/gcs/ciscoblogs/1/2024/04/cisco_hypershield_policy_centralization_graphic.png"
+    },
+    {
+      "id": 20958,
+      "alternate": 20985,
+      "file": "webex_0.jpg",
+      "credit": "CRN: a Webex meeting",
+      "src": "https://www.crn.com/news/networking/media_180e4d97802b87faad2fa84ab85cc41009d217e78.jpeg"
+    },
+    {
+      "id": 20958,
+      "alternate": 20985,
+      "file": "webex_1.jpg",
+      "credit": "Computerworld: Cisco Webex meeting with polling",
+      "src": "https://www.computerworld.com/wp-content/uploads/2024/03/videoconferencing-review-2021-cisco-webex-polling-100893294-orig.jpg"
+    },
+    {
+      "id": 20959,
+      "alternate": 20986,
+      "file": "spark_4.jpg",
+      "credit": "Zapier: Cisco Spark across laptop, tablet and phone",
+      "src": "https://cdn.zapier.com/storage/photos/b8fc8173cba5ef2aab895b63b92163a2.png"
+    },
+    {
+      "id": 20959,
+      "alternate": 20986,
+      "file": "spark_0.jpg",
+      "credit": "Cisco blog: Cisco Spark Room Kit",
+      "src": "https://blogs.cisco.com/gcs/Cisco-Spark-Room-Kit-room-product.jpg"
+    },
+    {
+      "id": 20960,
+      "alternate": 20987,
+      "file": "appd_1.jpg",
+      "credit": "Comparitech: AppDynamics topology map",
+      "src": "https://cdn.comparitech.com/wp-content/uploads/2018/11/AppDynamics-Topology-Map-screenshot.jpg"
+    },
+    {
+      "id": 20960,
+      "alternate": 20987,
+      "file": "appd_2.jpg",
+      "credit": "ApplicationPerformance.com: AppDynamics Business iQ conversion funnel, March 2017",
+      "src": "https://blog.applicationperformance.com/content/AppDynamics/Screen%20Shot%202017-03-14%20at%2009.53.48.png"
+    }
+  ]
+}

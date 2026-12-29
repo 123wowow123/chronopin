@@ -12,6 +12,8 @@ use tokio_postgres::Transaction;
 mod epoch;
 #[path = "power/facilities.rs"]
 mod facilities;
+#[path = "power/plans.rs"]
+mod plans;
 #[path = "power/shapes.rs"]
 mod shapes;
 #[path = "power/titles.rs"]
@@ -53,6 +55,29 @@ fn options(cmd: &str, args: &[String]) -> Result<Flags> {
     let mut rest = args.to_owned();
     let mut keys = vec!["ids", "out"];
     let mut bools = vec!["dry", "dry-run", "apply"];
+    if plans::supports(cmd) {
+        keys.push("manifest");
+        if cmd == "construction:media" {
+            keys.push("dir");
+        }
+        if matches!(
+            cmd,
+            "construction:status" | "construction:research" | "construction:power"
+        ) {
+            keys.push("snapshot");
+        }
+        if matches!(
+            cmd,
+            "construction:research"
+                | "construction:power"
+                | "construction:timelines"
+                | "construction:dams"
+                | "construction:estimates"
+        ) {
+            keys.push("evidence");
+        }
+        return parse(&rest, &["dry", "dry-run"], &keys);
+    }
     match cmd {
         "power:plant-shapes" => {
             keys.extend(["dir", "tags", "limit"]);
@@ -91,6 +116,27 @@ fn options(cmd: &str, args: &[String]) -> Result<Flags> {
 const EXPORT: &str = r#"SELECT jsonb_strip_nulls(jsonb_build_object('id',p.id,'title',p.title,'sourceUrl',p."sourceUrl",'power',to_jsonb(w)-'pinId','energy',(SELECT to_jsonb(e)-'pinId' FROM "PinEnergy" e WHERE e."pinId"=p.id),'datacenter',to_jsonb(d)-'pinId','site-shape',to_jsonb(s)-'pinId','perf',to_jsonb(f)-'pinId','project',to_jsonb(b)-'pinId'))
  FROM "Pin" p LEFT JOIN "PinPower" w ON w."pinId"=p.id LEFT JOIN "PinDatacenter" d ON d."pinId"=p.id LEFT JOIN "PinSiteShape" s ON s."pinId"=p.id LEFT JOIN "PinPerf" f ON f."pinId"=p.id LEFT JOIN "PinProject" b ON b."pinId"=p.id
  WHERE p."utcDeletedDateTime" IS NULL AND (cardinality($1::int[])=0 OR p.id=ANY($1)) AND coalesce(w."pinId",d."pinId",s."pinId",b."pinId") IS NOT NULL ORDER BY p.id"#;
+pub(super) fn offline(root: &Path, cmd: &str, args: &[String]) -> Option<Result<()>> {
+    plans::supports(cmd).then(|| {
+        let flags = options(cmd, args)?;
+        let selected = ids(flags.get("ids"))?;
+
+        let data = plans::export(root, cmd, &flags, &selected)?;
+        if let Some(out) = flags.get("out") {
+            serde_json::to_writer_pretty(
+                fs::OpenOptions::new()
+                    .create_new(true)
+                    .write(true)
+                    .open(out)?,
+                &data,
+            )?;
+            eprintln!("{cmd} exported {} proposed rows", data.len());
+        } else {
+            println!("{}", serde_json::to_string_pretty(&data)?);
+        }
+        Ok(())
+    })
+}
 pub(super) async fn run(db: &mut Client, root: &Path, cmd: &str, args: &[String]) -> Result<()> {
     let flags = options(cmd, args)?;
     let selected = ids(flags.get("ids"))?;

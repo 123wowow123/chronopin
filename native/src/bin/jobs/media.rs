@@ -153,7 +153,7 @@ pub(super) fn decode(bytes: Vec<u8>) -> Result<DynamicImage> {
     }
     Ok(img)
 }
-fn white(img: &DynamicImage) -> image::RgbImage {
+pub(super) fn white(img: &DynamicImage) -> image::RgbImage {
     let (w, h) = img.dimensions();
     image::RgbImage::from_fn(w, h, |x, y| {
         let pixel = img.get_pixel(x, y);

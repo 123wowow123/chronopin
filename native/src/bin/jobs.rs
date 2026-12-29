@@ -1,5 +1,7 @@
 // Standalone administrative CLI. No web process or package manager required.
 use serde_json::{Value, json};
+#[path = "jobs/annual.rs"]
+mod annual;
 use std::{
     collections::BTreeMap,
     env, fs,
@@ -9,6 +11,8 @@ use tokio_postgres::{Client, NoTls};
 
 #[path = "jobs/checks.rs"]
 mod checks;
+#[path = "jobs/china_ranges.rs"]
+mod china_ranges;
 #[path = "jobs/migration.rs"]
 mod migration;
 #[path = "jobs/operations.rs"]
@@ -87,6 +91,8 @@ mod wiki;
 #[path = "jobs/wiki_cli.rs"]
 mod wiki_cli;
 
+#[path = "jobs/corporate.rs"]
+mod corporate;
 #[path = "jobs/diagnostics.rs"]
 mod diagnostics;
 #[path = "jobs/geodata.rs"]
@@ -134,8 +140,13 @@ const USAGE: &str = r#"jobs <command> [options]
   products:pictures-load | products:review-replay [--file FILE --apply]
   jobs:check-outlook RUN_ID OUTLOOK_JSON
   company:hub-draft NAME [rules.json]
+  company:media --batch founding|cisco --input DIR --prefix URL [--dir DIR] [--ids A,B] [--alternate|--map FILE] [--apply]
   ads:audit-relevance
   models:personality [--out FILE] [--apply]
+  earnings:annual --out FILE
+  data:china-ranges --file FILE --out FILE
+  products:review-dates --audit FILE --output FILE
+  restaurants:import-special-menu --file FILE [--out FILE]
   products:picture-sheets --input DIR [--only FILE]
   products:picture-gather --input DIR --file FILE
   markets:outcome-photos | products:picture-upload --file FILE --input DIR --public-url URL [--dir DIR --apply]
@@ -336,6 +347,9 @@ async fn run() -> Result<()> {
     let root = env::var_os("CHRONOPIN_ROOT")
         .map(PathBuf::from)
         .unwrap_or(env::current_dir()?);
+    if let Some(result) = power::offline(&root, command, args) {
+        return result;
+    }
     if matches!(command.as_str(), "warm" | "db:pull-prod" | "db:dump-local") {
         return operations::run(&root, command, args).await;
     }
@@ -371,6 +385,12 @@ async fn run() -> Result<()> {
     if command == "okf:lint" && args.iter().any(|v| v == "--dir" || v.starts_with("--dir=")) {
         return sources::offline(&root, command, args).await;
     }
+    if command == "products:review-dates" {
+        return imports::dates::run(args).await;
+    }
+    if command == "data:china-ranges" {
+        return china_ranges::run(args);
+    }
     if command == "images:prepared" {
         return media::prepare(args).await;
     }
@@ -394,6 +414,7 @@ async fn run() -> Result<()> {
     });
     db.batch_execute("SET timezone='UTC'").await?;
     match command.as_str() {
+        "earnings:annual" => annual::run(&db, &root, args).await?,
         "summarize:dump"
         | "summarize:set"
         | "tags:product-lifecycle"
@@ -532,6 +553,7 @@ async fn run() -> Result<()> {
         "duplicates:suggest" | "duplicates:verify" | "duplicates:feed" | "suggestions:review" => {
             sources::run(&mut db, &root, command, args).await?
         }
+        "company:media" => corporate::run(&mut db, args).await?,
         "products:pictures" => companies::pictures::run(&mut db, args).await?,
         "sports:tournaments" => calendar::run(&mut db, &root, command, args).await?,
         "places:resolve" | "places:refresh" => calendar::run(&mut db, &root, command, args).await?,

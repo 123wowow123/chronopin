@@ -24,6 +24,7 @@ mod messages;
 mod notifications;
 mod pages;
 mod preferences;
+mod region_limit;
 mod search_alerts;
 mod social;
 mod timeline;
@@ -124,6 +125,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
                 app.clone(),
                 home_cache::render,
             ))
+            .layer(axum::middleware::from_fn_with_state(app.clone(), region_limit::check))
             .layer(CompressionLayer::new())
             .with_state(app)
             .into_make_service_with_connect_info::<std::net::SocketAddr>(),
