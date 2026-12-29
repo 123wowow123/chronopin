@@ -4,6 +4,8 @@ use regex::Regex;
 use std::{collections::BTreeSet, sync::LazyLock};
 use tokio_postgres::Transaction;
 
+#[path = "directory.rs"]
+mod directory;
 #[path = "profiles.rs"]
 mod profiles;
 #[path = "profile_shared.rs"]
@@ -252,6 +254,8 @@ pub(super) async fn run(
     args: &[String],
 ) -> Result<()> {
     match command {
+        "people:terms" => directory::terms(db, args).await,
+        "people:netizens" => directory::creators(db, args).await,
         "people:sweep" => sweep::run(db, args).await,
         "people:link-pins" => {
             link(db, parse(args, &["dry-run"], &[])?.contains_key("dry-run")).await

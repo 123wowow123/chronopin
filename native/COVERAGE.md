@@ -2,39 +2,39 @@
 
 Compared with Git revision `6765693`. The test sends each original method to the Axum router with application handlers intercepted. A match requires the correct route pattern and HTTP method. These numbers measure registration only. See [page notes](PAGES.md) and [jobs inventory](jobs/INVENTORY.md) for functional limitations.
 
-The router matches **312 of 441 API methods**, at least one method on 209 of 273 API paths, and every original method on 177 paths. It also matches 80 of 80 page paths after removing language prefixes and route groups.
+The router matches **441 of 441 API methods**, at least one method on 273 of 273 API paths, and every original method on 273 paths. It also matches 80 of 80 page paths after removing language prefixes and route groups.
 
 ## API methods
 
 | Reference path | Registered | Missing |
 |---|---|---|
-| `/api/admin/activity-seed` | | POST |
+| `/api/admin/activity-seed` | POST | |
 | `/api/admin/ad-placements` | GET PUT | |
 | `/api/admin/adsense-slots` | GET PUT | |
-| `/api/admin/amazon-tags` | GET | PUT |
+| `/api/admin/amazon-tags` | GET PUT | |
 | `/api/admin/auto-translate` | GET PUT | |
 | `/api/admin/comment-reports/[commentId]` | DELETE | |
-| `/api/admin/company-hub` | | GET PUT |
-| `/api/admin/company-segments` | GET | PUT |
-| `/api/admin/conflicts` | GET | POST PUT |
-| `/api/admin/content-translations` | | GET POST |
-| `/api/admin/daily-jobs` | | GET PUT |
-| `/api/admin/daily-jobs/run` | | POST |
+| `/api/admin/company-hub` | GET PUT | |
+| `/api/admin/company-segments` | GET PUT | |
+| `/api/admin/conflicts` | GET POST PUT | |
+| `/api/admin/content-translations` | GET POST | |
+| `/api/admin/daily-jobs` | GET PUT | |
+| `/api/admin/daily-jobs/run` | POST | |
 | `/api/admin/db/[table]/[key]` | GET PATCH PUT DELETE | |
 | `/api/admin/db/[table]` | GET POST PATCH DELETE | |
 | `/api/admin/db` | GET | |
 | `/api/admin/hide-thin-pins` | GET PUT | |
-| `/api/admin/industry-forecasts` | | PUT |
+| `/api/admin/industry-forecasts` | PUT | |
 | `/api/admin/message-reports/[messageId]` | DELETE | |
 | `/api/admin/multilingual` | GET PUT | |
-| `/api/admin/person-campaigns` | | POST |
-| `/api/admin/person-trades` | | POST |
+| `/api/admin/person-campaigns` | POST | |
+| `/api/admin/person-trades` | POST | |
 | `/api/admin/personal-bag` | GET PUT | |
 | `/api/admin/photo-reports/[photoId]` | DELETE | |
-| `/api/admin/pins/author` | | POST |
-| `/api/admin/pins/expire` | | POST |
+| `/api/admin/pins/author` | POST | |
+| `/api/admin/pins/expire` | POST | |
 | `/api/admin/pins` | POST | |
-| `/api/admin/pro-tip-translations` | GET | POST |
+| `/api/admin/pro-tip-translations` | GET POST | |
 | `/api/admin/restaurant-content/[id]` | GET PUT PATCH DELETE | |
 | `/api/admin/restaurant-content` | GET POST | |
 | `/api/admin/restaurant-seed` | POST | |
@@ -42,54 +42,54 @@ The router matches **312 of 441 API methods**, at least one method on 209 of 273
 | `/api/admin/restaurant-specials` | GET POST | |
 | `/api/admin/site-verification` | GET PUT | |
 | `/api/admin/slider-typing` | GET PUT | |
-| `/api/admin/source-wikis` | | GET POST |
-| `/api/admin/sponsored-ads/[id]/image` | | PUT |
-| `/api/admin/sponsored-ads/[id]` | | GET PATCH DELETE POST |
-| `/api/admin/sponsored-ads/[id]/translations` | | GET POST |
-| `/api/admin/sponsored-ads` | | GET POST |
-| `/api/admin/sponsored-ads/translations` | | GET |
-| `/api/admin/stock-outlook` | | POST GET |
-| `/api/admin/stock-search-interest` | | POST |
-| `/api/admin/stock-week-forecast` | | POST |
-| `/api/admin/ticker-alerts` | | POST |
+| `/api/admin/source-wikis` | GET POST | |
+| `/api/admin/sponsored-ads/[id]/image` | PUT | |
+| `/api/admin/sponsored-ads/[id]` | GET PATCH DELETE POST | |
+| `/api/admin/sponsored-ads/[id]/translations` | GET POST | |
+| `/api/admin/sponsored-ads` | GET POST | |
+| `/api/admin/sponsored-ads/translations` | GET | |
+| `/api/admin/stock-outlook` | POST GET | |
+| `/api/admin/stock-search-interest` | POST | |
+| `/api/admin/stock-week-forecast` | POST | |
+| `/api/admin/ticker-alerts` | POST | |
 | `/api/admin/timeline-confidence` | GET PUT | |
 | `/api/admin/timeline-video` | GET PUT | |
-| `/api/admin/traders` | | POST PUT |
-| `/api/admin/translations/audit` | | GET |
-| `/api/admin/translations` | | GET POST |
+| `/api/admin/traders` | POST PUT | |
+| `/api/admin/translations/audit` | GET | |
+| `/api/admin/translations` | GET POST | |
 | `/api/admin/users` | POST | |
-| `/api/admin/weekly-digest` | GET PUT | POST |
-| `/api/ads/click` | | POST |
-| `/api/ads` | | GET |
-| `/api/advertise/ads/[id]/checkout` | | POST |
-| `/api/advertise/ads/[id]/image` | | PUT |
-| `/api/advertise/ads/[id]/portal` | | POST |
-| `/api/advertise/ads/[id]` | | PATCH DELETE |
-| `/api/advertise/ads` | | GET POST |
-| `/api/billing/checkout` | | POST |
-| `/api/billing/heavy/checkout` | | POST |
-| `/api/billing/heavy/portal` | | POST |
-| `/api/billing/portal` | | POST |
-| `/api/billing/webhook` | | POST |
-| `/api/bundle/checkout` | | POST |
+| `/api/admin/weekly-digest` | GET PUT POST | |
+| `/api/ads/click` | POST | |
+| `/api/ads` | GET | |
+| `/api/advertise/ads/[id]/checkout` | POST | |
+| `/api/advertise/ads/[id]/image` | PUT | |
+| `/api/advertise/ads/[id]/portal` | POST | |
+| `/api/advertise/ads/[id]` | PATCH DELETE | |
+| `/api/advertise/ads` | GET POST | |
+| `/api/billing/checkout` | POST | |
+| `/api/billing/heavy/checkout` | POST | |
+| `/api/billing/heavy/portal` | POST | |
+| `/api/billing/portal` | POST | |
+| `/api/billing/webhook` | POST | |
+| `/api/bundle/checkout` | POST | |
 | `/api/calendar/[kind]/[slug]` | GET | |
-| `/api/committees/[committeeId]/wiki` | GET | POST |
+| `/api/committees/[committeeId]/wiki` | GET POST | |
 | `/api/companies/[id]/block` | PUT DELETE | |
-| `/api/companies/[id]/executives` | GET | PUT |
+| `/api/companies/[id]/executives` | GET PUT | |
 | `/api/companies/[id]/follow` | GET POST DELETE | |
-| `/api/companies/[id]/parent` | GET | PUT |
-| `/api/companies/[id]/wiki` | GET | POST |
+| `/api/companies/[id]/parent` | GET PUT | |
+| `/api/companies/[id]/wiki` | GET POST | |
 | `/api/companies` | GET | |
 | `/api/cultural-days` | GET | |
 | `/api/dams` | GET | |
 | `/api/dates` | GET | |
-| `/api/digest/[id]/click` | | GET |
-| `/api/digest/[id]/open` | | GET |
-| `/api/ebay/account-deletion` | GET | POST |
+| `/api/digest/[id]/click` | GET | |
+| `/api/digest/[id]/open` | GET | |
+| `/api/ebay/account-deletion` | GET POST | |
 | `/api/horoscope/me` | GET | |
 | `/api/horoscope` | GET | |
 | `/api/industry-forecasts` | GET | |
-| `/api/jinsei` | GET | POST |
+| `/api/jinsei` | GET POST | |
 | `/api/listings/[id]/ratings` | POST | |
 | `/api/listings/[id]` | GET PUT PATCH DELETE | |
 | `/api/listings/map` | GET | |
@@ -117,24 +117,24 @@ The router matches **312 of 441 API methods**, at least one method on 209 of 273
 | `/api/on-this-day` | GET | |
 | `/api/own-tickers` | GET POST DELETE | |
 | `/api/people/[id]/campaigns` | GET | |
-| `/api/people/[id]/holdings` | GET | PUT |
-| `/api/people/[id]` | GET | PUT |
+| `/api/people/[id]/holdings` | GET PUT | |
+| `/api/people/[id]` | GET PUT | |
 | `/api/people/[id]/trade-watch` | GET POST DELETE | |
 | `/api/people/[id]/trades` | GET | |
-| `/api/people/[id]/wiki` | GET | PUT POST |
-| `/api/people` | GET | POST |
+| `/api/people/[id]/wiki` | GET PUT POST | |
+| `/api/people` | GET POST | |
 | `/api/people/sidebar` | GET | |
 | `/api/people/trade-watch` | GET POST DELETE | |
 | `/api/pins.geojson` | GET | |
 | `/api/pins/[id]/ai-feedback` | GET POST | |
 | `/api/pins/[id]/aircraft-performance` | GET PUT DELETE | |
-| `/api/pins/[id]/candidates` | GET | PUT DELETE |
+| `/api/pins/[id]/candidates` | GET PUT DELETE | |
 | `/api/pins/[id]/car-performance` | GET PUT DELETE | |
 | `/api/pins/[id]/comment/[commentId]/reaction` | PUT | |
 | `/api/pins/[id]/comment/[commentId]/report` | POST | |
 | `/api/pins/[id]/comment/[commentId]` | DELETE | |
 | `/api/pins/[id]/comment` | GET POST | |
-| `/api/pins/[id]/competitors` | GET | PUT DELETE |
+| `/api/pins/[id]/competitors` | GET PUT DELETE | |
 | `/api/pins/[id]/critic-reviews` | GET PUT DELETE | |
 | `/api/pins/[id]/dam` | GET PUT DELETE | |
 | `/api/pins/[id]/datacenter` | GET PUT DELETE | |
@@ -144,70 +144,70 @@ The router matches **312 of 441 API methods**, at least one method on 209 of 273
 | `/api/pins/[id]/earnings-trends` | GET | |
 | `/api/pins/[id]/eci-chart` | GET | |
 | `/api/pins/[id]/energy` | GET PUT DELETE | |
-| `/api/pins/[id]/event-info` | GET | PUT DELETE |
-| `/api/pins/[id]/factory` | GET | PUT DELETE |
+| `/api/pins/[id]/event-info` | GET PUT DELETE | |
+| `/api/pins/[id]/factory` | GET PUT DELETE | |
 | `/api/pins/[id]/favorite` | POST DELETE | |
-| `/api/pins/[id]/forecast` | GET | PUT DELETE |
-| `/api/pins/[id]/game-info` | GET | PUT DELETE |
+| `/api/pins/[id]/forecast` | GET PUT DELETE | |
+| `/api/pins/[id]/game-info` | GET PUT DELETE | |
 | `/api/pins/[id]/game-performance` | GET PUT DELETE | |
 | `/api/pins/[id]/gas-car-performance` | GET PUT DELETE | |
 | `/api/pins/[id]/hotel` | GET PUT DELETE | |
 | `/api/pins/[id]/like` | POST DELETE | |
 | `/api/pins/[id]/listings` | GET POST | |
 | `/api/pins/[id]/llm-performance` | GET PUT DELETE | |
-| `/api/pins/[id]/market-impact` | GET | PUT DELETE |
-| `/api/pins/[id]/merchants` | | POST |
+| `/api/pins/[id]/market-impact` | GET PUT DELETE | |
+| `/api/pins/[id]/merchants` | POST | |
 | `/api/pins/[id]/model-chart` | GET | |
 | `/api/pins/[id]/model-training` | GET PUT DELETE | |
 | `/api/pins/[id]/not-interested` | PUT DELETE | |
-| `/api/pins/[id]/okf` | | GET |
-| `/api/pins/[id]/outcome-photos` | GET | PUT |
+| `/api/pins/[id]/okf` | GET | |
+| `/api/pins/[id]/outcome-photos` | GET PUT | |
 | `/api/pins/[id]/param-chart` | GET | |
-| `/api/pins/[id]/performance` | GET | PUT DELETE |
+| `/api/pins/[id]/performance` | GET PUT DELETE | |
 | `/api/pins/[id]/photos/[photoId]/flag` | POST | |
 | `/api/pins/[id]/photos/[photoId]/reaction` | PUT | |
 | `/api/pins/[id]/photos/[photoId]` | DELETE | |
 | `/api/pins/[id]/photos` | GET POST | |
-| `/api/pins/[id]/place` | | GET |
-| `/api/pins/[id]/players` | GET | PUT DELETE |
+| `/api/pins/[id]/place` | GET | |
+| `/api/pins/[id]/players` | GET PUT DELETE | |
 | `/api/pins/[id]/power` | GET PUT DELETE | |
-| `/api/pins/[id]/pro-tips` | GET | PUT DELETE |
-| `/api/pins/[id]/product-name` | | PUT |
+| `/api/pins/[id]/pro-tips` | GET PUT DELETE | |
+| `/api/pins/[id]/product-name` | PUT | |
 | `/api/pins/[id]/project` | GET PUT DELETE | |
 | `/api/pins/[id]/purpose` | GET PUT DELETE | |
 | `/api/pins/[id]/references` | POST | |
 | `/api/pins/[id]/related` | GET | |
 | `/api/pins/[id]/reviews` | GET PUT DELETE | |
 | `/api/pins/[id]` | GET PUT PATCH DELETE | |
-| `/api/pins/[id]/sales` | GET | PUT DELETE |
+| `/api/pins/[id]/sales` | GET PUT DELETE | |
 | `/api/pins/[id]/series` | GET | |
-| `/api/pins/[id]/shop-click` | | POST |
-| `/api/pins/[id]/shop` | | GET |
+| `/api/pins/[id]/shop-click` | POST | |
+| `/api/pins/[id]/shop` | GET | |
 | `/api/pins/[id]/site-shape` | GET | |
-| `/api/pins/[id]/sources` | | GET POST |
-| `/api/pins/[id]/stocks` | GET | PUT |
-| `/api/pins/[id]/subthread` | GET | PUT |
+| `/api/pins/[id]/sources` | GET POST | |
+| `/api/pins/[id]/stocks` | GET PUT | |
+| `/api/pins/[id]/subthread` | GET PUT | |
 | `/api/pins/[id]/taste` | GET PUT DELETE | |
-| `/api/pins/[id]/thread-suggestion` | | GET PUT |
+| `/api/pins/[id]/thread-suggestion` | GET PUT | |
 | `/api/pins/[id]/thread-watch` | GET POST DELETE | |
-| `/api/pins/[id]/time-horizon` | | GET |
+| `/api/pins/[id]/time-horizon` | GET | |
 | `/api/pins/[id]/trend` | GET | |
 | `/api/pins/[id]/video-performance` | GET PUT DELETE | |
-| `/api/pins/[id]/view` | | POST |
+| `/api/pins/[id]/view` | POST | |
 | `/api/pins/[id]/weather` | GET | |
-| `/api/pins/autocomplete` | | GET |
+| `/api/pins/autocomplete` | GET | |
 | `/api/pins/duplicates` | GET | |
 | `/api/pins/hazards` | GET | |
 | `/api/pins/highlights` | GET | |
-| `/api/pins/impressions` | | POST |
+| `/api/pins/impressions` | POST | |
 | `/api/pins/liked` | GET | |
 | `/api/pins/map` | GET | |
 | `/api/pins/place-counts` | GET | |
-| `/api/pins/popular-queries` | GET | POST |
+| `/api/pins/popular-queries` | GET POST | |
 | `/api/pins/review-summaries` | GET | |
 | `/api/pins` | GET POST | |
 | `/api/pins/search` | GET | |
-| `/api/pins/sentiments` | GET | PUT |
+| `/api/pins/sentiments` | GET PUT | |
 | `/api/pins/tag-counts` | GET | |
 | `/api/pins/thread/[id]` | GET | |
 | `/api/pins/watched` | GET | |
@@ -217,23 +217,23 @@ The router matches **312 of 441 API methods**, at least one method on 209 of 273
 | `/api/place` | GET | |
 | `/api/place/search` | GET | |
 | `/api/podcasts/search` | GET | |
-| `/api/podcasts/transcript` | | GET |
-| `/api/premium/checkout` | | POST |
-| `/api/premium/portal` | | POST |
-| `/api/products/pictures` | | GET PUT |
+| `/api/podcasts/transcript` | GET | |
+| `/api/premium/checkout` | POST | |
+| `/api/premium/portal` | POST | |
+| `/api/products/pictures` | GET PUT | |
 | `/api/push` | GET | |
 | `/api/push/subscription` | POST DELETE | |
-| `/api/restaurants/guide` | | GET |
+| `/api/restaurants/guide` | GET | |
 | `/api/saved-searches` | GET PUT | |
-| `/api/scrape/images` | | GET |
-| `/api/scrape` | | GET POST |
+| `/api/scrape/images` | GET | |
+| `/api/scrape` | GET POST | |
 | `/api/search-alerts/[id]` | PATCH DELETE | |
 | `/api/search-alerts` | GET POST | |
 | `/api/specialty-days/[monthDay]` | GET | |
 | `/api/specialty-days` | GET | |
-| `/api/stocks/[symbol]/hurdle` | | GET |
+| `/api/stocks/[symbol]/hurdle` | GET | |
 | `/api/stocks/[symbol]` | GET | |
-| `/api/trade-filings/[chamber]/[filingId]/wiki` | GET | POST |
+| `/api/trade-filings/[chamber]/[filingId]/wiki` | GET POST | |
 | `/api/traders/[slug]` | GET | |
 | `/api/traders/recent` | GET | |
 | `/api/trades/high-volume` | GET | |
@@ -246,7 +246,7 @@ The router matches **312 of 441 API methods**, at least one method on 209 of 273
 | `/api/users/[id]/password` | PUT | |
 | `/api/users/[id]/preferences` | PUT | |
 | `/api/users/[id]` | GET DELETE | |
-| `/api/users/[id]/wiki` | | GET POST |
+| `/api/users/[id]/wiki` | GET POST | |
 | `/api/users/handle/check` | POST | |
 | `/api/users/me/birth` | GET PUT | |
 | `/api/users/me/blocks` | GET | |
@@ -256,17 +256,17 @@ The router matches **312 of 441 API methods**, at least one method on 209 of 273
 | `/api/users/me` | GET PATCH | |
 | `/api/users/me/verification` | POST | |
 | `/api/users` | GET POST | |
-| `/api/valuation-maps/[slug]` | | GET |
+| `/api/valuation-maps/[slug]` | GET | |
 | `/api/viewer-country` | GET | |
 | `/api/weather` | GET | |
-| `/api/youtube/transcript` | | GET |
+| `/api/youtube/transcript` | GET | |
 | `/auth/alibaba/callback` | GET | |
 | `/auth/alibaba` | GET | |
 | `/auth/alibabacn/callback` | GET | |
 | `/auth/alibabacn` | GET | |
 | `/auth/apple/callback` | POST GET | |
 | `/auth/apple` | GET | |
-| `/auth/digest-unsubscribe` | | GET POST |
+| `/auth/digest-unsubscribe` | GET POST | |
 | `/auth/facebook/callback` | GET | |
 | `/auth/facebook` | GET | |
 | `/auth/google/callback` | GET | |
@@ -279,8 +279,8 @@ The router matches **312 of 441 API methods**, at least one method on 209 of 273
 | `/logout` | GET POST | |
 | `/pin-not-found` | GET | |
 | `/sitemap-restaurants.xml` | GET | |
-| `/upload/fetchUrl` | | POST |
-| `/upload/uploadFile` | | POST |
+| `/upload/fetchUrl` | POST | |
+| `/upload/uploadFile` | POST | |
 
 ## Pages
 

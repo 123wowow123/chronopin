@@ -1,6 +1,6 @@
 use super::*;
 use axum::extract::ConnectInfo;
-use std::net::{IpAddr, SocketAddr};
+use std::net::SocketAddr;
 
 fn capacity(slot: &str) -> Result<i64> {
     match slot {
@@ -13,31 +13,7 @@ fn capacity(slot: &str) -> Result<i64> {
         _ => Err(BAD),
     }
 }
-fn visitor(peer: SocketAddr, h: &HeaderMap) -> IpAddr {
-    let trusted = std::env::var("CHRONOPIN_TRUSTED_PROXIES")
-        .unwrap_or_default()
-        .split(',')
-        .filter_map(|v| v.trim().parse().ok())
-        .collect::<Vec<_>>();
-    crate::extra::client_ip(peer.ip(), h, &trusted)
-}
-fn bot(h: &HeaderMap) -> bool {
-    let ua = h
-        .get(header::USER_AGENT)
-        .and_then(|s| s.to_str().ok())
-        .unwrap_or_default()
-        .to_ascii_lowercase();
-    [
-        "bot",
-        "crawler",
-        "spider",
-        "slurp",
-        "headlesschrome",
-        "preview",
-    ]
-    .iter()
-    .any(|v| ua.contains(v))
-}
+use super::super::metrics::{bot, visitor};
 fn valid_key(key: &str) -> bool {
     key.split_once(':').is_some_and(|(kind, num)| {
         matches!(kind, "u" | "ad" | "m" | "p" | "h" | "s")

@@ -239,6 +239,106 @@ async fn alert_cycle() {
     db.execute(r#"UPDATE "User" SET role='admin' WHERE id=995001"#, &[])
         .await
         .unwrap();
+    assert_eq!(
+        request(1, Method::GET, "pins/995002/sources")
+            .send()
+            .await
+            .unwrap()
+            .status(),
+        403
+    );
+    assert_eq!(
+        request(0, Method::POST, "pins/995002/sources")
+            .json(&json!({"refetch":"bad"}))
+            .send()
+            .await
+            .unwrap()
+            .status(),
+        400
+    );
+    let response = request(0, Method::POST, "pins/995002/sources")
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(response.status(), 200);
+    let refreshed = response.json::<Value>().await.unwrap();
+    assert_eq!(refreshed["sources"][0]["status"], "pending");
+    assert_eq!(
+        refreshed["ingested"]
+            .as_object()
+            .unwrap()
+            .values()
+            .next()
+            .unwrap(),
+        "skipped"
+    );
+    let export = request(0, Method::GET, "pins/995002/okf")
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(export.status(), 200);
+    assert!(export.json::<Value>().await.unwrap()["files"]["index.md"].is_string());
+    assert_eq!(
+        request(0, Method::POST, "ebay/account-deletion")
+            .send()
+            .await
+            .unwrap()
+            .status(),
+        200
+    );
+    assert_eq!(
+        request(0, Method::POST, "pins/995002/shop-click")
+            .json(&json!({"url":"https://example.invalid/","store":"Example"}))
+            .send()
+            .await
+            .unwrap()
+            .status(),
+        204
+    );
+    db.batch_execute(r#"INSERT INTO "Pin"(id,"userId",title,"utcStartDateTime","companyId") VALUES(995003,995001,'Claude Opus 4.5','2026-12-02',995001),(995004,995001,'Claude Opus 4.6','2026-12-03',995001)"#).await.unwrap();
+    let thread = "pins/995004/thread-suggestion";
+    assert_eq!(
+        request(1, Method::GET, thread)
+            .send()
+            .await
+            .unwrap()
+            .status(),
+        403
+    );
+    let suggestion = request(0, Method::GET, thread).send().await.unwrap();
+    assert_eq!(suggestion.status(), 200);
+    assert_eq!(
+        suggestion.json::<Value>().await.unwrap()["parent"]["id"],
+        995003
+    );
+    for (parent, status) in [(995002, 409), (995003, 200), (995003, 409)] {
+        assert_eq!(
+            request(0, Method::PUT, thread)
+                .json(&json!({"parentId":parent}))
+                .send()
+                .await
+                .unwrap()
+                .status(),
+            status
+        );
+    }
+    for (viewer, path, code) in [
+        (0, "stocks/AAPL/hurdle", 404),
+        (1, "stocks/AAPL/hurdle", 403),
+        (0, "stocks/INVALIDINVALID/hurdle", 400),
+        (0, "youtube/transcript?url=bad", 400),
+        (0, "podcasts/transcript?url=http://127.0.0.1", 403),
+    ] {
+        assert_eq!(
+            request(viewer, Method::GET, path)
+                .send()
+                .await
+                .unwrap()
+                .status(),
+            code,
+            "{path}"
+        );
+    }
     let person = request(0, Method::POST, "people")
         .json(&json!({"name":"Alert Fixture Citizen"}))
         .send()
@@ -272,6 +372,28 @@ async fn alert_cycle() {
             .status(),
         200
     );
+    let slug: String = db
+        .query_one(
+            r#"SELECT slug::text FROM "Person" WHERE id=$1"#,
+            &[&(id as i32)],
+        )
+        .await
+        .unwrap()
+        .get(0);
+    for viewer in [0, 1] {
+        let maps = request(viewer, Method::GET, &format!("valuation-maps/{slug}"))
+            .send()
+            .await
+            .unwrap();
+        assert_eq!(maps.status(), 200);
+        assert_eq!(maps.headers()["cache-control"], "private, no-store");
+        let body = maps.json::<Value>().await.unwrap();
+        if viewer == 0 {
+            assert_eq!(body, json!({"locked":false,"maps":[],"iv15":[]}))
+        } else {
+            assert_eq!(body, json!({"locked":true}))
+        }
+    }
     let holdings = format!("people/{id}/holdings");
     assert_eq!(
         request(0, Method::PUT, &holdings)

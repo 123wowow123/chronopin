@@ -1,5 +1,9 @@
 use super::*;
 use tokio_postgres::types::ToSql;
+#[path = "daily_sky.rs"]
+mod horoscope;
+#[path = "daily_regions.rs"]
+mod regions;
 #[path = "signals.rs"]
 mod sql;
 
@@ -14,16 +18,54 @@ pub(super) fn tools(full: bool) -> Vec<Value> {
                 required.push(key);
             }
             let kind = match key {
-                "pinId" | "days" | "limit" | "offset" | "windowDays" | "skipDays" | "below" => {
-                    "integer"
-                }
+                "radiusKm" | "minViewers" | "viewDays" | "pinId" | "days" | "limit" | "offset"
+                | "windowDays" | "skipDays" | "below" => "integer",
                 "failed" => "boolean",
                 _ => "string",
             };
-            props[key] = json!({"type":kind});
+            props[key] = match key {
+                "names" => json!({"type":"array","items":{"type":"string"},"maxItems":150}),
+                "exclude" => json!({"type":"array","items":{"type":"integer"}}),
+                _ => json!({"type":kind}),
+            };
         }
         out.push(json!({"name":name,"description":description,"inputSchema":{"type":"object","properties":props,"required":required,"additionalProperties":false}}));
     };
+    add(
+        "pending_sentiment",
+        "Unscored company pins, comments and dated review excerpts with rubrics and existing products.",
+        "limit",
+    );
+    add(
+        "company_coverage",
+        "Company matches, coverage counts, last post and frequent tags.",
+        "names!",
+    );
+    add(
+        "active_user_places",
+        "Coverage near active users' saved places.",
+        "days radiusKm",
+    );
+    add(
+        "traffic_places",
+        "Read aggregated coverage for known viewer cities. Requires at least three viewers.",
+        "days radiusKm minViewers",
+    );
+    add(
+        "thin_pins",
+        "Find short or under-sourced pins. Curators and viewed pins rank first.",
+        "limit skipDays viewDays exclude",
+    );
+    add(
+        "horoscopes_needed",
+        "Group missing readings for today and tomorrow in UTC by aspects or sign, without user identifiers.",
+        "",
+    );
+    add(
+        "save_horoscope",
+        "Save one local reading. Use the transits key or the fallback sign returned for that day.",
+        "day! text! transits sign",
+    );
     add(
         "trader_positions_status",
         "Local positions, most recent moves and archives for followed traders.",
@@ -145,6 +187,7 @@ pub(super) fn tools(full: bool) -> Vec<Value> {
             "report! failed",
         );
     }
+    out.push(json!({"name":"record_sentiment","description":"Save tones from -1 to 1. Supply pins with id, sentiment, textHash and optional product, comments with id, sentiment and exact text, reviews with table, pinId, url and sentiment.","inputSchema":{"type":"object","properties":{"pins":{"type":"array","items":{"type":"object"}},"comments":{"type":"array","items":{"type":"object"}},"reviews":{"type":"array","items":{"type":"object"}}},"additionalProperties":false}}));
     out.push(json!({"name":"save_trader_positions","description":"Record up to 30 verified local positions. Include traderSlug, ticker, instrument, action, tradeDate, summary in your own words, sourceUrl and sourceTitle. No notifications or production writes.","inputSchema":{"type":"object","required":["positions"],"additionalProperties":false,"properties":{"positions":{"type":"array","maxItems":30,"items":{"type":"object"}}}}}));
     out.push(json!({"name":"save_industry_forecast","description":"Save one local forecast. Supply all prior editions and a verbatim source quotation for projections. Points are {x,value}.","inputSchema":{
      "type":"object","required":["slug","industry","title","tags","sources"],"additionalProperties":false,
@@ -221,6 +264,11 @@ pub(super) async fn call(
     let limit = |n| num("limit", n, 200);
     let days = |n| num("days", n, 3650) as i32;
     match tool{
+        "company_coverage"|"thin_pins"|"active_user_places"|"traffic_places"=>regions::run(db,tool,v).await,
+        "horoscopes_needed"=>horoscope::needed(db).await,
+        "save_horoscope"=>horoscope::save(db,id,v).await,
+        "pending_sentiment"=>crate::sentiment::pending(db,limit(50),None,false).await,
+        "record_sentiment"=>crate::sentiment::record(db,v,Some(id),false,false).await,
         "read_okf"=>page(root,v),
         "save_industry_forecast"=>{
          let tx=db.transaction().await?;

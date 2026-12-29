@@ -1,6 +1,10 @@
 mod company;
+mod filings;
 mod manage;
+mod markets;
+mod push;
 mod table;
+mod traders;
 use crate::{App, db_error, social::actor, timeline};
 use axum::{
     Json, Router,
@@ -39,7 +43,10 @@ const LANGS: &[&str] = &[
 pub fn routes() -> Router<App> {
     let mut r = table::routes()
         .merge(manage::routes())
-        .merge(company::routes());
+        .merge(traders::routes())
+        .merge(filings::routes())
+        .merge(company::routes())
+        .merge(markets::routes());
     for (path, _) in SETTINGS {
         r = r.route(&format!("/api/admin/{path}"), get(setting).put(setting))
     }

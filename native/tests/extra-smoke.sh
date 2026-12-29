@@ -51,6 +51,12 @@ status 'weather?tz=UTC' 204
 status 'music/preview/bad-id' 404
 status 'pins/2147483647/weather' 404
 status pins/1/series 204
+status pins/1/place 204
+status pins/1/shop 204
+status pins/1/time-horizon 502
+status stocks/AAPL/hurdle 403
+check valuation-maps/nobody '.locked==true'
+for path in pins/1/sources pins/1/okf pins/1/thread-suggestion youtube/transcript podcasts/transcript; do status "$path" 401; done
 status pins/4980/series 502
 status pins/1/model-chart 502
 status pins/1/eci-chart 502

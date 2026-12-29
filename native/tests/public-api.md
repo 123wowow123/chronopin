@@ -22,8 +22,47 @@ For migration verification, each of the 29 pin data reads was compared as parsed
 
 ## Limits
 
-- This module serves reads. It does not implement the author, administrator or moderation writes sharing those paths. Other features such as live Steam readings, model charts, weather and marketplace integrations require separate ports.
+- The core module serves reads. Author, administrator and moderation writes that share these paths are registered separately. See the additional routes below for model charts, weather and shopping integrations.
 - Search filters share the Rust search implementation and its 50,000-ID limit. The map recognizes `within:me` and `within:local` with a 100-mile radius. Other location expressions, nested queries and unusual quoting may differ. Tests here use an anonymous viewer. Signed-in watch results need separate account fixtures.
 - Map specials come from enabled data sources. The development-only restaurant preview is omitted. People with the same role sort by lowercase name, which can differ from locale-aware order.
 - Public data queries read from PostgreSQL directly. Cache lifetimes, empty fields, error text and some malformed request responses may differ. Place counts rely on the existing address index and do not backfill records while serving requests.
 - Calendar files must be present under `$CHRONOPIN_ROOT/src/server/data`. The checked-in holiday dates in `src/api/holidays.json` cover 1986 through 2100. They are a snapshot of the existing calendar rules and holiday library. Update this file if definitions or dates change. The Rust server uses the English names as keys for the existing language files.
+
+## Additional routes
+
+The `extra` module registers 88 methods across 72 URL patterns. These include 64 GET, 14 POST, seven PUT and three DELETE handlers. Some share a path with handlers in other modules. The counts describe registrations only. They do not establish feature parity.
+
+| Module in `src/extra/` | Scope | Methods |
+| --- | --- | ---: |
+| `extra.rs` and helpers | Restaurant guide, autocomplete, calendars, pin series, earnings, trends, trade feed, holdings and Jinsei | 11 |
+| `alerts.rs` | Own tickers, move alerts, push subscription and public key | 9 |
+| `pins.rs` | Related pins, thread and subthread data, week ahead, hazards, stocks, highlights, sentiments | 8 |
+| `weather.rs` | Country, geocoding and weather | 7 |
+| `wiki.rs` | People creation and editing, people and user wikis, companies, committees and filings | 13 |
+| `people.rs` | Sidebar, trade watch status, recent and individual premium trader feeds | 5 |
+| `suggestions.rs` | Feedback, possible duplicates and decisions | 5 |
+| `forecasts.rs` | Forecasts, players and the eBay deletion challenge and acknowledgement | 4 |
+| `models.rs` | ECI, model performance, parameters and METR time horizon | 4 |
+| `stocks.rs` | Stock details, trade volume, outlook and search interest | 4 |
+| `commerce.rs` | Pin place, shopping and click tracking | 3 |
+| `music.rs` | Playlist, previews and podcast search | 3 |
+| `live.rs` | Event stream and subscriptions to stock and odds updates | 3 |
+| `sources.rs` | Admin source view, refresh and pin OKF export | 3 |
+| `thread.rs` | Author and administrator thread suggestions and acceptance | 2 |
+| `transcript.rs` | Signed-in YouTube and verified-email podcast transcripts | 2 |
+| `valuation.rs` | Premium stock hurdle and person valuation maps | 2 |
+
+### How to check these routes
+
+Run `cargo test --bin chronopin extra::` from `native/` for local parsing, calculation, scheduling, replay and validation tests. Run `sh native/tests/extra-smoke.sh 13923` from the repository root against a loopback server started with `CHRONOPIN_OFFLINE=1` and a populated development snapshot. The script uses curl and jq and expects the checked-in data files. It opens an SSE connection and changes its in-memory subscriptions. The SQL-backed write tests live in `native/tests/extra_alerts.rs` and run through the disposable PostGIS stack in `native/tests/isolated.sh`. They require the internal host alias `cp-rust-test-db`. Never point them at a persistent database.
+
+The first 44 extra-module unit tests passed before the final source, thread, transcript, METR and valuation additions. The earlier local smoke run checked 40 JSON responses, HTTP status cases and SSE subscriptions. The final additions need another full run. No external provider requests or paid generation jobs were used for these checks.
+
+### Behavior and integration limits
+
+- The live stream polls PostgreSQL for pin changes and reports unread counts after rechecking the session. It can collapse multiple events on one pin and limits each poll to 100 rows. It does not stream private message bodies or trigger the legacy watch or market snapshot jobs. Saving alerts and push subscriptions does not by itself run a delivery worker.
+- Duplicate confirmation rethreads matching pins. The evidence feed for a newer duplicate and automatic AI review of submitted feedback are separate tasks. Thread suggestions use the shared model release parser and AniList prequel data. Acceptance rechecks ownership, candidate versions and descendants before updating. The welcome notification on a thread move is absent.
+- Wiki reads use stored pages. Explicit rebuilds share the Rust job compilers. Source refresh synchronizes citations and can call the model with cached or retrieved text when an API key is present. It uses a bounded HTTP reader, transcript readers and a different prompt. JavaScript-rendered pages, PDF extraction, multimedia sources and paywalled material may need a manual wiki import. An unsuccessful rebuild can leave the previous summary in place. Summary regeneration does not reproduce all change-history and notification side effects. OKF filenames, Markdown conversion and field order can differ.
+- Place details combine stored values with optional Google and Yelp APIs. Browser-derived live busyness is unavailable. The guide uses checked-in regions, menu medians, distances and service times. Photo selection, ratings and unresolved holiday exclusions can differ. Country lookup needs a mounted `GEOIP_DIR/dbip-country-lite.mmdb`. Only explicitly trusted proxy addresses in `CHRONOPIN_TRUSTED_PROXIES` supply forwarded IPs.
+- Model charts and forecasts depend on upstream data shape and use local name matching. The METR parser accepts its block-mapping schema. Podcast lookup uses the Apple catalog, RSS transcripts and a conservative YouTube title and channel or duration match. Older episodes outside the catalog and region-specific titles may be missed. The local playlist is a deduplicated snapshot. Live previews, feed redirects and caption availability need provider verification.
+- Valuation maps combine holdings and published points from `$CHRONOPIN_ROOT/src/server/data` with Nasdaq price history and estimates from annual SEC facts. The score and growth tests use synthetic filings. Issuer matching, currency conversion, share-class fallback and current filing availability have not been cross-checked against live provider data. Missing inputs omit the estimate. Provider credentials, request throttling, cache lifetimes and error responses may differ from the original service.

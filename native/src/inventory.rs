@@ -108,5 +108,6 @@ async fn inventory() {
         registered[0], total[0], registered[1], total[1]
     );
     assert_eq!(total, [273, 80]);
-    assert!(registered[0] >= 209 && registered[1] == 80 && handled >= 312);
+    assert_eq!(registered,total);
+    assert_eq!(handled,attempts);
 }

@@ -4,7 +4,10 @@ pub(super) fn routes() -> Router<App> {
     Router::new()
         .route("/api/industry-forecasts", get(forecasts))
         .route("/api/pins/{id}/players", get(players))
-        .route("/api/ebay/account-deletion", get(ebay))
+        .route(
+            "/api/ebay/account-deletion",
+            get(ebay).post(|| async { S::OK }),
+        )
 }
 async fn ebay(Query(q): Query<Params>) -> Result<Json<V>> {
     use sha2::{Digest, Sha256};

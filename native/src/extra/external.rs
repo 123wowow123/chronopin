@@ -11,6 +11,10 @@ const HOSTS: &[&str] = &[
     "api.yelp.com",
     "api.ebay.com",
     "api.nasdaq.com",
+    "www.sec.gov",
+    "data.sec.gov",
+    "efts.sec.gov",
+    "api.frankfurter.dev",
     "fred.stlouisfed.org",
     "api.steampowered.com",
     "store.steampowered.com",
@@ -31,6 +35,7 @@ const HOSTS: &[&str] = &[
     "api.eia.gov",
     "www.eia.gov",
     "epoch.ai",
+    "metr.org",
     "01.me",
     "openrouter.ai",
     "datasets-server.huggingface.co",
@@ -103,21 +108,29 @@ pub(super) async fn text(raw: &str, ttl: u64) -> Option<Arc<str>> {
         }
         _ => {}
     }
+    let sec = url.host_str().is_some_and(|h| h.ends_with(".sec.gov"));
+    if sec {
+        req = req
+            .timeout(Duration::from_secs(20))
+            .header(
+                header::USER_AGENT,
+                "chronopin-dev/1.0 (contact@chronopin.local)",
+            )
+            .header(header::ACCEPT, "application/json")
+    }
+    let max = if sec { 32_000_000 } else { MAX_BYTES };
     let response = req.send().await.ok()?;
     if response.status() == S::UNAUTHORIZED && url.host_str() == Some("api.ebay.com") {
         commerce::expire().await
     }
     let mut response = response.error_for_status().ok()?;
-    if !response.status().is_success()
-        || response
-            .content_length()
-            .is_some_and(|n| n > MAX_BYTES as u64)
+    if !response.status().is_success() || response.content_length().is_some_and(|n| n > max as u64)
     {
         return None;
     }
     let mut body = Vec::new();
     while let Some(chunk) = response.chunk().await.ok()? {
-        if chunk.len() + body.len() > MAX_BYTES {
+        if chunk.len() + body.len() > max {
             return None;
         }
         body.extend_from_slice(&chunk)

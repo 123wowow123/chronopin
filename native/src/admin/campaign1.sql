@@ -1,0 +1,2 @@
+INSERT INTO "PersonCampaignRival" ("personId", "cycle", "fecCandidateId", "name", "party", "status", "receipts", "disbursements", "cashOnHand", "votePct", "general", "sourceUrl")
+SELECT "personId", "cycle", "fecCandidateId", "name", "party", "status", "receipts", "disbursements", "cashOnHand", "votePct", "general", "sourceUrl" FROM jsonb_populate_record(NULL::"PersonCampaignRival",$1) ON CONFLICT DO NOTHING

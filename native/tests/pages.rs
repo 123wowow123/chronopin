@@ -416,6 +416,9 @@ async fn render_legacy_pages() {
     assert!(!result["pinsWouldAdd"].as_array().unwrap().is_empty());
     ad_cycle(&client, &admin, &reader, &db).await;
     translation_cycle(&client, &admin, &reader, &db).await;
+    metrics_cycle(&client, &reader, &db).await;
+    operations_cycle(&client, &admin, &reader, &db).await;
+    company_cycle(&client, &admin, &reader, &db).await;
 }
 
 async fn assert_pin_visibility(client: &Client, token: &str, expected: bool) {
@@ -770,4 +773,329 @@ async fn translation_cycle(client: &Client, admin: &str, user: &str, db: &tokio_
             "{name}"
         );
     }
+}
+
+async fn operations_cycle(client: &Client, admin: &str, user: &str, db: &tokio_postgres::Client) {
+    let base = format!("{SERVER}/api/admin");
+    let post = |name: &str, body: Value| {
+        client
+            .post(format!("{base}/{name}"))
+            .bearer_auth(admin)
+            .json(&body)
+    };
+    for path in ["source-wikis", "weekly-digest", "activity-seed"] {
+        assert_eq!(
+            client
+                .post(format!("{base}/{path}"))
+                .bearer_auth(user)
+                .json(&json!({}))
+                .send()
+                .await
+                .unwrap()
+                .status(),
+            403,
+            "{path}"
+        );
+    }
+    db.batch_execute(r#"INSERT INTO "Source"(id,"urlKey",url,kind) VALUES(994001,'wiki-fixture.invalid/story','https://wiki-fixture.invalid/story','web') ON CONFLICT(id) DO UPDATE SET status='pending',"wikiVersion"=0;
+ INSERT INTO "PinSource"("pinId","sourceId",role) VALUES(994001,994001,'reference') ON CONFLICT DO NOTHING;
+ INSERT INTO "User"(id,"userName","firstName","lastName",role) VALUES(994003,'@TravelDesk','Travel','Desk','user') ON CONFLICT DO NOTHING;"#).await.unwrap();
+    let pending: Value = client
+        .get(format!("{base}/source-wikis?pinId=994001"))
+        .bearer_auth(admin)
+        .send()
+        .await
+        .unwrap()
+        .error_for_status()
+        .unwrap()
+        .json()
+        .await
+        .unwrap();
+    assert!(
+        pending["sources"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|s| s["id"] == 994001)
+    );
+    assert_eq!(
+        post("source-wikis", json!({"wikis":[{"wiki":{}}]}))
+            .send()
+            .await
+            .unwrap()
+            .status(),
+        400
+    );
+    let topic = json!({"title":"Topic","summary":"Topic summary","body":"Body","tags":[" TEST ","test","other"]});
+    let mut root = topic.clone();
+    root["topics"] = json!([topic]);
+    for (rewrite, status) in [(false, "saved"), (false, "unchanged"), (true, "saved")] {
+        let body = json!({"rewrite":rewrite,"wikis":[{"url":"https://www.wiki-fixture.invalid/story#notes","wiki":root,"text":"Source text"}]});
+        let output: Value = post("source-wikis", body)
+            .send()
+            .await
+            .unwrap()
+            .error_for_status()
+            .unwrap()
+            .json()
+            .await
+            .unwrap();
+        assert_eq!(output["results"][0]["status"], status, "{output}");
+    }
+    let record=db.query_one(r#"SELECT "wikiVersion",tags::text[] FROM "Source" s JOIN "SourceWiki" w ON w."sourceId"=s.id WHERE s.id=994001 AND type='Topic'"#,&[]).await.unwrap();
+    assert_eq!(record.get::<_, i32>(0), 2);
+    assert_eq!(record.get::<_, Vec<String>>(1), ["test", "other"]);
+    for index in [false, true] {
+        let output: Value = post(
+            "activity-seed",
+            json!({"cities":["new-york"],"dryRun":true,"index":index}),
+        )
+        .send()
+        .await
+        .unwrap()
+        .error_for_status()
+        .unwrap()
+        .json()
+        .await
+        .unwrap();
+        assert_eq!(output["dryRun"], true);
+    }
+    db.batch_execute(
+        r#"INSERT INTO "Favorite"("userId","pinId") VALUES(994001,994001) ON CONFLICT DO NOTHING;
+ UPDATE "Pin" SET "utcStartDateTime"=now()+interval '1 day' WHERE id=994001;"#,
+    )
+    .await
+    .unwrap();
+    assert_eq!(
+        post("weekly-digest", json!({}))
+            .send()
+            .await
+            .unwrap()
+            .status(),
+        503
+    );
+    assert!(
+        db.query_opt(r#"SELECT FROM "DigestSend" WHERE "userId"=994001"#, &[])
+            .await
+            .unwrap()
+            .is_none()
+    );
+}
+
+async fn metrics_cycle(client: &Client, user: &str, db: &tokio_postgres::Client) {
+    let base = format!("{SERVER}/api/pins");
+    let submit = |path: &str| client.post(format!("{base}/{path}"));
+    assert_eq!(
+        submit("994001/view")
+            .header("user-agent", "Fixture crawler")
+            .send()
+            .await
+            .unwrap()
+            .status(),
+        204
+    );
+    assert_eq!(
+        submit("impressions")
+            .json(&json!({"ids":[0]}))
+            .send()
+            .await
+            .unwrap()
+            .status(),
+        400
+    );
+    assert_eq!(
+        submit("impressions")
+            .json(&json!({"ids":vec![994001;201]}))
+            .send()
+            .await
+            .unwrap()
+            .status(),
+        400
+    );
+    assert_eq!(
+        submit("popular-queries")
+            .json(&json!({"q":42}))
+            .send()
+            .await
+            .unwrap()
+            .status(),
+        400
+    );
+    let guest = submit("994001/view?lang=fr")
+        .send()
+        .await
+        .unwrap()
+        .error_for_status()
+        .unwrap();
+    let cookie = guest.headers()["set-cookie"]
+        .to_str()
+        .unwrap()
+        .split(';')
+        .next()
+        .unwrap()
+        .to_owned();
+    assert!(cookie.starts_with("vid="));
+    let first = guest.json::<Value>().await.unwrap();
+    let repeat = submit("994001/view?lang=en")
+        .header("cookie", cookie)
+        .send()
+        .await
+        .unwrap()
+        .error_for_status()
+        .unwrap()
+        .json::<Value>()
+        .await
+        .unwrap();
+    assert!(first["viewCount"].as_i64().is_some_and(|n| n >= 1));
+    assert_eq!(first, repeat);
+    for _ in 0..2 {
+        submit("994001/view?lang=de")
+            .bearer_auth(user)
+            .send()
+            .await
+            .unwrap()
+            .error_for_status()
+            .unwrap();
+        for (url, body) in [
+            ("impressions", json!({"ids":[994001,994001,2147483647]})),
+            ("popular-queries", json!({"q":"tag:Pages    travel"})),
+            ("popular-queries", json!({"q":"pin:994001 OR travel"})),
+            ("popular-queries", json!({"q":"plain words"})),
+        ] {
+            assert_eq!(
+                submit(url)
+                    .bearer_auth(user)
+                    .json(&body)
+                    .send()
+                    .await
+                    .unwrap()
+                    .status(),
+                204
+            );
+        }
+    }
+    for sql in [
+        r#"SELECT count(*) FROM "PinView" WHERE "pinId"=994001 AND viewer='u:994002' AND "userId"=994002 AND locale='de'"#,
+        r#"SELECT count(*) FROM "PinImpression" WHERE viewer='u:994002' AND "pinId"=994001"#,
+        r#"SELECT count(*) FROM "SearchQueryLog" WHERE viewer='u:994002'"#,
+        r#"SELECT count(*) FROM "SearchQueryLog" WHERE viewer='u:994002' AND query='tag:Pages travel'"#,
+    ] {
+        assert_eq!(
+            db.query_one(sql, &[]).await.unwrap().get::<_, i64>(0),
+            1,
+            "{sql}"
+        );
+    }
+}
+
+async fn company_cycle(client: &Client, admin: &str, user: &str, db: &tokio_postgres::Client) {
+    let hub = format!("{SERVER}/api/admin/company-hub");
+    let conflicts = format!("{SERVER}/api/admin/conflicts");
+    for url in [&hub, &conflicts] {
+        assert_eq!(
+            client
+                .get(url)
+                .bearer_auth(user)
+                .send()
+                .await
+                .unwrap()
+                .status(),
+            403
+        );
+        assert_eq!(
+            client
+                .put(url)
+                .bearer_auth(user)
+                .json(&json!({}))
+                .send()
+                .await
+                .unwrap()
+                .status(),
+            403
+        );
+    }
+    db.batch_execute(r#"INSERT INTO "Company"(id,name) VALUES(994005,'Hub Company') ON CONFLICT DO NOTHING;
+ INSERT INTO "Pin"(id,title,"userId","companyId","utcStartDateTime") VALUES(994005,'Hub Page',994001,994005,now()),(994006,'Product news',994001,994005,now()) ON CONFLICT DO NOTHING;"#).await.unwrap();
+    let payload = json!({"company":"Hub Company","hubPinId":994005,"products":[{"name":"Devices","children":[{"name":"Mobile","summary":"Phone","pinIds":[994006],"milestones":[{"label":"Launch","pinId":994006}]}]}]});
+    let put = |body: &Value| client.put(&hub).bearer_auth(admin).json(body);
+    let saved: Value = put(&payload)
+        .send()
+        .await
+        .unwrap()
+        .error_for_status()
+        .unwrap()
+        .json()
+        .await
+        .unwrap();
+    let child = &saved["tree"]["products"][0]["children"][0];
+    assert_eq!(child["milestones"][0]["label"], "Launch");
+    assert_eq!(child["pins"][0]["id"], 994006);
+    let mut invalid = payload.clone();
+    invalid["hubPinId"] = 994001.into();
+    assert_eq!(put(&invalid).send().await.unwrap().status(), 400);
+    invalid = payload.clone();
+    invalid["products"] = json!([{"name":"A"},{"name":"a"}]);
+    assert_eq!(put(&invalid).send().await.unwrap().status(), 409);
+    let reread: Value = client
+        .get(&hub)
+        .bearer_auth(admin)
+        .query(&[("company", "Hub Company")])
+        .send()
+        .await
+        .unwrap()
+        .error_for_status()
+        .unwrap()
+        .json()
+        .await
+        .unwrap();
+    assert_eq!(reread, saved, "Duplicate products must roll back");
+    let page = client
+        .get(format!("{SERVER}/pin/994005/hub-page"))
+        .send()
+        .await
+        .unwrap()
+        .text()
+        .await
+        .unwrap();
+    assert!(page.contains("/company/hub-company/mobile"));
+    let replace = |body: Value| client.put(&conflicts).bearer_auth(admin).json(&body);
+    assert_eq!(
+        replace(json!({"tickers":[{"ticker":"TEST","sector":"invalid"}]}))
+            .send()
+            .await
+            .unwrap()
+            .status(),
+        400
+    );
+    let result:Value=replace(json!({"committees":[{"committeeId":"ZZZZ","sectors":["defense"]}],"tickers":[{"ticker":"cp-test","sector":"defense"}]})).send().await.unwrap().error_for_status().unwrap().json().await.unwrap();
+    assert_eq!(result["tickers"], 1);
+    assert!(result["wikis"]["companies"].as_i64().unwrap() >= 2);
+    let value: Value = client
+        .get(&conflicts)
+        .bearer_auth(admin)
+        .send()
+        .await
+        .unwrap()
+        .error_for_status()
+        .unwrap()
+        .json()
+        .await
+        .unwrap();
+    assert!(value["tickers"].as_i64().unwrap() >= 1);
+    let run = |body: Value| client.post(&conflicts).bearer_auth(admin).json(&body);
+    assert_eq!(
+        run(json!({"steps":["bad"]})).send().await.unwrap().status(),
+        400
+    );
+    let result: Value = run(json!({"steps":["names","wikis"],"wikis":["committees"]}))
+        .send()
+        .await
+        .unwrap()
+        .error_for_status()
+        .unwrap()
+        .json()
+        .await
+        .unwrap();
+    assert!(result["names"]["holdings"].is_number());
+    assert!(result["wikis"]["committees"].is_number());
 }

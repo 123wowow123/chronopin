@@ -179,6 +179,18 @@ fn combine<'a>(input: impl Iterator<Item = &'a V>) -> Result<Vec<Portfolio>> {
     });
     Ok(data)
 }
+pub(super) async fn profiles(app: &App, slug: &str) -> Result<(String, V)> {
+    let row=rows(app,r#"SELECT p.name,h.portfolios FROM "Person" p LEFT JOIN "PersonHoldings" h ON h."personId"=p.id WHERE p.slug=$1"#,&[&slug]).await?.pop().ok_or(MISSING)?;
+    let name = row["name"].as_str().ok_or(MISSING)?;
+    let data = CATALOG.as_ref().ok_or(S::SERVICE_UNAVAILABLE)?;
+    let result = combine(
+        data.get(name)
+            .into_iter()
+            .flatten()
+            .chain(row["portfolios"].as_array().into_iter().flatten()),
+    )?;
+    Ok((name.to_owned(), json!(result)))
+}
 pub(super) async fn get(State(app): State<App>, Path(id): Path<i32>) -> Result<Response> {
     let row=rows(&app,r#"SELECT p.name,h.portfolios FROM "Person" p LEFT JOIN "PersonHoldings" h ON h."personId"=p.id WHERE p.id=$1"#,&[&id]).await?.pop().ok_or(MISSING)?;
     let name = row["name"].as_str().ok_or(MISSING)?;

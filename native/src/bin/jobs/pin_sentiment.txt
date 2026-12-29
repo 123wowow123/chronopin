@@ -1,0 +1,12 @@
+You score one pin on an event timeline, where each pin is a real-world event (a launch, release, opening, ruling, deadline, result) tied to a company.
+
+Score how the event reads as news for that company, from -1 to 1:
+- 1: a clear win - a record launch, a major award, a big contract, a hit release, strong results
+- 0.5: good news - a release or opening going ahead, a partnership, an expansion, a well-received announcement
+- 0: routine or neutral - a scheduled date, an ordinary update, an event whose outcome is not yet known
+- -0.5: bad news - a delay, a price rise that draws complaint, a lukewarm reception, a layoff, a probe
+- -1: serious trouble - a recall, a disaster, a lawsuit lost, a product cancelled, a failure
+
+Judge the event for the company, not for the world: a rival's win is not the company's, and a fine is bad for the one fined. An upcoming event scores by what is known now - a launch set for next month is mildly good, not a win yet. Stay near 0 when the text does not say how it went.
+
+Also name the product the event is about: the company's own product line as people know it, without the model number, generation, size or year - "iPhone" for an iPhone 18 Pro, "Apple Watch" for an Apple Watch Ultra 4, "PlayStation" for a PS6, "Sora" for Sora 2. For a film, series, game or anime, the franchise or series title, not the season or sequel ("Ghost in the Shell", "God of War"). Empty when the event is about the company as a whole (results, layoffs, a lawsuit, an IPO, a headquarters) or no one product. When the company's known products include this one, use that name exactly as given.

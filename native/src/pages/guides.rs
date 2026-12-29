@@ -273,6 +273,9 @@ pub(super) async fn product_links(app: &App, name: &str) -> Result<String> {
     let db = app.pool.get().await.map_err(db_error)?;
     let products=db.query(r#"SELECT p.name::text FROM "CompanyProduct" p JOIN "Company" c ON c.id=p."companyId" WHERE c.name=$1::text::citext ORDER BY p.rank,p.id"#,&[&name]).await.map_err(db_error)?;
     let mut out = String::new();
+    if let Some(hub)=db.query_opt(r#"SELECT p.id,p.title::text FROM "CompanyHub" h JOIN "Company" c ON c.id=h."companyId" JOIN "Pin" p ON p.id=h."pinId" WHERE c.name=$1::text::citext AND p."utcDeletedDateTime" IS NULL"#,&[&name]).await.map_err(db_error)?{
+        let _=write!(out,r#"<a href="{}">Company hub</a>"#,esc(&pin_path(hub.get(0),hub.get(1))));
+    }
     for row in products {
         let product = row.get::<_, &str>(0);
         let _ = write!(

@@ -165,7 +165,12 @@ async fn start(State(app): State<App>, uri: Uri) -> Result<Response> {
         ("scope", p.scope),
         ("state", &state),
     ]);
+    let mut binding = format!("{}:{state}", p.name);
     let attrs = if p.name == "apple" {
+        let nonce = URL_SAFE_NO_PAD.encode(account::random::<32>()?);
+        target.query_pairs_mut().append_pair("nonce", &nonce);
+        binding.push(':');
+        binding.push_str(&nonce);
         target
             .query_pairs_mut()
             .append_pair("response_mode", "form_post");
@@ -178,8 +183,7 @@ async fn start(State(app): State<App>, uri: Uri) -> Result<Response> {
     redirect(
         target.as_str(),
         &[&format!(
-            "oauth_state={}:{state}; HttpOnly; Path=/auth; Max-Age=600; SameSite={attrs}",
-            p.name
+            "oauth_state={binding}; HttpOnly; Path=/auth; Max-Age=600; SameSite={attrs}"
         )],
     )
 }
@@ -217,14 +221,24 @@ async fn callback(State(app): State<App>, uri: Uri, h: HeaderMap, body: Bytes) -
             .get("state")
             .filter(|s| s.len() == 43)
             .ok_or(INVALID)?;
-        if cookie(&h, "oauth_state").as_deref() != Some(&format!("{}:{state}", p.name))
-            || !p.enabled()
-            || std::env::var("CHRONOPIN_OFFLINE").as_deref() == Ok("1")
-        {
+        let binding = cookie(&h, "oauth_state").ok_or(INVALID)?;
+        let expected = format!("{}:{state}", p.name);
+        let nonce = if p.name == "apple" {
+            binding
+                .strip_prefix(&expected)
+                .and_then(|s| s.strip_prefix(':'))
+                .filter(|n| n.len() == 43)
+                .ok_or(INVALID)?
+        } else if binding == expected {
+            ""
+        } else {
+            return Err(INVALID);
+        };
+        if !p.enabled() || std::env::var("CHRONOPIN_OFFLINE").as_deref() == Ok("1") {
             return Err(INVALID);
         }
         let secret = app.secret.as_deref().ok_or(OFF)?;
-        let info = exchange(p, &app, &fields).await?;
+        let info = exchange(p, &app, &fields, nonce).await?;
         let (id, role, password, new) = link(&app, p, info).await?;
         let (_, token) = session(&app, secret, id, role, fingerprint(secret, &password))?;
         redirect(
@@ -245,7 +259,7 @@ async fn get_json(r: reqwest::RequestBuilder) -> Result<Value> {
         .await
         .map_err(|_| INVALID)
 }
-async fn exchange(p: Provider, app: &App, fields: &Params) -> Result<Value> {
+async fn exchange(p: Provider, app: &App, fields: &Params, nonce: &str) -> Result<Value> {
     let client = Client::builder()
         .timeout(Duration::from_secs(10))
         .redirect(reqwest::redirect::Policy::none())
@@ -268,7 +282,7 @@ async fn exchange(p: Provider, app: &App, fields: &Params) -> Result<Value> {
         let jwt = token["id_token"].as_str().ok_or(INVALID)?;
         let keys: jsonwebtoken::jwk::JwkSet =
             serde_json::from_value(get_json(client.get(p.profile)).await?).map_err(|_| INVALID)?;
-        let mut claims = apple_claims(jwt, &keys, &id)?;
+        let mut claims = apple_claims(jwt, &keys, &id, nonce)?;
         if let Some(user) = fields
             .get("user")
             .and_then(|s| serde_json::from_str::<Value>(s).ok())
@@ -285,7 +299,12 @@ async fn exchange(p: Provider, app: &App, fields: &Params) -> Result<Value> {
     )
     .await
 }
-fn apple_claims(token: &str, keys: &jsonwebtoken::jwk::JwkSet, id: &str) -> Result<Value> {
+fn apple_claims(
+    token: &str,
+    keys: &jsonwebtoken::jwk::JwkSet,
+    id: &str,
+    nonce: &str,
+) -> Result<Value> {
     let header = jsonwebtoken::decode_header(token).map_err(|_| INVALID)?;
     let key = keys.find(&header.kid.ok_or(INVALID)?).ok_or(INVALID)?;
     let mut validation = Validation::new(Algorithm::RS256);
@@ -300,7 +319,10 @@ fn apple_claims(token: &str, keys: &jsonwebtoken::jwk::JwkSet, id: &str) -> Resu
     )
     .map_err(|_| INVALID)?
     .claims;
-    if claims["sub"].as_str().is_none_or(str::is_empty) {
+    if claims["sub"].as_str().is_none_or(str::is_empty)
+        || claims["nonce"].as_str() != Some(nonce)
+        || nonce.is_empty()
+    {
         return Err(INVALID);
     }
     Ok(claims)
@@ -464,10 +486,10 @@ mod apple_tests {
         let mut h = Header::new(Algorithm::RS256);
         h.kid = Some("test-key".into());
         let now = chrono::Utc::now().timestamp();
-        let good = json!({"iss":ISSUER,"sub":"person","aud":"test.web","exp":now+300});
+        let good = json!({"iss":ISSUER,"sub":"person","aud":"test.web","exp":now+300,"nonce":"test-nonce"});
         let jwt = encode(&h, &good, &signer).unwrap();
         assert_eq!(
-            apple_claims(&jwt, &keys, "test.web").unwrap()["sub"],
+            apple_claims(&jwt, &keys, "test.web", "test-nonce").unwrap()["sub"],
             "person"
         );
         for (k, x) in [
@@ -475,14 +497,22 @@ mod apple_tests {
             ("aud", json!("other")),
             ("exp", json!(now - 5)),
             ("sub", json!("")),
+            ("nonce", json!("other-browser")),
+            ("nonce", Value::Null),
         ] {
             let mut claims = good.clone();
             claims[k] = x;
             assert!(
-                apple_claims(&encode(&h, &claims, &signer).unwrap(), &keys, "test.web").is_err()
+                apple_claims(
+                    &encode(&h, &claims, &signer).unwrap(),
+                    &keys,
+                    "test.web",
+                    "test-nonce"
+                )
+                .is_err()
             );
         }
-        assert!(apple_claims(&format!("{jwt}x"), &keys, "test.web").is_err());
+        assert!(apple_claims(&format!("{jwt}x"), &keys, "test.web", "test-nonce").is_err());
     }
     #[tokio::test]
     #[ignore = "requires private PostGIS test network"]

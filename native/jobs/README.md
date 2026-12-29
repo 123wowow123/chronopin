@@ -152,3 +152,51 @@ JOBS_BINARY=/absolute/path/to/linux/jobs sh native/jobs/test.sh
 The integration script also accepts a Cargo volume containing target/release/jobs through CARGO_VOLUME (default cp-native-build). It creates a private network, scratch data volume and tmpfs PostgreSQL instance, then removes them. It ignores the caller's database URL and never contacts a live search service. Tests cover migration replay, model thread selection and idempotence, cache repair, reference edits, wiki safeguards, fixture cleanup, job export, index dry runs and backup restoration of numeric, BC date, spatial, generated and serial fields.
 
 See the [command inventory](INVENTORY.md) for the exact migration scope. Deployment and many topic-specific research pipelines still have no jobs equivalent.
+
+## Company enrichment
+
+Use `companies:marketcap`, `companies:local-names`, `companies:describe` and `companies:logos` with optional `--all`, `--id ID`, `--file FILE` or `--dry-run`. The dry run counts eligible rows without contacting providers. By default the market cap job reads Nasdaq summaries for listed companies checked at least seven days ago or never checked. Other jobs check each company once. The CLI processes records individually, leaving failed network lookups eligible for retry. Use `--all` to override the age or previous lookup filter.
+
+Supply a JSON object keyed by company ID to replay responses instead of using the network. Unlisted IDs are skipped. Each record can include these fields.
+
+- `marketCap` contains the Nasdaq response with `data.summaryData.MarketCap.value`. Missing or invalid values preserve the previous market cap.
+- `wiki` is the English Wikipedia page with `title` and `extract`. The first two sentences are limited to 300 characters. Abbreviation handling differs from the earlier splitter.
+- `entity` is the Wikidata object with `labels`, `aliases` and `claims`. Set it to null when no entity exists. Local names use the twelve language variants in the original importer.
+- `image` is the Commons imageinfo item with thumbnail dimensions and URL. Logo lookup prefers the existing website or the official site from Wikidata, then a square or near-square Commons image. It builds a favicon URL without fetching arbitrary home pages or verifying that the favicon exists. A missing result preserves an existing logo.
+
+## Source wiki exchange
+
+- `wiki:export --out NEW_DIRECTORY [--pin ID]... [--limit N] [--retry-failed]` exports pending, cited source pages with cached text. The directory contains the editorial prompts, one JSON file per source under `wikis/` and a matching `results/wikis/` directory. Export skips missing text and does not fetch sources, sync links, write summaries or run contradiction checks.
+- `wiki:apply --dir DIRECTORY [--by ACTOR] [--rewrite] [--dry-run]` validates result files from `results/wikis/`. Use a producer and version separated by a slash, `human:NAME`, or `process:NAME`. The default is `process:manual-import`. Only cited pages can be saved. Unusable results are left for `wiki:mark-unusable`. By default existing versions are skipped. A batch is applied in one transaction. Dry runs check the schema and actor without writing. Separate summary and contradiction results are unsupported and stop the import.
+
+## Activity photos
+
+- `activities:photos` looks for Open Graph or Twitter preview images on activity source pages. It checks the original and redirect addresses before fetching. Automatic picks require at least 700 by 400 pixels. Repeated image URLs are discarded from the new batch to avoid shared banners. Existing manifest entries are preserved.
+- `activities:photos:import FILE...` handles JSON arrays with `key` (city/slug), HTTPS `imageUrl`, HTTPS `pageUrl` and `credit`. It accepts a local `file` path for an already downloaded image. Imported pictures require at least 800 by 450 pixels. The job skips duplicated WebP hashes.
+- Both commands accept `--catalog DATA_DIR` for activities.json and activityPhotos.json, `--dir LOCAL_DIR` for local storage, and `--prefix PUBLIC_URL` for the public thumbnail directory. The defaults use src/server/data, configured thumbnail storage, and NEXT_PUBLIC_THUMB_URL_PREFIX or the Azure public thumb URL. Set an explicit prefix for local fixtures. A `--dry-run` still reads and decodes input images, including network downloads where required, without uploading or changing the manifest. Use CHRONOPIN_OFFLINE=1 with local files to prevent network access.
+- The jobs resize to a maximum width of 1,600 and use lossless WebP. They validate stored bytes through the configured storage backend, without checking public CDN delivery. Automatic lookup is sequential and omits provider-specific retries. Review failed downloads and the new manifest before running `activities:seed`.
+
+## Threads and public directories
+
+- `threads:prequels [--ids ID,ID] [--apply] [--file FILE]` finds earlier pins for the same MyAnimeList work or one of its prequels. It looks up AniList relationships in pages of 50 with a 12-step limit and preserves unrelated replies. The file option accepts a combined array of AniList media records with relation edges or the GraphQL response object. Only `--apply` updates parent IDs.
+- `people:terms [--dir PATH] [--apply]` reads legislators-current.json and legislators-historical.json from the supplied folder or the congress-legislators project. It corrects leave dates more than 30 days early and adds absent former legislators who left in 2015 or later. It runs against the configured database only, without the legacy remote write mode.
+- `people:netizens [--file FILE] [--save]` matches the curated creator list against English Wikidata search results. The optional file is an object keyed by search name, with each entry containing the provider's `search` array and `entities` map. Only creators with an English Wikipedia link qualify. The default prints matches without saving.
+- `people:netizen-avatars [--save] [--dir LOCAL_DIR] [--prefix PUBLIC_URL] [--file FILE]` reads public profile images from YouTube and the two configured Substack sources. To run offline, provide a JSON object keyed by person slug, with a local `file` path and a `credit` per avatar. The default downloads and checks the images without storing them. Saving uses content-addressed filenames and verifies storage bytes before updating the person. It does not check CDN delivery.
+- `threads:predicted [--apply] [--all] [--ids ID,ID]` checks confirmed duplicate groups, then uses model releases, known subjects and title terms for predictions. It keeps an external parent or the best-ranked duplicate and moves replies to it when safe. Without `--all` only predictions lacking parents are candidates. The ID filter does not narrow duplicate-group repair. Run `threads:prequels` separately for anime. Cache eviction and production mirroring are omitted.
+
+## Sentiment exchange and daily research
+
+- `companies:sentiment`, `comments:sentiment` and `reviews:sentiment` count unscored rows or export the requested batch and rubric to `--export NEW_FILE [--limit N]`. Use `--apply FILE` for a JSON array of scored items. Each needs a numeric sentiment from −1 to 1. Include the original pin ID and textHash for company pins, the comment ID and exact text for comments, and the table, pinId and URL for reviews. Optionally supply a product string for pins. Company mode also supports `--products` to fill product labels without altering scores. A dry run with `--apply` rolls back its transaction. The CLI does not automatically request scores from a model or publish them remotely.
+- `pending_sentiment` and `record_sentiment` share those checks with daily drivers. `active_user_places` and `traffic_places` report location coverage from saved coordinates. Traffic groups require at least three viewers and omit address lookup. `company_coverage` reports company matches, activity and common tags. `thin_pins` ranks short or under-sourced pins. `horoscopes_needed` reports missing readings for the next two UTC dates including today. `save_horoscope` stores a reading for a transit key or fallback sun sign locally.
+
+## Steam data
+
+- `players:backfill --plan PATH|--apply PATH [--cache PATH]` prepares or applies a player history backfill.
+- `games:info` and `merchants:steam` take `[--apply] [--pin ID] [--cache PATH]`. They use linked Steam pages and skip games without a Steam link.
+- `merchants:prices`, `media:video-thumbs` and `media:dedupe` take `[--apply] [--limit N] [--pin ID]`. All preview by default. Price checks support `--all` and `--file PATH` with HTML keyed by URL. Video thumbnail checks accept `--dir PATH`. Deduplication compares exact image URLs.
+
+## Product and dining imports
+
+`products:taste`, `products:carperf` and `restaurants:dining` read the corresponding files from scripts/products or scripts/restaurants, with `--file PATH` to override the source. Taste imports preview unless `--apply` is supplied. **Car performance and dining write by default**. Use `--dry` for previews. `--out NEW_FILE` exports request bodies. The jobs reuse HTTP rubric validation, preserve hand-edited scores and skip unmatched or ambiguous pins. Invalid entries abort the transaction. Dining can add citations and prewritten wiki pages, records the local importer as the producer, and uses exact URL comparison for pin references. The jobs omit automatic cache invalidation and remote publishing.
+
+See [calendar, holidays and eclipses](CALENDAR.md) for the discovery, translation and favicon commands.

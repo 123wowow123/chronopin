@@ -17,11 +17,13 @@ const MISSING: S = S::NOT_FOUND;
 mod children;
 mod collections;
 mod comments;
+mod details;
 mod measurements;
 mod rubrics;
 pub fn routes() -> Router<App> {
     Router::new()
         .merge(rubrics::routes())
+        .merge(details::routes())
         .merge(comments::routes())
         .route("/api/admin/pins", post(batch))
         .route("/api/pins", post(new_pin))
@@ -49,16 +51,7 @@ pub(crate) async fn rights(tx: &Transaction<'_>, id: i32, verified: bool) -> Res
 fn source_key(s: &str) -> &str {
     s.split_once("://").map_or(s, |(_, key)| key)
 }
-fn http(s: &str) -> bool {
-    s.len() <= 4000
-        && !s.chars().any(char::is_control)
-        && url::Url::parse(s).is_ok_and(|u| {
-            matches!(u.scheme(), "http" | "https")
-                && u.host_str().is_some()
-                && u.username().is_empty()
-                && u.password().is_none()
-        })
-}
+use rubrics::http;
 async fn new_pin(State(app): State<App>, h: HeaderMap, Json(v): Json<V>) -> Result<Response> {
     save(app, h, None, v).await
 }

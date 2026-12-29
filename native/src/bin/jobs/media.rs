@@ -1,4 +1,8 @@
 use super::*;
+#[path = "activity_photos.rs"]
+pub(super) mod activity_photos;
+#[path = "avatars.rs"]
+pub(super) mod avatars;
 use futures_util::{StreamExt, TryStreamExt};
 use image::{
     DynamicImage, GenericImageView, ImageDecoder, ImageReader, imageops::FilterType::Lanczos3,
@@ -21,11 +25,11 @@ const FOLDERS: [&str; 4] = [
 ];
 const WIDTHS: [u32; 3] = [240, 640, 1280];
 const MAX: usize = 32 * 1024 * 1024;
-struct Store {
+pub(super) struct Store {
     objects: Box<dyn ObjectStore>,
     local: bool,
 }
-fn store(f: &Flags, pull: bool) -> Result<Store> {
+pub(super) fn store(f: &Flags, pull: bool) -> Result<Store> {
     if let Some(dir) = f.get("dir") {
         return Ok(Store {
             objects: Box::new(LocalFileSystem::new_with_prefix(dir)?),
@@ -86,14 +90,14 @@ impl Store {
             Err(e) => Err(e.into()),
         }
     }
-    async fn read(&self, name: &str) -> Result<Vec<u8>> {
+    pub(super) async fn read(&self, name: &str) -> Result<Vec<u8>> {
         let obj = self.objects.get(&Key::parse(name)?).await?;
         if obj.meta.size > MAX as u64 {
             return Err("Image too large".into());
         }
         Ok(obj.bytes().await?.to_vec())
     }
-    async fn save(&self, name: &str, data: Vec<u8>, mime: &str, replace: bool) -> Result<bool> {
+    pub(super) async fn save(&self, name: &str, data: Vec<u8>, mime: &str, replace: bool) -> Result<bool> {
         let k = Key::parse(name)?;
         let mut opts = PutOptions {
             mode: if replace {
@@ -122,7 +126,7 @@ impl Store {
         Ok(true)
     }
 }
-fn decode(bytes: Vec<u8>) -> Result<DynamicImage> {
+pub(super) fn decode(bytes: Vec<u8>) -> Result<DynamicImage> {
     let mut d = ImageReader::new(Cursor::new(bytes))
         .with_guessed_format()?
         .into_decoder()?;

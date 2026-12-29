@@ -1,5 +1,5 @@
 // Only the unfiltered anonymous homepage is shared. Restrict cookies to
-// the timezone the renderer uses; any other session or preference bypasses.
+// the timezone and anonymous visit ID. Other sessions or preferences bypass.
 use crate::{App, cookie, timeline};
 use axum::{
     extract::{Request, State},
@@ -13,8 +13,10 @@ use sha2::{Digest, Sha256};
 fn anonymous(headers: &HeaderMap) -> bool {
     !headers.contains_key(header::AUTHORIZATION)
         && headers.get_all(header::COOKIE).iter().all(|v| {
-            v.to_str()
-                .is_ok_and(|s| s.split(';').all(|p| p.trim().starts_with("tz=")))
+            v.to_str().is_ok_and(|s| {
+                s.split(';')
+                    .all(|p| p.trim().starts_with("tz=") || p.trim().starts_with("vid="))
+            })
         })
 }
 pub async fn render(State(app): State<App>, req: Request, next: Next) -> Response {
@@ -88,6 +90,8 @@ mod tests {
         let mut h = HeaderMap::new();
         assert!(anonymous(&h));
         h.append("cookie", "tz=America%2FLos_Angeles".parse().unwrap());
+        assert!(anonymous(&h));
+        h.append("cookie", "vid=random".parse().unwrap());
         assert!(anonymous(&h));
         h.append("cookie", "token=session".parse().unwrap());
         assert!(!anonymous(&h));
