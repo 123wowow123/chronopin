@@ -718,4 +718,5 @@ SCRIPT
 [ "$before" = "$(sql -c 'SELECT coalesce(sum(count),0) FROM "AdImpression"')" ]
 . native/jobs/test-corporate.sh
 . native/jobs/test-market-photos.sh
+. native/jobs/test-company-data.sh
 echo 'Rust job integration checks passed'
