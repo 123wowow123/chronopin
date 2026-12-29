@@ -45,6 +45,14 @@ fn link<'a>(r: &'a Value, k: &str) -> Result<&'a str> {
     }
     Ok(url)
 }
+fn image_source(row: &Value) -> Result<Option<&str>> {
+    if row["imageSource"].is_null() {
+        return Ok(None);
+    }
+    text(row, "imageSource", 2000)?;
+    Ok(Some(link(row, "imageSource")?))
+}
+
 pub(super) async fn run(db: &mut Client, cmd: &str, f: &Flags, apply: bool) -> Result<()> {
     let data = read(Path::new(f.get("file").ok_or("Specify --file")?))?;
     let competitor = cmd == "products:picture-upload";
@@ -98,7 +106,7 @@ pub(super) async fn run(db: &mut Client, cmd: &str, f: &Flags, apply: bool) -> R
         if competitor {
             catalog[label] = json!({"name":person,"imageUrl":url,"sourceUrl":link(row,"sourceUrl")?,"pageUrl":link(row,"pageUrl")?});
         } else {
-            out.push(json!({"label":label,"person":person,"kind":kind,"authorName":text(row,"authorName",300)?,"authorUrl":link(row,"authorUrl")?,"imageUrl":url}))
+            out.push(json!({"label":label,"person":person,"kind":kind,"authorName":text(row,"authorName",300)?,"authorUrl":link(row,"authorUrl")?,"imageSource":image_source(row)?,"imageUrl":url}))
         }
         if let Some(store) = &store {
             store
@@ -125,7 +133,7 @@ pub(super) async fn run(db: &mut Client, cmd: &str, f: &Flags, apply: bool) -> R
         } else {
             locked(&tx, pin).await?;
             for row in &out {
-                tx.execute(r#"INSERT INTO "PinOutcomePhoto" ("pinId",label,person,kind,"imageUrl","authorName","authorUrl") SELECT $1,label,person,kind,"imageUrl","authorName","authorUrl" FROM jsonb_populate_record(NULL::"PinOutcomePhoto",$2) ON CONFLICT ("pinId",label) DO UPDATE SET person=excluded.person,kind=excluded.kind,"imageUrl"=excluded."imageUrl","authorName"=excluded."authorName","authorUrl"=excluded."authorUrl","imageSource"=NULL"#,&[&pin,row]).await?;
+                tx.execute(r#"INSERT INTO "PinOutcomePhoto" ("pinId",label,person,kind,"imageUrl","imageSource","authorName","authorUrl") SELECT $1,label,person,kind,"imageUrl","imageSource","authorName","authorUrl" FROM jsonb_populate_record(NULL::"PinOutcomePhoto",$2) ON CONFLICT ("pinId",label) DO UPDATE SET person=excluded.person,kind=excluded.kind,"imageUrl"=excluded."imageUrl","authorName"=excluded."authorName","authorUrl"=excluded."authorUrl","imageSource"=coalesce(excluded."imageSource", CASE WHEN "PinOutcomePhoto"."imageUrl"=excluded."imageUrl" THEN "PinOutcomePhoto"."imageSource" END)"#,&[&pin,row]).await?;
             }
         }
         tx.commit().await?;
@@ -139,6 +147,16 @@ pub(super) async fn run(db: &mut Client, cmd: &str, f: &Flags, apply: bool) -> R
         serde_json::to_writer_pretty(fs::File::create_new(path)?, &plan)?
     }
     println!("{plan}");
+    Ok(())
+}
+#[test]
+fn optional_original_source() -> Result<()> {
+    assert_eq!(image_source(&json!({}))?, None);
+    let source = "https://upload.wikimedia.org/example.jpg";
+    assert_eq!(image_source(&json!({"imageSource":source}))?, Some(source));
+    for url in ["http://example.org/image", "https://127.0.0.1/file", ""] {
+        assert!(image_source(&json!({"imageSource":url})).is_err());
+    }
     Ok(())
 }
 #[test]

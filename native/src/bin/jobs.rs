@@ -124,6 +124,7 @@ const USAGE: &str = r#"jobs <command> [options]
   db:check-estimated-location         Exercise the trigger in a rolled-back transaction
   music:catalog | music:drafts | music:seed | music:media | music:wikis [see native/jobs/MUSIC.md]
   routes:course-line | routes:osm-line | routes:osm-route | routes:race-circuits | routes:prod [--out FILE] [--apply]
+  boundaries:fetch --group angola|ballot-jurisdictions|large2|large4|spain|us-redraws [--only FILES --fixtures DIR --dir DIR --out FILE --apply]
   boundaries:centres --manifest FILE [--out FILE --apply]
   boundaries:research-wikis [--file FILE --out FILE --apply]
   boundaries:import --manifest FILE [--fixtures DIR --out FILE] [--apply]
@@ -355,6 +356,9 @@ async fn run() -> Result<()> {
     let root = env::var_os("CHRONOPIN_ROOT")
         .map(PathBuf::from)
         .unwrap_or(env::current_dir()?);
+    if command == "boundaries:fetch" || command.starts_with("boundaries:fetch-") {
+        return geodata::fetch_catalog(&root, command, args).await;
+    }
     if let Some(result) = power::offline(&root, command, args) {
         return result;
     }

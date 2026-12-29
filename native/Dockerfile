@@ -14,6 +14,7 @@ WORKDIR /srv
 COPY --from=builder /work/target/release/chronopin /usr/local/bin/
 COPY --from=builder /work/target/release/jobs /usr/local/bin/
 COPY scripts/db/schema/ scripts/db/schema/
+COPY scripts/boundaries/research-pin-wikis-2026-10-25.json scripts/boundaries/us-redraw-sources-2026-10-25.json scripts/boundaries/
 COPY scripts/construction/*.json scripts/construction/
 COPY docs/research/three-mile-island-thread-2026-10-24.json docs/research/nuclear-restart-threads-2026-10-24.json docs/research/
 COPY scripts/industry/*.json scripts/industry/

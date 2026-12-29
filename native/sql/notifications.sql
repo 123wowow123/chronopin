@@ -74,7 +74,7 @@ SELECT row_to_json(r) FROM (WITH visible AS (
       page AS (
         SELECT * FROM entries
         ORDER BY "utcCreatedDateTime" DESC, "id" DESC
-        LIMIT $3
+        LIMIT $3 OFFSET $5
       )
       SELECT e."id", e."type", e."pinId", e."pinTitle", e."commentId", e."commentText", e."companyId",
              e."companyName", e."companyLogoUrl", e."personName", e."personPhotoUrl", e."tradeFiling", e."move", e."ticker",

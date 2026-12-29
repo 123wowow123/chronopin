@@ -71,3 +71,7 @@ cargo test --manifest-path native/Cargo.toml --locked --release --bin chronopin 
 - Redis caches eligible anonymous timeline JSON and query-free home HTML for up to 15 seconds. Signed-in requests bypass these caches. The app uses Redis directly, with no cache sidecar. Outside writers can leave stale results until expiry. PostgreSQL JIT is disabled per web connection to avoid compilation cost on short requests.
 
 The [route inventory](COVERAGE.md) checks method and path registration against the reference revision. A matching route can still differ in semantics, data shape, permissions or presentation. See [benchmarks](bench/comparison.md) for workload-specific results.
+
+### Alert worker
+
+Set `CHRONOPIN_ALERT_WORKER=1` on the web service to process imminent reminders every 20 seconds, price movements every minute, and search matches every five minutes. This setting defaults to off. Offline mode disables the worker. The isolated tests use temporary notification records. Provider delivery requires separate configuration and testing.

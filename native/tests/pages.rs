@@ -674,7 +674,55 @@ async fn ad_cycle(client: &Client, admin: &str, user: &str, db: &tokio_postgres:
             200
         )
     }
-    let serve = || client.get(format!("{SERVER}/api/ads?slot=pin-side&lang=es"));
+    // A regional program must carry its own tracking ID in the destination,
+    // impression and click. The US sponsored campaign is not spent abroad.
+    db.batch_execute(r#"INSERT INTO "AppSetting"(key,value,"utcUpdatedDateTime") VALUES ('amazonTags','{"GB":"testuk-21"}',now())
+        ON CONFLICT(key) DO UPDATE SET value=excluded.value;"#).await.unwrap();
+    let avoid=db.query_one(r#"SELECT coalesce(string_agg('ad:'||id,','),'') FROM "Ad" WHERE store='US' AND url~*'^https?://(www\.|m\.)?ebay\.com/'"#,&[]).await.unwrap().get::<_,String>(0);
+    let data = client
+        .get(format!(
+            "{SERVER}/api/ads?slot=pin-side&lang=es&not={avoid}"
+        ))
+        .header("accept-language", "en-GB")
+        .header("cf-ipcountry", "DE")
+        .send()
+        .await
+        .unwrap()
+        .error_for_status()
+        .unwrap()
+        .json::<Value>()
+        .await
+        .unwrap();
+    assert_eq!(data["store"], "GB");
+    let pool = data["ads"].as_array().unwrap();
+    assert!(
+        pool.iter()
+            .all(|a| a["store"] == "GB" && a["key"] != key && a.get("_tag").is_none())
+    );
+    let regional = pool
+        .iter()
+        .find(|a| {
+            a["url"]
+                .as_str()
+                .unwrap_or_default()
+                .starts_with("https://www.amazon.co.uk/")
+        })
+        .unwrap();
+    assert!(regional["url"].as_str().unwrap().contains("tag=testuk-21"));
+    let ad_key = regional["key"].as_str().unwrap();
+    let clicked = client
+        .post(format!("{SERVER}/api/ads/click"))
+        .json(&json!({"slot":"pin-side","key":ad_key,"store":"GB"}))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(clicked.status(), 204);
+    assert!(db.query_opt(r#"SELECT FROM "AdClick" c JOIN "AdImpression" i USING("adKey",store,tag,slot) WHERE c.store='GB' AND c.tag='testuk-21' AND c."adKey"=$1 AND c.url=$2 LIMIT 1"#,&[&ad_key,&regional["url"].as_str().unwrap()]).await.unwrap().is_some());
+    let serve = || {
+        client
+            .get(format!("{SERVER}/api/ads?slot=pin-side&lang=es"))
+            .header("accept-language", "es-US")
+    };
     let bots = serve()
         .header("user-agent", "fixturebot")
         .send()

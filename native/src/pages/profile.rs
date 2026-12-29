@@ -211,15 +211,12 @@ async fn notifications(
         )
     } else {
         let result =
-            crate::notifications::entries(&app, viewer, zone(&headers).name(), None, 100).await?;
+            crate::notifications::entries(&app, viewer, zone(&headers).name(), None, 51, offset)
+                .await?;
         let data = items(&result, "notifications");
         (
-            data.iter()
-                .skip(offset as usize)
-                .take(50)
-                .cloned()
-                .collect::<Vec<_>>(),
-            data.len() as i64,
+            data.iter().take(50).cloned().collect::<Vec<_>>(),
+            offset + data.len() as i64,
         )
     };
     let mut html = format!(

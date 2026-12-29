@@ -235,7 +235,7 @@ fn coverage(ads: &[rank::Ad], pins: &[rank::Pin]) -> Result<Value> {
     )
 }
 async fn audit(tx: &Transaction<'_>) -> Result<Value> {
-    let mut ads = rank::inventory(tx, None, None, &[]).await?;
+    let mut ads = rank::inventory(tx, None, None, &[], "US", true).await?;
     // Sponsored slots are reserved separately by the server. Include them for the coverage report.
     for row in tx.query(r#"SELECT jsonb_build_object('key','u:'||a.id,'kind','sponsored','program','sponsored','weight',1,'title',title,'url',url)
  FROM "SponsoredAd" a WHERE status='active' AND NOT "needsRefund" AND "impressionsServed"<"impressionsBought"
