@@ -19,6 +19,8 @@ use unicode_normalization::UnicodeNormalization;
 use url::{Url, form_urlencoded};
 
 mod account;
+mod activity;
+mod operations;
 mod ads;
 mod browse;
 pub(crate) use browse::topic_name;
@@ -26,6 +28,8 @@ mod chat;
 mod connections;
 mod dashboard;
 mod discussion;
+mod digest;
+pub(crate) use digest::start_digest;
 mod editor;
 mod embed;
 mod guides;
@@ -37,6 +41,8 @@ mod publisher;
 mod restaurant_admin;
 mod sky;
 mod special;
+mod source_wiki;
+pub(crate) use source_wiki::wiki_key;
 mod translations;
 pub(crate) use search::cards;
 mod search;
@@ -107,6 +113,8 @@ pub fn routes() -> Router<App> {
         .route("/api/horoscope/me", get(publisher::personal))
         .merge(ads::routes())
         .merge(translations::routes())
+        .route("/api/admin/weekly-digest",axum::routing::post(digest::test))
+        .merge(operations::routes())
         .merge(metadata::routes())
         .merge(restaurant_admin::routes())
         .layer(axum::middleware::map_response(

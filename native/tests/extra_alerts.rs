@@ -188,39 +188,101 @@ async fn alert_cycle() {
             code
         );
     }
-let flight="00101".repeat(370);
-let controls=&flight[..1848];
-let guest=client.post(format!("{base}/api/jinsei")).json(&json!({"controls":controls})).send().await.unwrap();
-assert_eq!(guest.status(),200);
-let cookie=guest.headers().get("set-cookie").unwrap().to_str().unwrap();
-assert!(cookie.starts_with("jinsei-guest=")&&cookie.contains("HttpOnly"));
-for input in [controls,&"0".repeat(1848)]{
- let res=request(0,Method::POST,"jinsei").json(&json!({"controls":input,"score":30})).send().await.unwrap();
- assert_eq!(res.status(),200);
- assert!(res.headers().get("set-cookie").is_none());
-}
-assert_eq!(db.query_one(r#"SELECT score FROM "JinseiScore" WHERE "userId"=995001 AND day=(now() AT TIME ZONE 'UTC')::date"#,&[]).await.unwrap().get::<_,i16>(0),3);
-let account="users/995001/wiki";
-for method in [Method::GET,Method::POST]{
- assert_eq!(request(1,method,account).send().await.unwrap().status(),403);
-}
-assert_eq!(request(0,Method::POST,account).send().await.unwrap().status(),201);
-let res=request(0,Method::GET,account).send().await.unwrap();
-assert_eq!(res.status(),200);
-assert_eq!(res.headers()["cache-control"],"private, no-store");
-assert!(res.json::<Value>().await.unwrap()["files"]["users/index.md"].is_string());
-assert_eq!(request(1,Method::POST,"companies/995001/wiki").send().await.unwrap().status(),403);
-db.execute(r#"UPDATE "User" SET role='admin' WHERE id=995001"#,&[]).await.unwrap();
-let person=request(0,Method::POST,"people").json(&json!({"name":"Alert Fixture Citizen"})).send().await.unwrap();
-assert_eq!(person.status(),201);
-let id=person.json::<Value>().await.unwrap()["id"].as_i64().unwrap();
-for path in [format!("people/{id}"),format!("people/{id}/wiki")]{
- let edit=request(0,Method::PUT,&path).json(&json!({"office":"Test Office"})).send().await.unwrap();
- assert_eq!(edit.status(),200,"{path}");
-}
-assert_eq!(request(0,Method::POST,&format!("people/{id}/wiki")).send().await.unwrap().status(),200);
-assert_eq!(request(0,Method::POST,"companies/995001/wiki").send().await.unwrap().status(),200);
-let holdings=format!("people/{id}/holdings");
-assert_eq!(request(0,Method::PUT,&holdings).json(&json!({"portfolios":[]})).send().await.unwrap().status(),428);
-db.execute(r#"UPDATE "User" SET role='user' WHERE id=995001"#,&[]).await.unwrap();
+    let flight = "00101".repeat(370);
+    let controls = &flight[..1848];
+    let guest = client
+        .post(format!("{base}/api/jinsei"))
+        .json(&json!({"controls":controls}))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(guest.status(), 200);
+    let cookie = guest.headers().get("set-cookie").unwrap().to_str().unwrap();
+    assert!(cookie.starts_with("jinsei-guest=") && cookie.contains("HttpOnly"));
+    for input in [controls, &"0".repeat(1848)] {
+        let res = request(0, Method::POST, "jinsei")
+            .json(&json!({"controls":input,"score":30}))
+            .send()
+            .await
+            .unwrap();
+        assert_eq!(res.status(), 200);
+        assert!(res.headers().get("set-cookie").is_none());
+    }
+    assert_eq!(db.query_one(r#"SELECT score FROM "JinseiScore" WHERE "userId"=995001 AND day=(now() AT TIME ZONE 'UTC')::date"#,&[]).await.unwrap().get::<_,i16>(0),3);
+    let account = "users/995001/wiki";
+    for method in [Method::GET, Method::POST] {
+        assert_eq!(
+            request(1, method, account).send().await.unwrap().status(),
+            403
+        );
+    }
+    assert_eq!(
+        request(0, Method::POST, account)
+            .send()
+            .await
+            .unwrap()
+            .status(),
+        201
+    );
+    let res = request(0, Method::GET, account).send().await.unwrap();
+    assert_eq!(res.status(), 200);
+    assert_eq!(res.headers()["cache-control"], "private, no-store");
+    assert!(res.json::<Value>().await.unwrap()["files"]["users/index.md"].is_string());
+    assert_eq!(
+        request(1, Method::POST, "companies/995001/wiki")
+            .send()
+            .await
+            .unwrap()
+            .status(),
+        403
+    );
+    db.execute(r#"UPDATE "User" SET role='admin' WHERE id=995001"#, &[])
+        .await
+        .unwrap();
+    let person = request(0, Method::POST, "people")
+        .json(&json!({"name":"Alert Fixture Citizen"}))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(person.status(), 201);
+    let id = person.json::<Value>().await.unwrap()["id"]
+        .as_i64()
+        .unwrap();
+    for path in [format!("people/{id}"), format!("people/{id}/wiki")] {
+        let edit = request(0, Method::PUT, &path)
+            .json(&json!({"office":"Test Office"}))
+            .send()
+            .await
+            .unwrap();
+        assert_eq!(edit.status(), 200, "{path}");
+    }
+    assert_eq!(
+        request(0, Method::POST, &format!("people/{id}/wiki"))
+            .send()
+            .await
+            .unwrap()
+            .status(),
+        200
+    );
+    assert_eq!(
+        request(0, Method::POST, "companies/995001/wiki")
+            .send()
+            .await
+            .unwrap()
+            .status(),
+        200
+    );
+    let holdings = format!("people/{id}/holdings");
+    assert_eq!(
+        request(0, Method::PUT, &holdings)
+            .json(&json!({"portfolios":[]}))
+            .send()
+            .await
+            .unwrap()
+            .status(),
+        428
+    );
+    db.execute(r#"UPDATE "User" SET role='user' WHERE id=995001"#, &[])
+        .await
+        .unwrap();
 }

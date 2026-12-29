@@ -189,7 +189,7 @@ pub(super) async fn get(State(app): State<App>, Path(id): Path<i32>) -> Result<R
             .flatten()
             .chain(row["portfolios"].as_array().into_iter().flatten()),
     )?;
-    let tag=etag(&portfolios)?;
+    let tag = etag(&portfolios)?;
     Ok((
         [
             (header::CACHE_CONTROL, "no-cache".to_owned()),
@@ -215,116 +215,210 @@ mod tests {
         assert_eq!(result[0].holdings[0].currency, "USD");
     }
 }
-fn check(ok:bool)->Result<()>{if ok{Ok(())}else{Err(BAD)}}
-fn valid_str(v:&V,k:&str,n:usize)->Result<()>{
- check(v[k].as_str().is_some_and(|s|!s.trim().is_empty()&&!s.contains('\0')&&s.trim().encode_utf16().count()<=n))
+fn check(ok: bool) -> Result<()> {
+    if ok { Ok(()) } else { Err(BAD) }
 }
-fn range(v:&V,k:&str,min:f64,max:f64)->Result<Option<f64>>{
- if v[k].is_null(){return Ok(None)}
- let n=v[k].as_f64().ok_or(BAD)?;
- check((min..=max).contains(&n))?;Ok(Some(n))
+fn valid_str(v: &V, k: &str, n: usize) -> Result<()> {
+    check(v[k].as_str().is_some_and(|s| {
+        !s.trim().is_empty() && !s.contains('\0') && s.trim().encode_utf16().count() <= n
+    }))
 }
-fn evidence(v:&V,k:&str,required:bool)->Result<()>{
- if !required&&v[k].is_null(){return Ok(())}
- valid_str(v,k,2000)?;
- check(url(v,k).is_some())
+fn range(v: &V, k: &str, min: f64, max: f64) -> Result<Option<f64>> {
+    if v[k].is_null() {
+        return Ok(None);
+    }
+    let n = v[k].as_f64().ok_or(BAD)?;
+    check((min..=max).contains(&n))?;
+    Ok(Some(n))
 }
-fn date(v:&V,k:&str)->Result<NaiveDate>{
- let raw=v[k].as_str().filter(|s|s.len()==10).ok_or(BAD)?;
- raw.parse::<NaiveDate>().ok().filter(|d|*d<=Utc::now().date_naive()).ok_or(BAD)
+fn evidence(v: &V, k: &str, required: bool) -> Result<()> {
+    if !required && v[k].is_null() {
+        return Ok(());
+    }
+    valid_str(v, k, 2000)?;
+    check(url(v, k).is_some())
 }
-fn allowed(v:&V,k:&str,options:&[&str])->Result<()>{
- check(v[k].is_null()||v[k].as_str().is_some_and(|s|options.contains(&s)))
+fn date(v: &V, k: &str) -> Result<NaiveDate> {
+    let raw = v[k].as_str().filter(|s| s.len() == 10).ok_or(BAD)?;
+    raw.parse::<NaiveDate>()
+        .ok()
+        .filter(|d| *d <= Utc::now().date_naive())
+        .ok_or(BAD)
 }
-fn validate(v:&V)->Result<Portfolio>{
- valid_str(v,"name",300)?;valid_str(v,"key",120)?;
- allowed(v,"scope",&["personal","fund","strategy"])?;
- let as_of=date(v,"asOf")?;
- let checked=date(v,"checkedAt")?;
- check(checked>=as_of)?;
- if !v["filedDate"].is_null(){check((as_of..=checked).contains(&date(v,"filedDate")?))?}
- if !v["coverageNote"].is_null(){valid_str(v,"coverageNote",3000)?}
- evidence(v,"sourceUrl",true)?;evidence(v,"sourceDataUrl",false)?;
- let count=range(v,"undisclosedCount",0.,1e5)?.unwrap_or_default();
- let mut total=range(v,"undisclosedWeightPercent",0.,100.)?.unwrap_or_default();
- check(count.fract()==0.&&(v["complete"]!=true||(count==0.&&total==0.)))?;
- let positions=v["holdings"].as_array().filter(|s|s.len()<=2000).ok_or(BAD)?;
- let mut seen=HashSet::new();
- for h in positions{
- valid_str(h,"symbol",20)?;valid_str(h,"name",300)?;
- allowed(h,"side",&["long","short"])?;
- allowed(h,"owner",&["self","spouse","joint","dependent"])?;
- allowed(h,"identifierType",&["ticker","cusip"])?;
- if !h["currency"].is_null(){valid_str(h,"currency",3)?}
- let pos=holding(h).ok_or(BAD)?;
- check(pos.currency.len()==3&&pos.currency.bytes().all(|b|b.is_ascii_uppercase()))?;
- check(pos.symbol.as_bytes()[0].is_ascii_alphanumeric()&&pos.symbol.bytes().all(|b|b.is_ascii_alphanumeric()||b".^:/-".contains(&b)))?;
- if h["identifierType"]=="cusip"{check(pos.symbol.len()==9&&pos.symbol.bytes().all(|b|b.is_ascii_alphanumeric()))?}
- check(seen.insert((pos.symbol,pos.side,pos.owner)))?;
- total+=range(h,"weightPercent",0.,100.)?.unwrap_or_default();
- range(h,"shares",0.,1e15)?;
- let basis=range(h,"costBasis",0.,1e15)?;
- let value=range(h,"marketValue",0.,1e15)?;
- let lo=range(h,"marketValueLow",0.,1e15)?;
- let hi=range(h,"marketValueHigh",0.,1e15)?;
- check((hi.is_none()||lo.is_some()&&lo<=hi)&&(lo.is_none()||value.is_none()))?;
- let valuation=lo.is_some()||value.is_some();
- evidence(h,"costSourceUrl",basis.is_some())?;
- evidence(h,"valueSourceUrl",valuation)?;
- if valuation||!h["valuationDate"].is_null(){date(h,"valuationDate")?;}
- }
- check(total<=101.)?;
- let mut v=v.clone();
- let perf=&mut v["performance"];
- if !perf.is_null(){
- valid_str(perf,"disclosure",6000)?;
- let at=date(perf,"asOf")?;
- check(at<=checked)?;
- if !perf["startDate"].is_null(){check(date(perf,"startDate")?<=at)?}
- for k in ["monthly","ytd","oneYear","allTime"]{
- if let Some(n)=range(perf,k,-1.,1e6)?{perf[k]=number((n*1e12+0.5).floor()/1e12)}
- }
- }
- portfolio(&v).ok_or(BAD)
+fn allowed(v: &V, k: &str, options: &[&str]) -> Result<()> {
+    check(v[k].is_null() || v[k].as_str().is_some_and(|s| options.contains(&s)))
 }
-fn etag(value:&[Portfolio])->Result<String>{
- let raw=serde_json::to_vec(value).map_err(db_error)?;
- Ok(format!("\"{}\"",hex::encode(Sha256::digest(raw))))
+fn validate(v: &V) -> Result<Portfolio> {
+    valid_str(v, "name", 300)?;
+    valid_str(v, "key", 120)?;
+    allowed(v, "scope", &["personal", "fund", "strategy"])?;
+    let as_of = date(v, "asOf")?;
+    let checked = date(v, "checkedAt")?;
+    check(checked >= as_of)?;
+    if !v["filedDate"].is_null() {
+        check((as_of..=checked).contains(&date(v, "filedDate")?))?
+    }
+    if !v["coverageNote"].is_null() {
+        valid_str(v, "coverageNote", 3000)?
+    }
+    evidence(v, "sourceUrl", true)?;
+    evidence(v, "sourceDataUrl", false)?;
+    let count = range(v, "undisclosedCount", 0., 1e5)?.unwrap_or_default();
+    let mut total = range(v, "undisclosedWeightPercent", 0., 100.)?.unwrap_or_default();
+    check(count.fract() == 0. && (v["complete"] != true || (count == 0. && total == 0.)))?;
+    let positions = v["holdings"]
+        .as_array()
+        .filter(|s| s.len() <= 2000)
+        .ok_or(BAD)?;
+    let mut seen = HashSet::new();
+    for h in positions {
+        valid_str(h, "symbol", 20)?;
+        valid_str(h, "name", 300)?;
+        allowed(h, "side", &["long", "short"])?;
+        allowed(h, "owner", &["self", "spouse", "joint", "dependent"])?;
+        allowed(h, "identifierType", &["ticker", "cusip"])?;
+        if !h["currency"].is_null() {
+            valid_str(h, "currency", 3)?
+        }
+        let pos = holding(h).ok_or(BAD)?;
+        check(pos.currency.len() == 3 && pos.currency.bytes().all(|b| b.is_ascii_uppercase()))?;
+        check(
+            pos.symbol.as_bytes()[0].is_ascii_alphanumeric()
+                && pos
+                    .symbol
+                    .bytes()
+                    .all(|b| b.is_ascii_alphanumeric() || b".^:/-".contains(&b)),
+        )?;
+        if h["identifierType"] == "cusip" {
+            check(pos.symbol.len() == 9 && pos.symbol.bytes().all(|b| b.is_ascii_alphanumeric()))?
+        }
+        check(seen.insert((pos.symbol, pos.side, pos.owner)))?;
+        total += range(h, "weightPercent", 0., 100.)?.unwrap_or_default();
+        range(h, "shares", 0., 1e15)?;
+        let basis = range(h, "costBasis", 0., 1e15)?;
+        let value = range(h, "marketValue", 0., 1e15)?;
+        let lo = range(h, "marketValueLow", 0., 1e15)?;
+        let hi = range(h, "marketValueHigh", 0., 1e15)?;
+        check((hi.is_none() || lo.is_some() && lo <= hi) && (lo.is_none() || value.is_none()))?;
+        let valuation = lo.is_some() || value.is_some();
+        evidence(h, "costSourceUrl", basis.is_some())?;
+        evidence(h, "valueSourceUrl", valuation)?;
+        if valuation || !h["valuationDate"].is_null() {
+            date(h, "valuationDate")?;
+        }
+    }
+    check(total <= 101.)?;
+    let mut v = v.clone();
+    let perf = &mut v["performance"];
+    if !perf.is_null() {
+        valid_str(perf, "disclosure", 6000)?;
+        let at = date(perf, "asOf")?;
+        check(at <= checked)?;
+        if !perf["startDate"].is_null() {
+            check(date(perf, "startDate")? <= at)?
+        }
+        for k in ["monthly", "ytd", "oneYear", "allTime"] {
+            if let Some(n) = range(perf, k, -1., 1e6)? {
+                perf[k] = number((n * 1e12 + 0.5).floor() / 1e12)
+            }
+        }
+    }
+    portfolio(&v).ok_or(BAD)
 }
-pub(super) async fn save(State(app):State<App>,h:HeaderMap,Path(id):Path<i32>,Json(v):Json<V>)->Result<Response>{
- let user=actor(&app,&h,true).await?;
- let mut db=app.pool.get().await.map_err(db_error)?;
- let tx=db.transaction().await.map_err(db_error)?;
- super::admin(&tx,user).await?;
- let name:String=tx.query_opt(r#"SELECT name::text FROM "Person" WHERE id=$1 FOR UPDATE"#,&[&id]).await.map_err(db_error)?.ok_or(MISSING)?.try_get(0).map_err(db_error)?;
- let expected=h.get(header::IF_MATCH).and_then(|v|v.to_str().ok()).filter(|s|!s.is_empty()).ok_or(S::PRECONDITION_REQUIRED)?;
- let additions=v["portfolios"].as_array().filter(|a|a.len()<=100).ok_or(BAD)?.iter().map(validate).collect::<Result<Vec<_>>>()?;
- let data=CATALOG.as_ref().ok_or(S::SERVICE_UNAVAILABLE)?;
- let stored:V=tx.query_opt(r#"SELECT portfolios FROM "PersonHoldings" WHERE "personId"=$1"#,&[&id]).await.map_err(db_error)?.map(|r|r.try_get(0)).transpose().map_err(db_error)?.unwrap_or_default();
- let mut next=combine(data.get(&name).into_iter().flatten().chain(stored.as_array().into_iter().flatten()))?;
- if etag(&next)?!=expected{return Err(S::PRECONDITION_FAILED)}
- let mut seen=HashSet::new();
- for addition in additions{
- check(seen.insert(addition.key.clone()))?;
- if let Some(old)=next.iter_mut().find(|item|item.key==addition.key){
- if addition.as_of<old.as_of||addition.checked_at<old.checked_at||addition.performance.as_ref().zip(old.performance.as_ref()).is_some_and(|(a,b)|a.as_of<b.as_of){return Err(S::CONFLICT)}
- *old=addition;
- }else{next.push(addition)}
- }
- let value=serde_json::to_value(next).map_err(db_error)?;
- tx.execute(r#"INSERT INTO "PersonHoldings" ("personId",portfolios) VALUES ($1,$2) ON CONFLICT ("personId") DO UPDATE SET portfolios=excluded.portfolios,"utcUpdatedDateTime"=now()"#,&[&id,&value]).await.map_err(db_error)?;
- tx.commit().await.map_err(db_error)?;drop(db);
- crate::timeline::invalidate(&app).await;
- get(State(app),Path(id)).await
+fn etag(value: &[Portfolio]) -> Result<String> {
+    let raw = serde_json::to_vec(value).map_err(db_error)?;
+    Ok(format!("\"{}\"", hex::encode(Sha256::digest(raw))))
 }
-#[cfg(test)]mod validation_tests{
- use super::*;
- #[test]fn complete_values_require_evidence(){
- let mut row=json!({"key":"abc","name":"Portfolio","sourceUrl":"https://example.invalid","scope":"fund","asOf":"2025-03-01","checkedAt":"2025-04-01","complete":true,"holdings":[{"symbol":"ABC","name":"Stock","marketValue":100}]});
- assert!(validate(&row).is_err());
- row["holdings"][0]["valueSourceUrl"]="https://example.invalid/value".into();
- row["holdings"][0]["valuationDate"]="2025-03-01".into();
- assert!(validate(&row).is_ok());
- row["undisclosedCount"]=1.into();assert!(validate(&row).is_err());
- }
+pub(super) async fn save(
+    State(app): State<App>,
+    h: HeaderMap,
+    Path(id): Path<i32>,
+    Json(v): Json<V>,
+) -> Result<Response> {
+    let user = actor(&app, &h, true).await?;
+    let mut db = app.pool.get().await.map_err(db_error)?;
+    let tx = db.transaction().await.map_err(db_error)?;
+    super::admin(&tx, user).await?;
+    let name: String = tx
+        .query_opt(
+            r#"SELECT name::text FROM "Person" WHERE id=$1 FOR UPDATE"#,
+            &[&id],
+        )
+        .await
+        .map_err(db_error)?
+        .ok_or(MISSING)?
+        .try_get(0)
+        .map_err(db_error)?;
+    let expected = h
+        .get(header::IF_MATCH)
+        .and_then(|v| v.to_str().ok())
+        .filter(|s| !s.is_empty())
+        .ok_or(S::PRECONDITION_REQUIRED)?;
+    let additions = v["portfolios"]
+        .as_array()
+        .filter(|a| a.len() <= 100)
+        .ok_or(BAD)?
+        .iter()
+        .map(validate)
+        .collect::<Result<Vec<_>>>()?;
+    let data = CATALOG.as_ref().ok_or(S::SERVICE_UNAVAILABLE)?;
+    let stored: V = tx
+        .query_opt(
+            r#"SELECT portfolios FROM "PersonHoldings" WHERE "personId"=$1"#,
+            &[&id],
+        )
+        .await
+        .map_err(db_error)?
+        .map(|r| r.try_get(0))
+        .transpose()
+        .map_err(db_error)?
+        .unwrap_or_default();
+    let mut next = combine(
+        data.get(&name)
+            .into_iter()
+            .flatten()
+            .chain(stored.as_array().into_iter().flatten()),
+    )?;
+    if etag(&next)? != expected {
+        return Err(S::PRECONDITION_FAILED);
+    }
+    let mut seen = HashSet::new();
+    for addition in additions {
+        check(seen.insert(addition.key.clone()))?;
+        if let Some(old) = next.iter_mut().find(|item| item.key == addition.key) {
+            if addition.as_of < old.as_of
+                || addition.checked_at < old.checked_at
+                || addition
+                    .performance
+                    .as_ref()
+                    .zip(old.performance.as_ref())
+                    .is_some_and(|(a, b)| a.as_of < b.as_of)
+            {
+                return Err(S::CONFLICT);
+            }
+            *old = addition;
+        } else {
+            next.push(addition)
+        }
+    }
+    let value = serde_json::to_value(next).map_err(db_error)?;
+    tx.execute(r#"INSERT INTO "PersonHoldings" ("personId",portfolios) VALUES ($1,$2) ON CONFLICT ("personId") DO UPDATE SET portfolios=excluded.portfolios,"utcUpdatedDateTime"=now()"#,&[&id,&value]).await.map_err(db_error)?;
+    tx.commit().await.map_err(db_error)?;
+    drop(db);
+    crate::timeline::invalidate(&app).await;
+    get(State(app), Path(id)).await
+}
+#[cfg(test)]
+mod validation_tests {
+    use super::*;
+    #[test]
+    fn complete_values_require_evidence() {
+        let mut row = json!({"key":"abc","name":"Portfolio","sourceUrl":"https://example.invalid","scope":"fund","asOf":"2025-03-01","checkedAt":"2025-04-01","complete":true,"holdings":[{"symbol":"ABC","name":"Stock","marketValue":100}]});
+        assert!(validate(&row).is_err());
+        row["holdings"][0]["valueSourceUrl"] = "https://example.invalid/value".into();
+        row["holdings"][0]["valuationDate"] = "2025-03-01".into();
+        assert!(validate(&row).is_ok());
+        row["undisclosedCount"] = 1.into();
+        assert!(validate(&row).is_err());
+    }
 }

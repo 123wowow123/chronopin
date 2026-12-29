@@ -7,6 +7,9 @@ use std::{
 };
 use tokio::sync::Semaphore;
 const HOSTS: &[&str] = &[
+    "places.googleapis.com",
+    "api.yelp.com",
+    "api.ebay.com",
     "api.nasdaq.com",
     "fred.stlouisfed.org",
     "api.steampowered.com",
@@ -34,7 +37,7 @@ const HOSTS: &[&str] = &[
     "data.ornn.com",
 ];
 const MAX_BYTES: usize = 5_000_000;
-static CLIENT: LazyLock<reqwest::Client> = LazyLock::new(|| {
+pub(super) static CLIENT: LazyLock<reqwest::Client> = LazyLock::new(|| {
     reqwest::Client::builder()
         .https_only(true)
         .redirect(reqwest::redirect::Policy::none())
@@ -74,7 +77,37 @@ pub(super) async fn text(raw: &str, ttl: u64) -> Option<Arc<str>> {
     if url.host_str() == Some("api.nasdaq.com") {
         req=req.header(header::USER_AGENT,"Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0 Safari/537.36").header(header::ACCEPT,"application/json, text/plain, */*");
     }
-    let mut response = req.send().await.ok()?.error_for_status().ok()?;
+    match url.host_str() {
+        Some("places.googleapis.com") => {
+            req = req
+                .header(
+                    "X-Goog-Api-Key",
+                    std::env::var("GOOGLE_PLACES_API_KEY").ok()?,
+                )
+                .header(
+                    "X-Goog-FieldMask",
+                    "rating,userRatingCount,googleMapsUri,currentOpeningHours",
+                )
+        }
+        Some("api.yelp.com") => req = req.bearer_auth(std::env::var("YELP_API_KEY").ok()?),
+        Some("api.ebay.com") => {
+            let campaign =
+                std::env::var("EBAY_CAMPAIGN_ID").unwrap_or_else(|_| "5338380156".into());
+            req = req
+                .bearer_auth(commerce::token().await?)
+                .header("X-EBAY-C-MARKETPLACE-ID", "EBAY_US")
+                .header(
+                    "X-EBAY-C-ENDUSERCTX",
+                    format!("affiliateCampaignId={campaign}"),
+                );
+        }
+        _ => {}
+    }
+    let response = req.send().await.ok()?;
+    if response.status() == S::UNAUTHORIZED && url.host_str() == Some("api.ebay.com") {
+        commerce::expire().await
+    }
+    let mut response = response.error_for_status().ok()?;
     if !response.status().is_success()
         || response
             .content_length()

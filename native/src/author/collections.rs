@@ -172,7 +172,7 @@ fn entries((kind, _, field_name): Spec, b: &V) -> Result<Vec<V>> {
                 json!({"metric":metric,"currency":currency,"value":v["value"].as_f64().filter(|n|*n>=0.).ok_or(BAD)?,"asOf":date(&v["asOf"])?,"quote":field(&v["quote"],500)?,"scope":field(&v["scope"],60)?,"period":field(&v["period"],80)?})
             }
             "candidates" => {
-                json!({"rank":number(&v["rank"],1,32767)?,"category":pick(&v["category"],"record album song artist entry setlist ranking")?,"name":required(&v["name"],200)?,"artist":field(&v["artist"],200)?,"workPinId":optional(&v["workPinId"],1,2147483647)?,"odds":optional(&v["odds"],0,100)?,"oddsLabel":field(&v["oddsLabel"],100)?,"previewUrl":url(&v["previewUrl"])?,"asOf":date(&v["asOf"])?})
+                json!({"rank":number(&v["rank"],1,32767)?,"category":pick(&v["category"],"record album song artist entry setlist ranking")?,"name":required(&v["name"],200)?,"artist":field(&v["artist"],200)?,"workPinId":optional(&v["workPinId"],1,2147483647)?,"odds":optional(&v["odds"],0,100)?,"oddsLabel":field(&v["oddsLabel"],100)?,"previewUrl":url(&v["previewUrl"])?,"asOf":if v["asOf"].is_null(){json!(chrono::Utc::now().date_naive().to_string())}else{date(&v["asOf"])?}})
             }
             "competitors" => {
                 json!({"rank":number(&v["rank"],1,32767)?,"name":required(&v["name"],200)?,"maker":field(&v["maker"],200)?,"summary":field(&v["summary"],400)?,"competitorPinId":optional(&v["competitorPinId"],1,2147483647)?})
