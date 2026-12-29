@@ -65,6 +65,8 @@ async fn render_legacy_pages() {
         ON CONFLICT(id) DO NOTHING"#,&[&hash,&STANDARD.encode(salt)]).await.unwrap();
     db.batch_execute(r#"INSERT INTO "Company"(id,name) VALUES(994001,'Page Works') ON CONFLICT DO NOTHING;
         INSERT INTO "Pin"(id,"userId",title,"utcStartDateTime","companyId") VALUES (994001,994001,'First page',now(),994001) ON CONFLICT DO NOTHING;
+        INSERT INTO "Pin"(id,"userId",title,"utcStartDateTime","sourceUrl",description) VALUES (994029,994001,'Indexed page',now()-interval '1 year','https://example.invalid/one',repeat('Sitemap fixture. ',80)) ON CONFLICT DO NOTHING;
+        INSERT INTO "PinReference"(id,"pinId",url,confidence) VALUES (994029,994029,'https://example.invalid/two',80),(994030,994029,'https://example.invalid/three',80) ON CONFLICT DO NOTHING;
         INSERT INTO "CompanyProduct"(id,"companyId",name) VALUES(994001,994001,'Example') ON CONFLICT DO NOTHING;
         INSERT INTO "CompanyProductPin"("productId","pinId") VALUES (994001,994001) ON CONFLICT DO NOTHING;
         INSERT INTO "Person"(id,slug,name) VALUES(994001,'page-person','Page Person') ON CONFLICT DO NOTHING;
@@ -376,6 +378,7 @@ async fn render_legacy_pages() {
     let body = map.text().await.unwrap();
     for slug in [
         "/on-this-day/02-29",
+        "/pin/994029/indexed-page",
         "/forecasts/pages",
         "/person/page-person",
         "/activities/new-york",

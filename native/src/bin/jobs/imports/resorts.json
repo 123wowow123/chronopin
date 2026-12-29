@@ -1,0 +1,242 @@
+[
+  {
+    "pinId": 15302,
+    "low": 1250,
+    "high": 2400,
+    "currency": "USD"
+  },
+  {
+    "pinId": 15274,
+    "low": 750,
+    "high": 1400,
+    "currency": "USD"
+  },
+  {
+    "pinId": 15290,
+    "low": 550,
+    "high": 1100,
+    "currency": "USD"
+  },
+  {
+    "pinId": 15292,
+    "low": 1200,
+    "high": 2200,
+    "currency": "USD"
+  },
+  {
+    "pinId": 15303,
+    "low": 1100,
+    "high": 2100,
+    "currency": "USD"
+  },
+  {
+    "pinId": 4058,
+    "low": 2200,
+    "high": 3800,
+    "currency": "USD"
+  },
+  {
+    "pinId": 15283,
+    "low": 750,
+    "high": 1350,
+    "currency": "USD"
+  },
+  {
+    "pinId": 15284,
+    "low": 1100,
+    "high": 1950,
+    "currency": "USD"
+  },
+  {
+    "pinId": 15288,
+    "low": 700,
+    "high": 1300,
+    "currency": "USD"
+  },
+  {
+    "pinId": 15289,
+    "low": 600,
+    "high": 1200,
+    "currency": "USD"
+  },
+  {
+    "pinId": 4129,
+    "low": 2600,
+    "high": 5200,
+    "currency": "USD"
+  },
+  {
+    "pinId": 15278,
+    "low": 1950,
+    "high": 3500,
+    "currency": "USD"
+  },
+  {
+    "pinId": 15295,
+    "low": 1300,
+    "high": 2600,
+    "currency": "USD"
+  },
+  {
+    "pinId": 15275,
+    "low": 650,
+    "high": 1350,
+    "currency": "USD"
+  },
+  {
+    "pinId": 15293,
+    "low": 1250,
+    "high": 2500,
+    "currency": "USD"
+  },
+  {
+    "pinId": 15279,
+    "low": 420,
+    "high": 850,
+    "currency": "USD"
+  },
+  {
+    "pinId": 15280,
+    "low": 550,
+    "high": 1250,
+    "currency": "USD"
+  },
+  {
+    "pinId": 15294,
+    "low": 1450,
+    "high": 2900,
+    "currency": "USD"
+  },
+  {
+    "pinId": 15282,
+    "low": 750,
+    "high": 1500,
+    "currency": "USD"
+  },
+  {
+    "pinId": 15285,
+    "low": 540,
+    "high": 1080,
+    "currency": "USD"
+  },
+  {
+    "pinId": 15276,
+    "low": 450,
+    "high": 850,
+    "currency": "USD"
+  },
+  {
+    "pinId": 15286,
+    "low": 280,
+    "high": 570,
+    "currency": "USD"
+  },
+  {
+    "pinId": 15291,
+    "low": 800,
+    "high": 1600,
+    "currency": "USD"
+  },
+  {
+    "pinId": 15281,
+    "low": 350,
+    "high": 750,
+    "currency": "USD"
+  },
+  {
+    "pinId": 15277,
+    "low": 180,
+    "high": 420,
+    "currency": "USD"
+  },
+  {
+    "pinId": 763,
+    "low": 350,
+    "high": 1150,
+    "currency": "USD"
+  },
+  {
+    "pinId": 15287,
+    "low": 280,
+    "high": 620,
+    "currency": "USD"
+  },
+  {
+    "pinId": 520,
+    "low": 190,
+    "high": 490,
+    "currency": "USD"
+  },
+  {
+    "pinId": 836,
+    "low": 130,
+    "high": 380,
+    "currency": "USD"
+  },
+  {
+    "pinId": 5156,
+    "low": 220,
+    "high": 480,
+    "currency": "USD"
+  },
+  {
+    "pinId": 3234,
+    "low": 280,
+    "high": 550,
+    "currency": "USD"
+  },
+  {
+    "pinId": 3404,
+    "low": 150,
+    "high": 380,
+    "currency": "USD"
+  },
+  {
+    "pinId": 15801,
+    "low": 75,
+    "high": 145,
+    "currency": "USD"
+  },
+  {
+    "pinId": 15802,
+    "low": 115,
+    "high": 190,
+    "currency": "USD"
+  },
+  {
+    "pinId": 15803,
+    "low": 120,
+    "high": 185,
+    "currency": "USD"
+  },
+  {
+    "pinId": 15804,
+    "low": 130,
+    "high": 210,
+    "currency": "USD"
+  },
+  {
+    "pinId": 15805,
+    "low": 145,
+    "high": 260,
+    "currency": "USD"
+  },
+  {
+    "pinId": 15806,
+    "low": 155,
+    "high": 245,
+    "currency": "USD"
+  },
+  {
+    "pinId": 15807,
+    "low": 175,
+    "high": 260,
+    "currency": "USD"
+  },
+  {
+    "pinId": 15808,
+    "low": 215,
+    "high": 320,
+    "currency": "USD"
+  }
+]

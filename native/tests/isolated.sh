@@ -47,7 +47,7 @@ docker run --rm --network "$name" -e DATABASE_URL -v "$PWD:/repo:ro" -w /repo \
 docker run -d --name "$name-web" --network "$name" --network-alias cp-test-web \
   -e DATABASE_URL -e SESSION_SECRET -e STRIPE_WEBHOOK_SECRET=test-events-only -e APPLE_ID=test.chronopin.web -e APPLE_TEAM_ID=test-only -e APPLE_KEY_ID=test-only -e APPLE_KEY=offline-only -e CHRONOPIN_OFFLINE=1 -e BIND=0.0.0.0:3080 -e SITE_URL=http://cp-test-web:3080 \
   -e CHRONOPIN_ROOT=/repo -v "$PWD/public:/repo/public:ro" -v "$PWD/src/server/data:/repo/src/server/data:ro" -v "$volume:/build:ro" alpine $bin/chronopin >/dev/null
-build "$name" 'cargo test --offline --locked $PROFILE_FLAGS --bin jobs calendar_sql_cycle -- --ignored && cargo test --offline --locked $PROFILE_FLAGS --bin chronopin apple_account_cycle -- --ignored && cargo test --offline --locked $PROFILE_FLAGS --test roundtrip --test pages --test extra_alerts --test billing -- --ignored' || {
+build "$name" 'cargo test --offline --locked $PROFILE_FLAGS --bin jobs sql_cycle -- --ignored && cargo test --offline --locked $PROFILE_FLAGS --bin chronopin apple_account_cycle -- --ignored && cargo test --offline --locked $PROFILE_FLAGS --test roundtrip --test pages --test extra_alerts --test billing -- --ignored' || {
   docker logs "$name-web"
   exit 1
 }

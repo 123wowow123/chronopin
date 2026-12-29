@@ -25,6 +25,9 @@ const BASE: &[(&str, &str, u8, bool)] = &[
     ("/travel", "daily", 6, true),
     ("/activities", "daily", 6, true),
     ("/restaurants", "daily", 7, true),
+    // Seed rankings with a pin ID survive even without a chart override.
+    // The checked-in catalog already exceeds the eight-ranking threshold.
+    ("/music", "daily", 5, true),
     ("/trades", "daily", 5, true),
     ("/advertise", "monthly", 4, true),
     ("/companies", "daily", 6, true),
@@ -269,9 +272,6 @@ async fn build(app: &App, settings: &Value) -> Result<Vec<Bytes>> {
         }
     }
     let db = app.pool.get().await.map_err(db_error)?;
-    if db.query_one(r#"SELECT count(DISTINCT p.id)>=8 FROM "Pin" p JOIN "PinTag" t ON t."pinId"=p.id WHERE t.name='Music Ranking' AND p."utcDeletedDateTime" IS NULL"#,&[]).await.map_err(db_error)?.get::<_,bool>(0){
-        xml.add("/music","daily",5,&languages,None);
-    }
     let rows = db
         .query(PINS, &[&hide, &(hide && !languages.is_empty())])
         .await
@@ -342,6 +342,20 @@ pub(super) async fn document(
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn indexed_music_catalog_has_backing_pins() {
+        let catalog: Value = serde_json::from_reader(flate2::read::GzDecoder::new(
+            &include_bytes!("../extra/music.json.gz")[..],
+        ))
+        .unwrap();
+        assert!(
+            items(&catalog, "rankings")
+                .iter()
+                .filter(|row| row["pinId"].is_number())
+                .count()
+                >= 8
+        );
+    }
     #[test]
     fn language_gates_and_english_floor() {
         let offered = offered(&json!({"locales":["es","ja","ko","en","es","unknown"]}));

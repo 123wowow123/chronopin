@@ -368,6 +368,9 @@ fn factory(v: &V, old: &V) -> Result<V> {
         &v["status"],
         "announced construction commissioning production offline",
     )?;
+    if v["axes"].as_object().is_none_or(|a| a.len() != 6) {
+        return Err(BAD);
+    }
     for key in [
         "scale",
         "automation",
@@ -413,7 +416,11 @@ fn factory(v: &V, old: &V) -> Result<V> {
     if !v["metrics"].is_array() {
         return Err(BAD);
     }
+    let mut keys = std::collections::HashSet::new();
     for k in ["metrics", "milestones", "capacityPoints"] {
+        if v.get(k).is_some_and(|v| !v.is_array()) {
+            return Err(BAD);
+        }
         let items = list(&v[k], 12)?;
         if k == "capacityPoints" && !v[k].is_null() && items.len() < 2 {
             return Err(BAD);
@@ -424,8 +431,52 @@ fn factory(v: &V, old: &V) -> Result<V> {
             evidence(&m["source"], &day)?;
             if k == "metrics" {
                 required(&m["value"], 500)?;
+                if v["status"] == "announced" && m["basis"] == "demonstrated" {
+                    return Err(BAD);
+                }
+                if let Some(key) = m.get("key") {
+                    pick(
+                        key,
+                        "investment employment floorArea siteArea capacity timeline stage products",
+                    )?;
+                    if !keys.insert(key.as_str().ok_or(BAD)?) {
+                        return Err(BAD);
+                    }
+                }
+                if let Some(lines) = m.get("breakdown") {
+                    let lines = list(lines, 16)?;
+                    if lines.len() < 2 {
+                        return Err(BAD);
+                    }
+                    for line in lines {
+                        pick(&line["kind"], "sourced assumption result")?;
+                        required(&line["label"], 100)?;
+                        required(&line["value"], 200)?;
+                        if line["kind"] != "sourced" || line.get("note").is_some() {
+                            required(&line["note"], 500)?;
+                        }
+                        if line["kind"] == "sourced" || line.get("source").is_some() {
+                            evidence(&line["source"], &day)?;
+                        }
+                    }
+                }
             } else {
-                required(&m["date"], 100)?;
+                let label = required(&m["date"], 100)?;
+                let raw = label.as_str().ok_or(BAD)?;
+                if raw.len() == 10
+                    && raw.bytes().enumerate().all(|(i, c)| {
+                        if i == 4 || i == 7 {
+                            c == b'-'
+                        } else {
+                            c.is_ascii_digit()
+                        }
+                    })
+                {
+                    let event = date(&label)?;
+                    if m["basis"] == "demonstrated" && event.as_str() > day.as_str() {
+                        return Err(BAD);
+                    }
+                }
             }
             if k == "capacityPoints" {
                 pick(&m["kind"], "it utility generation")?;

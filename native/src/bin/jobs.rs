@@ -87,8 +87,16 @@ mod wiki;
 #[path = "jobs/wiki_cli.rs"]
 mod wiki_cli;
 
+#[path = "jobs/geodata.rs"]
+mod geodata;
+#[path = "jobs/imports.rs"]
+mod imports;
 #[path = "jobs/industry.rs"]
 mod industry;
+#[path = "jobs/music.rs"]
+mod music;
+#[path = "jobs/power.rs"]
+mod power;
 
 type Result<T> = std::result::Result<T, Box<dyn std::error::Error>>;
 type Flags = BTreeMap<String, String>;
@@ -102,6 +110,17 @@ const USAGE: &str = r#"jobs <command> [options]
   db:reset                            Recreate the development schema
   db:check-pin-cache [--rebuild|--fix]
   db:check-estimated-location         Exercise the trigger in a rolled-back transaction
+  music:catalog | music:drafts | music:seed | music:media | music:wikis [see native/jobs/MUSIC.md]
+  routes:course-line | routes:osm-line | routes:osm-route | routes:race-circuits | routes:prod [--out FILE] [--apply]
+  boundaries:import --manifest FILE [--fixtures DIR --out FILE] [--apply]
+  events:earthquakes | events:storms | events:storm-imagery | events:gdacs | events:volcanoes [--fixtures DIR --out FILE] [--apply --base ORIGIN]
+  power:titles | power:normalize | power:cooling | power:plant-shapes | power:site-shapes | power:export [--ids IDS --file FILE --out FILE --apply]
+  construction:titles | construction:apply [--file FILE --apply]
+  jobs:restore-series | jobs:restore-credits | jobs:thin-drafts --file FILE --ids IDS [--apply]
+  products:review-audit [--out NEW_FILE]
+  summarize:dump --out NEW_FILE | summarize:set --pin ID --file PATH [--apply]
+  tags:product-lifecycle | hardware:perf | hotels:prices | factories:capability [--file FILE] [--apply]
+  sales:rows --file FILE | sales:cars --dir DIR | products:blurbs --file FILE [--apply]
   create:data [--only public|calendar|translations|sources|stocks|people|private] [--dir PATH]
   db:refresh | init:shebang [--dir PATH]
   backup:data [--only public|translations|sources|stocks|people|private] --dir NEW_DIRECTORY
@@ -335,6 +354,19 @@ async fn run() -> Result<()> {
     });
     db.batch_execute("SET timezone='UTC'").await?;
     match command.as_str() {
+        "summarize:dump"
+        | "summarize:set"
+        | "tags:product-lifecycle"
+        | "hardware:perf"
+        | "hotels:prices"
+        | "factories:capability"
+        | "sales:rows"
+        | "sales:cars"
+        | "jobs:restore-series"
+        | "jobs:restore-credits"
+        | "jobs:thin-drafts"
+        | "products:review-audit"
+        | "products:blurbs" => imports::run(&mut db, command, args).await?,
         "db:reset" | "create:db" => {
             let flags = parse(args, &["reset"], &[])?;
             let reset = command == "db:reset" || flags.contains_key("reset");
@@ -441,6 +473,16 @@ async fn run() -> Result<()> {
             companies::directory::run(&mut db, command, args).await?
         }
         "events:refresh" => calendar::run(&mut db, &root, command, args).await?,
+        c if c.starts_with("music:") => music::run(&mut db, &root, command, args).await?,
+        c if c.starts_with("power:") || c.starts_with("construction:") => {
+            power::run(&mut db, &root, command, args).await?
+        }
+        c if c.starts_with("routes:")
+            || c.starts_with("boundaries:")
+            || c.starts_with("events:") =>
+        {
+            geodata::run(&mut db, &root, command, args).await?
+        }
         "duplicates:suggest" | "duplicates:verify" | "duplicates:feed" | "suggestions:review" => {
             sources::run(&mut db, &root, command, args).await?
         }
