@@ -187,3 +187,70 @@ async fn read_text(url: &str, source_kind: &str) -> Option<String> {
         None
     }
 }
+struct Article {
+    html: String,
+    note: Option<String>,
+}
+impl Article {
+    fn checked(result: &V, links: &[V]) -> Option<Self> {
+        let raw = txt(result, "longFormSummary").trim();
+        if raw.is_empty() || raw.len() > 40000 {
+            return None;
+        }
+        let html = ammonia::Builder::new()
+            .tags(
+                ["p", "h2", "strong", "em", "ul", "ol", "li", "cite", "br"]
+                    .into_iter()
+                    .collect(),
+            )
+            .add_tag_attributes("cite", &["data-ref"])
+            .clean(raw)
+            .to_string();
+        if !valid_cites(&html, links)
+            || !scraper::Html::parse_fragment(&html)
+                .root_element()
+                .text()
+                .any(|text| !text.trim().is_empty())
+        {
+            return None;
+        }
+        let note = txt(result, "update").trim();
+        let note = (!note.is_empty() && !note.contains(['<', '>', '\0']))
+            .then(|| note.chars().take(1000).collect());
+        Some(Self { html, note })
+    }
+    async fn draft(
+        provider: &Provider,
+        title: &str,
+        previous: Option<&str>,
+        links: &[V],
+    ) -> Option<Self> {
+        let v=provider.generate("Write concise factual HTML paragraphs for the event using only the supplied cited wiki pages. Mark rumors and unconfirmed claims. Put <cite data-ref=\"SOURCE_URL\"></cite> after claims using the exact supplied URLs. Return JSON fields longFormSummary and update, one short plain-text sentence describing new information compared to the previous summary or null if none.",json!({"title":title,"previous":previous,"links":links})).await?;
+        Self::checked(&v, links)
+    }
+    async fn save(
+        &self,
+        tx: &Transaction<'_>,
+        id: i32,
+    ) -> std::result::Result<Vec<tokio_postgres::Row>, tokio_postgres::Error> {
+        tx.query(include_str!("rewrite.sql"), &[&id, &self.html, &self.note])
+            .await
+    }
+}
+#[test]
+fn article_requires_cited_text_and_plain_note() {
+    let links = [json!({"url":"https://example.invalid"})];
+    let mut response =
+        json!({"longFormSummary":"<cite data-ref='https://example.invalid'></cite>"});
+    assert!(Article::checked(&response, &links).is_none());
+    response["longFormSummary"] =
+        "<p>A <cite data-ref='https://example.invalid'></cite></p>".into();
+    response["update"] = "<script>test</script>".into();
+    assert!(Article::checked(&response, &links).unwrap().note.is_none());
+    response["update"] = "Effective date confirmed".into();
+    assert_eq!(
+        Article::checked(&response, &links).unwrap().note.as_deref(),
+        Some("Effective date confirmed")
+    );
+    assert!(Article::checked(&response, &[]).is_none());
+}

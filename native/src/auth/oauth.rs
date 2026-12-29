@@ -214,8 +214,19 @@ async fn callback(State(app): State<App>, uri: Uri, h: HeaderMap, body: Bytes) -
         &body
     };
     let fields: Params = url::form_urlencoded::parse(data).into_owned().collect();
-    let expire = "oauth_state=; HttpOnly; Path=/auth; Max-Age=0";
-    let clear = "after_login=; HttpOnly; Path=/; Max-Age=0";
+    // Apple posts from a third-party site. Clearing the cookies in that
+    // response requires the same cross-site attributes used at sign-in.
+    let (expire, clear) = if p.name == "apple" {
+        (
+            "oauth_state=; HttpOnly; Path=/auth; Max-Age=0; SameSite=None; Secure",
+            "after_login=; HttpOnly; Path=/; Max-Age=0; SameSite=None; Secure",
+        )
+    } else {
+        (
+            "oauth_state=; HttpOnly; Path=/auth; Max-Age=0",
+            "after_login=; HttpOnly; Path=/; Max-Age=0",
+        )
+    };
     let result = async {
         let state = fields
             .get("state")

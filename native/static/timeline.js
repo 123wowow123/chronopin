@@ -195,7 +195,9 @@ const skipDetails=document.querySelector('[data-skip-details]');
 if(skipDetails)skipDetails.href=accountNext;
 for(const provider of document.querySelectorAll('a.oauth')){
   provider.addEventListener('click',()=>{
-    document.cookie='after_login='+encodeURIComponent(accountNext)+'; Path=/; SameSite=Lax; Max-Age=600'+(location.protocol==='https:'?'; Secure':'');
+    const secure=location.protocol==='https:';
+    const sameSite=secure&&provider.pathname==='/auth/apple'?'None':'Lax';
+    document.cookie='after_login='+encodeURIComponent(accountNext)+'; Path=/; Max-Age=600; SameSite='+sameSite+(secure?'; Secure':'');
   });
 }
 const loginForm=document.getElementById('login');

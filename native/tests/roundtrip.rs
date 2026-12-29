@@ -63,6 +63,17 @@ async fn account_and_watch_cycle() {
         .await
         .unwrap();
     assert_eq!(fail.status(), 303);
+    let cleared: Vec<_> = fail
+        .headers()
+        .get_all("set-cookie")
+        .iter()
+        .map(|v| v.to_str().unwrap())
+        .collect();
+    for name in ["oauth_state=", "after_login="] {
+        assert!(cleared.iter().any(|v| v.starts_with(name)
+            && v.contains("Max-Age=0")
+            && v.contains("SameSite=None; Secure")));
+    }
     assert_eq!(fail.headers()["location"], "/login?oauth=failed");
     assert!(
         fail.headers()

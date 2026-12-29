@@ -9,7 +9,7 @@ COPY native/tests tests
 RUN cargo test --locked --release --bins && cargo build --locked --release --bins
 
 FROM alpine:3
-RUN apk add --no-cache ca-certificates
+RUN apk add --no-cache ca-certificates postgresql17-client
 WORKDIR /srv
 COPY --from=builder /work/target/release/chronopin /usr/local/bin/
 COPY --from=builder /work/target/release/jobs /usr/local/bin/

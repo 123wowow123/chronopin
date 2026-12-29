@@ -261,7 +261,7 @@ fn doc(title: &str, query: &str, body: &str) -> Html<String> {
 <header data-navbar><a href="/" class="brand" aria-label="Chronopin"><img width="31" height="31" src="/assets/logo.svg" alt=""><b>Chronopin</b></a>
 <form action="/search" role="search"><input name="q" type="search" maxlength="500" placeholder="Search" aria-label="Search pins" value="{query}"><button aria-label="Search"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="M15 15l6 6"/></svg></button></form>
 <nav><a href="/">Timeline</a><a href="/map">Map</a><a href="/profile">Account</a></nav>
-<details class="menu"><summary aria-label="Menu">☰</summary><nav><a href="/">Timeline</a><a href="/map">Map</a><a href="/tags">All tags</a><a href="/companies">All companies</a><a href="/people">People</a><a href="/profile">My profile</a><a href="/on-this-day">On this day</a><a href="/forecasts">Forecasts</a><a href="/predictions">Predictions</a><a href="/construction">Construction</a><a href="/restaurants">Restaurants</a><a href="/activities">Activities</a><a href="/trades">Trades</a><a href="/notifications">Notifications</a><a href="/create">Create</a><a href="/search-guide">Search guide</a>{languages}<button id="theme">Change theme</button></nav></details></header>
+<details class="menu"><summary aria-label="Menu">☰</summary><nav><a href="/">Timeline</a><a href="/map">Map</a><a href="/map?show=market">Marketplace</a><a href="/tags">All tags</a><a href="/companies">All companies</a><a href="/people">People</a><a href="/profile">My profile</a><a href="/on-this-day">On this day</a><a href="/forecasts">Forecasts</a><a href="/predictions">Predictions</a><a href="/construction">Construction</a><a href="/restaurants">Restaurants</a><a href="/activities">Activities</a><a href="/trades">Trades</a><a href="/notifications">Notifications</a><a href="/create">Create</a><a href="/search-guide">Search guide</a>{languages}<button id="theme">Change theme</button></nav></details></header>
 <main id="content">{body}</main><footer>© {year} Chronopin <a href="/about">About</a><a href="/embed">Embed</a><a href="/advertise">Advertise</a><a href="/premium">Premium</a><a href="/heavy-use">Heavy use</a><a href="/privacy">Privacy policy</a><a href="/terms">Terms of use</a><a href="/contact">Contact</a><a href="/search-guide">Search guide</a></footer></body></html>"##
     ))
 }
@@ -314,6 +314,13 @@ fn card(p: &Value, tz: Tz, expanded: bool) -> String {
     }
     if let Some(address) = p["address"].as_str() {
         let _ = write!(out, r#"<div class="address">{}</div>"#, esc(address));
+    }
+    if p["latitude"].is_number() && p["longitude"].is_number() {
+        let _ = write!(
+            out,
+            r#"<a class="map-link" href="/map?pin={}">View on map</a>"#,
+            id(p)
+        );
     }
     for m in items(p, "media")
         .iter()

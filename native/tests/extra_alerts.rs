@@ -245,9 +245,12 @@ async fn alert_cycle() {
             .status(),
         403
     );
-    db.execute(r#"UPDATE "User" SET role='admin' WHERE id=995001"#, &[])
-        .await
-        .unwrap();
+    db.execute(
+        r#"UPDATE "User" SET role='admin',"emailVerifiedDateTime"=now() WHERE id=995001"#,
+        &[],
+    )
+    .await
+    .unwrap();
     assert_eq!(
         request(1, Method::GET, "pins/995002/sources")
             .send()
@@ -349,6 +352,33 @@ async fn alert_cycle() {
             (1, 1, 0)
         );
     }
+    // Exercise the same statement as a real article rewrite without paid generation.
+    let rewrite = include_str!("../src/bin/jobs/sources/rewrite.sql");
+    let new_rows = db
+        .query(rewrite, &[&posted_id, &"New pin article", &"Initial"])
+        .await
+        .unwrap();
+    assert!(new_rows.is_empty());
+    db.batch_execute(
+        r#"UPDATE "Pin" SET "utcCreatedDateTime"=now()-interval '2 hours' WHERE id=995004;
+        INSERT INTO "PinUpdate" ("pinId",kind,"userId") VALUES (995004,'edit',995001);"#,
+    )
+    .await
+    .unwrap();
+    for (text, expected) in [("First", 1), ("Second", 0), ("Second", 0)] {
+        let alerts = db
+            .query(rewrite, &[&995004, &text, &"Updated"])
+            .await
+            .unwrap();
+        assert_eq!(alerts.len(), expected);
+        if expected == 1 {
+            assert_eq!(alerts[0].get::<_, i32>(0), 995002);
+        }
+    }
+    let history=db.query_one(r#"SELECT
+      (SELECT count(*) FROM "PinUpdate" WHERE "pinId"=995004 AND changes @> '[{"field":"longFormSummary"}]'::jsonb),
+      (SELECT count(*) FROM "Notification" WHERE "pinId"=995004 AND type='update' AND "userId"=995002)"#,&[]).await.unwrap();
+    assert_eq!((history.get::<_, i64>(0), history.get::<_, i64>(1)), (2, 1));
     for (viewer, path, code) in [
         (0, "stocks/AAPL/hurdle", 404),
         (1, "stocks/AAPL/hurdle", 403),

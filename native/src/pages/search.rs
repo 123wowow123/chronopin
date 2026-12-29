@@ -568,12 +568,15 @@ pub(super) async fn listing(
         let _ = write!(body, "<nav>{links}</nav>");
     }
     if path == "/search" {
+        let term = component(q(p));
+        let watch = if p.get("f").is_some_and(|v| v == "watch") {
+            "&amp;f=watch"
+        } else {
+            ""
+        };
         let _ = write!(
             body,
-            r#"<nav><a href="/search?q={}&amp;sort=relevance">Relevance</a><a href="/search?q={}&amp;sort=date">Date</a><a href="/search-guide">Search guide</a><a href="/profile/search-alerts?q={}">Save alert</a></nav>"#,
-            component(q(p)),
-            component(q(p)),
-            component(q(p))
+            r#"<nav><a href="/search?q={term}{watch}&amp;sort=relevance">Relevance</a><a href="/search?q={term}{watch}&amp;sort=date">Date</a><a href="/map?q={term}{watch}&amp;past=all&amp;future=all">Map</a><a href="/search-guide">Search guide</a><a href="/profile/search-alerts?q={term}">Save alert</a></nav>"#,
         );
     }
     if pins.is_empty() {

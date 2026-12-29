@@ -197,6 +197,16 @@ async fn render_legacy_pages() {
         ("/login?oauth=failed", "Provider sign-in was unavailable"),
         ("/es/search?q=pin%3A994001", "/es/pin/994001/first-page"),
         ("/ar/map", r#"dir="rtl""#),
+        (
+            "/fr/map?show=market&listing=994002",
+            r#"value="market" selected"#,
+        ),
+        ("/de/map?pin=994001", r#"name="to" value="""#),
+        ("/profile", r#"/profile/password"#),
+        (
+            "/search?q=pin%3A994001&f=watch",
+            r#"/map?q=pin%3A994001&amp;f=watch"#,
+        ),
         ("/ja/companies", "/ja/company/page-works"),
         ("/de/pin/994001/first-page", "/de/?pin=994001"),
         ("/es/admin/settings", "/es/admin/users"),

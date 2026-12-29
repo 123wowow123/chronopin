@@ -1,6 +1,6 @@
 # Native jobs CLI
 
-From the repository root, build the Rust executable and set the database explicitly. The CLI reads the environment without loading .env files. Only use it on a trusted local network. Its PostgreSQL client uses NoTls. All commands except help expect DATABASE_URL, including search commands that read a seed file.
+From the repository root, build the Rust executable and set the database explicitly. The CLI reads the environment without loading .env files. Only use it on a trusted local network. Its PostgreSQL client uses NoTls. Most commands require DATABASE_URL, including search commands that read a seed file. Help, `restaurants:specials`, activity photo jobs, `images:prepared`, `favicon:build`, `on-this-day:build`, specialty day tools, `okf:lint --dir` and `wiki:prod` run without a database connection.
 
 ```sh
 cargo build --locked --release --manifest-path native/Cargo.toml --bin jobs
@@ -147,9 +147,10 @@ cargo test --locked --release --manifest-path native/Cargo.toml --bin jobs
 docker build -t chronopin-postgis:17 Docker/postgis
 # Point to a Linux-musl binary suitable for the local Docker architecture
 JOBS_BINARY=/absolute/path/to/linux/jobs sh native/jobs/test.sh
+JOBS_BINARY=/absolute/path/to/linux/jobs sh native/jobs/test-entertainment.sh
 ```
 
-The integration script also accepts a Cargo volume containing target/release/jobs through CARGO_VOLUME (default cp-native-build). It creates a private network, scratch data volume and tmpfs PostgreSQL instance, then removes them. It ignores the caller's database URL and never contacts a live search service. Tests cover migration replay, model thread selection and idempotence, cache repair, reference edits, wiki safeguards, fixture cleanup, job export, index dry runs and backup restoration of numeric, BC date, spatial, generated and serial fields.
+The integration script also accepts a Cargo volume containing target/release/jobs through CARGO_VOLUME (default cp-native-build). It creates a private network, scratch data volume and tmpfs PostgreSQL instance, then removes them. It ignores the caller's database URL and never contacts a live search service. Tests cover migration replay, model thread selection and idempotence, cache repair, reference edits, wiki safeguards, fixture cleanup, job export, index dry runs and backup restoration of numeric, BC date, spatial, generated and serial fields. The congressional fixtures check duplicate disclosure rows with missing minimum amounts, a filing replay, FEC committee and opponent data, a Senate report and a quarterly deadline that has already run. The separate entertainment suite checks offline media and commerce jobs.
 
 See the [command inventory](INVENTORY.md) for the exact migration scope. The inventory separates names from behavior coverage. Some jobs support reviewed files only. Deployment remains outside this binary.
 
