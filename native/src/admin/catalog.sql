@@ -4,7 +4,7 @@ WITH col AS (
  'hasDefault',c.column_default IS NOT NULL OR c.is_identity='YES',
  'generated',c.is_generated='ALWAYS' OR coalesce(c.identity_generation='ALWAYS',false)) ORDER BY c.ordinal_position) AS columns
  FROM information_schema.columns c JOIN information_schema.tables t USING(table_schema,table_name)
- WHERE c.table_schema='public' AND t.table_type='BASE TABLE' AND c.table_name NOT IN ('Session','spatial_ref_sys','PaymentReceipt')
+ WHERE c.table_schema='public' AND t.table_type='BASE TABLE' AND c.table_name NOT IN ('Session','spatial_ref_sys','PaymentReceipt','AuthWindow')
  AND NOT (c.table_name='User' AND c.column_name IN ('password','salt'))
  AND NOT (c.table_name='PushSubscription' AND c.column_name IN ('auth','p256dh'))
  AND ($1::text IS NULL OR c.table_name=$1)

@@ -1576,7 +1576,9 @@ async fn account_and_watch_cycle() {
     assert_eq!(catalog.status(), 200);
     let body = catalog.json::<Value>().await.unwrap();
     let all = body["tables"].as_array().unwrap();
-    assert!(!all.iter().any(|t| t["name"] == "Session"));
+    for hidden in ["Session", "PaymentReceipt", "AuthWindow"] {
+        assert!(!all.iter().any(|t| t["name"] == hidden));
+    }
     assert!(
         all.iter().find(|t| t["name"] == "User").unwrap()["columns"]
             .as_array()

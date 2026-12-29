@@ -49,6 +49,45 @@ Supply `APPLE_ID` (Services ID), `APPLE_TEAM_ID`, `APPLE_KEY_ID` and `APPLE_KEY`
 
 Isolated tests use local keys and fixtures for client signing, identity validation, account linking, redirects and rejected callbacks. A real browser round trip requires a configured Apple account and a public HTTPS origin.
 
+### Provider checks
+
+`make check-providers` runs five opt-in tests from the host. It inherits the shell environment. Keep credentials out of command arguments and source control. The isolated suite uses ephemeral credentials and never needs these settings.
+
+| Check | Required settings and scope |
+| --- | --- |
+| Discovery | Read public OpenID metadata for Google and Apple, compare the login endpoints and parse Apple's published keys. No user login. |
+| Stripe | Set STRIPE_SECRET_KEY to a test credential. The test refuses production keys, requests the balance in test mode and checks that live mode is false. It creates no transaction. |
+| Azurite | Set AZURE_STORAGE_CONNECTION_STRING for devstoreaccount1 on port 10000 at 127.0.0.1 or localhost, with a thumb container. Unset CHRONOPIN_OFFLINE, CHRONOPIN_ENV and USE_R2. The test creates, reads and removes a unique disposable object. |
+| FAISS | Set FAISS_URL to http://127.0.0.1:5050 or http://localhost:5050 with a populated development index. The search adapter must return valid IDs and scores for a test query. |
+| Push | Set VAPID_PRIVATE_KEY, VAPID_PUBLIC_KEY and VAPID_SUBJECT. The test checks the pair and builds a signed request for a generated local subscription. It never sends the request. |
+
+Run just one with `cargo test --locked --manifest-path native/Cargo.toml --bin chronopin provider_check_discovery -- --ignored`. The other suffixes are stripe, azurite, faiss and push. These checks run separately from CI because they need internet access or local services. The isolated Apple provider test exchanges a one-use code over loopback, checks the signed client assertion, identity claims and cookies, then verifies the resulting account in PostgreSQL. To verify the registered configuration as well, use a dedicated HTTPS test site and test account. Check first sign-in with a relay address, sign-out, returning sign-in without a repeated email claim and cancellation.
+
+## Database and authentication
+
+Apply migrations with `jobs create:db` before starting the new web service. Migration 0288 creates AuthWindow. All replicas need the same PostgreSQL database and SESSION_SECRET. Login, password changes, signup, verification resend and OAuth exchanges use shared windows keyed by scoped HMACs. The table stores a counter and expiration alongside each opaque key. Stale entries expire logically at the database clock and are removed in small batches during traffic. A database error prevents authentication. Rotating the session secret resets existing sessions and these counters.
+
+| Scope | Attempts | Window |
+| --- | ---: | ---: |
+| Local login per client address | 25 | 15 minutes |
+| Local login per normalized email | 15 | 15 minutes |
+| OAuth exchange per client address | 25 | 15 minutes |
+| Password change per account | 10 | 15 minutes |
+| Signup per client address | 15 | 60 minutes |
+| Verification resend per account | 1 | 1 minute |
+
+When proxying, set CHRONOPIN_TRUSTED_PROXIES to the comma-separated IP addresses of the proxies that append the client address to X-Forwarded-For. The app processes the chain from the peer backwards to the first untrusted hop. With an empty list the TCP peer determines the address. All visitors behind an unconfigured proxy will share its address limit.
+
+### Pool settings
+
+| Setting | Default | Meaning |
+| --- | ---: | --- |
+| CHRONOPIN_POOL_SIZE | 24 | Per-process connection limit, from 1 to 512. Allow room for all replicas, including standby, plus background and administrative connections. |
+| CHRONOPIN_POOL_WAIT_MS | 2000 | Maximum wait for a slot, from 1 to 60000 ms. Regular request handlers return 503 on checkout failure. Connection creation has a separate four-second limit and SQL has a ten-second statement timeout. |
+| CHRONOPIN_POOL_METRICS_SECS | 30 | Log nonempty intervals as db_pool JSON, from 1 to 3600 seconds. Zero disables measurement. |
+
+Each interval counts checkouts, new connections, reused connections, queue timeouts and other errors. The pool size, available slots and waiting tasks are snapshots. Divide reuse_wait_us by reused for the mean time to obtain an existing connection. The measured time includes the driver's fast recycling check. The p95 field is an upper bound from power-of-two microsecond buckets. No user or SQL values appear in the pool metrics. Use `POOL_SIZES="8 16 24" make benchmark-mixed` to compare settings against the same disposable fixture. See the [benchmark notes](bench/README.md).
+
 ## Social sharing
 
 The `/og/site` and `/og/pin/{id}` handlers render 1200 × 630 JPEGs using IBM Plex Sans and available thumbnails. Pin cards show a countdown and address. Set `CHRONOPIN_CARD_MAPS=1` to request nearby OpenStreetMap tiles for geolocated pins. This discloses map tile coordinates to the tile server. Tiles are cached in memory for up to a week. Missing tiles or disabled network access leave the address visible. Test coverage includes the projection and the offline image fallback. The site image is built on demand and cached for one day.
@@ -78,8 +117,8 @@ cargo test --manifest-path native/Cargo.toml --locked --release --bin chronopin 
 - The two-account test exercises private alerts, ownership, message delivery to the inbox, read state, reporting, unsending, blocking, unverified accounts, and denial of unauthorized admin reads. The messaging page uses server-sent events to refresh its authorized inbox and conversation. Browser fixtures cover read receipts, unsends and draft preservation. Live presence, orphaned uploads and external message delivery need further verification.
 - Admin, authoring, moderation, external identity providers, mail and billing have native handlers. Local tests exercise selected workflows. External providers need separate validation with their own test credentials.
 - See the [CLI reference](jobs/README.md) and [command inventory](jobs/INVENTORY.md) for implemented, partial and pending scripts.
-- The web server and jobs connect to PostgreSQL without TLS. Login throttling is per process. The Compose setup is for isolated development. Production needs transport, multi-instance session and abuse controls, monitoring, recovery, integration tests and deployment work.
-- Redis caches eligible anonymous timeline JSON and query-free home HTML for up to 15 seconds. Signed-in requests bypass these caches. The app uses Redis directly, with no cache sidecar. Outside writers can leave stale results until expiry. PostgreSQL JIT is disabled per web connection to avoid compilation cost on short requests.
+- The web server and jobs connect to PostgreSQL without TLS. The Compose setup is for isolated development. Production needs transport review, monitoring, recovery tests and verification of the real proxy and external services.
+- Redis caches eligible anonymous timeline JSON, query-free home HTML and cursor fragments for up to 15 seconds. Signed-in requests bypass these caches. The X-Fragment-Cache header reports HIT, MISS, COALESCED or BYPASS. Only anonymous date-and-ID cursors with optional language and fixed creation cutoff qualify. A page revision, origin, locale, time zone and generation separate cached responses. Within a process, concurrent requests for one key share the same render. HTML preserves confidence filtering while JSON APIs retain the recursive thread scores. The app uses Redis directly, with no cache sidecar. Outside writers can leave stale results until expiry. PostgreSQL JIT is disabled per web connection to avoid compilation cost on short requests.
 
 The [route inventory](COVERAGE.md) checks method and path registration against the reference revision. A matching route can still differ in semantics, data shape, permissions or presentation. See [benchmarks](bench/comparison.md) for workload-specific results.
 

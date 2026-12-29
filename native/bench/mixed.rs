@@ -69,11 +69,16 @@ impl Client {
                 assert!(body.contains("threadConfidence"))
             }
         }
+        let cache_header = if kind == 2 {
+            "x-timeline-cache"
+        } else {
+            "x-fragment-cache"
+        };
         let state = headers
             .lines()
             .find_map(|l| {
                 l.split_once(": ")
-                    .filter(|(h, _)| h.eq_ignore_ascii_case("x-fragment-cache"))
+                    .filter(|(h, _)| h.eq_ignore_ascii_case(cache_header))
             })
             .map(|(_, v)| v);
         if signed {
@@ -185,9 +190,11 @@ fn main() {
         .iter()
         .enumerate()
     {
-        println!(
-            "guest_{name}={}",
-            times.iter().filter(|t| t.1 == 0 && t.2 == i).count()
-        );
+        for (label, kind) in [("guest", 0), ("api", 2)] {
+            println!(
+                "{label}_{name}={}",
+                times.iter().filter(|t| t.1 == kind && t.2 == i).count()
+            );
+        }
     }
 }
