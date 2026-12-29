@@ -39,7 +39,7 @@ async fn admin(tx: &Transaction<'_>, id: i32) -> Result<()> {
 }
 async fn authorized(app: &App, h: &HeaderMap) -> Result<i32> {
     let user = actor(app, h, true).await?;
-    let mut db = app.pool.get().await.map_err(db_error)?;
+    let mut db = app.db().await?;
     let tx = db.transaction().await.map_err(db_error)?;
     admin(&tx, user).await?;
     tx.commit().await.map_err(db_error)?;
@@ -117,7 +117,7 @@ async fn save(
             dimensions(&v["profile"]["tile"]["image"]).await?;
         }
     }
-    let mut db = app.pool.get().await.map_err(db_error)?;
+    let mut db = app.db().await?;
     let tx = db.transaction().await.map_err(db_error)?;
     admin(&tx, user).await?;
     let mut prior: Option<Value> = None;
@@ -218,7 +218,7 @@ pub(super) async fn page(State(app): State<App>, h: HeaderMap) -> Result<Respons
     if viewer == 0 {
         return Ok(Redirect::temporary("/login").into_response());
     }
-    let mut db = app.pool.get().await.map_err(db_error)?;
+    let mut db = app.db().await?;
     let tx = db.transaction().await.map_err(db_error)?;
     admin(&tx, viewer).await?;
     tx.commit().await.map_err(db_error)?;

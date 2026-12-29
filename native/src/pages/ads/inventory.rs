@@ -14,7 +14,7 @@ fn capacity(slot: &str) -> Result<i64> {
         _ => Err(BAD),
     }
 }
-use super::super::metrics::{bot, visitor};
+use super::super::metrics::bot;
 fn valid_key(key: &str) -> bool {
     key.split_once(':').is_some_and(|(kind, num)| {
         matches!(kind, "u" | "ad" | "m" | "p" | "h" | "s")
@@ -361,7 +361,7 @@ pub(super) async fn serve(
         .unwrap_or("en");
     let country = tokio::time::timeout(
         std::time::Duration::from_millis(1500),
-        crate::extra::geo_code(visitor(peer, &h)),
+        crate::extra::geo_code(crate::client_ip::resolve(peer.ip(), &h)),
     )
     .await
     .ok()
@@ -372,7 +372,7 @@ pub(super) async fn serve(
             .and_then(crate::extra::language_country)
     });
     let viewer = auth::viewer(&app, &h).await?;
-    let mut db = app.pool.get().await.map_err(db_error)?;
+    let mut db = app.db().await?;
     let tx = db.transaction().await.map_err(db_error)?;
     let (admin, age, key) = if viewer > 0 {
         let r = tx
@@ -386,7 +386,7 @@ pub(super) async fn serve(
         }
         (r.get::<_, bool>(0), age, Some(format!("u{viewer}")))
     } else {
-        let ip = visitor(peer, &h);
+        let ip = crate::client_ip::resolve(peer.ip(), &h);
         (
             false,
             None,
@@ -534,7 +534,7 @@ pub(super) async fn click(
         return Err(BAD);
     }
     let user = auth::viewer(&app, &h).await?;
-    let mut db = app.pool.get().await.map_err(db_error)?;
+    let mut db = app.db().await?;
     let tx = db.transaction().await.map_err(db_error)?;
     let age = if user > 0 {
         let row = tx
@@ -589,7 +589,7 @@ pub(super) async fn click(
     };
     let pin = number(&v["pinId"]).ok().filter(|n| *n > 0);
     let from = number(&ad["pinId"]).ok();
-    let ip = visitor(peer, &h);
+    let ip = crate::client_ip::resolve(peer.ip(), &h);
     let page = v["page"]
         .as_str()
         .filter(|s| s.starts_with('/'))

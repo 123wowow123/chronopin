@@ -25,7 +25,7 @@ pub(super) struct Claim {
 impl Claim {
     // Only release an unused single-attempt reservation, never a newer window.
     pub(super) async fn release(self, app: &App) -> Result<()> {
-        let db = app.pool.get().await.map_err(db_error)?;
+        let db = app.db().await?;
         db.execute(
             r#"DELETE FROM "AuthWindow" WHERE bucket=$1 AND expires=$2 AND attempts=1"#,
             &[&self.key, &self.expires],
@@ -53,7 +53,7 @@ pub(super) async fn claim(
     seconds: i32,
 ) -> Result<Claim> {
     let key = bucket(app.secret.as_deref().ok_or(OFF)?, scope, value);
-    let db = app.pool.get().await.map_err(db_error)?;
+    let db = app.db().await?;
     // Bounded, indexed cleanup amortized across traffic, independent of any
     // single worker. Expiry is enforced even if no cleanup task has run.
     if rand::random::<u8>() % 32 == 0 {

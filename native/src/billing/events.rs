@@ -196,7 +196,7 @@ pub(super) async fn receive(State(app): State<App>, h: HeaderMap, body: Bytes) -
     } else {
         None
     };
-    let mut db = app.pool.get().await.map_err(db_error)?;
+    let mut db = app.db().await?;
     let tx = db.transaction().await.map_err(db_error)?;
     if let Some(sub) = refresh {
         tx.query_one("SELECT pg_advisory_xact_lock(4491,hashtext($1))", &[&sub])

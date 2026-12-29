@@ -14,7 +14,7 @@ pub fn routes() -> Router<App> {
 }
 async fn evidence(State(app): State<App>, h: HeaderMap) -> Result<Json<V>> {
     let user = actor(&app, &h, false).await?;
-    let mut db = app.pool.get().await.map_err(db_error)?;
+    let mut db = app.db().await?;
     let tx = db.transaction().await.map_err(db_error)?;
     if !crate::author::rights(&tx, user, false).await? {
         return Err(S::FORBIDDEN);
@@ -55,7 +55,7 @@ async fn save(
     Json(body): Json<V>,
 ) -> Result<(S, Json<V>)> {
     let user = actor(&app, &h, true).await?;
-    let mut db = app.pool.get().await.map_err(db_error)?;
+    let mut db = app.db().await?;
     let tx = db.transaction().await.map_err(db_error)?;
     if !crate::author::rights(&tx, user, false).await? {
         return Err(S::FORBIDDEN);
@@ -151,7 +151,7 @@ async fn save(
 }
 async fn sentiments(State(app): State<App>, h: HeaderMap, Json(v): Json<V>) -> Result<Json<V>> {
     let user = actor(&app, &h, true).await?;
-    let mut db = app.pool.get().await.map_err(db_error)?;
+    let mut db = app.db().await?;
     let tx = db.transaction().await.map_err(db_error)?;
     let admin=tx.query_opt(r#"SELECT role='admin' FROM "User" WHERE id=$1 AND role IN ('admin','user') AND "utcDeletedDateTime" IS NULL FOR SHARE"#,&[&user]).await.map_err(db_error)?.ok_or(S::FORBIDDEN)?.get::<_,bool>(0);
     let mut saved = 0;

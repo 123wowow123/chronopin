@@ -30,7 +30,7 @@ pub fn routes() -> Router<App> {
 }
 async fn write(app: App, h: HeaderMap, id: i32, spec: Spec, body: Option<V>) -> Result<Response> {
     let actor = actor(&app, &h, true).await?;
-    let mut db = app.pool.get().await.map_err(db_error)?;
+    let mut db = app.db().await?;
     let tx = db.transaction().await.map_err(db_error)?;
     let admin = rights(&tx, actor, false).await?;
     let owner = tx

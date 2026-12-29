@@ -31,7 +31,7 @@ pub(crate) fn zone(lat: f64, lon: f64) -> Option<&'static str> {
 }
 pub(super) async fn read(State(app): State<App>, h: HeaderMap) -> Result<Response> {
     let id = actor(&app, &h, false).await?;
-    let db = app.pool.get().await.map_err(db_error)?;
+    let db = app.db().await?;
     let row=db.query_one(r#"SELECT json_build_object('time',to_char("birthTime",'HH24:MI'),'latitude',"birthLatitude",'longitude',"birthLongitude",'placeName',"birthPlaceName",'timeZone',"birthTimeZone")
  FROM (SELECT $1::int AS "userId") r LEFT JOIN "UserBirth" USING ("userId")"#,&[&id]).await.map_err(db_error)?;
     Ok(([PRIVATE], Json(row.get::<_, Value>(0))).into_response())
@@ -85,7 +85,7 @@ pub(super) async fn write(
         }
         (x, y, name, x.zip(y).and_then(|(a, b)| zone(a, b)))
     };
-    let c = app.pool.get().await.map_err(db_error)?;
+    let c = app.db().await?;
     if time.is_none() && lat.is_none() {
         c.execute(r#"DELETE FROM "UserBirth" WHERE "userId"=$1"#, &[&id])
             .await

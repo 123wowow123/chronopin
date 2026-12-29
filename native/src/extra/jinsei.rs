@@ -45,7 +45,7 @@ pub(super) async fn score(State(app): State<App>, h: HeaderMap, bytes: Bytes) ->
     let score = replay(body["controls"].as_str().ok_or(BAD)?)?;
     let uid = auth::viewer(&app, &h).await?;
     let user = (uid > 0).then_some(uid);
-    let db = app.pool.get().await.map_err(db_error)?;
+    let db = app.db().await?;
     let mut cookie = None;
     let player = if uid > 0 {
         format!("user:{uid}")

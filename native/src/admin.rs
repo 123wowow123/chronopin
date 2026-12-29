@@ -153,7 +153,7 @@ async fn setting(
         .iter()
         .find(|(p, _)| uri.path().rsplit('/').next() == Some(p))
         .ok_or(S::NOT_FOUND)?;
-    let mut db = app.pool.get().await.map_err(db_error)?;
+    let mut db = app.db().await?;
     let tx = db.transaction().await.map_err(db_error)?;
     if tx.query_opt(r#"SELECT 1 FROM "User" WHERE id=$1 AND role='admin' AND "utcDeletedDateTime" IS NULL FOR SHARE"#,&[&id]).await.map_err(db_error)?.is_none(){return Err(S::FORBIDDEN)}
     let value = if write {

@@ -18,7 +18,7 @@ pub(super) async fn read(
     Path(id): Path<i32>,
 ) -> Result<Json<Value>> {
     let user = actor(&app, &h, false).await?;
-    let mut db = app.pool.get().await.map_err(db_error)?;
+    let mut db = app.db().await?;
     let tx = db.transaction().await.map_err(db_error)?;
     guard(&tx, user, true, false).await?;
     let row = source(&tx, id).await?;
@@ -32,7 +32,7 @@ pub(super) async fn write(
     Json(v): Json<Value>,
 ) -> Result<Json<Value>> {
     let user = actor(&app, &h, true).await?;
-    let mut db = app.pool.get().await.map_err(db_error)?;
+    let mut db = app.db().await?;
     let tx = db.transaction().await.map_err(db_error)?;
     guard(&tx, user, true, false).await?;
     let s = field(&v, "sourceHash");
@@ -74,7 +74,7 @@ pub(super) async fn pending(
     Query(q): Query<Params>,
 ) -> Result<Json<Value>> {
     let user = actor(&app, &h, false).await?;
-    let mut db = app.pool.get().await.map_err(db_error)?;
+    let mut db = app.db().await?;
     let tx = db.transaction().await.map_err(db_error)?;
     guard(&tx, user, true, false).await?;
     let limit = q

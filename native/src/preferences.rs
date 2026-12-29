@@ -240,7 +240,7 @@ async fn save(State(app): State<App>, headers: HeaderMap, bytes: Bytes) -> Resul
         let lang = if let Some(v) = body.get("localePreference") {
             v.as_str().unwrap_or("en").to_owned()
         } else {
-            let db = app.pool.get().await.map_err(db_error)?;
+            let db = app.db().await?;
             db.query_one(
                 r#"SELECT coalesce("localePreference",'en') FROM "User" WHERE id=$1"#,
                 &[&id],
@@ -252,10 +252,8 @@ async fn save(State(app): State<App>, headers: HeaderMap, bytes: Bytes) -> Resul
         body["location"]["name"] = json!(reverse(&body["location"], &lang).await);
     }
     let row = app
-        .pool
-        .get()
-        .await
-        .map_err(db_error)?
+        .db()
+        .await?
         .query_opt(SAVE, &[&id, &body])
         .await
         .map_err(db_error)?

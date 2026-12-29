@@ -9,7 +9,7 @@ pub(super) async fn user(
     Path(id): Path<i32>,
 ) -> Result<Response> {
     social::actor(&app, &headers, false).await?;
-    let db = app.pool.get().await.map_err(db_error)?;
+    let db = app.db().await?;
     let row = db
         .query_opt(
             r#"SELECT row_to_json(p) FROM (
@@ -88,7 +88,7 @@ fn payload(total: i64, mut rows: Vec<Value>, limit: usize) -> Value {
 
 async fn list(app: &App, viewer: i32, p: &Params) -> Result<Value> {
     let (q, after, limit) = filters(p);
-    let db = app.pool.get().await.map_err(db_error)?;
+    let db = app.db().await?;
     let row = db
         .query_one(LIST, &[&viewer, &q, &after, &(limit as i64 + 1)])
         .await
@@ -202,7 +202,7 @@ pub(super) async fn page(
             );
         }
     }
-    let db = app.pool.get().await.map_err(db_error)?;
+    let db = app.db().await?;
     let rows = db
         .query(if blocked { BLOCKS } else { COMPANIES }, &[&viewer])
         .await
@@ -247,7 +247,7 @@ pub(super) async fn pin_controls(app: &App, viewer: i32, p: &Value) -> Result<St
     }
     let author = id(&p["user"]) as i32;
     let company = p["companyId"].as_i64().unwrap_or(0) as i32;
-    let db = app.pool.get().await.map_err(db_error)?;
+    let db = app.db().await?;
     let state = db
         .query_one(STATUS, &[&viewer, &author, &company])
         .await

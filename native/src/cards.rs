@@ -252,7 +252,7 @@ async fn site(State(app): State<App>) -> Result<Response, S> {
     {
         return Ok(reply(bytes.clone(), "public, max-age=86400"));
     }
-    let rows=app.pool.get().await.map_err(db_error)?.query(r#"SELECT m."thumbName" FROM "Medium" m JOIN "PinMedium" pm ON m.id=pm."mediumId" JOIN "Pin" p ON p.id=pm."pinId" WHERE m.type='1' AND m."thumbName" IS NOT NULL AND pm."utcDeletedDateTime" IS NULL AND p."utcDeletedDateTime" IS NULL ORDER BY pm.id DESC LIMIT 6"#,&[]).await.map_err(db_error)?;
+    let rows=app.db().await?.query(r#"SELECT m."thumbName" FROM "Medium" m JOIN "PinMedium" pm ON m.id=pm."mediumId" JOIN "Pin" p ON p.id=pm."pinId" WHERE m.type='1' AND m."thumbName" IS NOT NULL AND pm."utcDeletedDateTime" IS NULL AND p."utcDeletedDateTime" IS NULL ORDER BY pm.id DESC LIMIT 6"#,&[]).await.map_err(db_error)?;
     let bytes = jpeg(Card {
         title: String::new(),
         timing: String::new(),
@@ -266,7 +266,7 @@ async fn site(State(app): State<App>) -> Result<Response, S> {
 }
 async fn pin(State(app): State<App>, Path(id): Path<String>) -> Result<Response, S> {
     let id = id.parse::<i32>().map_err(|_| S::NOT_FOUND)?;
-    let row=app.pool.get().await.map_err(db_error)?.query_opt(r#"SELECT p.title,extract(epoch from p."utcStartDateTime")::bigint,extract(epoch from p."utcEndDateTime")::bigint,p."dateConfidence"::text,coalesce(p.address,''),ARRAY(SELECT m."thumbName"::text FROM "Medium" m JOIN "PinMedium" pm ON m.id=pm."mediumId" WHERE pm."pinId"=p.id AND m.type='1' AND m."thumbName" IS NOT NULL AND pm."utcDeletedDateTime" IS NULL ORDER BY pm.weight DESC, m.id LIMIT 6),ST_Y(p.location::geometry),ST_X(p.location::geometry) FROM "Pin" p WHERE p.id=$1 AND p."utcDeletedDateTime" IS NULL"#,&[&id]).await.map_err(db_error)?.ok_or(S::NOT_FOUND)?;
+    let row=app.db().await?.query_opt(r#"SELECT p.title,extract(epoch from p."utcStartDateTime")::bigint,extract(epoch from p."utcEndDateTime")::bigint,p."dateConfidence"::text,coalesce(p.address,''),ARRAY(SELECT m."thumbName"::text FROM "Medium" m JOIN "PinMedium" pm ON m.id=pm."mediumId" WHERE pm."pinId"=p.id AND m.type='1' AND m."thumbName" IS NOT NULL AND pm."utcDeletedDateTime" IS NULL ORDER BY pm.weight DESC, m.id LIMIT 6),ST_Y(p.location::geometry),ST_X(p.location::geometry) FROM "Pin" p WHERE p.id=$1 AND p."utcDeletedDateTime" IS NULL"#,&[&id]).await.map_err(db_error)?.ok_or(S::NOT_FOUND)?;
     let timing = row
         .get::<_, Option<i64>>(1)
         .map(|start| {

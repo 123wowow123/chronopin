@@ -20,7 +20,7 @@ pub(super) fn routes() -> Router<App> {
 }
 async fn verified(app: &App, h: &HeaderMap, write: bool) -> Result<i32> {
     let id = actor(app, h, write).await?;
-    let mut db = app.pool.get().await.map_err(db_error)?;
+    let mut db = app.db().await?;
     let tx = db.transaction().await.map_err(db_error)?;
     rights(&tx, id, true).await?;
     crate::auth::limit(format!("import:{id}"), 60, 60)?;

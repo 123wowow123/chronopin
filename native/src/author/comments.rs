@@ -39,7 +39,7 @@ async fn create(
                 .ok_or(BAD)?,
         )
     };
-    let mut db = app.pool.get().await.map_err(db_error)?;
+    let mut db = app.db().await?;
     let tx = db.transaction().await.map_err(db_error)?;
     rights(&tx, id, true).await?;
     let owner = tx
@@ -86,7 +86,7 @@ async fn remove_comment(
     Path((pin, cid)): Path<(i32, i32)>,
 ) -> Result<S> {
     let id = actor(&app, &h, true).await?;
-    let mut db = app.pool.get().await.map_err(db_error)?;
+    let mut db = app.db().await?;
     let tx = db.transaction().await.map_err(db_error)?;
     let admin = rights(&tx, id, false).await?;
     let author=tx.query_opt(r#"SELECT "userId" FROM "Comment" WHERE id=$1 AND "pinId"=$2 AND "utcDeletedDateTime" IS NULL FOR UPDATE"#,&[&cid,&pin]).await.map_err(db_error)?.ok_or(MISSING)?.get::<_,Option<i32>>(0);
@@ -110,7 +110,7 @@ async fn action(
     Json(body): Json<V>,
 ) -> Result<Response> {
     let id = actor(&app, &h, true).await?;
-    let mut db = app.pool.get().await.map_err(db_error)?;
+    let mut db = app.db().await?;
     let tx = db.transaction().await.map_err(db_error)?;
     let author=tx.query_opt(r#"SELECT "userId" FROM "Comment" WHERE id=$1 AND "pinId"=$2 AND "utcDeletedDateTime" IS NULL FOR UPDATE"#,&[&cid,&pin]).await.map_err(db_error)?.ok_or(MISSING)?.get::<_,Option<i32>>(0);
     if method == Method::POST {
@@ -154,7 +154,7 @@ async fn dismiss(
     Path(key): Path<i32>,
 ) -> Result<Response> {
     let id = actor(&app, &h, true).await?;
-    let mut db = app.pool.get().await.map_err(db_error)?;
+    let mut db = app.db().await?;
     let tx = db.transaction().await.map_err(db_error)?;
     if !rights(&tx, id, false).await? {
         return Err(DENIED);

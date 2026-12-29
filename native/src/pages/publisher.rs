@@ -81,7 +81,7 @@ async fn change(
         return Ok(Redirect::temporary("/login").into_response());
     }
     let reply = uri.path().starts_with("/respond/");
-    let db = app.pool.get().await.map_err(db_error)?;
+    let db = app.db().await?;
     let row = db
         .query_opt(editor::LOAD, &[&n, &viewer])
         .await
@@ -131,7 +131,7 @@ async fn listings(
     if p.contains_key("new") || p.contains_key("edit") {
         return market::editor(&app, user, &p).await;
     }
-    let db = app.pool.get().await.map_err(db_error)?;
+    let db = app.db().await?;
     let records=db.query(r#"SELECT row_to_json(item) FROM (SELECT id,"pinId",kind,title,status,price,currency,description,"locationName"
        FROM "Listing" WHERE "userId"=$1 AND "utcDeletedDateTime" IS NULL ORDER BY "utcUpdatedDateTime" DESC) item"#,&[&user]).await.map_err(db_error)?;
     let ratings=db.query(r#"SELECT row_to_json(r) FROM (SELECT role,stars,body,"utcCreatedDateTime"::date AS day FROM "ListingRating"
@@ -193,7 +193,7 @@ async fn ads(State(app): State<App>, headers: HeaderMap) -> Result<Response> {
     if user <= 0 {
         return Ok(Redirect::temporary("/login").into_response());
     }
-    let db = app.pool.get().await.map_err(db_error)?;
+    let db = app.db().await?;
     let records=db.query(r#"SELECT row_to_json(a) FROM (SELECT id,title,status,plan,"priceCents"/100.0 AS price_usd,"impressionsBought" AS purchased,
         "impressionsServed" AS served,"dailyLimit" AS daily_limit,"rejectionReason" AS feedback FROM "SponsoredAd" WHERE "userId"=$1 ORDER BY id DESC) a"#,&[&user]).await.map_err(db_error)?;
     let table = dashboard::table(
@@ -305,7 +305,7 @@ mod tests {
 
 const BIRTH: &str = r#"SELECT row_to_json(x) FROM (SELECT u.birthday,u."localePreference",to_char(b."birthTime",'HH24:MI') AS time,b."birthTimeZone" AS "timeZone",b."birthLatitude" AS latitude,b."birthLongitude" AS longitude,b."birthPlaceName" AS name FROM "User" u LEFT JOIN "UserBirth" b ON b."userId"=u.id WHERE u.id=$1 AND u."utcDeletedDateTime" IS NULL) x"#;
 async fn reading(app: &App, user: i32, localize: bool) -> Result<(Value, Value)> {
-    let db = app.pool.get().await.map_err(db_error)?;
+    let db = app.db().await?;
     let birth: Value = db
         .query_opt(BIRTH, &[&user])
         .await
@@ -369,7 +369,7 @@ pub(super) async fn daily(State(app): State<App>, Query(p): Query<Params>) -> Re
         return Err(BAD);
     }
     let today = Utc::now().date_naive();
-    let db = app.pool.get().await.map_err(db_error)?;
+    let db = app.db().await?;
     let Some(row) = db
         .query_opt(
             r#"SELECT text::text FROM "DailyHoroscope" WHERE day=$1 AND sign=$2"#,

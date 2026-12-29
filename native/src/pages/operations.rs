@@ -30,7 +30,7 @@ async fn pending(
     Query(p): Query<Params>,
 ) -> Result<Json<Value>> {
     let user = actor(&app, &h, false).await?;
-    let mut db = app.pool.get().await.map_err(db_error)?;
+    let mut db = app.db().await?;
     let tx = db.transaction().await.map_err(db_error)?;
     admin(&tx, user).await?;
     let limit = p
@@ -57,7 +57,7 @@ async fn pending(
 }
 async fn apply(State(app): State<App>, h: HeaderMap, Json(v): Json<Value>) -> Result<Json<Value>> {
     let user = actor(&app, &h, true).await?;
-    let mut db = app.pool.get().await.map_err(db_error)?;
+    let mut db = app.db().await?;
     let mut tx = db.transaction().await.map_err(db_error)?;
     admin(&tx, user).await?;
     let rewrite = v
@@ -101,7 +101,7 @@ fn catalog(name: &str) -> Result<Vec<Value>> {
 }
 async fn seed(State(app): State<App>, h: HeaderMap, Json(v): Json<Value>) -> Result<Json<Value>> {
     let user = actor(&app, &h, true).await?;
-    let mut db = app.pool.get().await.map_err(db_error)?;
+    let mut db = app.db().await?;
     let tx = db.transaction().await.map_err(db_error)?;
     admin(&tx, user).await?;
     if !v.is_object() && !v.is_null() {

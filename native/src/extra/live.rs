@@ -373,7 +373,7 @@ async fn poll(app: App, send: News) {
 }
 async fn open(State(app): State<App>, h: HeaderMap) -> Result<Response> {
     let viewer = auth::viewer(&app, &h).await?;
-    let db = app.pool.get().await.map_err(db_error)?;
+    let db = app.db().await?;
     let id: String = db
         .query_one("SELECT gen_random_uuid()::text", &[])
         .await
@@ -422,7 +422,8 @@ async fn open(State(app): State<App>, h: HeaderMap) -> Result<Response> {
     let events = stream::unfold(state, |mut state| async move {
         let item = state.rx.recv().await?;
         Some((Ok::<_, Infallible>(item), state))
-    }).take_until(crate::shutdown::draining());
+    })
+    .take_until(crate::shutdown::draining());
     Ok((PRIVATE, [("x-accel-buffering", "no")], Sse::new(events)).into_response())
 }
 #[cfg(test)]

@@ -148,7 +148,7 @@ fn compose(
     (text, html, counts)
 }
 async fn deliver(app: &App, user: i32, send: Option<i32>) -> Result<(Counts, String)> {
-    let db = app.pool.get().await.map_err(db_error)?;
+    let db = app.db().await?;
     let row=db.query_opt(r#"SELECT email::text,coalesce(nullif("firstName",''),ltrim("userName"::text,'@'),'there')
  FROM "User" WHERE id=$1 AND "utcDeletedDateTime" IS NULL AND email IS NOT NULL AND
  ($2::boolean OR ("emailVerifiedDateTime" IS NOT NULL AND NOT EXISTS(SELECT FROM "DigestSubscription" WHERE "userId"=$1 AND NOT enabled)))"#,&[&user,&send.is_none()]).await.map_err(db_error)?.ok_or(BAD)?;
@@ -205,7 +205,7 @@ async fn deliver(app: &App, user: i32, send: Option<i32>) -> Result<(Counts, Str
 }
 pub(super) async fn test(State(app): State<App>, h: HeaderMap) -> Result<Json<Value>> {
     let user = actor(&app, &h, true).await?;
-    let mut db = app.pool.get().await.map_err(db_error)?;
+    let mut db = app.db().await?;
     let tx = db.transaction().await.map_err(db_error)?;
     if !rights(&tx, user, false).await? {
         return Err(StatusCode::FORBIDDEN);
@@ -222,7 +222,7 @@ pub(super) async fn test(State(app): State<App>, h: HeaderMap) -> Result<Json<Va
     Ok(Json(json!({"pins":pins,"message":message})))
 }
 async fn tick(app: &App, week: NaiveDate) -> Result<()> {
-    let db = app.pool.get().await.map_err(db_error)?;
+    let db = app.db().await?;
     if !db
         .query_one(ENABLED, &[])
         .await
@@ -236,7 +236,7 @@ async fn tick(app: &App, week: NaiveDate) -> Result<()> {
     drop(db);
     for user in recipients {
         let id: i32 = user.get(0);
-        let db = app.pool.get().await.map_err(db_error)?;
+        let db = app.db().await?;
         if !db
             .query_one(ENABLED, &[])
             .await
@@ -259,7 +259,7 @@ async fn tick(app: &App, week: NaiveDate) -> Result<()> {
                 Some(format!("Digest delivery failed ({e})")),
             ),
         };
-        let db = app.pool.get().await.map_err(db_error)?;
+        let db = app.db().await?;
         db.execute(r#"UPDATE "DigestSend" SET status=$2::varchar,"watchedCount"=$3,"companyCount"=$4,"followedCount"=$5,"pinCount"=$6,error=$7,"utcSentDateTime"=CASE WHEN $2='sent' THEN now() END WHERE id=$1"#,&[&send,&status,&counts.reasons[0],&counts.reasons[1],&counts.reasons[2],&counts.total,&error]).await.map_err(db_error)?;
         drop(db);
         if status != "skipped" {

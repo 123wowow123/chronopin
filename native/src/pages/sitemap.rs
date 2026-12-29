@@ -271,7 +271,7 @@ async fn build(app: &App, settings: &Value) -> Result<Vec<Bytes>> {
             );
         }
     }
-    let db = app.pool.get().await.map_err(db_error)?;
+    let db = app.db().await?;
     let rows = db
         .query(PINS, &[&hide, &(hide && !languages.is_empty())])
         .await
@@ -308,7 +308,7 @@ pub(super) async fn document(
         .map(|v| v.parse::<usize>().map_err(|_| MISSING))
         .transpose()?
         .unwrap_or(0);
-    let db = app.pool.get().await.map_err(db_error)?;
+    let db = app.db().await?;
     let settings:Value=db.query_one(r#"SELECT coalesce(jsonb_object_agg(key,value),'{}'::jsonb) FROM "AppSetting" WHERE key IN ('hideThinPins','multilingual')"#,&[]).await.map_err(db_error)?.get(0);
     drop(db);
     let mut cache = CACHE.lock().await;

@@ -83,7 +83,7 @@ pub(crate) fn reviews(v: &V, old: &V, critic: bool) -> Result<V> {
     let mut rows = Vec::new();
     let mut seen = HashSet::new();
     let list = v.as_array().ok_or(BAD)?;
-    if list.len() > (if critic {8} else {6}) || critic && list.is_empty() {
+    if list.len() > (if critic { 8 } else { 6 }) || critic && list.is_empty() {
         return Err(BAD);
     }
     for item in list {

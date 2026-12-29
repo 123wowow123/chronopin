@@ -21,7 +21,7 @@ async fn change(
     Json(body): Json<V>,
 ) -> Result<Json<V>> {
     let by = actor(&app, &h, true).await?;
-    let mut db = app.pool.get().await.map_err(db_error)?;
+    let mut db = app.db().await?;
     let tx = db.transaction().await.map_err(db_error)?;
     if !crate::author::rights(&tx, by, false).await? {
         return Err(S::FORBIDDEN);
@@ -81,7 +81,7 @@ async fn change(
 }
 async fn tags(State(app): State<App>, h: HeaderMap, Json(body): Json<V>) -> Result<Json<V>> {
     let by = actor(&app, &h, true).await?;
-    let mut db = app.pool.get().await.map_err(db_error)?;
+    let mut db = app.db().await?;
     let tx = db.transaction().await.map_err(db_error)?;
     if !crate::author::rights(&tx, by, false).await? {
         return Err(S::FORBIDDEN);
@@ -231,7 +231,7 @@ async fn jobs(
     bytes: axum::body::Bytes,
 ) -> Result<Response> {
     let id = actor(&app, &h, method != Method::GET).await?;
-    let mut db = app.pool.get().await.map_err(db_error)?;
+    let mut db = app.db().await?;
     let tx = db.transaction().await.map_err(db_error)?;
     if !crate::author::rights(&tx, id, false).await? {
         return Err(S::FORBIDDEN);

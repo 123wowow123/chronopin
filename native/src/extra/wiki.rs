@@ -40,13 +40,13 @@ async fn company(
     Path(id): Path<i32>,
     Query(q): Query<Params>,
 ) -> Result<Response> {
-    let db = app.pool.get().await.map_err(db_error)?;
+    let db = app.db().await?;
     let data=db.query_opt(r#"SELECT w.page FROM "CompanyWiki" w JOIN "Company" c ON c.id=w."companyId" WHERE c.id=$1"#,&[&id]).await.map_err(db_error)?.ok_or(MISSING)?;
     let page: &str = data.try_get(0).map_err(db_error)?;
     Ok(reply(&q, page, json!({format!("companies/{id}.md"):page})))
 }
 async fn gov(app: &App, q: &Params, kind: &str, key: &str, path: &str) -> Result<Response> {
-    let db = app.pool.get().await.map_err(db_error)?;
+    let db = app.db().await?;
     let data = db
         .query_opt(
             r#"SELECT page FROM "GovWiki" WHERE kind=$1 AND key=$2"#,
@@ -135,7 +135,7 @@ async fn person(
     Path(id): Path<i32>,
     Query(q): Query<Params>,
 ) -> Result<Response> {
-    let db = app.pool.get().await.map_err(db_error)?;
+    let db = app.db().await?;
     let row=db.query_opt(r#"SELECT p.slug::text,p.name::text,p.role::text,w.page,w."utcBuiltDateTime",w.profile->'phases'
  FROM "PersonWiki" w JOIN "Person" p ON p.id=w."personId" WHERE w."personId"=$1"#,&[&id]).await.map_err(db_error)?.ok_or(MISSING)?;
     if q.get("path").is_some_and(|s| s == "radar") {
@@ -202,7 +202,7 @@ mod profile;
 
 async fn rebuild(app: &App, h: &HeaderMap, kind: &str, key: &str) -> Result<()> {
     let user = actor(app, h, true).await?;
-    let mut db = app.pool.get().await.map_err(db_error)?;
+    let mut db = app.db().await?;
     let tx = db.transaction().await.map_err(db_error)?;
     admin(&tx, user).await?;
     if !compiler::rebuild(&tx, kind, key).await.map_err(db_error)? {
@@ -261,7 +261,7 @@ async fn save_person(
     phases: bool,
 ) -> Result<Response> {
     let user = actor(&app, &h, true).await?;
-    let mut db = app.pool.get().await.map_err(db_error)?;
+    let mut db = app.db().await?;
     let tx = db.transaction().await.map_err(db_error)?;
     admin(&tx, user).await?;
     let name = if let Some(id) = target {
@@ -351,7 +351,7 @@ async fn user(
     Query(q): Query<Params>,
 ) -> Result<Response> {
     let uid = actor(&app, &h, false).await?;
-    let mut db = app.pool.get().await.map_err(db_error)?;
+    let mut db = app.db().await?;
     let tx = db.transaction().await.map_err(db_error)?;
     if uid != id {
         admin(&tx, uid).await?
@@ -393,7 +393,7 @@ async fn rebuild_user(
     Path(id): Path<i32>,
 ) -> Result<Response> {
     let uid = actor(&app, &h, true).await?;
-    let mut db = app.pool.get().await.map_err(db_error)?;
+    let mut db = app.db().await?;
     let tx = db.transaction().await.map_err(db_error)?;
     if uid != id {
         admin(&tx, uid).await?

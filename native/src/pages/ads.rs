@@ -215,7 +215,7 @@ async fn create(
 ) -> Result<Response> {
     let admin = uri.path().contains("/admin/");
     let user = actor(&app, &h, true).await?;
-    let mut db = app.pool.get().await.map_err(db_error)?;
+    let mut db = app.db().await?;
     let tx = db.transaction().await.map_err(db_error)?;
     guard(&tx, user, admin, !admin).await?;
     let owner = if admin && body.get("userId").is_some() {
@@ -247,7 +247,7 @@ async fn patch(
 ) -> Result<Json<Value>> {
     let admin = uri.path().contains("/admin/");
     let user = actor(&app, &h, true).await?;
-    let mut db = app.pool.get().await.map_err(db_error)?;
+    let mut db = app.db().await?;
     let tx = db.transaction().await.map_err(db_error)?;
     guard(&tx, user, admin, false).await?;
     let row = fetch(&tx, id).await?;
@@ -316,7 +316,7 @@ async fn review(
     Json(body): Json<Value>,
 ) -> Result<Json<Value>> {
     let user = actor(&app, &h, true).await?;
-    let mut db = app.pool.get().await.map_err(db_error)?;
+    let mut db = app.db().await?;
     let tx = db.transaction().await.map_err(db_error)?;
     guard(&tx, user, true, false).await?;
     let mut out = json!({"ok":true});
@@ -351,7 +351,7 @@ async fn remove(
 ) -> Result<StatusCode> {
     let admin = uri.path().contains("/admin/");
     let user = actor(&app, &h, true).await?;
-    let mut db = app.pool.get().await.map_err(db_error)?;
+    let mut db = app.db().await?;
     let tx = db.transaction().await.map_err(db_error)?;
     guard(&tx, user, admin, false).await?;
     let row = fetch(&tx, id).await?;
@@ -375,7 +375,7 @@ async fn picture(
 ) -> Result<Json<Value>> {
     let admin = uri.path().contains("/admin/");
     let user = actor(&app, &h, true).await?;
-    let mut db = app.pool.get().await.map_err(db_error)?;
+    let mut db = app.db().await?;
     {
         let tx = db.transaction().await.map_err(db_error)?;
         guard(&tx, user, admin, false).await?;
@@ -409,14 +409,19 @@ async fn picture(
     let pic = tokio::task::spawn_blocking(move || media::image_data(data.to_vec(), "ad"))
         .await
         .map_err(db_error)??;
-    let mut db = app.pool.get().await.map_err(db_error)?;
+    let mut db = app.db().await?;
     let tx = db.transaction().await.map_err(db_error)?;
     guard(&tx, user, admin, false).await?;
     let row = fetch(&tx, id).await?;
     if !admin && (row["userId"] != user || row["status"] != "draft") {
         return Err(CONFLICT);
     }
-    let name = format!("adimg/{}-{}.{}", row["userId"], media::uuid()?, pic.ext);
+    let name = format!(
+        "adimg/{}-{}.{}",
+        row["userId"],
+        crate::random::uuid()?,
+        pic.ext
+    );
     let mut opts = object_store::PutOptions::default();
     opts.attributes
         .insert(object_store::Attribute::ContentType, pic.mime.into());
@@ -456,7 +461,7 @@ async fn stats(tx: &Transaction<'_>, v: &mut Value) -> Result<()> {
 }
 async fn single(State(app): State<App>, h: HeaderMap, Path(id): Path<i32>) -> Result<Json<Value>> {
     let user = actor(&app, &h, false).await?;
-    let mut db = app.pool.get().await.map_err(db_error)?;
+    let mut db = app.db().await?;
     let tx = db.transaction().await.map_err(db_error)?;
     guard(&tx, user, true, false).await?;
     let mut row = fetch(&tx, id).await?;
@@ -472,7 +477,7 @@ async fn list(
 ) -> Result<Json<Vec<Value>>> {
     let user = actor(&app, &h, false).await?;
     let admin = uri.path().contains("/admin/");
-    let mut db = app.pool.get().await.map_err(db_error)?;
+    let mut db = app.db().await?;
     let tx = db.transaction().await.map_err(db_error)?;
     guard(&tx, user, admin, false).await?;
     let filter = if admin { q.get("status") } else { None };

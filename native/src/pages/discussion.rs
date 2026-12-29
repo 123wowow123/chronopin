@@ -225,7 +225,7 @@ fn reviews(pin: i32, viewer: i32, rows: &Value) -> String {
     html
 }
 pub(super) async fn load(app: &App, pin: i32, viewer: i32) -> Result<(bool, String, Value)> {
-    let db = app.pool.get().await.map_err(db_error)?;
+    let db = app.db().await?;
     let stmt = db.prepare_cached(SQL.as_str()).await.map_err(db_error)?;
     let row = db
         .query_one(&stmt, &[&pin, &viewer])

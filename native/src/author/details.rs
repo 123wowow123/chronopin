@@ -22,7 +22,7 @@ async fn change(
     Json(body): Json<V>,
 ) -> Result<Json<V>> {
     let by = actor(&app, &h, true).await?;
-    let mut db = app.pool.get().await.map_err(db_error)?;
+    let mut db = app.db().await?;
     let tx = db.transaction().await.map_err(db_error)?;
     let admin = rights(&tx, by, false).await?;
     let row=tx.query_opt(r#"SELECT "userId","parentId" IS NOT NULL FROM "Pin" WHERE id=$1 AND "utcDeletedDateTime" IS NULL FOR UPDATE"#,&[&id]).await.map_err(db_error)?.ok_or(MISSING)?;

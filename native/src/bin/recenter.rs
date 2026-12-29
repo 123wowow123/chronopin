@@ -129,7 +129,9 @@ fn parse(args: impl IntoIterator<Item = String>) -> Result<Opt> {
                 .as_deref()
                 .is_some_and(|s| s.len() == 64 && s.bytes().all(|c| c.is_ascii_hexdigit()))
         {
-            return Err("Apply requires --expect from the reviewed pin preview and no --out".into());
+            return Err(
+                "Apply requires --expect from the reviewed pin preview and no --out".into(),
+            );
         }
     } else if expected.is_some() || token.is_some() || out.is_none() {
         return Err(HELP.into());
@@ -502,7 +504,9 @@ async fn execute(opt: Opt) -> Result<()> {
         return Ok(());
     };
     if expected != revision {
-        return Err("Preview changed. Regenerate it and review the new crop before applying".into());
+        return Err(
+            "Preview changed. Regenerate it and review the new crop before applying".into(),
+        );
     }
     if env::var("AZURE_STORAGE_ACCOUNT").as_deref() != Ok("chronopin") {
         return Err("Set AZURE_STORAGE_ACCOUNT=chronopin explicitly".into());

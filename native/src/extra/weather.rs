@@ -71,30 +71,6 @@ pub(crate) fn language_country(header: &str) -> Option<String> {
     })
 }
 use std::net::{IpAddr, SocketAddr};
-// A trusted reverse proxy appends the real client address. Stop at the
-// rightmost untrusted hop to ignore client-supplied prefixes.
-pub(crate) fn client_ip(peer: IpAddr, h: &HeaderMap, trusted: &[IpAddr]) -> IpAddr {
-    let mut current = peer;
-    for raw in h
-        .get_all("x-forwarded-for")
-        .iter()
-        .collect::<Vec<_>>()
-        .into_iter()
-        .rev()
-    {
-        let Ok(line) = raw.to_str() else { return peer };
-        for token in line.rsplit(',') {
-            if !trusted.contains(&current) {
-                return current;
-            }
-            let Ok(ip) = token.trim().parse::<IpAddr>() else {
-                return peer;
-            };
-            current = ip;
-        }
-    }
-    current
-}
 pub(crate) async fn geo_code(ip: IpAddr) -> Option<String> {
     static READER: tokio::sync::OnceCell<Option<maxminddb::Reader<Vec<u8>>>> =
         tokio::sync::OnceCell::const_new();
@@ -119,12 +95,7 @@ async fn country(
     axum::extract::ConnectInfo(peer): axum::extract::ConnectInfo<SocketAddr>,
     h: HeaderMap,
 ) -> Response {
-    let trusted: Vec<IpAddr> = std::env::var("CHRONOPIN_TRUSTED_PROXIES")
-        .unwrap_or_default()
-        .split(',')
-        .filter_map(|s| s.trim().parse().ok())
-        .collect();
-    let ip = client_ip(peer.ip(), &h, &trusted);
+    let ip = crate::client_ip::resolve(peer.ip(), &h);
     let code = tokio::time::timeout(std::time::Duration::from_millis(1500), geo_code(ip))
         .await
         .ok()
@@ -566,20 +537,6 @@ async fn autocomplete(
 #[cfg(test)]
 mod tests {
     use super::*;
-    #[test]
-    fn forwarded_country_requires_explicit_proxy() {
-        let mut h = HeaderMap::new();
-        h.insert(
-            "x-forwarded-for",
-            "1.1.1.1, 192.0.2.7, 10.0.0.2".parse().unwrap(),
-        );
-        let peer = "10.0.0.1".parse().unwrap();
-        assert_eq!(client_ip(peer, &h, &[]), peer);
-        assert_eq!(
-            client_ip(peer, &h, &[peer, "10.0.0.2".parse().unwrap()]).to_string(),
-            "192.0.2.7"
-        );
-    }
     #[test]
     fn location_rounding() {
         assert_eq!(language_country("fr, en-GB;q=0.8").as_deref(), Some("GB"));

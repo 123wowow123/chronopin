@@ -51,7 +51,7 @@ async fn read(app: &App, viewer: i32, mode: &str, id: i32, q: Params) -> Result<
         }
     }
     let since = timeline::cutoff(&q, chrono::Utc::now())?;
-    let db = app.pool.get().await.map_err(db_error)?;
+    let db = app.db().await?;
     let user = (viewer > 0).then_some(viewer);
     db.query(
         include_str!("listings/read.sql"),
@@ -73,7 +73,7 @@ async fn detail(app: &App, id: i32, viewer: i32, code: S) -> Result<Response> {
 async fn mine(State(app): State<App>, h: HeaderMap) -> Result<Response> {
     let id = actor(&app, &h, false).await?;
     let listings = read(&app, 0, "mine", id, Params::new()).await?;
-    let db = app.pool.get().await.map_err(db_error)?;
+    let db = app.db().await?;
     let ratings=db.query(r#"SELECT row_to_json(x) FROM (SELECT r.id,r.role,r.stars,r.tags,r.body,r."utcCreatedDateTime",r."listingId",l.title AS "listingTitle",json_build_object('id',u.id,'userName',u."userName",'pictureUrl',u."pictureUrl") AS rater FROM "ListingRating" r JOIN "Listing" l ON l.id=r."listingId" JOIN "User" u ON u.id=r."raterId" WHERE r."rateeId"=$1 ORDER BY r."utcUpdatedDateTime" DESC LIMIT 50)x"#,&[&id]).await.map_err(db_error)?.into_iter().map(|r|r.get::<_,V>(0)).collect::<Vec<_>>();
     Ok(answer(
         S::OK,
@@ -96,10 +96,8 @@ const KIND: &str = r#"SELECT CASE WHEN coalesce(btrim(p."productName"),'')='' TH
 async fn pin_list(State(app): State<App>, h: HeaderMap, Path(pin): Path<i32>) -> Result<Response> {
     let user = auth::viewer(&app, &h).await?;
     let kind = app
-        .pool
-        .get()
-        .await
-        .map_err(db_error)?
+        .db()
+        .await?
         .query_opt(KIND, &[&pin])
         .await
         .map_err(db_error)?
@@ -125,7 +123,7 @@ async fn save(
         .filter(|_| method == Method::POST)
         .map(|s| s.parse::<i32>().map_err(|_| MISSING))
         .transpose()?;
-    let mut db = app.pool.get().await.map_err(db_error)?;
+    let mut db = app.db().await?;
     let tx = db.transaction().await.map_err(db_error)?;
     rights(&tx, user, true).await?;
     let edit = method == Method::PUT;
@@ -184,14 +182,14 @@ async fn status(
         .as_str()
         .filter(|s| matches!(*s, "available" | "pending" | "sold"))
         .ok_or(BAD)?;
-    let db = app.pool.get().await.map_err(db_error)?;
+    let db = app.db().await?;
     if db.execute(r#"UPDATE "Listing" SET status=$3,"utcUpdatedDateTime"=now() WHERE id=$1 AND "userId"=$2 AND "utcDeletedDateTime" IS NULL"#,&[&id,&user,&status]).await.map_err(db_error)?==0{return Err(MISSING)}
     drop(db);
     detail(&app, id, 0, S::OK).await
 }
 async fn remove(State(app): State<App>, h: HeaderMap, Path(id): Path<i32>) -> Result<S> {
     let user = actor(&app, &h, true).await?;
-    let db = app.pool.get().await.map_err(db_error)?;
+    let db = app.db().await?;
     if db.execute(r#"UPDATE "Listing" SET "utcDeletedDateTime"=now(),photos='{}',video=NULL WHERE id=$1 AND "userId"=$2 AND "utcDeletedDateTime" IS NULL"#,&[&id,&user]).await.map_err(db_error)?==0{return Err(MISSING)}
     Ok(S::NO_CONTENT)
 }
@@ -218,7 +216,7 @@ async fn rate(
     {
         return Err(INVALID);
     }
-    let mut db = app.pool.get().await.map_err(db_error)?;
+    let mut db = app.db().await?;
     let tx = db.transaction().await.map_err(db_error)?;
     let seller = tx
         .query_opt(

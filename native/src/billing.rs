@@ -157,7 +157,7 @@ async fn session(State(app): State<App>, h: HeaderMap, uri: Uri, body: Bytes) ->
             300,
         )
     };
-    let db = app.pool.get().await.map_err(db_error)?;
+    let db = app.db().await?;
     let user:V=db.query_one(r#"SELECT json_build_object('email',u.email,'verified',u."emailVerifiedDateTime" IS NOT NULL OR u.provider IN ('alibaba','alibabacn'),'premium',p."stripeCustomerId",'adfree',a."stripeCustomerId",'heavy',h."stripeCustomerId",'heavyActive',h.plan='subscription' AND h.status IN ('active','trialing','past_due') AND NOT h."cancelAtPeriodEnd") FROM "User" u LEFT JOIN "AdFreeSubscription" a ON a."userId"=u.id LEFT JOIN "PremiumSubscription" p ON p."userId"=u.id LEFT JOIN "HeavyUserPlan" h ON h."userId"=u.id WHERE u.id=$1 AND u."utcDeletedDateTime" IS NULL"#,&[&id]).await.map_err(db_error)?.get(0);
     let mut customer = user[kind].clone();
     let mut subscription = !wechat;
@@ -267,7 +267,7 @@ async fn session(State(app): State<App>, h: HeaderMap, uri: Uri, body: Bytes) ->
     };
     if kind == "ad" && !portal {
         let session = response["id"].as_str().ok_or(OFF)?;
-        let count=app.pool.get().await.map_err(db_error)?.execute(r#"UPDATE "SponsoredAd" SET "stripeSessionId"=$1 WHERE id=$2 AND "userId"=$3 AND status='draft' AND "needsRefund" IS NOT TRUE AND to_jsonb("utcUpdatedDateTime")=$4"#,&[&session,&target,&id,&ad_version]).await.map_err(db_error)?;
+        let count=app.db().await?.execute(r#"UPDATE "SponsoredAd" SET "stripeSessionId"=$1 WHERE id=$2 AND "userId"=$3 AND status='draft' AND "needsRefund" IS NOT TRUE AND to_jsonb("utcUpdatedDateTime")=$4"#,&[&session,&target,&id,&ad_version]).await.map_err(db_error)?;
         if count != 1 {
             return Err(CONFLICT);
         }

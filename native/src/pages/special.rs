@@ -103,7 +103,7 @@ async fn trades(
         .unwrap_or(0)
         .clamp(0, 1000000);
     let viewer = crate::auth::viewer(&app, &headers).await?;
-    let db = app.pool.get().await.map_err(db_error)?;
+    let db = app.db().await?;
     let rows = db
         .query(
             if outlook { OUTLOOK } else { TRADES },
@@ -176,7 +176,7 @@ async fn plans(
     let mut out = format!(r#"<section class="prose"><h1>{title}</h1>{copy}"#);
     let viewer = crate::auth::viewer(&app, &headers).await?;
     if viewer > 0 {
-        let db = app.pool.get().await.map_err(db_error)?;
+        let db = app.db().await?;
         let sql = if premium {
             r#"SELECT status::text,"currentPeriodEnd"::date::text,"cancelAtPeriodEnd" FROM "PremiumSubscription" WHERE "userId"=$1"#
         } else {

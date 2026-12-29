@@ -81,7 +81,7 @@ pub(super) async fn save(
     Json(v): Json<V>,
 ) -> Result<Response> {
     let user = actor(&app, &h, true).await?;
-    let mut db = app.pool.get().await.map_err(db_error)?;
+    let mut db = app.db().await?;
     let tx = db.transaction().await.map_err(db_error)?;
     super::admin(&tx, user).await?;
     let name: String = tx

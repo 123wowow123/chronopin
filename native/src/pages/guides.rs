@@ -163,7 +163,7 @@ async fn activities(
         })
         .map(|v| v.0.as_str())
         .collect::<Vec<_>>();
-    let db = app.pool.get().await.map_err(db_error)?;
+    let db = app.db().await?;
     let rows=db.query(r#"SELECT p.id FROM "Pin" p LEFT JOIN "PinConfidence" c ON c."pinId"=p.id
         WHERE p."sourceUrl"=ANY($1::text[]) AND p."utcDeletedDateTime" IS NULL
         AND coalesce(c.score,100)>=coalesce((SELECT CASE WHEN value->>'enabled'='false' THEN 0 ELSE (value->>'threshold')::int END FROM "AppSetting" WHERE key='timelineConfidence'),70)
@@ -223,7 +223,7 @@ async fn restaurants(
         esc(state),
         esc(country)
     );
-    let db = app.pool.get().await.map_err(db_error)?;
+    let db = app.db().await?;
     let rows=db.query(r#"WITH city AS (
         SELECT t."pinId" FROM "PinTag" t WHERE t.name=$1::text::citext
         AND EXISTS(SELECT FROM "PinTag" k WHERE k."pinId"=t."pinId" AND k.name IN ('Restaurant Opening','Restaurant','Restaurants','Top Restaurants'))
@@ -270,7 +270,7 @@ const PRODUCTS: &str = r#"SELECT row_to_json(x) FROM (SELECT c.name::text AS com
     FROM "CompanyProduct" p JOIN "Company" c ON c.id=p."companyId" WHERE $1::text='' OR c.name=$1::text::citext ORDER BY p.rank,p.id) x"#;
 
 pub(super) async fn product_links(app: &App, name: &str) -> Result<String> {
-    let db = app.pool.get().await.map_err(db_error)?;
+    let db = app.db().await?;
     let products=db.query(r#"SELECT p.name::text FROM "CompanyProduct" p JOIN "Company" c ON c.id=p."companyId" WHERE c.name=$1::text::citext ORDER BY p.rank,p.id"#,&[&name]).await.map_err(db_error)?;
     let mut out = String::new();
     if let Some(hub)=db.query_opt(r#"SELECT p.id,p.title::text FROM "CompanyHub" h JOIN "Company" c ON c.id=h."companyId" JOIN "Pin" p ON p.id=h."pinId" WHERE c.name=$1::text::citext AND p."utcDeletedDateTime" IS NULL"#,&[&name]).await.map_err(db_error)?{
@@ -294,7 +294,7 @@ async fn product(
     Path((slug, product)): Path<(String, String)>,
     Query(p): Query<Params>,
 ) -> Result<Html<String>> {
-    let db = app.pool.get().await.map_err(db_error)?;
+    let db = app.db().await?;
     let row = db
         .query(PRODUCTS, &[&""])
         .await

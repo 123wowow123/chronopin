@@ -4,7 +4,7 @@ mod place_busy;
 use axum::{body::Bytes, extract::ConnectInfo, routing::post};
 use regex::Regex;
 use std::{
-    net::{IpAddr, SocketAddr},
+    net::SocketAddr,
     sync::LazyLock,
     time::{Duration, Instant},
 };
@@ -279,15 +279,10 @@ async fn click(
             .filter(|s| s.len() == 3 && s.bytes().all(|b| b.is_ascii_uppercase()))
             .unwrap_or("USD")
     });
-    let trusted = std::env::var("CHRONOPIN_TRUSTED_PROXIES")
-        .unwrap_or_default()
-        .split(',')
-        .filter_map(|s| s.trim().parse::<IpAddr>().ok())
-        .collect::<Vec<_>>();
-    let ip = client_ip(peer.ip(), &h, &trusted);
+    let ip = crate::client_ip::resolve(peer.ip(), &h);
     let viewer = auth::viewer(&app, &h).await?;
     let user = (viewer > 0).then_some(viewer);
-    let db = app.pool.get().await.map_err(db_error)?;
+    let db = app.db().await?;
     db.execute(r#"INSERT INTO "ShopClick" ("pinId",store,url,search,price,currency,"userId",ip)
  SELECT p.id,$2::varchar,$3::text,$4::boolean,$5::float8::numeric,$6::varchar,$7::int,$8::inet FROM "Pin" p WHERE p.id=$1 AND p."utcDeletedDateTime" IS NULL
  AND NOT EXISTS(SELECT 1 FROM "User" u WHERE u.id=$7 AND u.role='admin')

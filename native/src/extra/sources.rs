@@ -15,7 +15,7 @@ const LINT: &str = r#"SELECT row_to_json(r) FROM (SELECT id,"check",severity,"pi
  WHERE "pinId"=$1 OR "sourceId" IN (SELECT "sourceId" FROM "PinSource" WHERE "pinId"=$1 AND "utcRemovedDateTime" IS NULL)
  ORDER BY CASE severity WHEN 'error' THEN 0 WHEN 'warning' THEN 1 ELSE 2 END,id) r"#;
 async fn snapshot(app: &App, uid: i32, id: i32) -> Result<V> {
-    let mut db = app.pool.get().await.map_err(db_error)?;
+    let mut db = app.db().await?;
     let tx = db.transaction().await.map_err(db_error)?;
     admin(&tx, uid).await?;
     tx.query_opt(r#"SELECT 1 FROM "Pin" WHERE id=$1"#, &[&id])
@@ -49,7 +49,7 @@ async fn export(
     Query(q): Query<Params>,
 ) -> Result<Response> {
     let uid = actor(&app, &h, false).await?;
-    let mut db = app.pool.get().await.map_err(db_error)?;
+    let mut db = app.db().await?;
     let tx = db.transaction().await.map_err(db_error)?;
     admin(&tx, uid).await?;
     let pin = tx

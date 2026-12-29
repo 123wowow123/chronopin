@@ -49,7 +49,7 @@ async fn docs(State(app): State<App>, Query(p): Query<Params>) -> Result<Html<St
     let n = match p.get("pin") {
         Some(raw) => raw.parse::<i32>().ok().filter(|n| *n > 0).ok_or(BAD)?,
         None => {
-            let db = app.pool.get().await.map_err(db_error)?;
+            let db = app.db().await?;
             db.query_opt(r#"SELECT id FROM "Pin" WHERE "utcDeletedDateTime" IS NULL ORDER BY "utcStartDateTime">now() DESC,abs(extract(epoch FROM ("utcStartDateTime"-now()))),id LIMIT 1"#,&[]).await.map_err(db_error)?.map(|r|r.get(0)).unwrap_or(1)
         }
     };
@@ -113,7 +113,7 @@ async fn widget(
     let status = match timeline::detail_for(&app, n, 0, lang).await {
         Ok(pin) => {
             if view == "thread" {
-                let db = app.pool.get().await.map_err(db_error)?;
+                let db = app.db().await?;
                 let sql = format!(
                     r#"SELECT id FROM ({}) pins ORDER BY start,id LIMIT 8"#,
                     include_str!("../extra/thread.sql")

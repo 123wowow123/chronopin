@@ -416,7 +416,7 @@ async fn matches(
         .iter()
         .map(|p| p.as_ref() as &(dyn ToSql + Sync))
         .collect::<Vec<_>>();
-    let client = app.pool.get().await.map_err(db_error)?;
+    let client = app.db().await?;
     Ok(client
         .query(&sql, &args)
         .await
@@ -502,7 +502,7 @@ pub(crate) async fn cards(
     if ids.is_empty() {
         return Ok(vec![]);
     }
-    let db = app.pool.get().await.map_err(db_error)?;
+    let db = app.db().await?;
     let sql = format!(
         r#"SELECT row_to_json(r) FROM (WITH "picked" ("id") AS MATERIALIZED (SELECT unnest($2::integer[])), {}) r"#,
         include_str!("../../sql/cards.sql").replace("{order}", "ASC")

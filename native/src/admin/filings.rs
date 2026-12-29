@@ -15,7 +15,7 @@ async fn import(
     Json(body): Json<V>,
 ) -> Result<Json<V>> {
     let user = actor(&app, &h, true).await?;
-    let mut db = app.pool.get().await.map_err(db_error)?;
+    let mut db = app.db().await?;
     let tx = db.transaction().await.map_err(db_error)?;
     if !crate::author::rights(&tx, user, false).await? {
         return Err(S::FORBIDDEN);

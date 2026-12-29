@@ -122,7 +122,7 @@ async fn account(
         if viewer <= 0 {
             return Ok(Redirect::temporary("/login").into_response());
         }
-        let db = app.pool.get().await.map_err(db_error)?;
+        let db = app.db().await?;
         let row=db.query_opt(r#"SELECT row_to_json(account) FROM (SELECT "userName","firstName","lastName",email,birthday,phone,about,role,"pictureUrl","emailVerifiedDateTime"
             FROM "User" WHERE id=$1 AND "utcDeletedDateTime" IS NULL) account"#,&[&viewer]).await.map_err(db_error)?.ok_or(MISSING)?;
         let profile: Value = row.get(0);
@@ -200,7 +200,7 @@ async fn notifications(
     let kind = notices::filter(&p);
     let mut unread = 0;
     let (values, total) = if trades {
-        let db = app.pool.get().await.map_err(db_error)?;
+        let db = app.db().await?;
         let rows = db
             .query(TRADE_NOTICES, &[&viewer, &offset])
             .await
@@ -246,7 +246,7 @@ async fn search_alerts(
     if viewer <= 0 {
         return Ok(Redirect::temporary("/login").into_response());
     }
-    let db = app.pool.get().await.map_err(db_error)?;
+    let db = app.db().await?;
     let rows=db.query(r#"SELECT id,query::text,label::text,"notifyBell","notifyDigest" FROM "SearchAlert" WHERE "userId"=$1 AND "utcDeletedDateTime" IS NULL ORDER BY id DESC"#,&[&viewer]).await.map_err(db_error)?;
     let mut out = format!(
         r#"<section class="prose account"><a href="/profile">My profile</a><h1>Search alerts</h1>{SCRIPT}"#

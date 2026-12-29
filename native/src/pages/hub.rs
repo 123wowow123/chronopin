@@ -169,7 +169,7 @@ async fn replace(tx: &Transaction<'_>, company: i32, v: &Value) -> Result<()> {
 }
 async fn request(app: App, h: HeaderMap, name: &str, input: Option<&Value>) -> Result<Response> {
     let user = actor(&app, &h, input.is_some()).await?;
-    let mut db = app.pool.get().await.map_err(db_error)?;
+    let mut db = app.db().await?;
     let tx = db.transaction().await.map_err(db_error)?;
     operations::admin(&tx, user).await?;
     if name.trim().is_empty() {
@@ -212,7 +212,7 @@ async fn save(State(app): State<App>, h: HeaderMap, Json(v): Json<Value>) -> Res
 
 // A compact directory on the hub pin. Thread details live on product pages.
 pub(super) async fn directory(app: &App, pin: i32) -> Result<String> {
-    let db = app.pool.get().await.map_err(db_error)?;
+    let db = app.db().await?;
     let rows=db.query(r#"WITH RECURSIVE products AS (
  SELECT c.name::text AS company,p.id,p.name,p.summary,ARRAY[p.rank::int,p.id] AS position FROM "CompanyHub" h JOIN "Company" c ON c.id=h."companyId"
  JOIN "CompanyProduct" p ON p."companyId"=c.id AND p."parentId" IS NULL WHERE h."pinId"=$1

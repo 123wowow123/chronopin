@@ -10,7 +10,7 @@ pub fn routes() -> Router<App> {
 }
 async fn require(app: &App, h: &HeaderMap) -> Result<()> {
     let id = actor(app, h, true).await?;
-    let db = app.pool.get().await.map_err(db_error)?;
+    let db = app.db().await?;
     db.query_opt(
         r#"SELECT 1 FROM "User" WHERE id=$1 AND role='admin' AND "utcDeletedDateTime" IS NULL"#,
         &[&id],
@@ -22,7 +22,7 @@ async fn require(app: &App, h: &HeaderMap) -> Result<()> {
 }
 async fn alerts(State(app): State<App>, h: HeaderMap) -> Result<Json<V>> {
     require(&app, &h).await?;
-    let db = app.pool.get().await.map_err(db_error)?;
+    let db = app.db().await?;
     let symbols = db
         .query(
             r#"SELECT DISTINCT symbol FROM "OwnTicker" ORDER BY symbol"#,
@@ -50,7 +50,7 @@ async fn alerts(State(app): State<App>, h: HeaderMap) -> Result<Json<V>> {
         };
         for d in days.iter().rev() {
             let alert = json!({"symbol":symbol,"day":d["day"],"change":d["change"],"multiple":d["multiple"]});
-            let db = app.pool.get().await.map_err(db_error)?;
+            let db = app.db().await?;
             let users = db
                 .query(
                     include_str!("../extra/ticker-claim.sql"),
@@ -115,7 +115,7 @@ async fn insert(State(app): State<App>, h: HeaderMap, Json(v): Json<V>) -> Resul
                 json!(stocks::entry_price(item["ticker"].as_str().ok_or(BAD)?, date).await)
         }
     }
-    let db = app.pool.get().await.map_err(db_error)?;
+    let db = app.db().await?;
     let added=db.query(r#"INSERT INTO "TraderPosition" ("traderSlug","traderName",ticker,instrument,action,"tradeDate",summary,"sourceUrl","sourceTitle","entryPrice","strikePrice","expirationDate")
  SELECT "traderSlug","traderName",ticker,instrument,action,"tradeDate",summary,"sourceUrl","sourceTitle","entryPrice","strikePrice","expirationDate" FROM jsonb_populate_recordset(NULL::"TraderPosition",$1) ON CONFLICT DO NOTHING RETURNING id"#,&[&json!(items)]).await.map_err(db_error)?.into_iter().map(|r|r.get::<_,i32>(0)).collect::<Vec<_>>();
     drop(db);
@@ -131,7 +131,7 @@ async fn insert(State(app): State<App>, h: HeaderMap, Json(v): Json<V>) -> Resul
 }
 async fn flush(State(app): State<App>, h: HeaderMap) -> Result<Json<V>> {
     require(&app, &h).await?;
-    let db = app.pool.get().await.map_err(db_error)?;
+    let db = app.db().await?;
     let rows=db.query(r#"SELECT id FROM "TraderPosition" WHERE "utcPushedDateTime" IS NULL ORDER BY "tradeDate",id"#,&[]).await.map_err(db_error)?;
     drop(db);
     let mut sent = 0;
@@ -143,7 +143,7 @@ async fn flush(State(app): State<App>, h: HeaderMap) -> Result<Json<V>> {
     Ok(Json(json!({"positions":rows.len(),"deliveries":sent})))
 }
 async fn deliver(app: &App, id: i32) -> Result<usize> {
-    let mut db = app.pool.get().await.map_err(db_error)?;
+    let mut db = app.db().await?;
     let tx = db.transaction().await.map_err(db_error)?;
     let Some(r)=tx.query_opt(r#"SELECT "traderName",action,ticker,left(summary,140),"traderSlug" FROM "TraderPosition" WHERE id=$1 AND "utcPushedDateTime" IS NULL FOR UPDATE SKIP LOCKED"#,&[&id]).await.map_err(db_error)?else{return Ok(0)};
     let users=tx.query(r#"SELECT "userId" FROM "PremiumSubscription" WHERE status IN ('active','trialing','past_due') OR (status='canceled' AND "currentPeriodEnd">now()) UNION SELECT "userId" FROM "PrepaidPlan" WHERE plan IN ('premium','bundle') AND "utcEndDateTime">now()"#,&[]).await.map_err(db_error)?.into_iter().map(|r|r.get::<_,i32>(0)).collect::<Vec<_>>();

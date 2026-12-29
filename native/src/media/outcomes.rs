@@ -83,7 +83,7 @@ pub(super) async fn save(
     Json(v): Json<V>,
 ) -> Result<Response> {
     let user = actor(&app, &h, true).await?;
-    let db = app.pool.get().await.map_err(db_error)?;
+    let db = app.db().await?;
     allowed(&db, id, user).await?;
     drop(db);
     let rows = v["photos"]
@@ -106,7 +106,7 @@ pub(super) async fn save(
     if saved.is_empty() {
         return Err(S::UNPROCESSABLE_ENTITY);
     }
-    let mut db = app.pool.get().await.map_err(db_error)?;
+    let mut db = app.db().await?;
     allowed(&db, id, user).await?;
     let tx = db.transaction().await.map_err(db_error)?;
     for r in saved {

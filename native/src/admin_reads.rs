@@ -208,7 +208,7 @@ async fn read(
     Query(q): Query<Params>,
 ) -> Result<Response> {
     let user = actor(&app, &h, false).await?;
-    let mut db = app.pool.get().await.map_err(db_error)?;
+    let mut db = app.db().await?;
     // Check the current role and load the data from a single read-only snapshot.
     let tx = db
         .build_transaction()

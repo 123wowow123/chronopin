@@ -129,7 +129,7 @@ async fn find(app: &App, id: i32, uid: i32) -> Result<(Suggestion, Vec<Vec<i32>>
     let mut seen = HashSet::new();
     loop {
         let found = {
-            let mut db = app.pool.get().await.map_err(db_error)?;
+            let mut db = app.db().await?;
             let tx = db.transaction().await.map_err(db_error)?;
             lookup(&tx, id, uid, &levels).await?
         };
@@ -188,7 +188,7 @@ async fn accept(
     if initial.best.as_ref().map(|p| p.id) != Some(requested) {
         return Err(S::CONFLICT);
     }
-    let mut db = app.pool.get().await.map_err(db_error)?;
+    let mut db = app.db().await?;
     let tx = db
         .build_transaction()
         .isolation_level(tokio_postgres::IsolationLevel::Serializable)

@@ -32,7 +32,7 @@ async fn podcast(
 ) -> Result<Response> {
     let uid = actor(&app, &h, false).await?;
     {
-        let mut db = app.pool.get().await.map_err(db_error)?;
+        let mut db = app.db().await?;
         let tx = db.transaction().await.map_err(db_error)?;
         crate::author::rights(&tx, uid, true).await?;
     }

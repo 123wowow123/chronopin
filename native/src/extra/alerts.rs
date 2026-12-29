@@ -73,7 +73,7 @@ async fn tickers(
 ) -> Result<Response> {
     let write = method == Method::POST || method == Method::DELETE;
     let user = actor(&app, &h, write).await?;
-    let mut db = app.pool.get().await.map_err(db_error)?;
+    let mut db = app.db().await?;
     let tx = db.transaction().await.map_err(db_error)?;
     if write {
         tx.query_opt(LOCK, &[&user])
@@ -139,7 +139,7 @@ async fn subscription(
     let user = actor(&app, &h, true).await?;
     let input = read(&h, &bytes)?;
     let endpoint = endpoint(&input)?;
-    let db = app.pool.get().await.map_err(db_error)?;
+    let db = app.db().await?;
     if method == Method::DELETE {
         db.execute(
             r#"DELETE FROM "PushSubscription" WHERE "userId"=$1 AND endpoint=$2"#,
@@ -170,7 +170,7 @@ async fn moves(State(app): State<App>, h: HeaderMap, Query(p): Query<Params>) ->
 }
 async fn remove(State(app): State<App>, h: HeaderMap, Path(id): Path<i32>) -> Result<S> {
     let user = actor(&app, &h, true).await?;
-    let db = app.pool.get().await.map_err(db_error)?;
+    let db = app.db().await?;
     let deleted=db.execute(r#"UPDATE "MoveAlert" SET "utcDeletedDateTime"=now() WHERE id=$1 AND "userId"=$2 AND "utcDeletedDateTime" IS NULL"#,&[&id,&user]).await.map_err(db_error)?;
     if deleted == 0 {
         return Err(MISSING);
@@ -224,7 +224,7 @@ async fn create(State(app): State<App>, h: HeaderMap, bytes: Bytes) -> Result<Re
         _ => return Err(BAD),
     };
     {
-        let db = app.pool.get().await.map_err(db_error)?;
+        let db = app.db().await?;
         if !db
             .query_one(ROOM, &[&user, &kind, &subject])
             .await
@@ -264,7 +264,7 @@ async fn create(State(app): State<App>, h: HeaderMap, bytes: Bytes) -> Result<Re
         )
     };
     let label = label.chars().take(300).collect::<String>();
-    let mut db = app.pool.get().await.map_err(db_error)?;
+    let mut db = app.db().await?;
     let tx = db.transaction().await.map_err(db_error)?;
     tx.query_opt(LOCK, &[&user])
         .await

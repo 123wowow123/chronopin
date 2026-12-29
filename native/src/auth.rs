@@ -86,7 +86,7 @@ pub async fn viewer(app: &App, h: &HeaderMap) -> Result<i32> {
     let Some(c) = claims(&raw, secret) else {
         return Ok(0);
     };
-    let db = app.pool.get().await.map_err(db_error)?;
+    let db = app.db().await?;
     let row = db
         .query_opt(
             r#"SELECT password::text FROM "User" WHERE id=$1 AND "utcDeletedDateTime" IS NULL"#,
@@ -121,6 +121,19 @@ pub fn same_origin(app: &App, headers: &HeaderMap) -> bool {
             .get("sec-fetch-site")
             .is_none_or(|v| v == "same-origin" || v == "none")
 }
+
+const PASSWORD_ROUNDS: u32 = 210_000;
+
+fn hash_password(raw: &str) -> Result<(String, String)> {
+    let salt = crate::random::bytes::<16>()?;
+    let mut key = [0; 64];
+    pbkdf2::pbkdf2_hmac::<sha2::Sha512>(raw.as_bytes(), &salt, PASSWORD_ROUNDS, &mut key);
+    Ok((
+        format!("pbkdf2${PASSWORD_ROUNDS}${}", STANDARD.encode(key)),
+        STANDARD.encode(salt),
+    ))
+}
+
 fn check_password(raw: &str, stored: &str, salt: &str) -> bool {
     let (n, hash) = if let Some(s) = stored.strip_prefix("pbkdf2$") {
         let Some((n, h)) = s.split_once('$') else {
@@ -187,10 +200,10 @@ async fn login(
         .take(254)
         .collect::<String>();
     let raw = body["password"].as_str().unwrap_or_default().to_owned();
-    let ip = crate::region_limit::visitor(peer.ip(), &h);
+    let ip = crate::client_ip::canonical(peer.ip(), &h);
     throttle::claim(&app, "ip", &ip.to_string(), 25, 900).await?;
     throttle::claim(&app, "email", &email, 15, 900).await?;
-    let db = app.pool.get().await.map_err(db_error)?;
+    let db = app.db().await?;
     let row=db.query_opt(r#"SELECT id,password::text,salt::text,role::text FROM "User" WHERE email=$1::text::citext AND "utcDeletedDateTime" IS NULL"#,&[&email]).await.map_err(db_error)?;
     drop(db);
     let pw = row
@@ -263,7 +276,6 @@ async fn change_password(
     h: HeaderMap,
     Json(body): Json<Value>,
 ) -> Result<Response> {
-    use std::io::Read;
     if !same_origin(&app, &h) {
         return Err(StatusCode::FORBIDDEN);
     }
@@ -289,7 +301,7 @@ async fn change_password(
         )
             .into_response());
     };
-    let db = app.pool.get().await.map_err(db_error)?;
+    let db = app.db().await?;
     let row=db.query_opt(r#"SELECT password::text,salt::text FROM "User" WHERE id=$1 AND "utcDeletedDateTime" IS NULL"#,&[&id]).await.map_err(db_error)?.ok_or(StatusCode::FORBIDDEN)?;
     drop(db);
     let hash = row
@@ -302,21 +314,12 @@ async fn change_password(
         if !check_password(&old, &hash, &salt) {
             return Err(StatusCode::FORBIDDEN);
         }
-        let mut salt = [0u8; 16];
-        std::fs::File::open("/dev/urandom")
-            .and_then(|mut f| f.read_exact(&mut salt))
-            .map_err(|_| OFF)?;
-        let mut key = [0; 64];
-        pbkdf2::pbkdf2_hmac::<sha2::Sha512>(new.as_bytes(), &salt, 210000, &mut key);
-        Ok((
-            hash,
-            format!("pbkdf2$210000${}", STANDARD.encode(key)),
-            STANDARD.encode(salt),
-        ))
+        let (encoded, salt) = hash_password(&new)?;
+        Ok((hash, encoded, salt))
     })
     .await
     .map_err(|_| OFF)??;
-    let db = app.pool.get().await.map_err(db_error)?;
+    let db = app.db().await?;
     let row=db.query_opt(r#"UPDATE "User" SET password=$2,salt=$3 WHERE id=$1 AND password::text=$4 AND "utcDeletedDateTime" IS NULL RETURNING role::text"#,&[&id,&encoded,&salt,&previous]).await.map_err(db_error)?.ok_or(StatusCode::CONFLICT)?;
     let secret = app.secret.as_deref().ok_or(OFF)?;
     let (_, value) = session(&app, secret, id, row.get(0), fingerprint(secret, &encoded))?;
@@ -327,7 +330,7 @@ async fn me(State(app): State<App>, headers: HeaderMap) -> Result<Response> {
     let id = viewer(&app, &headers).await?;
     let mut body = Value::Null;
     if id > 0 {
-        let db = app.pool.get().await.map_err(db_error)?;
+        let db = app.db().await?;
         let row=db.query_opt(r#"SELECT row_to_json(profile) FROM (SELECT id,"userName","firstName","lastName",birthday,phone,about,email,role,provider,"pictureUrl","defaultFilterSpanPreference","themePreference","localePreference","showCardStockPrices","remindBeforeStart","locationLatitude","locationLongitude","locationName","locationFromDevice","emailVerifiedDateTime" FROM "User" WHERE id=$1 AND "utcDeletedDateTime" IS NULL) profile"#,&[&id]).await.map_err(db_error)?;
         if let Some(r) = row {
             body = r.get(0);

@@ -2,7 +2,7 @@ use super::*;
 use crate::db_error;
 
 pub(super) async fn defaults(app: &App, id: i32, p: &mut Params) -> Result<bool> {
-    let db = app.pool.get().await.map_err(db_error)?;
+    let db = app.db().await?;
     let row=db.query_opt(r#"SELECT "localePreference"::text,"defaultFilterSpanPreference"::text,coalesce("showCardStockPrices",true) FROM "User" WHERE id=$1 AND "utcDeletedDateTime" IS NULL"#,&[&id]).await.map_err(db_error)?;
     if let Some(row) = row {
         if let Some(locale) = row.get::<_, Option<String>>(0) {
@@ -37,7 +37,7 @@ pub(super) async fn settings(
     let (title, body) = if uri.path() == "/profile/password" {
         ("Change password", password(id))
     } else {
-        let db = app.pool.get().await.map_err(db_error)?;
+        let db = app.db().await?;
         let row=db.query_opt(r#"SELECT row_to_json(p) FROM (
           SELECT u."defaultFilterSpanPreference",u."themePreference",u."localePreference",
             u."showCardStockPrices",u."remindBeforeStart",u."locationLatitude",u."locationLongitude",

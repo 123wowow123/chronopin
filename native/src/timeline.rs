@@ -7,7 +7,7 @@ use axum::{
     routing::get,
 };
 use chrono::{DateTime, Duration, Months, SecondsFormat, Utc};
-use redis::AsyncCommands;
+use redis::{AsyncCommands, aio::ConnectionManager};
 use serde_json::{Map, Value as V, json};
 use sha1::Digest;
 use std::{
@@ -325,7 +325,7 @@ pub(crate) async fn load_for(
             }
         }
     };
-    let c = app.pool.get().await.map_err(db_error)?;
+    let c = app.db().await?;
     let min = if fav {
         None
     } else {
@@ -440,7 +440,7 @@ pub(crate) async fn load_for(
     Ok(body)
 }
 pub(crate) async fn detail_for(app: &App, id: i32, viewer: i32, lang: Option<&str>) -> Result<V> {
-    let c = app.pool.get().await.map_err(db_error)?;
+    let c = app.db().await?;
     let stmt = c
         .prepare_cached(concat!(
             "SELECT row_to_json(r) FROM (",
@@ -613,7 +613,31 @@ fn response(bytes: Vec<u8>, status: &str) -> Result<Response> {
     }
     Ok(res)
 }
-pub(crate) const GENERATION: &str = "chronopin:native:generation";
+const GENERATION: &str = "chronopin:native:generation";
+const CACHE_TTL_SECONDS: u64 = 15;
+const MAX_JSON_BYTES: usize = 2 * 1024 * 1024;
+
+// Capture the generation once, before rendering. If Redis cannot read it,
+// bypass both reads and writes. Only a missing counter means generation zero.
+pub(crate) async fn cache_generation(app: &App) -> Option<(ConnectionManager, u64)> {
+    let mut db = app.redis.clone()?;
+    let generation: Option<u64> = db.get(GENERATION).await.ok()?;
+    Some((db, generation.unwrap_or(0)))
+}
+
+pub(crate) async fn store_page(
+    db: &mut ConnectionManager,
+    key: &str,
+    data: &[u8],
+    max_bytes: usize,
+) -> bool {
+    data.len() <= max_bytes
+        && db
+            .set_ex::<_, _, ()>(key, data, CACHE_TTL_SECONDS)
+            .await
+            .is_ok()
+}
+
 pub async fn invalidate(app: &App) {
     if let Some(mut db) = app.redis.clone() {
         let _: redis::RedisResult<i64> = db.incr(GENERATION, 1i64).await;
@@ -643,43 +667,35 @@ async fn list(
     if let Some(date) = cutoff(&q, Utc::now())? {
         q.insert("created_since".into(), iso(date));
     }
-    let mut cache = app.redis.clone().filter(|_| eligible);
-    let key = if let Some(db) = cache.as_mut() {
-        let generation = match db.get::<_, Option<u64>>(GENERATION).await {
-            Ok(g) => g.unwrap_or(0),
-            Err(_) => {
-                cache = None;
-                0
-            }
-        };
+    let cache = if eligible && let Some((mut db, generation)) = cache_generation(&app).await {
         let fields = q.iter().collect::<BTreeMap<_, _>>();
         let encoded =
             serde_json::to_vec(&(&*app.origin, uri.path(), &zone, fields)).map_err(|_| BAD)?;
-        format!(
+        let key = format!(
             "chronopin:native:v1:{generation}:{:x}",
             sha2::Sha256::digest(encoded)
-        )
+        );
+        if let Ok(Some(bytes)) = db.get::<_, Option<Vec<u8>>>(&key).await
+            && let Ok(res) = response(bytes, "HIT")
+        {
+            return Ok(res);
+        }
+        Some((db, key))
     } else {
-        String::new()
+        None
     };
-    if let Some(db) = cache.as_mut()
-        && let Ok(Some(bytes)) = db.get::<_, Option<Vec<u8>>>(&key).await
-        && let Ok(res) = response(bytes, "HIT")
-    {
-        return Ok(res);
-    }
     let view = if dates { View::Main } else { View::Pins };
     let body = load_for(&app, &q, &zone, view, user, 25).await?;
     let link = pagination(&app.origin, uri.path(), &q, &body)?;
     let mut payload = format!("{}\n{link}\n", body["queryCount"]).into_bytes();
     serde_json::to_writer(&mut payload, &body).map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
-    let mut status = "BYPASS";
-    if let Some(db) = cache.as_mut()
-        && payload.len() <= 2097152
-        && db.set_ex::<_, _, ()>(&key, &payload, 15).await.is_ok()
+    let status = if let Some((mut db, key)) = cache
+        && store_page(&mut db, &key, &payload, MAX_JSON_BYTES).await
     {
-        status = "MISS"
-    }
+        "MISS"
+    } else {
+        "BYPASS"
+    };
     response(payload, status)
 }
 #[cfg(test)]

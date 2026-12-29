@@ -57,7 +57,7 @@ fn plain(s: &str, n: usize) -> String {
         .collect()
 }
 async fn index(State(app): State<App>) -> Result<Response> {
-    let db = app.pool.get().await.map_err(db_error)?;
+    let db = app.db().await?;
     let settings = db
         .query_opt(
             r#"SELECT value FROM "AppSetting" WHERE key='timelineConfidence'"#,
@@ -127,7 +127,7 @@ async fn index(State(app): State<App>) -> Result<Response> {
     Ok(([(header::CACHE_CONTROL, "public, max-age=3600")], body).into_response())
 }
 async fn sitemap(State(app): State<App>) -> Result<Response> {
-    let db = app.pool.get().await.map_err(db_error)?;
+    let db = app.db().await?;
     let (slugs, names): (Vec<_>, Vec<_>) =
         guides::PLACES.iter().map(|(s, (n, _, _))| (s, n)).unzip();
     let rows=db.query(r#"WITH cities AS (SELECT * FROM unnest($1::text[],$2::text[]) c(slug,name)),

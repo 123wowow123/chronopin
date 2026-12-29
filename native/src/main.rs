@@ -2,6 +2,7 @@ use axum::{
     Router,
     extract::State,
     http::{HeaderMap, StatusCode},
+    middleware::from_fn_with_state,
     routing::get,
 };
 #[cfg(test)]
@@ -17,6 +18,7 @@ mod auth;
 mod author;
 mod billing;
 mod cards;
+mod client_ip;
 mod database;
 mod extra;
 mod home_cache;
@@ -26,6 +28,7 @@ mod messages;
 mod notifications;
 mod pages;
 mod preferences;
+mod random;
 mod region_limit;
 mod release;
 mod search_alerts;
@@ -40,10 +43,43 @@ pub struct App {
     pub origin: Arc<str>,
     secret: Option<Arc<str>>,
 }
+
+impl App {
+    async fn from_env(bind: &str) -> Result<Self, Box<dyn std::error::Error>> {
+        let pool = database::Database::configured()?;
+        let redis = if let Ok(url) = env::var("REDIS_URL") {
+            let opts = redis::aio::ConnectionManagerConfig::new()
+                .set_response_timeout(Duration::from_millis(60))
+                .set_number_of_retries(1);
+            redis::aio::ConnectionManager::new_with_config(redis::Client::open(url)?, opts)
+                .await
+                .ok()
+        } else {
+            None
+        };
+        let origin = env::var("SITE_URL").unwrap_or_else(|_| format!("http://{bind}"));
+        let origin = url::Url::parse(&origin)?.origin().ascii_serialization();
+        Ok(Self {
+            pool,
+            redis,
+            origin: origin.into(),
+            secret: env::var("SESSION_SECRET")
+                .ok()
+                .filter(|s| s.len() >= 32)
+                .map(Into::into),
+        })
+    }
+
+    async fn db(&self) -> Result<deadpool_postgres::Object, StatusCode> {
+        self.pool.get().await.map_err(db_error)
+    }
+}
+
 pub fn db_error(e: impl std::fmt::Display) -> StatusCode {
     eprintln!("Database request failed: {e}");
     StatusCode::SERVICE_UNAVAILABLE
 }
+
 fn cookie(h: &HeaderMap, name: &str) -> Option<String> {
     h.get_all("cookie")
         .iter()
@@ -57,16 +93,16 @@ fn cookie(h: &HeaderMap, name: &str) -> Option<String> {
                 .into_owned()
         })
 }
+
 async fn health(State(app): State<App>) -> Result<&'static str, StatusCode> {
-    app.pool
-        .get()
-        .await
-        .map_err(db_error)?
+    app.db()
+        .await?
         .simple_query("SELECT 1")
         .await
         .map_err(db_error)?;
     Ok("ok")
 }
+
 fn router() -> Router<App> {
     Router::new()
         .route("/health", get(health))
@@ -89,6 +125,7 @@ fn router() -> Router<App> {
         .merge(admin_reads::routes())
         .merge(pages::routes())
 }
+
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let runtime = tokio::runtime::Builder::new_multi_thread()
         .enable_all()
@@ -98,47 +135,18 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     runtime.shutdown_timeout(Duration::from_secs(1));
     result
 }
+
 async fn start() -> Result<(), Box<dyn std::error::Error>> {
-    let mut config: tokio_postgres::Config = env::var("DATABASE_URL")?.parse()?;
-    config.options("-c timezone=UTC -c jit=off -c statement_timeout=10000");
-    config.connect_timeout(Duration::from_secs(3));
-    let pool = database::Database::configured(config)?;
-    let redis = if let Ok(url) = env::var("REDIS_URL") {
-        let opts = redis::aio::ConnectionManagerConfig::new()
-            .set_response_timeout(Duration::from_millis(60))
-            .set_number_of_retries(1);
-        redis::aio::ConnectionManager::new_with_config(redis::Client::open(url)?, opts)
-            .await
-            .ok()
-    } else {
-        None
-    };
     let bind = env::var("BIND").unwrap_or_else(|_| "127.0.0.1:3080".into());
-    let origin = env::var("SITE_URL").unwrap_or_else(|_| format!("http://{bind}"));
-    let origin = url::Url::parse(&origin)?.origin().ascii_serialization();
-    let app = App {
-        pool,
-        redis,
-        origin: origin.into(),
-        secret: env::var("SESSION_SECRET")
-            .ok()
-            .filter(|s| s.len() >= 32)
-            .map(Into::into),
-    };
+    let app = App::from_env(&bind).await?;
     let listener = tokio::net::TcpListener::bind(&bind).await?;
     pages::start_digest(app.clone());
     extra::start_alerts(app.clone());
     shutdown::serve(
         listener,
         router()
-            .layer(axum::middleware::from_fn_with_state(
-                app.clone(),
-                home_cache::render,
-            ))
-            .layer(axum::middleware::from_fn_with_state(
-                app.clone(),
-                region_limit::check,
-            ))
+            .layer(from_fn_with_state(app.clone(), home_cache::render))
+            .layer(from_fn_with_state(app.clone(), region_limit::check))
             .layer(CompressionLayer::new())
             .with_state(app),
     )

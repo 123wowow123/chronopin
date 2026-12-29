@@ -19,7 +19,7 @@ fn zone(s: &str) -> &str {
     }
 }
 pub(crate) async fn unread(app: &App, id: i32, tz: &str) -> Result<i64, StatusCode> {
-    let c = app.pool.get().await.map_err(db_error)?;
+    let c = app.db().await?;
     let r = c
         .query_one(include_str!("../sql/unread.sql"), &[&id, &zone(tz)])
         .await
@@ -51,7 +51,7 @@ pub(crate) async fn entries(
     } else {
         n.clamp(1, if kind.is_some() { 2000 } else { 100 })
     };
-    let c = app.pool.get().await.map_err(db_error)?;
+    let c = app.db().await?;
     c.query(include_str!("../sql/today.sql"), &[&id, &tz])
         .await
         .map_err(db_error)?;

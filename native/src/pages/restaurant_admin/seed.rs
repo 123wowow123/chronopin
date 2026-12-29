@@ -235,7 +235,7 @@ pub(super) async fn run(app: &App, who: i32, v: Value) -> Result<Value> {
         .map(|p| field(p, "sourceUrl").to_owned())
         .collect::<Vec<_>>();
     let (user, old) = {
-        let mut db = app.pool.get().await.map_err(db_error)?;
+        let mut db = app.db().await?;
         let tx = db.transaction().await.map_err(db_error)?;
         let user:i32=tx.query_opt(r#"SELECT id FROM "User" WHERE "utcDeletedDateTime" IS NULL AND CASE WHEN $1::integer IS NULL THEN "userName"='FoodDesk' ELSE id=$1 END"#,&[&user]).await.map_err(db_error)?.ok_or(BAD)?.get(0);
         let old = existing(&tx, &sources).await?;
@@ -275,7 +275,7 @@ pub(super) async fn run(app: &App, who: i32, v: Value) -> Result<Value> {
         .buffer_unordered(6)
         .try_collect::<HashMap<_, _>>()
         .await?;
-    let mut db = app.pool.get().await.map_err(db_error)?;
+    let mut db = app.db().await?;
     let tx = db.transaction().await.map_err(db_error)?;
     admin(&tx, who).await?;
     tx.query_one("SELECT pg_advisory_xact_lock(731906)", &[])

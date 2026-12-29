@@ -35,7 +35,7 @@ async fn inbox(State(app): State<App>, h: HeaderMap, Query(q): Query<Params>) ->
     Ok(response(S::OK, inbox_data(&app, id, &q).await?))
 }
 pub(crate) async fn inbox_data(app: &App, id: i32, q: &Params) -> Result<V> {
-    let db = app.pool.get().await.map_err(db_error)?;
+    let db = app.db().await?;
     let limit = q
         .get("limit")
         .and_then(|s| s.parse::<i64>().ok())
@@ -59,7 +59,7 @@ pub(crate) async fn people_data(app: &App, id: i32, q: &Params) -> Result<V> {
     let mut people = vec![];
     if !handle.is_empty() && handle.len() <= 256 {
         let pattern = format!("(^|[^[:alnum:]]){}", regex::escape(handle));
-        let db = app.pool.get().await.map_err(db_error)?;
+        let db = app.db().await?;
         people = to_json(
             db.query(include_str!("../sql/chat/people.sql"), &[&id, &pattern])
                 .await
@@ -85,7 +85,7 @@ pub(crate) async fn thread_data(app: &App, id: i32, other: i32, q: &Params) -> R
         .get("before")
         .and_then(|v| v.parse::<i32>().ok())
         .filter(|n| *n > 0);
-    let db = app.pool.get().await.map_err(db_error)?;
+    let db = app.db().await?;
     let r=db.query_opt(r#"SELECT json_build_object('id',id,'userName',"userName",'pictureUrl',"pictureUrl"),
  EXISTS(SELECT FROM "UserBlock" WHERE ("blockerId","blockedId") IN (($1,$2),($2,$1))) FROM "User" WHERE id=$2 AND "utcDeletedDateTime" IS NULL"#,&[&id,&other]).await.map_err(db_error)?.ok_or(MISSING)?;
     let blocked: bool = r.get(1);
@@ -155,7 +155,7 @@ async fn send(
     }
     let listing = positive(&body["listingId"]);
     let reply = positive(&body["replyToId"]);
-    let mut db = app.pool.get().await.map_err(db_error)?;
+    let mut db = app.db().await?;
     let tx = db.transaction().await.map_err(db_error)?;
     let user=tx.query_opt(r#"SELECT "emailVerifiedDateTime" IS NOT NULL OR (coalesce(email::text,'')='' AND coalesce(provider::text,'') IN ('alibaba','alibabacn')) FROM "User" WHERE id=$1 AND "utcDeletedDateTime" IS NULL FOR SHARE"#,&[&id]).await.map_err(db_error)?.ok_or(MISSING)?;
     if !user.get::<_, bool>(0) {
@@ -209,7 +209,7 @@ async fn send(
 }
 async fn mark(State(app): State<App>, h: HeaderMap, Path(other): Path<i32>) -> Result<S> {
     let id = actor(&app, &h, true).await?;
-    let db = app.pool.get().await.map_err(db_error)?;
+    let db = app.db().await?;
     if let Some(r) = db
         .query_opt(
             include_str!("../sql/chat/read.sql"),
@@ -234,7 +234,7 @@ async fn report(
         .as_str()
         .filter(|v| matches!(*v, "spam" | "harassment" | "misleading" | "other"))
         .ok_or(INVALID)?;
-    let db = app.pool.get().await.map_err(db_error)?;
+    let db = app.db().await?;
     db.query_opt(
         include_str!("../sql/chat/report.sql"),
         &[&mid, &id.min(other), &id.max(other), &id, &reason],
@@ -250,7 +250,7 @@ async fn unsend(
     Path((other, mid)): Path<(i32, i32)>,
 ) -> Result<Response> {
     let id = actor(&app, &h, true).await?;
-    let db = app.pool.get().await.map_err(db_error)?;
+    let db = app.db().await?;
     let sql = format!(
         r#"UPDATE "Message" m SET body='',images='{{}}',"utcUnsentDateTime"=now()
  FROM "Conversation" c WHERE m.id=$1 AND m."conversationId"=c.id AND c."userLowId"=$2 AND c."userHighId"=$3 AND m."senderId"=$4 AND m."utcUnsentDateTime" IS NULL RETURNING {MESSAGE}"#

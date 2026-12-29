@@ -17,7 +17,7 @@ pub(super) async fn remove_review(
 ) -> Result<S> {
     let id = actor(&app, &h, true).await?;
     let menu = item(&query)?;
-    let db = app.pool.get().await.map_err(db_error)?;
+    let db = app.db().await?;
     db.query_opt(r#"WITH removed AS (UPDATE "PinReview" SET "utcDeletedDateTime"=now() WHERE "pinId"=$1 AND "userId"=$2 AND "menuItem"=$3 AND "utcDeletedDateTime" IS NULL RETURNING id),
  photos AS (UPDATE "PinPhoto" SET "utcDeletedDateTime"=now() WHERE "reviewId" IN (SELECT id FROM removed) AND "utcDeletedDateTime" IS NULL)
  SELECT id FROM removed"#,&[&pin,&id,&menu]).await.map_err(db_error)?.ok_or(MISSING)?;
@@ -111,7 +111,7 @@ pub(super) async fn save(
             removed.push(n);
         }
     }
-    let mut db = app.pool.get().await.map_err(db_error)?;
+    let mut db = app.db().await?;
     let mut stored: Vec<String> = vec![];
     let outcome=async{
  let tx=db.transaction().await.map_err(db_error)?;

@@ -339,9 +339,6 @@ mod tests {
     }
 }
 pub(crate) async fn read_resource(app: &App, id: i32, kind: &str) -> Result<Response> {
-    let (_, sql) = RESOURCES
-        .iter()
-        .find(|(k, _)| *k == kind)
-        .ok_or(MISSING)?;
+    let (_, sql) = RESOURCES.iter().find(|(k, _)| *k == kind).ok_or(MISSING)?;
     pin_data(app, id, kind, sql).await
 }

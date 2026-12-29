@@ -22,7 +22,7 @@ mod forecasts {
 }
 async fn industry(State(app): State<App>, h: HeaderMap, Json(v): Json<V>) -> Result<Json<V>> {
     let id = actor(&app, &h, true).await?;
-    let mut db = app.pool.get().await.map_err(db_error)?;
+    let mut db = app.db().await?;
     let tx = db.transaction().await.map_err(db_error)?;
     if !crate::author::rights(&tx, id, false).await? {
         return Err(S::FORBIDDEN);
@@ -64,7 +64,7 @@ mod values;
 use values::required;
 async fn segments(State(app): State<App>, h: HeaderMap, Json(v): Json<V>) -> Result<Json<V>> {
     let by = actor(&app, &h, true).await?;
-    let mut db = app.pool.get().await.map_err(db_error)?;
+    let mut db = app.db().await?;
     let tx = db.transaction().await.map_err(db_error)?;
     if !crate::author::rights(&tx, by, false).await? {
         return Err(S::FORBIDDEN);
@@ -123,7 +123,7 @@ async fn company(
     Json(b): Json<V>,
 ) -> Result<Json<V>> {
     let by = actor(&app, &h, true).await?;
-    let mut db = app.pool.get().await.map_err(db_error)?;
+    let mut db = app.db().await?;
     let tx = db.transaction().await.map_err(db_error)?;
     if !crate::author::rights(&tx, by, false).await? {
         return Err(S::FORBIDDEN);

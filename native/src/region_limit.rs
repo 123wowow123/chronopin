@@ -21,16 +21,6 @@ struct Ranges {
 static RANGES: LazyLock<Ranges> = LazyLock::new(|| {
     serde_json::from_str(include_str!("data/china_ranges.json")).expect("APNIC range table")
 });
-static PROXIES: LazyLock<Vec<IpAddr>> = LazyLock::new(|| {
-    std::env::var("CHRONOPIN_TRUSTED_PROXIES")
-        .unwrap_or_default()
-        .split(',')
-        .filter_map(|s| s.trim().parse().ok())
-        .collect()
-});
-pub(crate) fn visitor(peer: IpAddr, headers: &HeaderMap) -> IpAddr {
-    crate::extra::client_ip(peer.to_canonical(), headers, &PROXIES).to_canonical()
-}
 static CRAWLER: LazyLock<regex::Regex> = LazyLock::new(|| {
     regex::Regex::new(include_str!("data/exempt_crawlers.txt")).expect("Crawler regex")
 });
@@ -202,7 +192,7 @@ pub async fn check(State(app): State<App>, req: Request, next: Next) -> Response
     if req.method() == Method::GET
         && let Some(ConnectInfo(peer)) = req.extensions().get::<ConnectInfo<SocketAddr>>()
     {
-        let ip = visitor(peer.ip(), req.headers());
+        let ip = crate::client_ip::canonical(peer.ip(), req.headers());
         if contains(ip)
             && limited(req.uri().path(), req.headers())
             && !exempt(&app, req.headers()).await

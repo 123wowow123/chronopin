@@ -7,7 +7,6 @@ use axum::{
 use base64::engine::general_purpose::URL_SAFE_NO_PAD;
 use chrono::NaiveDate;
 use serde_json::Value as V;
-use std::io::Read;
 const BAD: StatusCode = StatusCode::UNPROCESSABLE_ENTITY;
 const FORBIDDEN: StatusCode = StatusCode::FORBIDDEN;
 pub(super) fn routes() -> Router<App> {
@@ -126,38 +125,16 @@ fn unique(e: tokio_postgres::Error) -> (StatusCode, V) {
     };
     (StatusCode::CONFLICT, body)
 }
-pub(super) fn random<const N: usize>() -> Result<[u8; N]> {
-    let mut raw = [0; N];
-    std::fs::File::open("/dev/urandom")
-        .and_then(|mut f| f.read_exact(&mut raw))
-        .map_err(|_| OFF)?;
-    Ok(raw)
-}
-async fn hash(raw: String) -> Result<(String, String)> {
-    let salt = random::<16>()?;
-    tokio::task::spawn_blocking(move || {
-        let mut key = [0; 64];
-        pbkdf2::pbkdf2_hmac::<sha2::Sha512>(raw.as_bytes(), &salt, 210000, &mut key);
-        (
-            format!("pbkdf2$210000${}", STANDARD.encode(key)),
-            STANDARD.encode(salt),
-        )
-    })
-    .await
-    .map_err(|_| OFF)
-}
 async fn available(State(app): State<App>, Json(v): Json<V>) -> Result<Response> {
     let name = v["handle"].as_str().unwrap_or("");
-    let db = app.pool.get().await.map_err(db_error)?;
+    let db = app.db().await?;
     let free=db.query_opt(r#"SELECT 1 FROM "User" WHERE "userName"=$1::text::citext AND "utcDeletedDateTime" IS NULL"#,&[&name]).await.map_err(db_error)?.is_none();
     Ok(respond(StatusCode::OK, json!({"available":free})))
 }
 async fn admin(app: &App, h: &HeaderMap, write: bool) -> Result<i32> {
     let id = actor(app, h, write).await?;
-    app.pool
-        .get()
-        .await
-        .map_err(db_error)?
+    app.db()
+        .await?
         .query_opt(
             r#"SELECT 1 FROM "User" WHERE id=$1 AND role='admin' AND "utcDeletedDateTime" IS NULL"#,
             &[&id],
@@ -169,7 +146,7 @@ async fn admin(app: &App, h: &HeaderMap, write: bool) -> Result<i32> {
 }
 async fn all(State(app): State<App>, h: HeaderMap) -> Result<Response> {
     admin(&app, &h, false).await?;
-    let db = app.pool.get().await.map_err(db_error)?;
+    let db = app.db().await?;
     let rows=db.query(r#"SELECT row_to_json(r) FROM (SELECT id,"userName","firstName","lastName",birthday,phone,about,email,role,provider,"pictureUrl","defaultFilterSpanPreference","themePreference","localePreference","showCardStockPrices","remindBeforeStart","locationLatitude","locationLongitude","locationName","locationFromDevice","emailVerifiedDateTime" FROM "User" WHERE "utcDeletedDateTime" IS NULL ORDER BY id) r"#,&[]).await.map_err(db_error)?;
     Ok(respond(
         StatusCode::OK,
@@ -178,7 +155,7 @@ async fn all(State(app): State<App>, h: HeaderMap) -> Result<Response> {
 }
 async fn remove(State(app): State<App>, h: HeaderMap, Path(id): Path<i32>) -> Result<StatusCode> {
     let by = admin(&app, &h, true).await?;
-    let db = app.pool.get().await.map_err(db_error)?;
+    let db = app.db().await?;
     db.execute(r#"UPDATE "User" SET "utcDeletedDateTime"=now() WHERE id=$1 AND "utcDeletedDateTime" IS NULL AND EXISTS(SELECT FROM "User" WHERE id=$2 AND role='admin' AND "utcDeletedDateTime" IS NULL)"#,&[&id,&by]).await.map_err(db_error)?;
     Ok(StatusCode::NO_CONTENT)
 }
@@ -202,7 +179,7 @@ async fn create(app: &App, mut v: V, by: Option<i32>) -> std::result::Result<Cre
     let fail = |s| (s, invalid("save", "Could not save account."));
     let generated = by.is_some() && v["password"].is_null();
     let raw = if generated {
-        URL_SAFE_NO_PAD.encode(random::<15>().map_err(fail)?)
+        URL_SAFE_NO_PAD.encode(crate::random::bytes::<15>().map_err(fail)?)
     } else {
         v["password"].as_str().unwrap_or("").to_owned()
     };
@@ -232,8 +209,12 @@ async fn create(app: &App, mut v: V, by: Option<i32>) -> std::result::Result<Cre
         ));
     }
     let verified = by.is_some() && v["emailVerified"] != false;
-    let (hash, salt) = hash(raw.clone()).await.map_err(fail)?;
-    let mut db = app.pool.get().await.map_err(|e| fail(db_error(e)))?;
+    let password = raw.clone();
+    let (hash, salt) = tokio::task::spawn_blocking(move || hash_password(&password))
+        .await
+        .map_err(|_| fail(OFF))?
+        .map_err(fail)?;
+    let mut db = app.db().await.map_err(fail)?;
     let tx = db.transaction().await.map_err(unique)?;
     if let Some(admin) = by {
         tx.query_opt(r#"SELECT 1 FROM "User" WHERE id=$1 AND role='admin' AND "utcDeletedDateTime" IS NULL FOR SHARE"#,&[&admin]).await.map_err(unique)?.ok_or_else(||fail(FORBIDDEN))?;
@@ -261,7 +242,7 @@ async fn signup(
         return Err(FORBIDDEN);
     }
     app.secret.as_ref().ok_or(OFF)?;
-    let ip = crate::region_limit::visitor(peer.ip(), &h);
+    let ip = crate::client_ip::canonical(peer.ip(), &h);
     throttle::claim(&app, "signup", &ip.to_string(), 15, 3600).await?;
     let created = match create(&app, v, None).await {
         Ok(c) => c,
@@ -303,7 +284,7 @@ async fn edit(State(app): State<App>, h: HeaderMap, Json(mut v): Json<V>) -> Res
     if let Err(e) = normalize(&mut v, false) {
         return Ok(respond(BAD, e));
     }
-    let db = app.pool.get().await.map_err(db_error)?;
+    let db = app.db().await?;
     let row=db.query_opt(r#"WITH old AS (SELECT id,email FROM "User" WHERE id=$1 AND "utcDeletedDateTime" IS NULL FOR UPDATE)
  UPDATE "User" u SET "userName"=coalesce(($2::jsonb->>'userName')::citext,u."userName"),
  "firstName"=coalesce($2->>'firstName',u."firstName"),"lastName"=coalesce($2->>'lastName',u."lastName"),
@@ -402,7 +383,7 @@ fn queue(app: &App, id: i32, email: &V) {
 }
 async fn resend(State(app): State<App>, h: HeaderMap) -> Result<Response> {
     let id = actor(&app, &h, true).await?;
-    let db = app.pool.get().await.map_err(db_error)?;
+    let db = app.db().await?;
     let row=db.query_opt(r#"SELECT email::text,"emailVerifiedDateTime" IS NOT NULL FROM "User" WHERE id=$1 AND "utcDeletedDateTime" IS NULL"#,&[&id]).await.map_err(db_error)?.ok_or(StatusCode::UNAUTHORIZED)?;
     drop(db);
     let email = row.get::<_, Option<String>>(0).unwrap_or_default();
@@ -442,7 +423,7 @@ async fn verify(
     );
     let status = match result {
         Ok(data) if data.claims.purpose == "verify-email" && data.claims.id > 0 => {
-            let db = app.pool.get().await.map_err(db_error)?;
+            let db = app.db().await?;
             let n=db.execute(r#"UPDATE "User" SET "emailVerifiedDateTime"=coalesce("emailVerifiedDateTime",now()) WHERE id=$1 AND email=$2::text::citext AND "utcDeletedDateTime" IS NULL"#,&[&data.claims.id,&data.claims.email]).await.map_err(db_error)?;
             if n == 1 { "ok" } else { "invalid" }
         }

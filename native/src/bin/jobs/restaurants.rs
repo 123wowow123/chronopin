@@ -199,6 +199,13 @@ use std::collections::HashMap;
 struct App {
     pool: deadpool_postgres::Pool,
 }
+
+impl App {
+    async fn db(&self) -> Result<deadpool_postgres::Object> {
+        self.pool.get().await.map_err(db_error)
+    }
+}
+
 #[path = "../../pages/restaurant_admin/seed.rs"]
 mod seed;
 fn esc(text: &str) -> String {

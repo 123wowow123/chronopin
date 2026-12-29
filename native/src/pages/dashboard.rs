@@ -298,7 +298,7 @@ async fn page(
         .iter()
         .find(|r| uri.path().strip_prefix("/admin/") == Some(r.path))
         .ok_or(MISSING)?;
-    let mut db = app.pool.get().await.map_err(db_error)?;
+    let mut db = app.db().await?;
     let tx = db
         .build_transaction()
         .read_only(true)

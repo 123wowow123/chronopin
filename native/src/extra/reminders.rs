@@ -112,7 +112,7 @@ async fn deliver(app: &App, notices: Vec<Notice>) {
         .await;
 }
 async fn due(app: &App) -> Result<()> {
-    let db = app.pool.get().await.map_err(db_error)?;
+    let db = app.db().await?;
     let rows = db
         .query(include_str!("reminders.sql"), &[])
         .await
@@ -170,7 +170,7 @@ async fn update(app: &App, r: &tokio_postgres::Row, now: &V) -> Result<Option<No
     ) else {
         return Ok(None);
     };
-    let db = app.pool.get().await.map_err(db_error)?;
+    let db = app.db().await?;
     let won = db
         .query_opt(CLAIM, &[&id, &r.get::<_, &str>(9), &base, &next, &movement])
         .await
@@ -190,7 +190,7 @@ async fn update(app: &App, r: &tokio_postgres::Row, now: &V) -> Result<Option<No
     )))
 }
 async fn moves(app: &App) -> Result<()> {
-    let db = app.pool.get().await.map_err(db_error)?;
+    let db = app.db().await?;
     let rows = db
         .query(include_str!("eligible.sql"), &[])
         .await
@@ -221,7 +221,7 @@ async fn moves(app: &App) -> Result<()> {
     Ok(())
 }
 async fn searches(app: &App) -> Result<()> {
-    let db = app.pool.get().await.map_err(db_error)?;
+    let db = app.db().await?;
     let rows = db
         .query(
             r#"SELECT s.id,s."userId",s.query,s."utcLastCheckedDateTime",now(),s.xmin::text

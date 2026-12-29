@@ -13,7 +13,7 @@ fn valid(opts: &V) -> bool {
             .is_none_or(|v| v.is_boolean() || v.as_array().is_some_and(|a| a.iter().all(V::is_i64)))
 }
 async fn sync(app: &App, uid: i32, id: i32) -> Result<Vec<V>> {
-    let mut db = app.pool.get().await.map_err(db_error)?;
+    let mut db = app.db().await?;
     let tx = db.transaction().await.map_err(db_error)?;
     admin(&tx, uid).await?;
     sync_tx(&tx, id).await?;
@@ -33,10 +33,8 @@ async fn ingest(
     let version = src["wikiVersion"].as_i64().ok_or(BAD)? as i32;
     let url = txt(src, "url");
     let row = app
-        .pool
-        .get()
-        .await
-        .map_err(db_error)?
+        .db()
+        .await?
         .query_one(
             r#"SELECT text,"textHash" FROM "Source" WHERE id=$1"#,
             &[&sid],
@@ -63,7 +61,7 @@ async fn ingest(
     } else {
         None
     };
-    let mut db = app.pool.get().await.map_err(db_error)?;
+    let mut db = app.db().await?;
     let tx = db.transaction().await.map_err(db_error)?;
     admin(&tx, uid).await?;
     if tx.query_opt(r#"SELECT 1 FROM "Source" s JOIN "PinSource" l ON s.id=l."sourceId" WHERE s.id=$1 AND s."wikiVersion"=$2 AND l."pinId"=$3 AND l."utcRemovedDateTime" IS NULL FOR UPDATE OF s"#,&[&sid,&version,&pin]).await.map_err(db_error)?.is_none(){return Ok("skipped")}
@@ -103,10 +101,8 @@ async fn compose(
         .map(|r| json!({"url":r["url"],"wiki":r["wiki"]}))
         .collect::<Vec<_>>();
     let data = app
-        .pool
-        .get()
-        .await
-        .map_err(db_error)?
+        .db()
+        .await?
         .query_one(
             r#"SELECT title,"longFormSummary" FROM "Pin" WHERE id=$1"#,
             &[&id],
@@ -127,7 +123,7 @@ async fn compose(
         };
         Some(article)
     };
-    let mut db = app.pool.get().await.map_err(db_error)?;
+    let mut db = app.db().await?;
     let tx = db.transaction().await.map_err(db_error)?;
     admin(&tx, uid).await?;
     if tx.query_opt(r#"SELECT 1 FROM "Pin" WHERE id=$1 AND "utcDeletedDateTime" IS NULL AND title=$2 AND "longFormSummary" IS NOT DISTINCT FROM $3 FOR UPDATE"#,&[&id,&title,&previous]).await.map_err(db_error)?.is_none(){return Ok(false)}

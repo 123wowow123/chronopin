@@ -579,7 +579,7 @@ async fn run() -> Result<()> {
         "duplicates:suggest" | "duplicates:verify" | "duplicates:feed" | "suggestions:review" => {
             sources::run(&mut db, &root, command, args).await?
         }
-        "markets:photo-batch" => sources::photo_gaps::batch(&db,args).await?,
+        "markets:photo-batch" => sources::photo_gaps::batch(&db, args).await?,
         "markets:photo-gaps" | "markets:photo-ids" => {
             sources::photo_gaps::run(&db, command, args).await?
         }

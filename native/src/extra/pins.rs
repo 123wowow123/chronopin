@@ -46,7 +46,7 @@ async fn subthread(State(app): State<App>, h: HeaderMap, Path(id): Path<i32>) ->
 }
 async fn sentiments(State(app): State<App>, h: HeaderMap) -> Result<Response> {
     let viewer = actor(&app, &h, false).await?;
-    let db = app.pool.get().await.map_err(db_error)?;
+    let db = app.db().await?;
     if db.query_opt(r#"SELECT 1 FROM "User" WHERE id=$1 AND role IN ('user','admin') AND "utcDeletedDateTime" IS NULL"#,&[&viewer]).await.map_err(db_error)?.is_none(){return Err(S::FORBIDDEN)}
     let result = db
         .query(include_str!("sentiments.sql"), &[])
@@ -183,7 +183,7 @@ fn order(nodes: Vec<Node>) -> Vec<(i32, i32, bool)> {
     result
 }
 pub(super) async fn thread_order(app: &App, id: i32) -> Result<Vec<(i32, i32, bool)>> {
-    let db = app.pool.get().await.map_err(db_error)?;
+    let db = app.db().await?;
     let sql = concat!(include_str!("thread.sql"), " ORDER BY start,id");
     let mut nodes = vec![];
     for row in db.query(sql, &[&id]).await.map_err(db_error)? {
@@ -292,7 +292,7 @@ async fn thumbnails(app: &App, list: &mut [V], lang: Option<&str>) -> Result<()>
             obj.insert("hasMarket".into(), market.into());
         }
     }
-    let db = app.pool.get().await.map_err(db_error)?;
+    let db = app.db().await?;
     crate::timeline::translate(&db, list, &ids, lang).await
 }
 async fn highlights(

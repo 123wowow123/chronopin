@@ -103,7 +103,7 @@ async fn apple_provider_cycle() {
         redis: None,
         secret: Some(
             URL_SAFE_NO_PAD
-                .encode(account::random::<32>().unwrap())
+                .encode(crate::random::bytes::<32>().unwrap())
                 .into(),
         ),
     };
@@ -163,7 +163,7 @@ async fn apple_provider_cycle() {
         .build()
         .unwrap();
 
-    let seed = URL_SAFE_NO_PAD.encode(account::random::<12>().unwrap());
+    let seed = URL_SAFE_NO_PAD.encode(crate::random::bytes::<12>().unwrap());
     let email = format!("{seed}@example.invalid");
     let db = app.pool.get().await.unwrap();
     let existing:i32=db.query_one(r#"INSERT INTO "User"("userName",email,"firstName","lastName") VALUES ($1::text::citext,$2::text::citext,'Original','Name') RETURNING id"#,&[&format!("@local{seed}"),&email]).await.unwrap().get(0);

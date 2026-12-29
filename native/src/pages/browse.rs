@@ -158,7 +158,7 @@ pub(super) fn routes() -> Router<App> {
 // Keep only short summaries on the home page. Fetch images for the twelve
 // selected pins after ranking so the thumbnail join cannot inflate counts.
 pub(super) async fn sidebar(app: &App) -> Result<String> {
-    let db = app.pool.get().await.map_err(db_error)?;
+    let db = app.db().await?;
     let sql = r#"WITH ranked AS (
       (SELECT p.id, 1 AS group_id, count(*) AS hits FROM "PinView" v JOIN "Pin" p ON p.id=v."pinId"
        WHERE p."utcDeletedDateTime" IS NULL AND v.day >= current_date - 2 GROUP BY p.id ORDER BY hits DESC, p.id DESC LIMIT 6)
@@ -213,7 +213,7 @@ pub(super) async fn entries(app: &App, kind: &str) -> Result<Vec<Entry>> {
         }
         _ => return Err(MISSING),
     };
-    let db = app.pool.get().await.map_err(db_error)?;
+    let db = app.db().await?;
     let mut names = std::collections::HashSet::new();
     Ok(db
         .query(sql, &[])
@@ -321,7 +321,7 @@ async fn history(
         date.pred_opt().unwrap().format("%m-%d"),
         date.succ_opt().unwrap().format("%m-%d")
     );
-    let db = app.pool.get().await.map_err(db_error)?;
+    let db = app.db().await?;
     let rows=db.query(r#"SELECT id FROM (SELECT id,"utcStartDateTime",row_number() OVER (PARTITION BY extract(year FROM "utcStartDateTime") ORDER BY id) n FROM "Pin" WHERE "utcDeletedDateTime" IS NULL AND to_char("utcStartDateTime" AT TIME ZONE 'UTC','MM-DD')=$1 AND "utcStartDateTime"<date_trunc('year',now())) p WHERE n<=4 ORDER BY "utcStartDateTime" DESC LIMIT 60"#,&[&day]).await.map_err(db_error)?;
     drop(db);
     let ids = rows.into_iter().map(|row| row.get(0)).collect::<Vec<_>>();
@@ -344,7 +344,7 @@ async fn forecast(State(app): State<App>, Path(slug): Path<String>) -> Result<Ht
         .find(|e| e.slug == slug)
         .ok_or(MISSING)?
         .name;
-    let db = app.pool.get().await.map_err(db_error)?;
+    let db = app.db().await?;
     let rows=db.query(r#"SELECT row_to_json(f) FROM (SELECT title, note, prefix, suffix, projection, snapshot, earlier, sources FROM "IndustryForecast" WHERE industry=$1 ORDER BY id) f"#,&[&industry]).await.map_err(db_error)?;
     let mut body = format!(
         r#"<section class="prose"><a href="/forecasts">← Forecasts</a><h1>{} forecasts</h1>"#,

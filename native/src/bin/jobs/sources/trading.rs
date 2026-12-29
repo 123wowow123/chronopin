@@ -2,7 +2,7 @@ use super::*;
 use chrono::{TimeZone, Timelike};
 use chrono_tz::America::New_York;
 include!("odds.rs");
-pub(super) fn ref_key(m:&Market)->(&'static str,String) {
+pub(super) fn ref_key(m: &Market) -> (&'static str, String) {
     (m.source, m.key.clone())
 }
 // Daily highs, lows and volume are consumed by the HTTP charts.

@@ -41,7 +41,7 @@ fn timestamp(v: &mut V, field: &str) {
     }
 }
 async fn rows(app: &App, sql: &str, args: &[&(dyn ToSql + Sync)]) -> Result<Vec<V>> {
-    let db = app.pool.get().await.map_err(db_error)?;
+    let db = app.db().await?;
     let query = format!("SELECT row_to_json(r) FROM ({sql}) r");
     let stmt = db.prepare_cached(&query).await.map_err(db_error)?;
     db.query(&stmt, args)
@@ -53,7 +53,7 @@ async fn rows(app: &App, sql: &str, args: &[&(dyn ToSql + Sync)]) -> Result<Vec<
 }
 mod alerts;
 mod reminders;
-pub(crate) use reminders::{start_alerts,notify_tickers};
+pub(crate) use reminders::{notify_tickers, start_alerts};
 mod autocomplete;
 mod calendar;
 mod commerce;
@@ -81,7 +81,7 @@ pub(crate) use thread::welcome_thread;
 mod transcript;
 mod valuation;
 mod weather;
-pub(crate) use weather::{client_ip,geo_code,language_country};
+pub(crate) use weather::{geo_code, language_country};
 mod wiki;
 pub(crate) use wiki::preference::rebuild as rebuild_user_wiki;
 pub fn routes() -> Router<App> {

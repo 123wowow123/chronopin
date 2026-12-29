@@ -36,7 +36,7 @@ const STATUS: &str = r#"SELECT row_to_json(r) FROM (SELECT
  (SELECT max("utcBuiltDateTime")::text FROM "GovWiki") AS "wikisBuilt") r"#;
 async fn status(State(app): State<App>, h: HeaderMap) -> Result<Response> {
     let id = actor(&app, &h, false).await?;
-    let mut db = app.pool.get().await.map_err(db_error)?;
+    let mut db = app.db().await?;
     let tx = db.transaction().await.map_err(db_error)?;
     operations::admin(&tx, id).await?;
     let v: Value = tx.query_one(STATUS, &[]).await.map_err(db_error)?.get(0);
@@ -155,7 +155,7 @@ fn edits(v: &Value) -> Result<()> {
 }
 async fn edit(State(app): State<App>, h: HeaderMap, Json(v): Json<Value>) -> Result<Json<Value>> {
     let id = actor(&app, &h, true).await?;
-    let mut db = app.pool.get().await.map_err(db_error)?;
+    let mut db = app.db().await?;
     let tx = db.transaction().await.map_err(db_error)?;
     operations::admin(&tx, id).await?;
     edits(&v)?;
@@ -216,7 +216,7 @@ async fn edit(State(app): State<App>, h: HeaderMap, Json(v): Json<Value>) -> Res
     ))
 }
 async fn sectors(app: App, kinds: Vec<&'static str>) -> Result<()> {
-    let mut db = app.pool.get().await.map_err(db_error)?;
+    let mut db = app.db().await?;
     committee::refresh(&mut db, false, true, false, false, None)
         .await
         .map_err(db_error)?;
@@ -230,7 +230,7 @@ async fn sectors(app: App, kinds: Vec<&'static str>) -> Result<()> {
 async fn refresh(State(app): State<App>, h: HeaderMap, Json(v): Json<Value>) -> Result<Response> {
     static RUNNING: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
     let id = actor(&app, &h, true).await?;
-    let mut db = app.pool.get().await.map_err(db_error)?;
+    let mut db = app.db().await?;
     let tx = db.transaction().await.map_err(db_error)?;
     operations::admin(&tx, id).await?;
     tx.commit().await.map_err(db_error)?;

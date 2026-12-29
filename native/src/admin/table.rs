@@ -229,7 +229,7 @@ async fn access(
 ) -> Result<Response> {
     let write = method != Method::GET;
     let id = actor(&app, &h, write).await?;
-    let mut db = app.pool.get().await.map_err(db_error)?;
+    let mut db = app.db().await?;
     let tx = db.transaction().await.map_err(db_error)?;
     if !crate::author::rights(&tx, id, false).await? {
         return Err(FORBID);

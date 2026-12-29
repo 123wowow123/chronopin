@@ -50,7 +50,7 @@ async fn submit(
 ) -> Result<Response> {
     let uid = actor(&app, &h, true).await?;
     let (text, source) = fields(&v)?;
-    let mut db = app.pool.get().await.map_err(db_error)?;
+    let mut db = app.db().await?;
     let tx = db.transaction().await.map_err(db_error)?;
     let admin=tx.query_opt(r#"SELECT role='admin' FROM "User" WHERE id=$1 AND "utcDeletedDateTime" IS NULL FOR UPDATE"#,&[&uid]).await.map_err(db_error)?.ok_or(S::UNAUTHORIZED)?.try_get::<_,bool>(0).map_err(db_error)?;
     tx.query_opt(PIN, &[&pin])
@@ -65,10 +65,8 @@ async fn submit(
 }
 async fn pairs(State(app): State<App>, h: HeaderMap, Path(pin): Path<i32>) -> Result<Response> {
     let uid = actor(&app, &h, false).await?;
-    app.pool
-        .get()
-        .await
-        .map_err(db_error)?
+    app.db()
+        .await?
         .query_opt(PIN, &[&pin])
         .await
         .map_err(db_error)?
@@ -91,7 +89,7 @@ async fn decide(
         .as_str()
         .filter(|s| matches!(*s, "confirmed" | "rejected"))
         .ok_or(BAD)?;
-    let mut db = app.pool.get().await.map_err(db_error)?;
+    let mut db = app.db().await?;
     let tx = db.transaction().await.map_err(db_error)?;
     let (lo, hi) = (a.min(b), a.max(b));
     let allowed=tx.query_opt(r#"SELECT coalesce($3 IN (p."userId",q."userId"),false) OR EXISTS(SELECT 1 FROM "User" WHERE id=$3 AND role='admin' AND "utcDeletedDateTime" IS NULL)

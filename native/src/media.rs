@@ -1,4 +1,4 @@
-use crate::{App, author::rights, db_error, social::actor};
+use crate::{App, author::rights, db_error, random::uuid, social::actor};
 use axum::{
     Json, Router,
     extract::{DefaultBodyLimit, Multipart, Path, State},
@@ -14,7 +14,7 @@ use object_store::{
 use serde_json::{Value as V, json};
 use std::{
     collections::HashMap,
-    io::{Cursor, Read},
+    io::Cursor,
     sync::{Arc, OnceLock},
 };
 type Result<T> = std::result::Result<T, S>;
@@ -119,23 +119,6 @@ pub(crate) async fn discard(name: &str) {
         let _ = s.delete(&key(name)).await;
     }
 }
-pub(crate) fn uuid() -> Result<String> {
-    let mut bytes = [0; 16];
-    std::fs::File::open("/dev/urandom")
-        .and_then(|mut f| f.read_exact(&mut bytes))
-        .map_err(|_| OFF)?;
-    bytes[6] = (bytes[6] & 15) | 64;
-    bytes[8] = (bytes[8] & 63) | 128;
-    let s = hex::encode(bytes);
-    Ok(format!(
-        "{}-{}-{}-{}-{}",
-        &s[..8],
-        &s[8..12],
-        &s[12..16],
-        &s[16..20],
-        &s[20..]
-    ))
-}
 pub(crate) struct Media {
     pub(crate) bytes: Vec<u8>,
     pub(crate) mime: &'static str,
@@ -216,7 +199,7 @@ pub(crate) fn image_data(bytes: Vec<u8>, purpose: &str) -> Result<Media> {
     })
 }
 async fn avatar(app: &App, id: i32, name: Option<&str>) -> Result<()> {
-    let db = app.pool.get().await.map_err(db_error)?;
+    let db = app.db().await?;
     let row=db.query_opt(r#"WITH old AS (SELECT id,"pictureUrl" FROM "User" WHERE id=$1 AND "utcDeletedDateTime" IS NULL FOR UPDATE)
  UPDATE "User" u SET "pictureUrl"=$2,"utcUpdatedDateTime"=now() FROM old WHERE u.id=old.id RETURNING old."pictureUrl""#,&[&id,&name]).await.map_err(db_error)?.ok_or(MISSING)?;
     drop(db);
@@ -268,7 +251,7 @@ async fn upload(
         "/api/messages/media" => "message",
         _ => "photo",
     };
-    let mut db = app.pool.get().await.map_err(db_error)?;
+    let mut db = app.db().await?;
     let tx = db.transaction().await.map_err(db_error)?;
     let admin = rights(&tx, id, purpose != "avatar").await?;
     tx.commit().await.map_err(db_error)?;
@@ -378,7 +361,7 @@ async fn upload(
         .map_err(|_| OFF)?;
     let result=async{
  if let Some((pin,tags,caption,stars))=prepared{
- let mut db=app.pool.get().await.map_err(db_error)?;
+ let mut db=app.db().await?;
  let tx=db.transaction().await.map_err(db_error)?;
  tx.query_opt(r#"SELECT id FROM "Pin" WHERE id=$1 AND "utcDeletedDateTime" IS NULL FOR SHARE"#,&[&pin]).await.map_err(db_error)?.ok_or(MISSING)?;
  tx.query_one("SELECT pg_advisory_xact_lock(4490,$1)",&[&id]).await.map_err(db_error)?;
@@ -406,7 +389,7 @@ async fn remove(
     Path((pin, photo)): Path<(i32, i32)>,
 ) -> Result<S> {
     let id = actor(&app, &h, true).await?;
-    let db = app.pool.get().await.map_err(db_error)?;
+    let db = app.db().await?;
     if db.execute(r#"UPDATE "PinPhoto" SET "utcDeletedDateTime"=now() WHERE id=$1 AND "pinId"=$2 AND "utcDeletedDateTime" IS NULL AND ("userId"=$3 OR EXISTS(SELECT FROM "User" WHERE id=$3 AND role='admin' AND "utcDeletedDateTime" IS NULL))"#,&[&photo,&pin,&id]).await.map_err(db_error)?==0{return Err(MISSING)}
     Ok(S::NO_CONTENT)
 }
@@ -427,7 +410,7 @@ async fn flag(
     let note = v["note"]
         .as_str()
         .map(|s| s.trim().chars().take(500).collect::<String>());
-    let mut db = app.pool.get().await.map_err(db_error)?;
+    let mut db = app.db().await?;
     let tx = db.transaction().await.map_err(db_error)?;
     tx.query_opt(r#"SELECT id FROM "PinPhoto" WHERE id=$1 AND "pinId"=$2 AND "userId"<>$3 AND "utcDeletedDateTime" IS NULL FOR UPDATE"#,&[&photo,&pin,&id]).await.map_err(db_error)?.ok_or(MISSING)?;
     tx.execute(r#"INSERT INTO "PinPhotoFlag"("photoId","userId",reason,note) VALUES($1,$2,$3,$4) ON CONFLICT ("photoId","userId") DO UPDATE SET reason=excluded.reason,note=excluded.note,"utcResolvedDateTime"=NULL"#,&[&photo,&id,&reason,&note]).await.map_err(db_error)?;
@@ -443,7 +426,7 @@ async fn react(
 ) -> Result<Response> {
     let id = actor(&app, &h, true).await?;
     let reaction = v.get("reaction").ok_or(BAD)?;
-    let mut db = app.pool.get().await.map_err(db_error)?;
+    let mut db = app.db().await?;
     let tx = db.transaction().await.map_err(db_error)?;
     tx.query_opt(r#"SELECT id FROM "PinPhoto" WHERE id=$1 AND "pinId"=$2 AND "utcDeletedDateTime" IS NULL AND status='visible' FOR SHARE"#,&[&photo,&pin]).await.map_err(db_error)?.ok_or(MISSING)?;
     if reaction.is_null() {

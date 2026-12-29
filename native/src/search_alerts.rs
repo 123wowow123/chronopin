@@ -155,7 +155,7 @@ const SUGGEST: &str = r#"SELECT name::text,count(*) FROM "PinTagView" WHERE "pin
 async fn names(State(app): State<App>, h: HeaderMap, Query(q): Query<Params>) -> Result<Response> {
     if let Some(raw) = q.get("suggest") {
         let id = actor(&app, &h, false).await?;
-        let mut db = app.pool.get().await.map_err(db_error)?;
+        let mut db = app.db().await?;
         let tx = db.transaction().await.map_err(db_error)?;
         let user = tx
             .query_opt(VERIFICATION, &[&id])
@@ -181,7 +181,7 @@ async fn names(State(app): State<App>, h: HeaderMap, Query(q): Query<Params>) ->
         tx.commit().await.map_err(db_error)?;
         return Ok((PRIVATE, Json(json!({"name":name}))).into_response());
     }
-    let db = app.pool.get().await.map_err(db_error)?;
+    let db = app.db().await?;
     let mut out = json!({});
     for row in db.query(LIST_NAMES, &[]).await.map_err(db_error)? {
         let key: &str = row.try_get(0).map_err(db_error)?;
@@ -195,7 +195,7 @@ const NAME_UPSERT: &str = r#"INSERT INTO "SavedSearch" AS s ("query",name,"userI
 
 async fn rename(State(app): State<App>, h: HeaderMap, bytes: Bytes) -> Result<Response> {
     let id = actor(&app, &h, true).await?;
-    let mut db = app.pool.get().await.map_err(db_error)?;
+    let mut db = app.db().await?;
     let tx = db.transaction().await.map_err(db_error)?;
     let user = tx
         .query_opt(VERIFICATION, &[&id])
@@ -271,7 +271,7 @@ fn alert(row: Row) -> Result<V> {
 async fn alerts(State(app): State<App>, h: HeaderMap, Query(q): Query<Params>) -> Result<Response> {
     let id = actor(&app, &h, false).await?;
     let query = q.get("q").map(|s| normalize(s));
-    let db = app.pool.get().await.map_err(db_error)?;
+    let db = app.db().await?;
     let searches = db
         .query(ALERTS, &[&id, &query])
         .await
@@ -306,7 +306,7 @@ async fn save(State(app): State<App>, h: HeaderMap, bytes: Bytes) -> Result<Resp
     let label = label(&v["label"])?;
     let bell = v["notifyBell"] != false;
     let digest = v["notifyDigest"] != false;
-    let mut db = app.pool.get().await.map_err(db_error)?;
+    let mut db = app.db().await?;
     let tx = db.transaction().await.map_err(db_error)?;
     // Serialize creates per reader. Two concurrent saves at 19 searches must
     // not both pass the limit check. Editing a search at the limit is allowed.
@@ -355,7 +355,7 @@ async fn update(
     let bell = boolean(&v, "notifyBell")?;
     let digest = boolean(&v, "notifyDigest")?;
     let id = positive(&id)?;
-    let db = app.pool.get().await.map_err(db_error)?;
+    let db = app.db().await?;
     let saved = db
         .query_opt(UPDATE, &[&id, &user, &present, &label, &bell, &digest])
         .await
@@ -366,7 +366,7 @@ async fn update(
 async fn remove(State(app): State<App>, h: HeaderMap, Path(id): Path<String>) -> Result<S> {
     let user = actor(&app, &h, true).await?;
     let id = positive(&id)?;
-    let db = app.pool.get().await.map_err(db_error)?;
+    let db = app.db().await?;
     if db.execute(DELETE, &[&id, &user]).await.map_err(db_error)? == 0 {
         return Err(S::NOT_FOUND);
     }

@@ -25,7 +25,7 @@ async fn opt_out(
         .get("token")
         .and_then(|s| subscriber(s, app.secret.as_deref()?));
     let (status, title, text) = if let Some(id) = user {
-        let db = app.pool.get().await.map_err(db_error)?;
+        let db = app.db().await?;
         db.execute(r#"INSERT INTO "DigestSubscription" ("userId",enabled) VALUES($1,false) ON CONFLICT ("userId") DO UPDATE SET enabled=false,"utcUpdatedDateTime"=now()"#,&[&id]).await.map_err(db_error)?;
         (
             StatusCode::OK,

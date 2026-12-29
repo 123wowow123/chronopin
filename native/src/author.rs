@@ -167,7 +167,7 @@ pub(crate) async fn batch(
     Json(v): Json<V>,
 ) -> Result<Response> {
     let by = actor(&app, &h, true).await?;
-    let db = app.pool.get().await.map_err(db_error)?;
+    let db = app.db().await?;
     db.query_opt(
         r#"SELECT id FROM "User" WHERE id=$1 AND role='admin' AND "utcDeletedDateTime" IS NULL"#,
         &[&by],
@@ -191,7 +191,7 @@ pub(crate) async fn batch(
  let target=if pin.get("userId").is_some()||pin.get("userName").is_some(){pin}else{&v};
  let user=if !target["userId"].is_null(){target["userId"].as_i64().and_then(|n|i32::try_from(n).ok()).ok_or(BAD)?}
  else if let Some(name)=target["userName"].as_str(){
- app.pool.get().await.map_err(db_error)?.query_opt(r#"SELECT id FROM "User" WHERE "userName"=$1::text::citext AND "utcDeletedDateTime" IS NULL"#,&[&name]).await.map_err(db_error)?.ok_or(MISSING)?.get(0)
+ app.db().await?.query_opt(r#"SELECT id FROM "User" WHERE "userName"=$1::text::citext AND "utcDeletedDateTime" IS NULL"#,&[&name]).await.map_err(db_error)?.ok_or(MISSING)?.get(0)
  }else{by};
  let response=save_as(app.clone(),h.clone(),None,pin.clone(),Some(user)).await?;
  if response.status()!=S::CREATED{return Err(response.status())}
@@ -219,7 +219,7 @@ async fn save_as(
     let by = actor(&app, &h, true).await?;
     let user = posting_as.unwrap_or(by);
     let mut data = sanitize(&v, pin.is_none())?;
-    let mut c = app.pool.get().await.map_err(db_error)?;
+    let mut c = app.db().await?;
     let tx = c.transaction().await.map_err(db_error)?;
     let admin = rights(&tx, by, pin.is_none() && posting_as.is_none()).await?;
     if posting_as.is_some() {
@@ -301,7 +301,7 @@ async fn save_as(
 }
 async fn remove(State(app): State<App>, h: HeaderMap, Path(id): Path<i32>) -> Result<S> {
     let user = actor(&app, &h, true).await?;
-    let mut c = app.pool.get().await.map_err(db_error)?;
+    let mut c = app.db().await?;
     let tx = c.transaction().await.map_err(db_error)?;
     let admin = rights(&tx, user, false).await?;
     let row = tx
@@ -332,7 +332,7 @@ async fn append(
     Json(v): Json<V>,
 ) -> Result<Response> {
     let user = actor(&app, &h, true).await?;
-    let mut c = app.pool.get().await.map_err(db_error)?;
+    let mut c = app.db().await?;
     let tx = c.transaction().await.map_err(db_error)?;
     if !rights(&tx, user, true).await? {
         auth::limit(format!("pinref:{user}"), 30, 3600)?;
@@ -376,7 +376,7 @@ async fn trades(
         .get("id")
         .map(|v| v.parse::<i32>().map_err(|_| MISSING))
         .transpose()?;
-    let mut db = app.pool.get().await.map_err(db_error)?;
+    let mut db = app.db().await?;
     let tx = db.transaction().await.map_err(db_error)?;
     let add = method == Method::POST;
     let mut data = json!({});

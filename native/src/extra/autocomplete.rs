@@ -135,7 +135,7 @@ async fn pins(app: &App, q: &str, lang: &str) -> Result<Vec<V>> {
             .iter()
             .filter_map(|v| v["id"].as_i64().map(|n| n as i32))
             .collect::<Vec<_>>();
-        let db = app.pool.get().await.map_err(db_error)?;
+        let db = app.db().await?;
         crate::timeline::translate(&db, &mut list, &ids, Some(lang)).await?;
     }
     Ok(list)

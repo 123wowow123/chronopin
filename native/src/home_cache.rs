@@ -15,15 +15,23 @@ use std::{
     sync::{Arc, LazyLock, Mutex, Weak},
 };
 
+const MAX_HTML_BYTES: usize = 1024 * 1024;
+const REVISION: &str = match option_env!("CHRONOPIN_REVISION") {
+    Some(value) => value,
+    None => env!("CARGO_PKG_VERSION"),
+};
+
 fn anonymous(headers: &HeaderMap) -> bool {
     !headers.contains_key(header::AUTHORIZATION)
         && headers.get_all(header::COOKIE).iter().all(|v| {
             v.to_str().is_ok_and(|s| {
                 s.split(';')
-                    .all(|p| p.trim().starts_with("tz=") || p.trim().starts_with("vid="))
+                    .map(str::trim)
+                    .all(|p| p.starts_with("tz=") || p.starts_with("vid="))
             })
         })
 }
+
 pub async fn render(State(app): State<App>, req: Request, next: Next) -> Response {
     let private = req.headers().contains_key(header::AUTHORIZATION)
         || cookie(req.headers(), "token").is_some();
@@ -31,16 +39,12 @@ pub async fn render(State(app): State<App>, req: Request, next: Next) -> Respons
         && req.uri().path() == "/"
         && req.uri().query().is_none()
         && anonymous(req.headers());
-    let mut cache = app.redis.clone().filter(|_| eligible);
-    let mut key = String::new();
-    if let Some(db) = cache.as_mut() {
-        if let Ok(generation) = db.get::<_, Option<u64>>(timeline::GENERATION).await {
+    let cache =
+        if eligible && let Some((mut db, generation)) = timeline::cache_generation(&app).await {
             // A length-delimited tuple prevents timezone and origin collisions.
             let scope = serde_json::to_vec(&(&*app.origin, cookie(req.headers(), "tz"))).unwrap();
-            key = format!(
-                "chronopin:home:{}:{}:{:x}",
-                option_env!("CHRONOPIN_REVISION").unwrap_or(env!("CARGO_PKG_VERSION")),
-                generation.unwrap_or(0),
+            let key = format!(
+                "chronopin:home:{REVISION}:{generation}:{:x}",
                 Sha256::digest(scope)
             );
             if let Ok(Some(page)) = db.get::<_, Option<String>>(&key).await {
@@ -53,10 +57,10 @@ pub async fn render(State(app): State<App>, req: Request, next: Next) -> Respons
                 )
                     .into_response();
             }
+            Some((db, key))
         } else {
-            cache = None
-        }
-    }
+            None
+        };
     let mut res = next.run(req).await;
     if private || eligible {
         res.headers_mut().insert(
@@ -64,7 +68,7 @@ pub async fn render(State(app): State<App>, req: Request, next: Next) -> Respons
             header::HeaderValue::from_static("private, no-store"),
         );
     }
-    if let Some(db) = cache.as_mut()
+    if let Some((mut db, key)) = cache
         && res.status().is_success()
         && !res.headers().contains_key(header::SET_COOKIE)
         && res
@@ -76,9 +80,9 @@ pub async fn render(State(app): State<App>, req: Request, next: Next) -> Respons
         // The handler returns a complete Html<String>. No streamed API responses
         // pass through the body collection path.
         let Ok(data) = axum::body::to_bytes(body, usize::MAX).await else {
-            return axum::http::StatusCode::INTERNAL_SERVER_ERROR.into_response();
+            return StatusCode::INTERNAL_SERVER_ERROR.into_response();
         };
-        if data.len() <= 1_048_576 && db.set_ex::<_, _, ()>(&key, &data[..], 15).await.is_ok() {
+        if timeline::store_page(&mut db, &key, &data, MAX_HTML_BYTES).await {
             parts
                 .headers
                 .insert("x-home-cache", header::HeaderValue::from_static("MISS"));
@@ -87,6 +91,7 @@ pub async fn render(State(app): State<App>, req: Request, next: Next) -> Respons
     }
     res
 }
+
 // Only canonical cursor requests share HTML. The locale prefix is resolved by
 // the router before this handler, and may override an explicit query language.
 pub(crate) fn fragment_scope(
@@ -117,8 +122,7 @@ pub(crate) fn fragment_scope(
         .ok()
         .filter(|id| *id > 0)?;
     let fields = params.iter().collect::<BTreeMap<_, _>>();
-    let revision = option_env!("CHRONOPIN_REVISION").unwrap_or(env!("CARGO_PKG_VERSION"));
-    let scope = serde_json::to_vec(&(revision, origin, zone, locale, fields)).ok()?;
+    let scope = serde_json::to_vec(&(REVISION, origin, zone, locale, fields)).ok()?;
     Some(format!(
         "chronopin:timeline-fragment:v1:{:x}",
         Sha256::digest(scope)
@@ -169,12 +173,12 @@ pub(crate) async fn fragment(
     render: impl Future<Output = Result<Html<String>, StatusCode>>,
 ) -> Result<Response, StatusCode> {
     let mut status = "BYPASS";
-    let bytes = if let Some((scope, mut db)) = scope.zip(app.redis.clone())
-        && let Ok(generation) = db.get::<_, Option<u64>>(timeline::GENERATION).await
+    let bytes = if let Some(scope) = scope
+        && let Some((mut db, generation)) = timeline::cache_generation(app).await
     {
         // Include the generation in both keys. An older render that finishes
         // after invalidation can only populate the previous generation.
-        let flight = Flight::acquire(format!("{scope}:{}", generation.unwrap_or(0)));
+        let flight = Flight::acquire(format!("{scope}:{generation}"));
         status = "COALESCED";
         flight
             .result
@@ -185,12 +189,7 @@ pub(crate) async fn fragment(
                     return Ok(Bytes::from(bytes));
                 }
                 let data = Bytes::from(render.await?.0);
-                if data.len() <= 1_048_576
-                    && db
-                        .set_ex::<_, _, ()>(&flight.key, &data[..], 15)
-                        .await
-                        .is_ok()
-                {
+                if timeline::store_page(&mut db, &flight.key, &data, MAX_HTML_BYTES).await {
                     status = "MISS";
                 }
                 Ok(data)

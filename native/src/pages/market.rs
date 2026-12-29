@@ -157,7 +157,7 @@ fn form(kind: &str, v: &Value) -> Result<String> {
     Ok(out)
 }
 pub(super) async fn editor(app: &App, user: i32, p: &Params) -> Result<Response> {
-    let db = app.pool.get().await.map_err(db_error)?;
+    let db = app.db().await?;
     let html = if let Some(edit) = p.get("edit") {
         let n = edit.parse::<i32>().map_err(|_| BAD)?;
         let row=db.query_opt(r#"SELECT row_to_json(l) FROM (SELECT id,title,kind,price,description,details,photos,video,"locationName","locationLatitude","locationLongitude"

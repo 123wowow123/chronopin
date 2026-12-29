@@ -1,20 +1,12 @@
 use super::*;
 use crate::{auth, cookie, db_error};
 use axum::{extract::ConnectInfo, routing::post};
-use std::net::{IpAddr, SocketAddr};
+use std::net::SocketAddr;
 pub(super) fn routes() -> Router<App> {
     Router::new()
         .route("/api/pins/{id}/view", post(view))
         .route("/api/pins/impressions", post(impressions))
         .route("/api/pins/popular-queries", post(popular))
-}
-pub(super) fn visitor(peer: SocketAddr, h: &HeaderMap) -> IpAddr {
-    let trusted = std::env::var("CHRONOPIN_TRUSTED_PROXIES")
-        .unwrap_or_default()
-        .split(',')
-        .filter_map(|v| v.trim().parse().ok())
-        .collect::<Vec<_>>();
-    crate::extra::client_ip(peer.ip(), h, &trusted)
 }
 pub(super) fn bot(h: &HeaderMap) -> bool {
     let ua = h
@@ -37,24 +29,6 @@ struct Identity {
     key: String,
     user: Option<i32>,
     cookie: Option<String>,
-}
-fn anonymous() -> Result<String> {
-    use std::io::Read;
-    let mut bytes = [0u8; 16];
-    std::fs::File::open("/dev/urandom")
-        .and_then(|mut stream| stream.read_exact(&mut bytes))
-        .map_err(db_error)?;
-    bytes[6] = (bytes[6] & 15) | 0x40;
-    bytes[8] = (bytes[8] & 63) | 0x80;
-    let h = hex::encode(bytes);
-    Ok(format!(
-        "{}-{}-{}-{}-{}",
-        &h[..8],
-        &h[8..12],
-        &h[12..16],
-        &h[16..20],
-        &h[20..]
-    ))
 }
 fn valid_vid(value: &str) -> bool {
     value.len() == 36
@@ -87,7 +61,7 @@ impl Identity {
         let key = if let Some(key) = existing {
             key
         } else {
-            let id = anonymous()?;
+            let id = crate::random::uuid()?;
             let secure = if app.origin.starts_with("https://") {
                 "; Secure"
             } else {
@@ -131,8 +105,8 @@ async fn view(
     let lang = params
         .get("lang")
         .filter(|s| locale::LANGUAGES.iter().any(|(v, _)| *v == s.as_str()));
-    let ip = visitor(peer, &h).to_string();
-    let db = app.pool.get().await.map_err(db_error)?;
+    let ip = crate::client_ip::resolve(peer.ip(), &h).to_string();
+    let db = app.db().await?;
     let added=db.execute(r#"INSERT INTO "PinView"("pinId",viewer,"userId",ip,locale) SELECT id,$2,$3,$4::text::inet,$5 FROM "Pin" WHERE id=$1 AND "utcDeletedDateTime" IS NULL ON CONFLICT DO NOTHING"#,&[&pin,&identity.key,&identity.user,&ip,&lang]).await.map_err(db_error)?;
     let count:i32=db.query_one(r#"SELECT coalesce((SELECT "viewCount"::int FROM "PinBaseCache" WHERE id=$1),(SELECT count(*)::int FROM "PinView" WHERE "pinId"=$1))"#,&[&pin]).await.map_err(db_error)?.get(0);
     drop(db);
@@ -174,7 +148,7 @@ async fn impressions(
         return Ok(EMPTY.into_response());
     };
     if !ids.is_empty() {
-        let db = app.pool.get().await.map_err(db_error)?;
+        let db = app.db().await?;
         db.execute(r#"INSERT INTO "PinImpression"("pinId",viewer) SELECT id,$2 FROM "Pin" WHERE id=ANY($1::int[]) AND "utcDeletedDateTime" IS NULL ON CONFLICT DO NOTHING"#,&[&ids,&identity.key]).await.map_err(db_error)?;
     }
     Ok(identity.reply(EMPTY))
@@ -244,7 +218,7 @@ async fn popular(
     let Some(identity) = Identity::read(&app, &h).await? else {
         return Ok(EMPTY.into_response());
     };
-    let db = app.pool.get().await.map_err(db_error)?;
+    let db = app.db().await?;
     db.execute(
         r#"INSERT INTO "SearchQueryLog"(query,viewer) VALUES($1,$2) ON CONFLICT DO NOTHING"#,
         &[&q, &identity.key],
@@ -258,7 +232,7 @@ mod tests {
     use super::*;
     #[test]
     fn visitor_key() {
-        assert!(valid_vid(&anonymous().unwrap()));
+        assert!(valid_vid(&crate::random::uuid().unwrap()));
         assert!(!valid_vid(&"-".repeat(36)));
     }
     #[test]

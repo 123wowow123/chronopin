@@ -71,7 +71,7 @@ async fn among(
     let mut found = Vec::<i32>::new();
     let mut reactions = serde_json::Map::new();
     if user > 0 && !ids.is_empty() {
-        let db = app.pool.get().await.map_err(db_error)?;
+        let db = app.db().await?;
         let sql = if liked {
             r#"SELECT "pinId",reaction::text FROM "Like" WHERE "userId"=$1 AND "pinId"=ANY($2::integer[]) AND "utcDeletedDateTime" IS NULL"#
         } else {
@@ -96,7 +96,7 @@ async fn among(
 }
 async fn mine(State(app): State<App>, uri: Uri, h: HeaderMap) -> Result<Response> {
     let user = actor(&app, &h, false).await?;
-    let db = app.pool.get().await.map_err(db_error)?;
+    let db = app.db().await?;
     let sql = match uri.path() {
         "/api/users/me/blocks" => {
             r#"SELECT row_to_json(r) FROM (SELECT u.id,u."userName",u."pictureUrl",b."utcCreatedDateTime" FROM "UserBlock" b JOIN "User" u ON u.id=b."blockedId" AND u."utcDeletedDateTime" IS NULL WHERE b."blockerId"=$1 ORDER BY b."utcCreatedDateTime" DESC) r"#
@@ -117,7 +117,7 @@ async fn mine(State(app): State<App>, uri: Uri, h: HeaderMap) -> Result<Response
 }
 async fn read_all(State(app): State<App>, h: HeaderMap) -> Result<S> {
     let user = actor(&app, &h, true).await?;
-    app.pool.get().await.map_err(db_error)?.execute(r#"UPDATE "Notification" SET "utcReadDateTime"=now() WHERE "userId"=$1 AND "utcReadDateTime" IS NULL AND "utcDeletedDateTime" IS NULL"#,&[&user]).await.map_err(db_error)?;
+    app.db().await?.execute(r#"UPDATE "Notification" SET "utcReadDateTime"=now() WHERE "userId"=$1 AND "utcReadDateTime" IS NULL AND "utcDeletedDateTime" IS NULL"#,&[&user]).await.map_err(db_error)?;
     Ok(S::NO_CONTENT)
 }
 async fn change(
@@ -133,7 +133,7 @@ async fn change(
     } else {
         actor(&app, &h, true).await?
     };
-    let mut db = app.pool.get().await.map_err(db_error)?;
+    let mut db = app.db().await?;
     let tx = db.transaction().await.map_err(db_error)?;
     let on = method != Method::DELETE;
     let thread = uri.path().ends_with("/thread-watch");
@@ -259,7 +259,7 @@ async fn relation(
     if id <= 0 || (!company && viewer == id && write) {
         return Err(S::BAD_REQUEST);
     }
-    let mut db = app.pool.get().await.map_err(db_error)?;
+    let mut db = app.db().await?;
     let tx = db.transaction().await.map_err(db_error)?;
     let exists = if company {
         r#"SELECT 1 FROM "Company" WHERE id=$1"#

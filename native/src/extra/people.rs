@@ -36,7 +36,7 @@ pub(super) async fn premium(app: &App, id: i32) -> Result<bool> {
  u.role='admin' OR EXISTS(SELECT 1 FROM "PremiumSubscription" s WHERE s."userId"=u.id AND
  (s.status IN ('active','trialing','past_due') OR (s.status='canceled' AND s."currentPeriodEnd">now())))
  OR EXISTS (SELECT 1 FROM "PrepaidPlan" p WHERE p."userId"=u.id AND p.plan IN ('premium','bundle') AND p."utcEndDateTime">now()))"#;
-    let db = app.pool.get().await.map_err(db_error)?;
+    let db = app.db().await?;
     Ok(db.query_opt(sql, &[&id]).await.map_err(db_error)?.is_some())
 }
 const COLUMNS: &str = r#"id,"traderSlug","traderName",ticker,instrument,action,"tradeDate",summary,"sourceUrl","sourceTitle","entryPrice"::float8 AS "entryPrice","strikePrice"::float8 AS "strikePrice","expirationDate""#;

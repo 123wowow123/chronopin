@@ -26,7 +26,7 @@ async fn needing(
         .map(|s| s.parse::<i32>().ok().filter(|n| *n > 0).ok_or(BAD))
         .transpose()?;
     let retry = params.get("retry").is_some_and(|s| s == "1");
-    let db = app.pool.get().await.map_err(db_error)?;
+    let db = app.db().await?;
     let sql = format!(
         "SELECT row_to_json(r) FROM ({}) r",
         include_str!("needing.sql")
@@ -43,7 +43,7 @@ async fn needing(
 async fn update(State(app): State<App>, h: HeaderMap, Json(v): Json<V>) -> Result<Json<V>> {
     let id = actor(&app, &h, true).await?;
     let rows = v.as_array().filter(|a| a.len() <= 200).ok_or(BAD)?;
-    let mut db = app.pool.get().await.map_err(db_error)?;
+    let mut db = app.db().await?;
     let tx = db.transaction().await.map_err(db_error)?;
     let admin = rights(&tx, id, false).await?;
     let mut refused = vec![];

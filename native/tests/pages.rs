@@ -1,6 +1,7 @@
-#[path="daily/pins.rs"] mod job_pins;
 #[path = "ads_season.rs"]
 mod ads_season;
+#[path = "daily/pins.rs"]
+mod job_pins;
 // Run on the same disposable container network as native/tests/isolated.sh.
 use base64::{Engine, engine::general_purpose::STANDARD};
 use reqwest::{Client, redirect::Policy};
@@ -532,7 +533,7 @@ async fn render_legacy_pages() {
     operations_cycle(&client, &admin, &reader, &db).await;
     company_cycle(&client, &admin, &reader, &db).await;
     editor_cycle(&client, &admin, &reader, &db).await;
-    job_pins::check(&db,&admin).await;
+    job_pins::check(&db, &admin).await;
 }
 
 async fn assert_pin_visibility(client: &Client, token: &str, expected: bool) {
