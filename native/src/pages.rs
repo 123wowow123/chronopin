@@ -52,6 +52,7 @@ mod translations;
 pub(crate) use search::cards;
 mod search;
 pub use search::{filtered_ids, search_ids};
+pub(crate) use search::alert_ids;
 
 type Params = HashMap<String, String>;
 type Result<T> = std::result::Result<T, StatusCode>;

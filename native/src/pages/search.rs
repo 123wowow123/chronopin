@@ -425,6 +425,54 @@ async fn matches(
         .map(|r| (r.get(0), r.get(1)))
         .collect())
 }
+/// The upper watermark is taken before matching. The worker advances it only
+/// after it has successfully obtained the matching IDs.
+pub(crate) async fn alert_ids(
+    app: &App,
+    query: &str,
+    viewer: i32,
+    since: chrono::DateTime<chrono::Utc>,
+    until: chrono::DateTime<chrono::Utc>,
+) -> Result<Vec<i32>> {
+    let mut local = false;
+    let text = query
+        .split_whitespace()
+        .filter(|word| {
+            if matches!(
+                word.to_ascii_lowercase().as_str(),
+                "within:local" | "within:me"
+            ) {
+                local = true;
+                false
+            } else {
+                true
+            }
+        })
+        .collect::<Vec<_>>()
+        .join(" ");
+    let params = Params::from([("q".into(), text), ("sort".into(), "date".into())]);
+    // Only integer timestamps and the database viewer ID are interpolated. The
+    // complete user query is bound via Filter, as it is for interactive search.
+    let mut extra = format!(
+        r#"p."utcCreatedDateTime">to_timestamp({}::float8/1000000) AND p."utcCreatedDateTime"<=to_timestamp({}::float8/1000000)"#,
+        since.timestamp_micros(),
+        until.timestamp_micros()
+    );
+    if local {
+        extra += &format!(
+            r#" AND EXISTS(SELECT FROM "User" loc WHERE loc.id={viewer} AND loc."utcDeletedDateTime" IS NULL
+        AND loc."locationLongitude" IS NOT NULL AND loc."locationLatitude" IS NOT NULL
+        AND ST_DWithin(p.location,ST_SetSRID(ST_MakePoint(loc."locationLongitude"::float8,loc."locationLatitude"::float8),4326)::geography,160934.4))"#
+        );
+    }
+    Ok(
+        matches(app, &params, viewer, chrono_tz::UTC, 100, 0, &extra)
+            .await?
+            .into_iter()
+            .map(|(id, _)| id)
+            .collect(),
+    )
+}
 pub async fn search_ids(app: &App, query: &str) -> Result<Vec<i32>> {
     filtered_ids(app, query, 0, false, chrono_tz::UTC).await
 }

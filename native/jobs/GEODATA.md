@@ -22,6 +22,14 @@ Course and OSM route jobs replace the full shape. OSM utility lines and reviewed
 
 The preview validates input data. Applying checks exact live pin titles and writes directly to the selected database. The Rust importer uses database access in place of the original boundary script's admin API token.
 
+### Centre coordinates and research articles
+
+`jobs boundaries:centres --manifest FILE [--out FILE] [--apply]` reads reviewed `pinId`, `pinTitle`, `address` (including explicit null), `latitude`, `longitude` and HTTPS `sourceUrl` records. It checks the title and address against the selected database. Matching coordinates are idempotent. A conflicting location aborts the batch. The two historical manifests are in `scripts/boundaries/backfill-centres*.json`. Their IDs must match the database.
+
+`jobs boundaries:research-wikis [--file FILE] [--out FILE] [--apply]` defaults to the five reviewed entries in `scripts/boundaries/research-pin-wikis-2026-10-25.json`. It appends or updates a dated block within each pin's long-form summary, preserving surrounding content, and adds missing source references by URL. It leaves existing source confidence and attribution unchanged. Ambiguous markers and missing active pins halt the operation. This publishes research limitations, without assigning any electoral geometry.
+
+Both commands default to preview. They lock affected pins in ID order, use a single database transaction, verify all changed fields and back up the relevant original row data and references to `.scrape/geodata/research-before-*.json` before committing. An optional report is written to a new file. The commands do not contact an external API.
+
 ## Natural events
 
 The following jobs publish through the curator API with `CURATOR_EMAIL` and `CURATOR_PASSWORD`. Supply `--base` for the same deployment as `DATABASE_URL`. The default is `http://localhost:3000`. The curator account is the author. An existing active source URL prevents duplicate event creation.
@@ -34,4 +42,4 @@ The following jobs publish through the curator API with `CURATOR_EMAIL` and `CUR
 
 ## Verification
 
-Run `cargo test --locked --bin jobs geodata` from `native/` for offline shape validation, attribution, route joining, elevation, flood episode, storm track and report tests. The private PostGIS suite also runs `geodata_sql_cycle` inside a transaction with temporary tables. No live delivery is needed for either test.
+Run `cargo test --locked --bin jobs geodata` from `native/` for offline shape validation, attribution, route joining, elevation, flood episode, storm track and report tests. The private PostGIS suite also runs `geodata_sql_cycle` and `research_sql_cycle` inside a transaction with temporary tables. No live delivery is needed for either test.

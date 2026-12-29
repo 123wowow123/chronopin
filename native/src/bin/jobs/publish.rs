@@ -220,10 +220,13 @@ async fn dining(
     }
     Ok(skipped)
 }
-fn industry_plan(dir: &Path) -> Result<Vec<Value>> {
+fn industry_plan(dir: &Path, ornn_only: bool) -> Result<Vec<Value>> {
     let records: Vec<Value> = serde_json::from_reader(fs::File::open(dir.join("forecasts.json"))?)?;
     let mut jobs = vec![];
     for mut row in records {
+        if ornn_only && row["slug"] != "ornn-gpu-rental-price" {
+            continue;
+        }
         for (name, value) in [
             ("prefix", json!("")),
             ("suffix", json!("")),
@@ -236,6 +239,12 @@ fn industry_plan(dir: &Path) -> Result<Vec<Value>> {
         }
         industry::validate_forecast(&row)?;
         jobs.push(job("PUT", "/api/admin/industry-forecasts", row))
+    }
+    if ornn_only {
+        if jobs.len() != 1 {
+            return Err("Expected one Ornn forecast".into());
+        }
+        return Ok(jobs);
     }
     let file = dir.join("btos.json");
     if file.exists() {
@@ -254,13 +263,26 @@ pub(super) async fn run(db: &mut Client, root: &Path, cmd: &str, args: &[String]
     let f = parse(
         args,
         &["dry", "dry-run", "apply"],
-        &["file", "cache", "out", "token-file", "base", "dir"],
+        if cmd == "markets:mirror-photos" {
+            &[
+                "input",
+                "ids",
+                "public-url",
+                "cache",
+                "out",
+                "token-file",
+                "base",
+                "dir",
+            ]
+        } else {
+            &["file", "cache", "out", "token-file", "base", "dir"]
+        },
     )?;
     let apply = f.contains_key("apply") && !f.contains_key("dry") && !f.contains_key("dry-run");
     if apply && f.contains_key("cache") {
         return Err("Cannot publish using cached remote identifiers".into());
     }
-    let industry = cmd == "industry:forecasts:prod";
+    let industry = matches!(cmd, "industry:forecasts:prod" | "industry:ornn-row");
     let api = if !f.contains_key("cache") && (apply || !industry) {
         let token = f.get("token-file").map(fs::read_to_string).transpose()?;
         let base = f
@@ -284,11 +306,13 @@ pub(super) async fn run(db: &mut Client, root: &Path, cmd: &str, args: &[String]
     };
     let mut plan = vec![];
     let skipped = match cmd {
-        "industry:forecasts:prod" => {
+        "markets:mirror-photos" => mirror(db, &mut remote, &mut plan, &f, apply).await?,
+        "industry:forecasts:prod" | "industry:ornn-row" => {
             plan = industry_plan(
                 &f.get("dir")
                     .map(PathBuf::from)
                     .unwrap_or_else(|| root.join("scripts/industry")),
+                cmd == "industry:ornn-row",
             )?;
             0
         }
@@ -354,5 +378,103 @@ mod tests {
         let saved = merge_critic(&remote, &local).unwrap();
         assert_eq!(saved["reviews"].as_array().unwrap().len(), 3);
         assert!(merge_critic(&json!({"source":"hand"}), &local).is_none());
+    }
+}
+
+fn mirror_key(image: &str) -> Result<String> {
+    let (_, file) = image
+        .rsplit_once("/outcome-photos/")
+        .ok_or("Not a stored outcome photo")?;
+    if file.is_empty()
+        || file.contains("..")
+        || !file
+            .bytes()
+            .all(|c| c.is_ascii_alphanumeric() || b"-_.".contains(&c))
+    {
+        return Err("Invalid photo name".into());
+    }
+    Ok(format!("outcome-photos/{file}"))
+}
+async fn mirror(
+    db: &Client,
+    remote: &mut Remote,
+    plan: &mut Vec<Value>,
+    f: &Flags,
+    apply: bool,
+) -> Result<usize> {
+    let input = f
+        .get("input")
+        .ok_or("Use --input with a local thumbnail directory")?;
+    let source = media::store(&Flags::from([("dir".into(), input.clone())]), false)?;
+    let prefix = f
+        .get("public-url")
+        .ok_or("Use --public-url for target thumb storage")?
+        .trim_end_matches('/');
+    let base = media::activity_photos::https(prefix)?;
+    if base.query().is_some() || base.fragment().is_some() {
+        return Err("Invalid public URL".into());
+    }
+    let ids = f
+        .get("ids")
+        .ok_or("Use --ids")?
+        .split(',')
+        .map(|s| s.trim().parse::<i32>())
+        .collect::<std::result::Result<BTreeSet<_>, _>>()?;
+    let mut keys = BTreeSet::new();
+    let mut targets = BTreeSet::new();
+    for id in ids {
+        let url: String = db
+            .query_one(
+                r#"SELECT "sourceUrl" FROM "Pin" WHERE id=$1 AND "utcDeletedDateTime" IS NULL"#,
+                &[&id],
+            )
+            .await?
+            .try_get(0)?;
+        let target = remote
+            .pin(&url)
+            .await?
+            .ok_or("Missing or ambiguous target")?;
+        if !targets.insert(target) {
+            return Err("Duplicate remote pin".into());
+        }
+        let mut photos = vec![];
+        for row in db.query(r#"SELECT jsonb_build_object('label',label,'person',person,'kind',kind,'imageUrl',"imageUrl",'authorName',"authorName",'authorUrl',"authorUrl") FROM "PinOutcomePhoto" WHERE "pinId"=$1 ORDER BY label"#,&[&id]).await?{
+ let mut item:Value=row.try_get(0)?;
+ let key=mirror_key(item["imageUrl"].as_str().ok_or("Missing photo URL")?)?;
+ item["imageUrl"]=json!(format!("{prefix}/{key}"));
+ keys.insert(key);photos.push(item);
+ }
+        if photos.is_empty() {
+            return Err("No outcome photos".into());
+        }
+        for rows in photos.chunks(30) {
+            plan.push(job(
+                "PUT",
+                &format!("/api/pins/{target}/outcome-photos"),
+                json!({"photos":rows}),
+            ));
+        }
+    }
+    let storage = apply.then(|| media::store(f, false)).transpose()?;
+    for key in keys {
+        let bytes = source.read(&key).await?;
+        if image::guess_format(&bytes)? != image::ImageFormat::Jpeg {
+            return Err("Expected JPEG thumbnail".into());
+        }
+        media::decode(bytes.clone())?;
+        if let Some(store) = &storage {
+            store.save(&key, bytes.clone(), "image/jpeg", false).await?;
+            if store.read(&key).await? != bytes {
+                return Err(format!("Target mismatch for {key}").into());
+            }
+        }
+    }
+    Ok(0)
+}
+#[test]
+fn safe_mirror_keys() {
+    assert!(mirror_key("https://example.org/thumb/outcome-photos/1-a.jpg").is_ok());
+    for raw in ["../abc", "a/b", "evil%2fpath", "..", ""] {
+        assert!(mirror_key(&format!("https://example.org/outcome-photos/{raw}")).is_err());
     }
 }

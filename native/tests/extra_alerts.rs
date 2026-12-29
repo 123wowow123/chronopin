@@ -46,6 +46,116 @@ async fn alert_cycle() {
         .await
         .unwrap();
     tokio::spawn(async move { connection.await.unwrap() });
+    // The timer remains disabled. Check the exact worker queries on shadow tables
+    // without reaching a stock provider or dispatching an alert.
+    db.batch_execute("BEGIN").await.unwrap();
+    for table in [
+        "SearchAlert",
+        "SearchAlertMatch",
+        "OwnTicker",
+        "Favorite",
+        "User",
+        "Pin",
+        "UserBlock",
+        "CompanyBlock",
+        "MoveAlert",
+        "Notification",
+        "PrepaidPlan",
+        "PremiumSubscription",
+    ] {
+        db.batch_execute(&format!(
+            r#"CREATE TEMP TABLE "{table}" (LIKE public."{table}" INCLUDING ALL) ON COMMIT DROP"#
+        ))
+        .await
+        .unwrap();
+    }
+    db.batch_execute(r#"
+    INSERT INTO "User"(id,"userName","firstName","lastName","remindBeforeStart",role)
+      VALUES (1,'@author','A','User',false,'user'),(2,'@watcher','B','User',true,'admin'),(3,'@blocked','C','User',true,'admin'),(4,'@lapser','D','User',false,'user');
+    INSERT INTO "UserBlock"("blockerId","blockedId") VALUES(1,3);
+    INSERT INTO "Pin"(id,"userId",title,"utcStartDateTime","allDay")
+      VALUES (1,1,'Now',now(),false),(2,1,'Soon',now()+interval '14 minutes',false),(3,1,'Old',now()-interval '11 minutes',false),(4,1,'All day',now(),true);
+    INSERT INTO "Favorite"("userId","pinId") VALUES (2,1),(2,2),(2,3),(2,4),(3,1),(4,2);
+    INSERT INTO "MoveAlert"(id,"userId","pinId",kind,subject,label,threshold,baseline)
+      SELECT id,id,1,'stock','TEST','Test',5,'{"price":100}' FROM "User" WHERE id>1;"#).await.unwrap();
+    let reminders = include_str!("../src/extra/reminders.sql");
+    let due = db.query(reminders, &[]).await.unwrap();
+    assert_eq!(due.len(), 2);
+    assert!(due.iter().all(|r| r.get::<_, i32>(0) == 2));
+    assert!(
+        due.iter()
+            .any(|r| r.get::<_, &str>(2) == "soon" && r.get::<_, i32>(5) == 14)
+    );
+    assert!(db.query(reminders, &[]).await.unwrap().is_empty());
+    let eligible = include_str!("../src/extra/eligible.sql");
+    let candidate = db.query_one(eligible, &[]).await.unwrap();
+    assert_eq!(candidate.get::<_, i32>(0), 2);
+    let claim = concat!(
+        "WITH eligible AS (",
+        include_str!("../src/extra/eligible.sql"),
+        include_str!("../src/extra/claim.sql")
+    );
+    let from = json!({"price":100});
+    let to = json!({"price":110});
+    let movement =
+        json!({"kind":"stock","label":"Test","outcome":null,"unit":"percent","from":100,"to":110});
+    for n in [1, 0] {
+        let rows = db
+            .query(
+                claim,
+                &[&2i32, &candidate.get::<_, &str>(9), &from, &to, &movement],
+            )
+            .await
+            .unwrap();
+        assert_eq!(rows.len(), n);
+    }
+    assert_eq!(
+        db.query_one(r#"SELECT move FROM "Notification" WHERE type='move'"#, &[])
+            .await
+            .unwrap()
+            .get::<_, Value>(0),
+        movement
+    );
+    let saved=db.query_one(r#"INSERT INTO "SearchAlert" ("userId",query,"utcLastCheckedDateTime") VALUES(2,'Test',now()-interval '1 day') RETURNING id,"utcLastCheckedDateTime",now(),xmin::text"#,&[]).await.unwrap();
+    let (search_id, start, end, version): (
+        i32,
+        chrono::DateTime<chrono::Utc>,
+        chrono::DateTime<chrono::Utc>,
+        &str,
+    ) = (saved.get(0), saved.get(1), saved.get(2), saved.get(3));
+    db.batch_execute(r#"INSERT INTO "Pin"(id,"userId",title,"utcStartDateTime") VALUES (5,3,'Blocked',now()),(6,2,'Self',now());
+    INSERT INTO "OwnTicker"("userId",symbol,"utcCreatedDateTime") VALUES(2,'TEST','2026-01-01'),(4,'TEST','2026-07-01')"#).await.unwrap();
+    for expected in [1, 0] {
+        let added = db
+            .execute(
+                include_str!("../src/extra/search-sweep.sql"),
+                &[&search_id, &start, &end, &version, &vec![1i32, 5, 6]],
+            )
+            .await
+            .unwrap();
+        assert_eq!(added, expected);
+        let tickers = db
+            .query(
+                include_str!("../src/extra/ticker-claim.sql"),
+                &[
+                    &"TEST",
+                    &json!({"symbol":"TEST","day":"2026-04-03","change":0.12,"multiple":2.5}),
+                ],
+            )
+            .await
+            .unwrap();
+        assert_eq!(tickers.len(), expected as usize);
+    }
+    let matches = db
+        .query_one(
+            r#"SELECT array_agg("pinId" ORDER BY "pinId") FROM "SearchAlertMatch""#,
+            &[],
+        )
+        .await
+        .unwrap()
+        .get::<_, Vec<i32>>(0);
+    assert_eq!(matches, vec![1, 6]);
+    db.batch_execute("ROLLBACK").await.unwrap();
     let salt = b"local-test-only!";
     let mut hash = [0; 64];
     pbkdf2::pbkdf2_hmac::<sha2::Sha512>(b"fixture-only", salt, 210000, &mut hash);

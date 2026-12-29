@@ -52,6 +52,8 @@ async fn rows(app: &App, sql: &str, args: &[&(dyn ToSql + Sync)]) -> Result<Vec<
         .collect()
 }
 mod alerts;
+mod reminders;
+pub(crate) use reminders::{start_alerts,notify_tickers};
 mod autocomplete;
 mod calendar;
 mod commerce;

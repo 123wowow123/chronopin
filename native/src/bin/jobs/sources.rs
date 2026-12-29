@@ -81,6 +81,7 @@ mod external {
                     | "api.elections.kalshi.com"
                     | "gateway.polymarket.us"
                     | "gamma-api.polymarket.com"
+                    | "en.wikipedia.org"
                     | "archive.org"
             )
         {
@@ -127,6 +128,8 @@ pub(crate) mod replacements;
 mod review;
 #[path = "sources/trading.rs"]
 mod trading;
+#[path = "sources/photo_gaps.rs"]
+pub(super) mod photo_gaps;
 fn repeated(args: &[String], key: &str) -> Job<(Vec<String>, Vec<String>)> {
     let mut rest = vec![];
     let mut vals = vec![];

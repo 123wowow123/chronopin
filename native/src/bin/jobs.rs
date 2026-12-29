@@ -124,6 +124,8 @@ const USAGE: &str = r#"jobs <command> [options]
   db:check-estimated-location         Exercise the trigger in a rolled-back transaction
   music:catalog | music:drafts | music:seed | music:media | music:wikis [see native/jobs/MUSIC.md]
   routes:course-line | routes:osm-line | routes:osm-route | routes:race-circuits | routes:prod [--out FILE] [--apply]
+  boundaries:centres --manifest FILE [--out FILE --apply]
+  boundaries:research-wikis [--file FILE --out FILE --apply]
   boundaries:import --manifest FILE [--fixtures DIR --out FILE] [--apply]
   events:earthquakes | events:storms | events:storm-imagery | events:gdacs | events:volcanoes [--fixtures DIR --out FILE] [--apply --base ORIGIN]
   restaurants:audit-guides | restaurants:backfill-media | restaurants:check-fallback | restaurants:dining-reviews | restaurants:import-guide
@@ -145,6 +147,9 @@ const USAGE: &str = r#"jobs <command> [options]
   models:personality [--out FILE] [--apply]
   earnings:annual --out FILE
   data:china-ranges --file FILE --out FILE
+  markets:mirror-photos --ids IDS --input DIR --public-url URL [--cache FILE|--base URL --token-file FILE] [--out FILE --apply]
+  markets:contenders --batch eurovision|jayz|spotify [--pin ID --input DIR --dir STORE --public-url URL --out FILE --apply]
+  models:perf-tiles --file FILE [--apply]
   products:review-dates --audit FILE --output FILE
   restaurants:import-special-menu --file FILE [--out FILE]
   products:picture-sheets --input DIR [--only FILE]
@@ -218,9 +223,12 @@ const USAGE: &str = r#"jobs <command> [options]
   okf:lint [options in native/jobs/SOURCES.md]
   stocks:sync [options in native/jobs/SOURCES.md]
   markets:volume [options in native/jobs/SOURCES.md]
+  markets:photo-gaps [--kind person|logo|cover] [--ids A,B] [--skip A,B] [--limit N] [--odds FILE] [--wiki FILE] [--no-hints] [--out FILE]
+  markets:photo-leads --file FILE [--wiki FILE] [--provider FILE] [--out FILE]
+  markets:photo-ids [--out FILE]
   references:podcasts [options in native/jobs/SOURCES.md]
   wiki:prod [options in native/jobs/SOURCES.md]
-  industry:forecasts:prod [--base URL --token-file PATH|--cache FILE] [--out FILE] [--apply]
+  industry:ornn-row | industry:forecasts:prod [--base URL --token-file PATH|--cache FILE] [--out FILE] [--apply]
   reviews:sentiment:prod [--base URL --token-file PATH|--cache FILE] [--out FILE] [--apply]
   reviews:critic:prod [--base URL --token-file PATH|--cache FILE] [--out FILE] [--apply]
   hotels:rubric:prod [--base URL --token-file PATH|--cache FILE] [--out FILE] [--apply]
@@ -391,6 +399,9 @@ async fn run() -> Result<()> {
     if command == "data:china-ranges" {
         return china_ranges::run(args);
     }
+    if command == "markets:photo-leads" {
+        return sources::photo_gaps::leads(args).await;
+    }
     if command == "images:prepared" {
         return media::prepare(args).await;
     }
@@ -415,7 +426,9 @@ async fn run() -> Result<()> {
     db.batch_execute("SET timezone='UTC'").await?;
     match command.as_str() {
         "earnings:annual" => annual::run(&db, &root, args).await?,
-        "summarize:dump"
+        "markets:contenders"
+        | "models:perf-tiles"
+        | "summarize:dump"
         | "summarize:set"
         | "tags:product-lifecycle"
         | "hardware:perf"
@@ -517,7 +530,9 @@ async fn run() -> Result<()> {
         | "stocks:sync"
         | "markets:volume"
         | "references:podcasts" => sources::run(&mut db, &root, command, args).await?,
-        "industry:forecasts:prod"
+        "markets:mirror-photos"
+        | "industry:ornn-row"
+        | "industry:forecasts:prod"
         | "reviews:sentiment:prod"
         | "reviews:critic:prod"
         | "hotels:rubric:prod"
@@ -552,6 +567,9 @@ async fn run() -> Result<()> {
         }
         "duplicates:suggest" | "duplicates:verify" | "duplicates:feed" | "suggestions:review" => {
             sources::run(&mut db, &root, command, args).await?
+        }
+        "markets:photo-gaps" | "markets:photo-ids" => {
+            sources::photo_gaps::run(&db, command, args).await?
         }
         "company:media" => corporate::run(&mut db, args).await?,
         "products:pictures" => companies::pictures::run(&mut db, args).await?,

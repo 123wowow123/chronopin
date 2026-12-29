@@ -1,0 +1,347 @@
+file_at_6765693	classification	related_workflow_not_parity
+scripts/activities/importPhotos.ts	package command	activities:photos:import
+scripts/activities/photos.ts	package command	activities:photos
+scripts/activities/seed.ts	package command	activities:seed
+scripts/activities/syncFixes.ts	related command	activities:sync-fixes
+scripts/ads/auditRelevance.ts	related command	ads:audit-relevance
+scripts/ads/holidayAds.ts	package command	ads:holiday
+scripts/ads/pinAds.ts	package command	ads:pin
+scripts/ads/productAds.ts	package command	ads:products
+scripts/ai/retirements.ts	package command	ai:retirements
+scripts/astronomy/eclipses.ts	package command	astronomy:eclipses
+scripts/benchmark/browser.mjs	benchmark	legacy browser benchmark omitted
+scripts/benchmark/cache.mjs	benchmark	../bench/README.md
+scripts/benchmark/timeline.mjs	benchmark	../bench/README.md
+scripts/boundaries/fetch-angola.mjs	source preparation	GEODATA.md
+scripts/boundaries/fetch-ballot-jurisdictions.mjs	source preparation	GEODATA.md
+scripts/boundaries/fetch-large2.mjs	source preparation	GEODATA.md
+scripts/boundaries/fetch-large4.mjs	source preparation	GEODATA.md
+scripts/boundaries/fetch-spain.mjs	source preparation	GEODATA.md
+scripts/boundaries/fetch-us-redraws.mjs	source preparation	GEODATA.md
+scripts/boundaries/import-centres.mjs	related command	boundaries:centres
+scripts/boundaries/import.ts	related command	boundaries:import
+scripts/boundaries/publish-research-wikis.mjs	related command	boundaries:research-wikis
+scripts/comments/sentiment.ts	package command	comments:sentiment
+scripts/company/cisco-media-2026-11-12.mjs	archived batch	company:media
+scripts/company/descriptions.ts	package command	companies:describe
+scripts/company/executives.ts	package command	companies:executives
+scripts/company/founding-media-2026-11-08.mjs	archived batch	company:media
+scripts/company/hubDraft.ts	related command	company:hub-draft
+scripts/company/localNames.ts	package command	companies:local-names
+scripts/company/logos.ts	package command	companies:logos
+scripts/company/marketcap.ts	package command	companies:marketcap
+scripts/company/parents.ts	package command	companies:parents
+scripts/company/productPictures.ts	package command	products:pictures
+scripts/company/sentiment.ts	package command	companies:sentiment
+scripts/construction/applyProjectSpecsProd.ts	research or publishing batch	POWER.md
+scripts/construction/backfillProjectSpecs.ts	research or publishing batch	POWER.md
+scripts/construction/backfillProjectSpecsProd.ts	research or publishing batch	POWER.md
+scripts/construction/dams-2026-11-09.mjs	research or publishing batch	POWER.md
+scripts/construction/dams-media-2026-11-09.mjs	research or publishing batch	POWER.md
+scripts/construction/dams-nid-coordinates-2026-11-09.mjs	research or publishing batch	POWER.md
+scripts/construction/dams-timelines-2026-11-09.mjs	research or publishing batch	POWER.md
+scripts/construction/data-center-media-2026-10-31.mjs	research or publishing batch	POWER.md
+scripts/construction/data-center-timelines-2026-10-31.mjs	research or publishing batch	POWER.md
+scripts/construction/eastern-general-hospital-2026-10-31.mjs	research or publishing batch	POWER.md
+scripts/construction/estimate-breakdowns-2026-10-31.mjs	research or publishing batch	POWER.md
+scripts/construction/estimate-mission-valley-2026-10-30.mjs	research or publishing batch	POWER.md
+scripts/construction/housing-estimates-2026-10-31.mjs	research or publishing batch	POWER.md
+scripts/construction/housing-media-2026-10-30.mjs	research or publishing batch	POWER.md
+scripts/construction/housing-timelines-2026-10-30.mjs	research or publishing batch	POWER.md
+scripts/construction/meta-los-lunas-media-2026-10-31.mjs	research or publishing batch	POWER.md
+scripts/construction/other-estimates-2026-10-31.mjs	research or publishing batch	POWER.md
+scripts/construction/park-blvd-media-2026-11-08.mjs	research or publishing batch	POWER.md
+scripts/construction/port-authority-bus-terminal-2026-11-08.mjs	research or publishing batch	POWER.md
+scripts/construction/power.mjs	research or publishing batch	POWER.md
+scripts/construction/research.mjs	research or publishing batch	POWER.md
+scripts/construction/rose-creek-village-2026-10-30.mjs	research or publishing batch	POWER.md
+scripts/construction/status.mjs	research or publishing batch	POWER.md
+scripts/construction/ucsd-projects-2026-11-08.mjs	research or publishing batch	POWER.md
+scripts/construction/vaughan-1e-licence-media-2026-11-11.mjs	research or publishing batch	POWER.md
+scripts/construction/xai-colossus-2-2026-10-31.mjs	research or publishing batch	POWER.md
+scripts/data/chinaRanges.mjs	related command	data:china-ranges
+scripts/data/cleanE2e.ts	package command	clean:e2e
+scripts/data/e2eAdmin.ts	related command	e2e:admin
+scripts/data/e2eAppSetting.ts	related command	e2e:setting
+scripts/data/e2eProductPin.ts	related command	e2e:product-pin
+scripts/data/e2eVerifyLink.ts	related command	e2e:verify-link
+scripts/data/excludeE2e.test.ts	legacy test	check module tests separately
+scripts/data/excludeE2e.ts	helper	see parent workflow
+scripts/data/index.ts	package command	create:data, backup:data
+scripts/data/tables.ts	package command	backup:tables
+scripts/db/checkEstimatedLocation.ts	related command	db:check-estimated-location
+scripts/db/checkPinCache.ts	package command	db:check-pin-cache
+scripts/db/makeCardThumbs.ts	package command	thumbs:cards
+scripts/db/makePreparedImages.ts	package command	images:prepared
+scripts/db/makeSmallThumbs.ts	package command	thumbs:small
+scripts/db/migrate.ts	package command	create:db, db:reset
+scripts/db/pullThumbs.ts	package command	thumbs:pull
+scripts/duplicates/feed.ts	package command	duplicates:feed
+scripts/duplicates/suggest.ts	package command	duplicates:suggest
+scripts/duplicates/verify.ts	package command	duplicates:verify
+scripts/earnings/wikidataAnnual.mjs	related command	earnings:annual
+scripts/env.ts	helper	see parent workflow
+scripts/events/earthquakes.ts	package command	earthquakes
+scripts/events/gdacs.ts	related command	events:gdacs
+scripts/events/refresh.ts	package command	events:refresh
+scripts/events/stormImagery.ts	related command	events:storm-imagery
+scripts/events/storms.ts	related command	events:storms
+scripts/events/volcanoes.ts	related command	events:volcanoes
+scripts/factories/capability.ts	related command	factories:capability
+scripts/favicon/build.ts	package command	favicon:build
+scripts/games/info.ts	package command	games:info
+scripts/games/markets.ts	package command	games:markets
+scripts/hardware/perf.ts	related command	hardware:perf
+scripts/health/trials.ts	package command	health:trials
+scripts/hotels/enrichResortReviews.ts	related command	hotels:resort-reviews
+scripts/hotels/expandTravelShelves.mjs	related command	hotels:expand-travel-shelves
+scripts/hotels/hotelRubricProd.ts	package command	hotels:rubric:prod
+scripts/hotels/seedBudgetFriendlyResorts.ts	related command	hotels:seed-budget-friendly-resorts
+scripts/hotels/seedResortPrices.ts	related command	hotels:prices
+scripts/hotels/seedResortRubrics.ts	related command	hotels:resort-rubrics
+scripts/industry/apply.ts	package command	industry:forecasts
+scripts/industry/ornn.ts	package command	industry:ornn
+scripts/industry/ornnRowProd.ts	related command	industry:ornn-row
+scripts/industry/prod.ts	package command	industry:forecasts:prod
+scripts/industry/ramp.ts	package command	industry:ramp
+scripts/jobs/applyThinDrafts.ts	related command	jobs:thin-drafts
+scripts/jobs/check-outlook.ts	related command	jobs:check-outlook
+scripts/jobs/componentPrices.ts	package command	jobs:prices
+scripts/jobs/exportRun.ts	package command	jobs:export
+scripts/jobs/mcp.ts	package command	jobs:mcp
+scripts/jobs/oilCommodities.ts	package command	commodities:oil
+scripts/jobs/restoreCreditBullets.ts	related command	jobs:restore-credits
+scripts/jobs/restoreSeriesCatalog.ts	related command	jobs:restore-series
+scripts/jobs/run.ts	package command	jobs:run
+scripts/jobs/stdoutGuard.ts	helper	see parent workflow
+scripts/launches/upcoming.ts	package command	launches:upcoming, spacex:launches
+scripts/markets/_g1.mts	historical scratch batch	photo helpers and manual inputs required
+scripts/markets/_g2.mts	historical scratch batch	photo helpers and manual inputs required
+scripts/markets/_g2all.mts	historical scratch batch	photo helpers and manual inputs required
+scripts/markets/_g2flags.mts	historical scratch batch	photo helpers and manual inputs required
+scripts/markets/_g2teams.mts	historical scratch batch	photo helpers and manual inputs required
+scripts/markets/_g3covers.mts	historical scratch batch	photo helpers and manual inputs required
+scripts/markets/_g3leads.mts	historical scratch batch	photo helpers and manual inputs required
+scripts/markets/_g3logos.mts	historical scratch batch	photo helpers and manual inputs required
+scripts/markets/_gall.mts	historical scratch batch	photo helpers and manual inputs required
+scripts/markets/_gcan.mts	historical scratch batch	photo helpers and manual inputs required
+scripts/markets/_gextra.mts	historical scratch batch	photo helpers and manual inputs required
+scripts/markets/_gfinal.mts	historical scratch batch	photo helpers and manual inputs required
+scripts/markets/_glima.mts	historical scratch batch	photo helpers and manual inputs required
+scripts/markets/_gnonfree.mts	historical scratch batch	photo helpers and manual inputs required
+scripts/markets/_ids.mts	historical scratch batch	photo helpers and manual inputs required
+scripts/markets/eurovision-asia-backfill-2026-11-11.mjs	archived batch	markets:contenders
+scripts/markets/jayz-halftime-backfill-2026-11-11.mjs	archived batch	markets:contenders
+scripts/markets/mirrorOutcomePhotos.mts	related command	markets:mirror-photos
+scripts/markets/outcomePhotos.ts	related command	markets:outcome-photos
+scripts/markets/spotify-top-artist-backfill-2026-11-11.mjs	archived batch	markets:contenders
+scripts/markets/volume.ts	package command	markets:volume
+scripts/media/altVideos.ts	package command	media:alt-videos
+scripts/media/awards.ts	package command	media:awards
+scripts/media/dedupe.ts	package command	media:dedupe
+scripts/media/mangaScores.ts	package command	media:manga-scores
+scripts/media/productVideos.ts	package command	media:videos
+scripts/media/scoreMarkets.ts	package command	media:score-markets
+scripts/media/screenDetails.ts	package command	media:screen
+scripts/media/studioLocations.ts	package command	media:studio-locations
+scripts/media/topUp.ts	package command	media:top-up
+scripts/media/twitchClips.ts	package command	media:twitch
+scripts/media/videoThumbs.ts	package command	media:video-thumbs
+scripts/merchants/movies.ts	package command	merchants:movies
+scripts/merchants/prices.ts	package command	merchants:prices
+scripts/merchants/steam.ts	package command	merchants:steam
+scripts/models/frontierTag.ts	package command	models:frontier-tag
+scripts/models/personalityBench.ts	related command	models:personality
+scripts/models/savePerfTiles.mjs	related command	models:perf-tiles
+scripts/music/append2017to2019.ts	consolidated batch	MUSIC.md
+scripts/music/appendWave3.ts	consolidated batch	MUSIC.md
+scripts/music/appendWave4.ts	consolidated batch	MUSIC.md
+scripts/music/appendWave5.ts	consolidated batch	MUSIC.md
+scripts/music/appendWave6.ts	consolidated batch	MUSIC.md
+scripts/music/applyOriginAlbum.ts	consolidated batch	MUSIC.md
+scripts/music/applyTargetedCoverFixes.ts	consolidated batch	MUSIC.md
+scripts/music/attachWikisProd.ts	consolidated batch	MUSIC.md
+scripts/music/createMissingPins.ts	consolidated batch	MUSIC.md
+scripts/music/createSingaporePins.ts	consolidated batch	MUSIC.md
+scripts/music/enrichOriginAlbum.ts	consolidated batch	MUSIC.md
+scripts/music/enrichWave2.ts	consolidated batch	MUSIC.md
+scripts/music/enrichWave3.ts	consolidated batch	MUSIC.md
+scripts/music/enrichWave4.ts	consolidated batch	MUSIC.md
+scripts/music/enrichWave5.ts	consolidated batch	MUSIC.md
+scripts/music/enrichWave6.ts	consolidated batch	MUSIC.md
+scripts/music/fixDe2026Prod.ts	consolidated batch	MUSIC.md
+scripts/music/fixSourceUrls.ts	consolidated batch	MUSIC.md
+scripts/music/gapFill.ts	consolidated batch	MUSIC.md
+scripts/music/injectAudioUrls.ts	consolidated batch	MUSIC.md
+scripts/music/injectYoutubeUrls.ts	consolidated batch	MUSIC.md
+scripts/music/insertSingaporeToCatalog.ts	consolidated batch	MUSIC.md
+scripts/music/pushPinsToProd.ts	consolidated batch	MUSIC.md
+scripts/music/pushWave4ToProd.ts	consolidated batch	MUSIC.md
+scripts/music/pushWave5ToProd.ts	consolidated batch	MUSIC.md
+scripts/music/repairAudioPreviews.ts	consolidated batch	MUSIC.md
+scripts/music/repointProdPins.ts	consolidated batch	MUSIC.md
+scripts/music/researchCoverArt.ts	consolidated batch	MUSIC.md
+scripts/music/seedAndMapPins.ts	consolidated batch	MUSIC.md
+scripts/music/seedMusicRankingPins.ts	consolidated batch	MUSIC.md
+scripts/music/seedWave4Pins.ts	consolidated batch	MUSIC.md
+scripts/music/seedWave5Pins.ts	consolidated batch	MUSIC.md
+scripts/music/seedWave6Pins.ts	consolidated batch	MUSIC.md
+scripts/music/syncAllProdPinsSql.ts	consolidated batch	MUSIC.md
+scripts/music/updateMusicPinVideos.ts	consolidated batch	MUSIC.md
+scripts/music/updateProdPinMedia.ts	consolidated batch	MUSIC.md
+scripts/music/wave2Candidates.ts	consolidated batch	MUSIC.md
+scripts/music/wave3Candidates.ts	consolidated batch	MUSIC.md
+scripts/okf/export.ts	package command	okf:export
+scripts/okf/lint.ts	package command	okf:lint
+scripts/okf/userWiki.ts	package command	user-wiki:build
+scripts/people/addAssessed.ts	package command	people:add-assessed
+scripts/people/apply.ts	package command	people:apply
+scripts/people/assess.ts	package command	people:assess
+scripts/people/autopilot.ts	related command	people:autopilot
+scripts/people/campaigns.ts	package command	people:campaigns
+scripts/people/committees.ts	package command	people:committees
+scripts/people/companyWiki.ts	package command	companies:wiki
+scripts/people/districts.ts	related command	people:districts
+scripts/people/fullProfiles.ts	related command	people:full-profiles
+scripts/people/gapMerge.ts	package command	people:gap
+scripts/people/govWiki.ts	package command	gov:wiki
+scripts/people/holdings.ts	related command	people:holdings
+scripts/people/import.ts	package command	people:import
+scripts/people/linkPins.ts	package command	people:link-pins
+scripts/people/netizenAvatars.ts	package command	people:netizen-avatars
+scripts/people/netizens.ts	package command	people:netizens
+scripts/people/netizensProd.ts	related command	people:netizens
+scripts/people/ogeTranscribed.ts	package command	people:oge-transcribed
+scripts/people/ptrProbe.ts	related command	people:ptr-probe
+scripts/people/radarMerge.ts	package command	people:radar
+scripts/people/researchNotes.ts	package command	people:notes
+scripts/people/sweepMerge.ts	package command	people:sweep
+scripts/people/termsFix.ts	package command	people:terms
+scripts/people/trades.ts	package command	people:trades
+scripts/people/wiki.ts	package command	people:wiki
+scripts/places/geocodeMissing.ts	related command	places:geocode-missing
+scripts/places/refresh.ts	package command	places:refresh
+scripts/places/resolve.test.ts	legacy test	check module tests separately
+scripts/places/resolve.ts	package command	places:resolve
+scripts/players/backfill.ts	package command	players:backfill
+scripts/power/applyCoolingPowerResearch.ts	research or publishing batch	POWER.md
+scripts/power/backfillDatacenters.ts	research or publishing batch	POWER.md
+scripts/power/backfillTitles.ts	research or publishing batch	POWER.md
+scripts/power/datacenterProd.ts	research or publishing batch	POWER.md
+scripts/power/epochTimelines.ts	research or publishing batch	POWER.md
+scripts/power/epochTimelinesProd.ts	research or publishing batch	POWER.md
+scripts/power/ingestAndSeedCampuses.ts	research or publishing batch	POWER.md
+scripts/power/normalizeDatacenterText.ts	research or publishing batch	POWER.md
+scripts/power/nuclearRestartThreads.mjs	research or publishing batch	POWER.md
+scripts/power/plantShapes.ts	research or publishing batch	POWER.md
+scripts/power/plantShapesProd.ts	research or publishing batch	POWER.md
+scripts/power/powerKindProd.ts	research or publishing batch	POWER.md
+scripts/power/pushCoolingPowerProd.ts	research or publishing batch	POWER.md
+scripts/power/researchDatacenterWikis.ts	research or publishing batch	POWER.md
+scripts/power/seedRemainingDatacenters.ts	research or publishing batch	POWER.md
+scripts/power/siteShapes.ts	research or publishing batch	POWER.md
+scripts/power/threeMileIslandGeneration.mjs	research or publishing batch	POWER.md
+scripts/power/threeMileIslandThread.mjs	research or publishing batch	POWER.md
+scripts/products/addBestAlcoholicCiders.ts	archived batch	products:batch
+scripts/products/addCiderAndSnackAwards.ts	archived batch	products:batch
+scripts/products/addInnovationAwardProducts.ts	archived batch	products:batch
+scripts/products/addMainlandChinaFavorites.ts	archived batch	products:batch
+scripts/products/addMediaToCiderAndSnacks.ts	archived batch	products:batch
+scripts/products/blurbs.ts	related command	products:blurbs
+scripts/products/carPerf.ts	package command	products:carperf
+scripts/products/competitorPicturesGather.ts	related command	products:picture-gather
+scripts/products/competitorPicturesGather.types.ts	helper	see parent workflow
+scripts/products/competitorPicturesLoad.ts	related command	products:pictures-load
+scripts/products/competitorPicturesSheets.ts	related command	products:picture-sheets
+scripts/products/competitorPicturesUpload.ts	related command	products:picture-upload
+scripts/products/competitorsProd.ts	package command	products:competitors:prod
+scripts/products/criticReviewsProd.ts	package command	reviews:critic:prod
+scripts/products/curateOnlyTheBest.ts	archived batch	products:batch
+scripts/products/distributeExceptionalProducts.ts	archived batch	products:batch
+scripts/products/enrichAllRubricReviews.ts	review import	products:review-replay with reviewed input
+scripts/products/enrichAllSnacksAndBeverages.ts	archived batch	products:batch
+scripts/products/replayAdditionalModelReviews.ts	review import	products:review-replay with reviewed input
+scripts/products/replayResearchedReviews.ts	review import	products:review-replay with reviewed input
+scripts/products/replayReviewDateClears.ts	review import	products:review-replay with reviewed input
+scripts/products/replayReviewExclusions.ts	review import	products:review-replay with reviewed input
+scripts/products/replayReviewRubricUpdates.ts	review import	products:review-replay with reviewed input
+scripts/products/reviewAudit.ts	related command	products:review-audit
+scripts/products/reviewCatalog.test.ts	legacy test	check module tests separately
+scripts/products/reviewCatalog.ts	helper	see parent workflow
+scripts/products/reviewDates.ts	related command	products:review-dates
+scripts/products/reviewSentiment.ts	package command	reviews:sentiment
+scripts/products/reviewSentimentProd.ts	package command	reviews:sentiment:prod
+scripts/products/taste.ts	package command	products:taste
+scripts/references/apply.ts	package command	references:apply
+scripts/references/list.ts	package command	references:list
+scripts/references/podcasts.ts	package command	references:podcasts
+scripts/references/reasoningApply.ts	package command	references:reasoning:apply
+scripts/references/reasoningList.ts	package command	references:reasoning:list
+scripts/references/select.test.ts	legacy test	check module tests separately
+scripts/references/select.ts	helper	see parent workflow
+scripts/restaurants/addMediaManifest.mjs	hospitality workflow	HOSPITALITY.md
+scripts/restaurants/auditProductionGuides.ts	hospitality workflow	HOSPITALITY.md
+scripts/restaurants/backfillMedia.ts	hospitality workflow	HOSPITALITY.md
+scripts/restaurants/checkTimelineFallback.ts	hospitality workflow	HOSPITALITY.md
+scripts/restaurants/diningRubric.ts	package command	restaurants:dining
+scripts/restaurants/diningRubricProd.ts	package command	restaurants:dining:prod
+scripts/restaurants/enrichDiningReviews.ts	hospitality workflow	HOSPITALITY.md
+scripts/restaurants/imageMetadata.ts	hospitality workflow	HOSPITALITY.md
+scripts/restaurants/importGuide.ts	hospitality workflow	HOSPITALITY.md
+scripts/restaurants/importPhotos.test.ts	legacy test	check module tests separately
+scripts/restaurants/importPhotos.ts	hospitality workflow	HOSPITALITY.md
+scripts/restaurants/menuItemReviews.lane0.ts	hospitality workflow	HOSPITALITY.md
+scripts/restaurants/menuItemReviews.ts	hospitality workflow	HOSPITALITY.md
+scripts/restaurants/mergeCityGuides.ts	hospitality workflow	HOSPITALITY.md
+scripts/restaurants/repairSpecialPins.ts	hospitality workflow	HOSPITALITY.md
+scripts/restaurants/seed.ts	package command	restaurants:seed
+scripts/restaurants/seedContent.ts	hospitality workflow	HOSPITALITY.md
+scripts/restaurants/seedSpecialPins.test.ts	legacy test	check module tests separately
+scripts/restaurants/seedSpecialPins.ts	package command	restaurants:special-pins
+scripts/restaurants/seedSpecials.ts	package command	restaurants:specials:seed
+scripts/restaurants/specialMenuImport.test.ts	legacy test	check module tests separately
+scripts/restaurants/specialMenuImport.ts	hospitality workflow	HOSPITALITY.md
+scripts/restaurants/specials.ts	package command	restaurants:specials
+scripts/restaurants/uploadDishPhotos.ts	hospitality workflow	HOSPITALITY.md
+scripts/restaurants/uploadPinPhotos.ts	hospitality workflow	HOSPITALITY.md
+scripts/restaurants/uploadSpecialPhotos.ts	hospitality workflow	HOSPITALITY.md
+scripts/restaurants/yelpDishes/gmapsMatch.browser.js	hospitality workflow	HOSPITALITY.md
+scripts/restaurants/yelpDishes/matcher.browser.js	helper	see parent workflow
+scripts/restaurants/yelpDishes/matcher.test.ts	legacy test	check module tests separately
+scripts/routes/courseLine.ts	related command	routes:course-line
+scripts/routes/osmLine.ts	related command	routes:osm-line
+scripts/routes/osmRoute.ts	related command	routes:osm-route
+scripts/routes/raceCircuits.ts	related command	routes:race-circuits
+scripts/routes/routesProd.ts	related command	routes:prod
+scripts/sales/pushCarSales.ts	related command	sales:cars
+scripts/sales/pushRows.ts	related command	sales:rows
+scripts/search/index.ts	package command	search:refresh:db, search:index:db, create:search, delete:search:pins
+scripts/series/attach.ts	package command	series:attach
+scripts/specialtyDays/build.cjs	package command	specialty-days:build
+scripts/specialtyDays/onThisDay.cjs	package command	on-this-day:build
+scripts/specialtyDays/traditions-generate.ts	package command	specialty-days:traditions-generate
+scripts/specialtyDays/traditions.ts	package command	specialty-days:traditions
+scripts/specialtyDays/translate.ts	package command	specialty-days:translate
+scripts/sports/tournaments.ts	package command	sports:tournaments
+scripts/stocks/sync.ts	package command	stocks:sync
+scripts/suggestions/review.ts	package command	suggestions:review
+scripts/summarize/dumpPins.ts	related command	summarize:dump
+scripts/summarize/setLongFormSummary.ts	related command	summarize:set
+scripts/tags/productLifecycle.ts	related command	tags:product-lifecycle
+scripts/tags/productLifecycleProd.mjs	related command	tags:product-lifecycle
+scripts/tags/sync.ts	package command	tags:sync
+scripts/threads/models.ts	package command	threads:models
+scripts/threads/predicted.ts	package command	threads:predicted
+scripts/threads/prequels.ts	package command	threads:prequels
+scripts/traders/seed.ts	package command	traders:seed
+scripts/translations/sync.ts	package command	translations:sync
+scripts/trends/discover.ts	package command	trends:discover
+scripts/tv/premieres.ts	package command	tv:premieres
+scripts/wiki/apply.ts	package command	wiki:apply
+scripts/wiki/export.ts	package command	wiki:export
+scripts/wiki/markUnusable.ts	package command	wiki:mark-unusable
+scripts/wiki/prod.ts	package command	wiki:prod
+scripts/wiki/recoverDead.ts	package command	wiki:recover-dead
+scripts/wiki/refetchBlocked.ts	package command	wiki:refetch-blocked
+scripts/wiki/sync.ts	package command	wiki:sync
+scripts/wiki/transcripts.ts	package command	wiki:transcripts

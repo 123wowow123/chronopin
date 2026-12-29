@@ -25,7 +25,7 @@ pub(crate) fn address(s: &str) -> Result<Url> {
     }
     Ok(u)
 }
-async fn fetch(mut url: Url, limit: usize) -> Result<(Url, Vec<u8>)> {
+async fn fetch(mut url: Url, limit: usize, timeout: Duration) -> Result<(Url, Vec<u8>)> {
     if std::env::var("CHRONOPIN_OFFLINE").as_deref() == Ok("1") {
         return Err(OFF);
     }
@@ -44,7 +44,7 @@ async fn fetch(mut url: Url, limit: usize) -> Result<(Url, Vec<u8>)> {
             .no_proxy()
             .resolve_to_addrs(host, &addrs)
             .redirect(reqwest::redirect::Policy::none())
-            .timeout(Duration::from_secs(12))
+            .timeout(timeout)
             .user_agent("Chronopin/1.0")
             .build()
             .map_err(|_| OFF)?;
@@ -103,7 +103,10 @@ pub(super) fn public(ip: IpAddr) -> bool {
     }
 }
 pub(crate) async fn bounded(url: Url, limit: usize) -> Result<(Url, Vec<u8>)> {
-    tokio::time::timeout(Duration::from_secs(20), fetch(url, limit))
+    bounded_with_timeout(url, limit, Duration::from_secs(12), Duration::from_secs(20)).await
+}
+pub(crate) async fn bounded_with_timeout(url: Url, limit: usize, per_request:Duration, total:Duration) -> Result<(Url, Vec<u8>)> {
+    tokio::time::timeout(total, fetch(url, limit, per_request))
         .await
         .map_err(|_| S::GATEWAY_TIMEOUT)?
 }

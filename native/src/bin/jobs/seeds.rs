@@ -229,6 +229,9 @@ const FLAT: &[(&str, &str)] = &[
     ("Candidates", "PinCandidate"),
     ("Competitors", "PinCompetitor"),
     ("PinSentiments", "PinSentiment"),
+    ("OutcomePhotos", "PinOutcomePhoto"),
+    ("Forecasts", "PinForecast"),
+    ("MarketImpacts", "PinMarketImpact"),
     ("ProductPictures", "ProductPicture"),
     ("CompanyExecutives", "CompanyExecutive"),
 ];

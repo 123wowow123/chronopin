@@ -600,6 +600,8 @@ export CHRONOPIN_OFFLINE=1
 if "$RUN" companies:parents --set 'Test Holding=Test'; then exit 1; fi
 echo '[{"company":"Test","executives":[{"name":"Demo Exec","title":"CEO","salary":20000,"totalCompensation":50000,"fiscalYear":2025,"sourceUrl":"https://example.org/proxy"}]}]' >executives.json
 "$RUN" companies:executives --apply executives.json | grep '1 companies updated'
+"$RUN" industry:ornn-row --dir /repo/scripts/industry --out ornn-only.json | grep '1 requests planned'
+grep 'ornn-gpu-rental-price' ornn-only.json
 "$RUN" industry:forecasts:prod --dir /repo/scripts/industry --out industry-plan.json | grep 'requests planned'
 echo '{"pins":{"https://test.example/3001":[{"id":88}]}}' >remote.json
 "$RUN" restaurants:dining:prod --file dining.json --cache remote.json --out dining-plan.json | grep '3 requests planned'
@@ -715,4 +717,5 @@ if "$RUN" jobs:check-outlook 99401 stale-outlook.json; then exit 1; fi
 SCRIPT
 [ "$before" = "$(sql -c 'SELECT coalesce(sum(count),0) FROM "AdImpression"')" ]
 . native/jobs/test-corporate.sh
+. native/jobs/test-market-photos.sh
 echo 'Rust job integration checks passed'

@@ -149,33 +149,19 @@ pub(super) async fn run(db: &mut Client, args: &[String]) -> Result<()> {
         } else {
             "founding"
         };
-        let hash = hex::encode(Sha256::digest(&bytes));
-        let key = format!("company-{group}/{id}-{}.jpg", &hash[..16]);
-        let url = format!("{}/{key}", prefix.trim_end_matches('/'));
-        if url.len() > 4000 {
-            return Err("Thumbnail URL too long".into());
-        }
-        println!("{id} {} {} {url}", targets[&id], pic.file);
-        let previous=tx.query_opt(r#"SELECT m."authorName" IS NOT DISTINCT FROM $3::text AND m."authorUrl" IS NOT DISTINCT FROM $4::text FROM "Medium" m JOIN "PinMedium" pm ON pm."mediumId"=m.id WHERE pm."pinId"=$1 AND pm."utcDeletedDateTime" IS NULL AND m."originalUrl"=$2 LIMIT 1"#,&[&id,&url,&pic.credit,&pic.src]).await?;
-        if previous.as_ref().is_some_and(|r| !r.get::<_, bool>(0)) {
-            return Err(format!("Conflicting credit for {url}").into());
-        }
-        if let Some(store) = &storage {
-            if !store.save(&key, bytes, "image/jpeg", false).await?
-                && hex::encode(Sha256::digest(store.read(&key).await?)) != hash
-            {
-                return Err(format!("Stored object differs: {key}").into());
-            }
-            if previous.is_none() {
-                let mid:i32=tx.query_one(r#"INSERT INTO "Medium"(type,"thumbName","originalUrl","authorName","authorUrl","originalWidth","originalHeight","thumbWidth","thumbHeight") VALUES ('1',$1,$2,$3,$4,$5,$6,$5,$6) RETURNING id"#,&[&key,&url,&pic.credit,&pic.src,&w,&h]).await?.get(0);
-                tx.execute(
-                    r#"INSERT INTO "PinMedium"("pinId","mediumId") VALUES($1,$2)"#,
-                    &[&id, &mid],
-                )
-                .await?;
-            }
-        }
-        added += usize::from(previous.is_none());
+        added += usize::from(
+            attach(
+                &tx,
+                storage.as_ref(),
+                id,
+                &targets[&id],
+                &format!("company-{group}"),
+                &prefix,
+                &pic,
+                (bytes, w, h),
+            )
+            .await?,
+        );
     }
     tx.commit().await?;
     println!(
@@ -216,4 +202,92 @@ mod tests {
         assert!(picks(&f).is_err());
         Ok(())
     }
+}
+
+async fn attach(
+    tx: &tokio_postgres::Transaction<'_>,
+    storage: Option<&media::Store>,
+    id: i32,
+    title: &str,
+    group: &str,
+    prefix: &str,
+    pic: &Picture,
+    (bytes, w, h): (Vec<u8>, i32, i32),
+) -> Result<bool> {
+    let hash = hex::encode(Sha256::digest(&bytes));
+    let key = format!("{group}/{id}-{}.jpg", &hash[..16]);
+    let url = format!("{}/{key}", prefix.trim_end_matches('/'));
+    if url.len() > 4000 {
+        return Err("Thumbnail URL too long".into());
+    }
+    println!("{id} {} {} {url}", title, pic.file);
+    let previous=tx.query_opt(r#"SELECT m."authorName" IS NOT DISTINCT FROM $3::text AND m."authorUrl" IS NOT DISTINCT FROM $4::text FROM "Medium" m JOIN "PinMedium" pm ON pm."mediumId"=m.id WHERE pm."pinId"=$1 AND pm."utcDeletedDateTime" IS NULL AND m."originalUrl"=$2 LIMIT 1"#,&[&id,&url,&pic.credit,&pic.src]).await?;
+    if previous.as_ref().is_some_and(|r| !r.get::<_, bool>(0)) {
+        return Err(format!("Conflicting credit for {url}").into());
+    }
+    if let Some(store) = storage {
+        if !store.save(&key, bytes, "image/jpeg", false).await?
+            && hex::encode(Sha256::digest(store.read(&key).await?)) != hash
+        {
+            return Err(format!("Stored object differs: {key}").into());
+        }
+        if previous.is_none() {
+            let mid:i32=tx.query_one(r#"INSERT INTO "Medium"(type,"thumbName","originalUrl","authorName","authorUrl","originalWidth","originalHeight","thumbWidth","thumbHeight") VALUES ('1',$1,$2,$3,$4,$5,$6,$5,$6) RETURNING id"#,&[&key,&url,&pic.credit,&pic.src,&w,&h]).await?.get(0);
+            tx.execute(
+                r#"INSERT INTO "PinMedium"("pinId","mediumId") VALUES($1,$2)"#,
+                &[&id, &mid],
+            )
+            .await?;
+        }
+    }
+    Ok(previous.is_none())
+}
+pub(super) async fn contest(
+    tx: &tokio_postgres::Transaction<'_>,
+    id: i32,
+    f: &Flags,
+    data: &Value,
+) -> Result<()> {
+    let Some(input) = f.get("input") else {
+        return Ok(());
+    };
+    let prefix = f.get("public-url").ok_or("Use --public-url")?;
+    let base = media::activity_photos::https(prefix)?;
+    if base.query().is_some() || base.fragment().is_some() {
+        return Err("Invalid thumbnail base".into());
+    }
+    let storage = if f.contains_key("apply") && !f.contains_key("dry-run") {
+        development()?;
+        if !f.contains_key("dir") {
+            return Err("Use --dir".into());
+        }
+        Some(media::store(f, false)?)
+    } else {
+        None
+    };
+    for row in data["files"].as_array().ok_or("No contest images")? {
+        let pic = Picture {
+            id,
+            alternate: None,
+            file: row["file"].as_str().unwrap().into(),
+            credit: row["author"].as_str().unwrap().into(),
+            src: row["url"].as_str().unwrap().into(),
+        };
+        let decoded = jpeg(&Path::new(input).join(&pic.file))?;
+        attach(
+            tx,
+            storage.as_ref(),
+            id,
+            "contest",
+            &format!(
+                "contest/{}",
+                &hex::encode(Sha256::digest(pic.file.as_bytes()))[..12]
+            ),
+            prefix,
+            &pic,
+            decoded,
+        )
+        .await?;
+    }
+    Ok(())
 }

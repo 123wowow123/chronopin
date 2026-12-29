@@ -66,10 +66,12 @@ echo '[{"pinId":1,"blurb":"Example blurb","rating":{"score":8,"max":10,"source":
 echo '{"1":[{"metric":"units","value":20,"sourceUrl":"https://example.org/sales"}]}' >sales.json
 echo '[{"pinId":1,"low":140,"high":160,"currency":"USD"}]' >resorts.json
 echo '[{"sourceUrl":"https://store.steampowered.com/app/123/","charts":[{"title":"Throughput","unit":"items","bars":[{"label":"First","value":10},{"label":"Second","value":15}]}],"tables":[]}]' >perf.json
+echo '{"pinId":1,"tables":[{"title":"Meter","columns":["A","B"],"rows":[["x","y"]],"display":"tiles"}]}' >tiles.json
 echo 'Verified test summary' >summary.txt
 for i in 1 2; do
  "$RUN" tags:product-lifecycle --apply
  "$RUN" hardware:perf --file perf.json --apply
+ "$RUN" models:perf-tiles --file tiles.json --apply
  "$RUN" products:blurbs --file blurbs.json --apply
  "$RUN" sales:rows --file sales.json --apply
  "$RUN" hotels:prices --file resorts.json --apply
@@ -87,6 +89,9 @@ for i in 1 2; do
  "$RUN" models:frontier-tag --file chart.json --apply
  "$RUN" jobs:prices --file prices.html --feed ram --apply
 done
+echo '{"pins":{"https://store.steampowered.com/app/123/":[{"id":52}]}}' >cached-pins.json
+ "$RUN" markets:mirror-photos --ids 1 --input store --public-url https://example.org/thumb --cache cached-pins.json --out mirror.json
+grep -q '/api/pins/52/outcome-photos' mirror.json
  "$RUN" summarize:dump --out dump.json
 grep -q 'Verified test summary' dump.json
 echo '[{"pinId":1,"blurb":"Should roll back"},{"pinId":2,"blurb":""}]' >invalid.json
@@ -119,7 +124,7 @@ DO $$ BEGIN
  ASSERT (SELECT count(*) FROM "PinSales")=1, 'sales';
  ASSERT EXISTS(SELECT 1 FROM "ProductBlurb" WHERE blurb='Example blurb'), 'rollback';
  ASSERT EXISTS(SELECT 1 FROM "Pin" WHERE "priceUpperBound"=160), 'resort';
- ASSERT (SELECT count(*) FROM "PinPerf")=1, 'hardware';
+ ASSERT (SELECT count(*) FROM "PinPerf" WHERE tables->0->>'display'='tiles' AND jsonb_array_length(charts)=1)=1, 'hardware';
  ASSERT (SELECT count(*) FROM "PinOutcomePhoto")=1, 'outcomes';
  ASSERT (SELECT count(*) FROM "PinSteamApp")=2, 'game and demo';
  ASSERT (SELECT count(*) FROM "Merchant")=2, 'stores';
@@ -158,5 +163,35 @@ DO $$ BEGIN
  ASSERT (SELECT count(*) FROM "CompetitorPicture")>500, 'competitors';
  ASSERT (SELECT count(*) FROM "Pin")=49, '48 product pins';
  ASSERT EXISTS (SELECT FROM "PinCriticReview" WHERE "pinId"=1 AND reviews->0->>'sentiment'='0.5' AND reviews->0->>'publishedDate'='2026-01-02'), 'preserve sentiment';
+END $$;
+SQL
+sql <<'SQL'
+INSERT INTO "Pin"(id,"userId",title,"dateConfidence","allDay","utcStartDateTime","sourceUrl")
+VALUES (1965,150,'spotify','scheduled',true,'2026-11-11','https://polymarket.com/event/top-spotify-artist-2026');
+INSERT INTO "Pin"(id,"userId",title,"dateConfidence","allDay","utcStartDateTime","sourceUrl")
+VALUES (20928,150,'eurovision','scheduled',true,'2026-11-11','https://polymarket.com/event/eurovision-asia-winner-2026');
+INSERT INTO "Pin"(id,"userId",title,"dateConfidence","allDay","utcStartDateTime","sourceUrl")
+VALUES (20934,150,'jayz','scheduled',true,'2026-11-11','https://polymarket.com/event/what-songs-will-be-played-at-the-2027-big-game-halftime-show');
+SQL
+cli <<'SCRIPT'
+cd /fixtures
+mkdir contest
+cp fixture.png contest/artists.png
+cp fixture.png contest/ESC_Asia_Trophy_04.jpg
+cp fixture.png contest/ESCAsia_RunningOrder_16x9.png
+cp fixture.png contest/thinla_asia_26_r1_1.jpg
+cp fixture.png contest/featured.jpg
+cp fixture.png contest/sofi.jpg
+for pass in 1 2; do
+ for batch in jayz eurovision spotify; do
+  "$RUN" markets:contenders --batch "$batch" --input contest --dir /fixtures/store --public-url https://example.org/img --apply
+ done
+done
+if "$RUN" markets:contenders --batch spotify --pin 1 --apply; then exit 1; fi
+SCRIPT
+sql <<'SQL'
+DO $$ BEGIN
+ ASSERT (SELECT count(*) FROM "PinCandidate")=46, 'market contenders';
+ ASSERT (SELECT count(*) FROM "PinMedium" WHERE "pinId" IN (1965,20928,20934))=6, 'contest images';
 END $$;
 SQL

@@ -5,6 +5,8 @@ use std::collections::BTreeSet;
 mod boundary;
 #[path = "geodata/events.rs"]
 mod events;
+#[path = "geodata/research.rs"]
+mod research;
 #[path = "geodata/routes.rs"]
 mod routes;
 type Point = [f64; 2];
@@ -191,6 +193,7 @@ pub(super) async fn run(db: &mut Client, root: &Path, cmd: &str, args: &[String]
     let mut flags = vec!["apply", "dry", "dry-run"];
     let mut keys = vec!["out"];
     match cmd {
+        "boundaries:centres" | "boundaries:research-wikis" => keys.extend(["manifest", "file"]),
         "boundaries:import" => keys.extend(["manifest", "fixtures"]),
         "routes:course-line" => keys.extend(["file", "profile", "source", "url", "pins"]),
         "routes:osm-line" => keys.extend(["kind", "way", "relation", "tol", "pins", "file"]),
@@ -210,6 +213,9 @@ pub(super) async fn run(db: &mut Client, root: &Path, cmd: &str, args: &[String]
     let write = f.contains_key("apply");
     if write && (f.contains_key("dry") || f.contains_key("dry-run")) {
         return Err("Conflicting modes".into());
+    }
+    if matches!(cmd, "boundaries:centres" | "boundaries:research-wikis") {
+        return research::run(db, root, cmd == "boundaries:centres", &f, write).await;
     }
     if cmd.starts_with("events:") {
         return events::run(db, root, cmd, &f, write).await;
