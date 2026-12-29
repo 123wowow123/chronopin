@@ -1,4 +1,4 @@
-.PHONY: build test image benchmark benchmark-mixed check-providers browser smoke check-source
+.PHONY: build test image benchmark benchmark-mixed benchmark-migration check-providers browser smoke check-source
 build:
 	cargo build --manifest-path native/Cargo.toml --locked --release --bins
 
@@ -16,6 +16,9 @@ browser:
 
 smoke:
 	sh native/tests/image.sh
+
+benchmark-migration:
+	sh native/bench/migration.sh
 
 benchmark-mixed:
 	sh native/bench/mixed.sh

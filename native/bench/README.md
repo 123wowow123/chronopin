@@ -1,5 +1,7 @@
 # Timeline scaling benchmark
 
+For the comparison of the pre-migration Next.js application and the Rust release, see the [migration benchmark](MIGRATION.md).
+
 For the sustained test with cached fragments, signed-in traffic, threads, media references, tags and search, see the [mixed workload](MIXED.md).
 
 In the Rust checkout, run `make image` and build the database image with `docker build -t chronopin-postgis:17 Docker/postgis`. Then run `make benchmark`. This measures the optimized binaries extracted from chronopin-native:local and records the image ID and binary hashes. Set CHRONOPIN_IMAGE to use a specific image ID. The run needs several GiB of free temporary disk space. Stop other builds or CPU-heavy work before comparing timings.
