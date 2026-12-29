@@ -29,7 +29,84 @@ document.addEventListener('click', async e => {
 const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
 if (zone) document.cookie = 'tz=' + encodeURIComponent(zone) + '; path=/; SameSite=Lax; max-age=31536000';
 const timeline = document.querySelector('#timeline');
+// Count cards only after a full second in the visible tab. Observing the
+// measured slot keeps this working when card markup is temporarily detached.
+function metrics(path, data) {
+  const options={method:'POST',keepalive:true};
+  if(data){options.headers={'Content-Type':'application/json'};options.body=JSON.stringify(data);}
+  return fetch('/api/pins/'+path,options).then(r=>r.status===200?r.json():null).catch(()=>null);
+}
+const detailViews=document.querySelector('.detail [data-views]');
+function updateViews({id,viewCount}){
+  if(!Number.isInteger(id)||!Number.isInteger(viewCount))return;
+  for(const el of document.querySelectorAll('[data-views="'+id+'"]')) {
+    el.textContent=el.textContent.replace(/^\d+/,String(viewCount));
+  }
+}
+if(detailViews){
+  const id=Number(detailViews.dataset.views);
+  metrics(id+'/view?lang='+encodeURIComponent(root.lang)).then(data=>data&&updateViews({id,...data}));
+}
+if(location.pathname===pagePath('/search')){
+  const q=new URLSearchParams(location.search).get('q');
+  if(q && q.length<=300 && /\s/.test(q)) metrics('popular-queries',{q});
+}
+if((detailViews||timeline) && window.EventSource){
+  let live;
+  function connect(){
+    if(document.hidden){live?.close();live=null;return;}
+    if(live)return;
+    live=new EventSource('/api/live');
+    live.addEventListener('pin:view',event=>updateViews(JSON.parse(event.data)));
+  }
+  document.addEventListener('visibilitychange',connect);
+  window.addEventListener('pagehide',()=>{live?.close();live=null;});
+  window.addEventListener('pageshow',connect);
+}
 if (timeline && 'IntersectionObserver' in window) {
+  const dwell=new Map(), visible=new Set(), seen=new Set(), batch=[];
+  let delivery;
+  function flush(){
+    clearTimeout(delivery);
+    delivery=null;
+    if(batch.length)metrics('impressions',{ids:batch.splice(0)});
+  }
+  function monitor(slot){
+    if(!visible.has(slot)||document.hidden){
+      clearTimeout(dwell.get(slot));
+      dwell.delete(slot);
+      return;
+    }
+    if(dwell.has(slot))return;
+    dwell.set(slot,setTimeout(()=>{
+      dwell.delete(slot);
+      const rect=slot.getBoundingClientRect();
+      if(document.hidden||!slot.isConnected||
+        Math.min(rect.bottom,innerHeight)-Math.max(0,rect.top)<Math.min(rect.height,innerHeight)/2)return;
+      visible.delete(slot);
+      impressions.unobserve(slot);
+      const id=Number(slot.id.slice(4));
+      if(!Number.isInteger(id)||id<=0||seen.has(id))return;
+      seen.add(id);
+      batch.push(id);
+      if(batch.length>=200)flush();
+      else delivery??=setTimeout(flush,5000);
+    },1000));
+  }
+  const impressions=new IntersectionObserver(entries=>{
+    for(const e of entries){
+      if(e.isIntersecting&&e.intersectionRect.height>=Math.min(e.boundingClientRect.height,innerHeight)/2)visible.add(e.target);
+      else visible.delete(e.target);
+      monitor(e.target);
+    }
+  },{threshold:[0,.05,.1,.15,.2,.25,.3,.35,.4,.45,.5]});
+  document.addEventListener('visibilitychange',()=>{
+    for(const slot of visible)monitor(slot);
+    if(document.hidden)flush();
+  });
+  window.addEventListener('pagehide',flush);
+  timeline.querySelectorAll('[data-start]').forEach(slot=>impressions.observe(slot));
+
   const initial = new URLSearchParams(location.search);
   const target = initial.get('pin') ? document.getElementById('pin-'+initial.get('pin')) : timeline.querySelector('.today');
   if (!location.hash && !initial.has('from_date_time') && !scrollY) target?.scrollIntoView();
@@ -83,6 +160,7 @@ if (timeline && 'IntersectionObserver' in window) {
           if (document.getElementById(slot.id)) {slot.remove(); continue;}
           count++;
           windowing.observe(slot);
+          impressions.observe(slot);
           if (prior) cards.append(slot);
         }
         if(prior) {

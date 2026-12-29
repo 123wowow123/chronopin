@@ -8,6 +8,9 @@ pub(super) const SPECS: &[Spec] = &[
     ("pro-tips", "PinProTip", "tips"),
 ];
 pub(super) const RECORDS: &[Spec] = &[
+    ("event-info", "PinEventInfo", ""),
+    ("performance", "PinPerf", ""),
+    ("factory", "PinFactory", ""),
     ("forecast", "PinForecast", ""),
     ("market-impact", "PinMarketImpact", ""),
     ("game-info", "PinGameInfo", ""),
@@ -59,6 +62,9 @@ fn list(v: &V, max: usize) -> Result<&[V]> {
 }
 pub(super) fn record(kind: &str, v: &V, old: &V) -> Result<V> {
     match kind {
+        "performance" => performance(v),
+        "event-info" => event(v, old),
+        "factory" => factory(v, old),
         "forecast" => {
             let mut evidence = vec![];
             for e in list(&v["evidence"], 6)? {
@@ -233,6 +239,233 @@ fn validates_entire_collection() {
             "forecast",
             &json!({"outcome":"A","reasoning":"B","probability":101}),
             &V::Null
+        )
+        .is_err()
+    );
+}
+fn performance(v: &V) -> Result<V> {
+    let charts = list(&v["charts"], 6)?;
+    let tables = list(&v["tables"], 6)?;
+    if charts.is_empty() && tables.is_empty() {
+        return Err(BAD);
+    }
+    for c in charts.iter().chain(tables) {
+        required(&c["title"], 200)?;
+        field(&c["note"], 1000)?;
+        url(&c["sourceUrl"])?;
+    }
+    for c in charts {
+        required(&c["unit"], 80)?;
+        let bars = list(&c["bars"], 12)?;
+        if bars.len() < 2 {
+            return Err(BAD);
+        }
+        for b in bars {
+            required(&b["label"], 200)?;
+            b["value"].as_f64().filter(|x| *x >= 0.).ok_or(BAD)?;
+        }
+    }
+    for t in tables {
+        let columns = list(&t["columns"], 8)?;
+        let rows = list(&t["rows"], 40)?;
+        if columns.len() < 2 || rows.is_empty() {
+            return Err(BAD);
+        }
+        for c in columns {
+            required(c, 120)?;
+        }
+        for row in rows {
+            let cells = list(row, columns.len())?;
+            if cells.len() != columns.len() {
+                return Err(BAD);
+            }
+            for cell in cells {
+                required(cell, 500)?;
+            }
+        }
+    }
+    Ok(json!({"charts":charts,"tables":tables}))
+}
+fn event(v: &V, old: &V) -> Result<V> {
+    let source = if v["source"].is_null() {
+        json!("hand")
+    } else {
+        pick(&v["source"], "markup claude session hand")?
+    };
+    if old["source"] == "hand" && source != "hand" {
+        return Err(S::CONFLICT);
+    }
+    let mut performers = vec![];
+    for p in list(&v["performers"], 150)? {
+        performers.push(json!({"name":required(&p["name"],200)?,"type":pick(&p["type"],"Person PerformingGroup")?,"url":url(&p["url"])?}))
+    }
+    let tiers = list(&v["tiers"], 30)?;
+    let mut prices = vec![];
+    for t in tiers {
+        required(&t["label"], 120)?;
+        prices.push(t["price"].as_f64().filter(|n| *n >= 0.).ok_or(BAD)?);
+    }
+    let price = |k: &str| {
+        if v[k].is_null() {
+            Ok(None)
+        } else {
+            v[k].as_f64().filter(|n| *n >= 0.).map(Some).ok_or(BAD)
+        }
+    };
+    let low = price("lowPrice")?.or_else(|| prices.iter().copied().reduce(f64::min));
+    let high = price("highPrice")?
+        .or_else(|| prices.iter().copied().reduce(f64::max))
+        .or(low);
+    if high < low {
+        return Err(BAD);
+    }
+    let currency = field(&v["priceCurrency"], 3)?;
+    let currency = currency
+        .as_str()
+        .filter(|s| s.len() == 3 && s.bytes().all(|b| b.is_ascii_alphabetic()))
+        .map(str::to_ascii_uppercase);
+    if low.is_some() && currency.is_none() {
+        return Err(BAD);
+    }
+    let itinerary = list(&v["itinerary"], 20)?;
+    for d in itinerary {
+        required(&d["label"], 120)?;
+        let items = list(&d["items"], 30)?;
+        if items.is_empty() {
+            return Err(BAD);
+        }
+        for item in items {
+            required(item, 200)?;
+        }
+    }
+    Ok(
+        json!({"performers":performers,"ticketUrl":url(&v["ticketUrl"])?,"lowPrice":low,"highPrice":high,"priceCurrency":currency,"tiers":tiers,"itinerary":itinerary,"availability":field(&v["availability"],16)?,"onSaleDate":field(&v["onSaleDate"],64)?,"source":source,"sourceUrl":url(&v["sourceUrl"])?}),
+    )
+}
+fn evidence(e: &V, day: &V) -> Result<()> {
+    required(&e["title"], 1024)?;
+    required(&e["quote"], 300)?;
+    if !url(&e["url"])?
+        .as_str()
+        .is_some_and(|s| s.starts_with("https://"))
+        || date(&e["publishedDate"])?.as_str() > day.as_str()
+    {
+        return Err(BAD);
+    }
+    Ok(())
+}
+fn factory(v: &V, old: &V) -> Result<V> {
+    let source = pick(&v["source"], "session hand")?;
+    if old["profile"]["source"] == "hand" && source != "hand" {
+        return Err(S::CONFLICT);
+    }
+    let day = date(&v["assessmentDate"])?;
+    if day.is_null() || v["rubricYear"] != 2026 {
+        return Err(BAD);
+    }
+    required(&v["sector"], 160)?;
+    pick(
+        &v["status"],
+        "announced construction commissioning production offline",
+    )?;
+    for key in [
+        "scale",
+        "automation",
+        "technical",
+        "efficiency",
+        "supplyChain",
+        "workforce",
+    ] {
+        let a = &v["axes"][key];
+        required(&a["reasoning"], 2000)?;
+        let refs = list(&a["sources"], 6)?;
+        if !a["sources"].is_array() {
+            return Err(BAD);
+        }
+        for e in refs {
+            evidence(e, &day)?;
+        }
+        if a.get("score") == Some(&V::Null) {
+            pick(&a["basis"], "unknown")?;
+        } else {
+            a["score"]
+                .as_f64()
+                .filter(|n| (0.0..=5.).contains(n) && (n * 2.).fract() == 0.)
+                .ok_or(BAD)?;
+            pick(&a["basis"], "planned demonstrated")?;
+            if refs.is_empty() || v["status"] == "announced" && a["basis"] == "demonstrated" {
+                return Err(BAD);
+            }
+            let b = &a["benchmark"];
+            if matches!(key, "scale" | "efficiency") || !b.is_null() {
+                number(&b["cohortSize"], 5, i64::MAX)?;
+                required(&b["description"], 2000)?;
+                let sources = list(&b["sources"], 6)?;
+                if sources.is_empty() {
+                    return Err(BAD);
+                }
+                for e in sources {
+                    evidence(e, &day)?;
+                }
+            }
+        }
+    }
+    if !v["metrics"].is_array() {
+        return Err(BAD);
+    }
+    for k in ["metrics", "milestones", "capacityPoints"] {
+        let items = list(&v[k], 12)?;
+        if k == "capacityPoints" && !v[k].is_null() && items.len() < 2 {
+            return Err(BAD);
+        }
+        for m in items {
+            required(&m["label"], 100)?;
+            pick(&m["basis"], "planned demonstrated")?;
+            evidence(&m["source"], &day)?;
+            if k == "metrics" {
+                required(&m["value"], 500)?;
+            } else {
+                required(&m["date"], 100)?;
+            }
+            if k == "capacityPoints" {
+                pick(&m["kind"], "it utility generation")?;
+                if m["kind"] != items[0]["kind"] {
+                    return Err(BAD);
+                }
+                m["mw"]
+                    .as_f64()
+                    .filter(|n| *n > 0. && *n <= 100000.)
+                    .ok_or(BAD)?;
+            }
+        }
+    }
+    Ok(json!({"profile":v}))
+}
+#[test]
+fn detail_validation() {
+    assert!(
+        event(
+            &json!({"lowPrice":200,"highPrice":10,"priceCurrency":"USD"}),
+            &V::Null
+        )
+        .is_err()
+    );
+    assert_eq!(
+        event(
+            &json!({"tiers":[{"label":"Front","price":50}],"priceCurrency":"usd"}),
+            &V::Null
+        )
+        .unwrap()["lowPrice"],
+        50.
+    );
+    assert!(
+        performance(&json!({"tables":[{"title":"Results","columns":["a","b"],"rows":[["x"]]}]}))
+            .is_err()
+    );
+    assert!(
+        factory(
+            &json!({"source":"session"}),
+            &json!({"profile":{"source":"hand"}})
         )
         .is_err()
     );

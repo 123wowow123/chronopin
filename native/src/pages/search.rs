@@ -4,7 +4,7 @@ use chrono::{Duration, Months};
 use tokio_postgres::types::ToSql;
 
 // Tokenize quoted names, preserving apostrophes inside unquoted words.
-fn terms(s: &str) -> Vec<String> {
+pub(super) fn terms(s: &str) -> Vec<String> {
     let mut words = vec![];
     let mut word = String::new();
     let mut quote = None;

@@ -1,12 +1,13 @@
 // Shared by the HTTP catalog importer and the standalone activities job.
 use serde_json::Value;
 use std::collections::BTreeMap;
-type Result<T>=std::result::Result<T,Box<dyn std::error::Error+Send+Sync>>;
+type Result<T> = std::result::Result<T, Box<dyn std::error::Error + Send + Sync>>;
 use chrono::{Datelike, NaiveDate, Utc};
 use std::{collections::BTreeSet, sync::LazyLock};
 use tokio_postgres::Transaction;
-pub(super) static CITIES: LazyLock<BTreeMap<String, (String, String)>> =
-    LazyLock::new(|| serde_json::from_str(include_str!("../bin/jobs/activity_cities.json")).unwrap());
+pub(super) static CITIES: LazyLock<BTreeMap<String, (String, String)>> = LazyLock::new(|| {
+    serde_json::from_str(include_str!("../bin/jobs/activity_cities.json")).unwrap()
+});
 pub(super) fn field<'a>(v: &'a Value, k: &str) -> &'a str {
     v[k].as_str().unwrap_or_default()
 }

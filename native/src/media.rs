@@ -24,6 +24,7 @@ const MISSING: S = S::NOT_FOUND;
 const MB: usize = 1024 * 1024;
 const LARGE: S = S::PAYLOAD_TOO_LARGE;
 pub(crate) mod import;
+mod outcomes;
 mod products;
 mod reviews;
 static SLOTS: tokio::sync::Semaphore = tokio::sync::Semaphore::const_new(2);
@@ -31,6 +32,7 @@ pub fn routes() -> Router<App> {
     Router::new()
         .merge(import::routes())
         .merge(products::routes())
+        .route("/api/pins/{id}/outcome-photos", put(outcomes::save))
         .route(
             "/api/pins/{id}/reviews",
             put(reviews::save)
@@ -162,12 +164,21 @@ pub(crate) fn image_data(bytes: Vec<u8>, purpose: &str) -> Result<Media> {
         decoded.apply_orientation(o)
     }
     let max = if purpose == "listing" { 1600 } else { 2048 };
-    let img = if matches!(purpose, "avatar" | "ad") {
+    let img = if matches!(purpose, "avatar" | "ad" | "person") {
         let (w, h) = decoded.dimensions();
         let side = w.min(h);
-        let size = if purpose == "ad" { 480 } else { 256 };
+        let size = if purpose == "avatar" { 256 } else { 480 };
         decoded
-            .crop_imm((w - side) / 2, (h - side) / 2, side, side)
+            .crop_imm(
+                (w - side) / 2,
+                if purpose == "person" {
+                    0
+                } else {
+                    (h - side) / 2
+                },
+                side,
+                side,
+            )
             .resize_exact(size, size, image::imageops::FilterType::Lanczos3)
     } else if w.max(h) > max {
         decoded.resize(max, max, image::imageops::FilterType::Lanczos3)

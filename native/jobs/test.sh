@@ -13,7 +13,7 @@ else
     exe=/build/target/release/jobs
 fi
 cleanup(){
-    docker rm -f "$db" >/dev/null 2>&1 || :
+    docker rm -f "$name-cli" "$db" >/dev/null 2>&1 || :
     docker network rm "$name" >/dev/null 2>&1 || :
     docker volume rm "$name" >/dev/null 2>&1 || :
 }
@@ -30,14 +30,13 @@ until docker exec "$db" pg_isready -h 127.0.0.1 -U postgres -d test >/dev/null 2
     sleep 1
 done
 sql(){ docker exec -i "$db" psql -v ON_ERROR_STOP=1 -U postgres -d test -At "$@"; }
-cli(){
-    docker run --rm -i --network "$name" -v "$binary" \
+docker run --rm -d --name "$name-cli" --network "$name" -v "$binary" \
       -v "$PWD/scripts/industry:/repo/scripts/industry:ro" \
       -v "$PWD/scripts/db/schema:/repo/scripts/db/schema:ro" \
       -v "$PWD/src/server/data:/repo/src/server/data:ro" \
       -v "$name:/fixtures" -w /repo -e "DATABASE_URL=postgres://postgres@$db/test" \
-      -e SESSION_SECRET=test-secret-never-deployed -e "RUN=$exe" alpine sh -eu
-}
+      -e SESSION_SECRET=test-secret-never-deployed -e "RUN=$exe" alpine sleep infinity >/dev/null
+cli(){ docker exec -i "$name-cli" sh -eu; }
 cli <<'SCRIPT'
 "$RUN" create:db
 "$RUN" create:db | grep '0 files applied'
@@ -184,10 +183,18 @@ CHRONOPIN_ROOT=/fixtures "$RUN" jobs:mcp --all --jobs news >/fixtures/replies <<
 {"jsonrpc":"2.0","id":16,"method":"tools/call","params":{"name":"find_pins","arguments":{"text":"Old"}}}
 {"jsonrpc":"2.0","id":17,"method":"tools/call","params":{"name":"get_pin","arguments":{"pinId":31}}}
 {"jsonrpc":"2.0","id":19,"method":"tools/call","params":{"name":"industry_forecast_status","arguments":{}}}
+{"jsonrpc": "2.0", "id": 20, "method": "tools/call", "params": {"name": "company_coverage", "arguments": {"names": ["Demo"]}}}
+{"jsonrpc": "2.0", "id": 21, "method": "tools/call", "params": {"name": "active_user_places", "arguments": {}}}
+{"jsonrpc": "2.0", "id": 22, "method": "tools/call", "params": {"name": "traffic_places", "arguments": {}}}
+{"jsonrpc": "2.0", "id": 23, "method": "tools/call", "params": {"name": "thin_pins", "arguments": {}}}
+{"jsonrpc": "2.0", "id": 24, "method": "tools/call", "params": {"name": "horoscopes_needed", "arguments": {}}}
+{"jsonrpc": "2.0", "id": 25, "method": "tools/call", "params": {"name": "save_horoscope", "arguments": {"day": "2026-10-01", "text": "Fixture", "sign": "virgo"}}}
+{"jsonrpc": "2.0", "id": 26, "method": "tools/call", "params": {"name": "pending_sentiment", "arguments": {}}}
+{"jsonrpc": "2.0", "id": 27, "method": "tools/call", "params": {"name": "record_sentiment", "arguments": {"pins": [{"id": 31, "textHash": "stale", "sentiment": 1}]}}}
 {"jsonrpc":"2.0","id":18,"method":"tools/call","params":{"name":"finish_job","arguments":{"report":"test completed"}}}
 RPC
 if grep '"isError":true' /fixtures/replies; then exit 1;fi
-test "$(wc -l </fixtures/replies)" -eq 19
+test "$(wc -l </fixtures/replies)" -eq 27
 "$RUN" jobs:run --job monthly --prepare --out /fixtures
 test -s /fixtures/job-2.md
 if "$RUN" jobs:run --job weekly --prepare --out /fixtures; then exit 1;fi
@@ -196,7 +203,7 @@ echo '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"find_pins"
 if "$RUN" jobs:run --finish 2; then exit 1;fi
 SCRIPT
 [ "$(sql -c "SELECT count(*) FROM \"JobRun\" WHERE status='ok'")" = 2 ]
-[ "$(sql -c 'SELECT jsonb_array_length(actions) FROM "JobRun" WHERE id=1')" = 2 ]
+[ "$(sql -c 'SELECT jsonb_array_length(actions) FROM "JobRun" WHERE id=1')" = 3 ]
 sql <<'SQL'
 INSERT INTO "Person"(id,name,slug,"wikiUrl") VALUES(55555,'Demo','demo','https://example.org/demo');
 SQL
@@ -471,4 +478,97 @@ DO $$ BEGIN
  IF NOT EXISTS(SELECT 1 FROM "Company" WHERE id=9 AND "marketCap"=20001511 AND "logoUrl" LIKE 'https://www.google.com/s2/favicons?domain=%' AND cardinality("localNames")=2 AND description='Demo makes things. Some sell.') THEN RAISE EXCEPTION 'Company import mismatch'; END IF;
 END $$;
 SQL
+sql <<'SQL'
+INSERT INTO "Source"(id,"urlKey",url,kind,text) VALUES (1729,'slug.test','https://slug.test','web','Source import fixture text');
+INSERT INTO "PinSource"("pinId","sourceId",role) VALUES(31,1729,'reference');
+SQL
+cli <<'SCRIPT'
+"$RUN" wiki:export --out /fixtures/source-review --pin 31
+cd /fixtures/source-review
+grep 'Source import fixture text' wikis/1729.json
+cat >results/wikis/1729.json <<'JSON'
+{"title":"Page title","summary":"Short summary","body":"Page body","tags":["TEST","test"],"lastModified":"2026-05-01","topics":[{"title":"Topic title","summary":"Short topic","body":"Topic body","tags":["item"]}]}
+JSON
+"$RUN" wiki:apply --dir . --dry-run | grep '1 source pages validated'
+"$RUN" wiki:apply --dir . --by process:fixture | grep '1 source pages saved'
+"$RUN" wiki:apply --dir . | grep '0 source pages saved'
+SCRIPT
+[ "$(sql -c 'SELECT count(*) FROM "SourceWiki" WHERE "sourceId"=1729')" = 2 ]
+[ "$(sql -c 'SELECT "generatedBy" FROM "Source" WHERE id=1729')" = 'process:fixture' ]
+cli <<'SCRIPT'
+cd /fixtures
+export CHRONOPIN_OFFLINE=1
+mkdir photodir
+cd photodir
+echo 'iVBORw0KGgoAAAANSUhEUgAAAyAAAAHCAQAAAAA/GJBlAAAAQ0lEQVR42u3BgQAAAADDoPlTX+EAVQEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAvAaxigABpGVuEAAAAABJRU5ErkJggg==' | base64 -d >photo.png
+echo '[{"citySlug":"austin","slug":"demo"}]' >activities.json
+echo '[{"key":"austin/demo","imageUrl":"https://images.example.org/raw","pageUrl":"https://example.org/events","credit":"Example credit","file":"photo.png"}]' >input.json
+"$RUN" activities:photos:import --catalog . --dir . --prefix https://images.example.org/thumb/ input.json --dry-run | grep '1 photos validated'
+test ! -e activityPhotos.json
+"$RUN" activities:photos:import --catalog . --dir . --prefix https://images.example.org/thumb/ input.json | grep '1 photos recorded'
+grep 'https://images.example.org/thumb/activity-images/austin/demo-' activityPhotos.json
+test -s activity-images/austin/demo-*.webp
+"$RUN" activities:photos --catalog . --dir . | grep '0 photos recorded'
+SCRIPT
+sql <<'SQL'
+INSERT INTO "Pin"(id,"userId",title,"dateConfidence","allDay","utcStartDateTime","sourceUrl")
+SELECT seq,(SELECT "userId" FROM "Pin" WHERE id=31),'Fixture season '||seq,'scheduled',true,('2026-02-01'::date+(seq-2000))::timestamp,'https://myanimelist.net/anime/'||seq
+FROM generate_series(2001,2003) seq;
+UPDATE "Pin" SET "parentId"=2001 WHERE id=2003;
+SQL
+cli <<'SCRIPT'
+cd /fixtures
+echo '[{"idMal":2002,"relations":{"edges":[{"relationType":"PREQUEL","node":{"type":"ANIME","idMal":2001}}]}},{"idMal":2003,"relations":{"edges":[{"relationType":"PREQUEL","node":{"type":"ANIME","idMal":2002}}]}}]' >anime.json
+"$RUN" threads:prequels --file anime.json | grep 'Would thread 2 pins'
+"$RUN" threads:prequels --file anime.json --apply | grep 'Threaded 2 pins'
+"$RUN" threads:prequels --file anime.json | grep 'Would thread 0 pins'
+echo '[{"id":{"bioguide":"SEAT12"}}]' >legislators-current.json
+echo '[{"name":{"first":"Demo","last":"Rep"},"id":{"bioguide":"SEAT11"},"terms":[{"type":"rep","state":"TX","district":11,"start":"2015-01-01","end":"2017-01-02","party":"Democrat"}]}]' >legislators-historical.json
+"$RUN" people:terms --dir . | grep '1 changes'
+"$RUN" people:terms --dir . --apply | grep '1 changes'
+"$RUN" people:terms --dir . --apply | grep '0 changes'
+echo '{"MrBeast":{"search":[{"description":"test content creator","id":"Q91827","label":"Demo Creator"}],"entities":{"Q91827":{"sitelinks":{"enwiki":{"title":"Demo Creator"}}}}}}' >creator.json
+"$RUN" people:netizens --file creator.json --save | grep '1 creators matched'
+SCRIPT
+[ "$(sql -c 'SELECT role FROM "Person" WHERE slug=$$demo-creator$$')" = netizen ]
+cli <<'SCRIPT'
+cd /fixtures/photodir
+echo '{"demo-creator":{"file":"photo.png","credit":"Fixture credit"}}' >avatars.json
+"$RUN" people:netizen-avatars --file avatars.json --dir . --prefix https://images.example.org/thumb --save | grep '1 avatars verified'
+test -s people/demo-creator-*.png
+SCRIPT
+[ "$(sql -c 'SELECT "photoCredit" FROM "Person" WHERE slug=$$demo-creator$$')" = 'Fixture credit' ]
+sql <<'SQL'
+INSERT INTO "Pin"(id,"userId","companyId",title,"dateConfidence","allDay","utcStartDateTime","sourceUrl") SELECT n,(SELECT "userId" FROM "Pin" WHERE id=31),9,t,'estimated',true,'2026-02-01'::date+(n-3000),'https://test.example/'||n FROM (VALUES(3001,'Fixture Orbital Launch'),(3002,'Will Fixture Orbital Launch happen?')) s(n,t);
+INSERT INTO "PinTag"("pinId",name,kind,source) VALUES(3002,'Predicted','topic','user');
+SQL
+cli <<'SCRIPT'
+cd /fixtures
+"$RUN" threads:predicted --ids 3002 | grep '1 predicted pins would change'
+"$RUN" threads:predicted --ids 3002 --apply | grep '1 predicted pins threaded'
+"$RUN" companies:sentiment --export tones.json
+grep 'Fixture Orbital Launch' tones.json
+"$RUN" comments:sentiment --dry-run
+"$RUN" reviews:sentiment --dry-run
+echo '[{"id":3002,"sentiment":0.6,"textHash":"stale"}]' >stale.json
+"$RUN" companies:sentiment --apply stale.json | grep '"skipped":1'
+SCRIPT
+[ "$(sql -c 'SELECT "parentId" FROM "Pin" WHERE id=3002')" = 3001 ]
+cli <<'SCRIPT'
+cd /fixtures
+echo '[{"pinId":3001,"aroma":1,"bitterness":2,"sweetness":2,"astringency":1,"umami":0,"pungent":1,"coolness":3,"abv":5}]' >taste.json
+"$RUN" products:taste --file taste.json --out posts.json | grep '1 valid, 0 saved'
+"$RUN" products:taste --file taste.json --apply | grep '1 valid, 1 saved'
+echo '[{"pinId":3001,"scores":{"range":4,"charging":null,"acceleration":3.5,"assistance":1,"space":3,"value":2}}]' >car.json
+"$RUN" products:carperf --file car.json --dry | grep '1 valid, 0 saved'
+"$RUN" products:carperf --file car.json | grep '1 valid, 1 saved'
+echo '[{"pinId":3001,"scores":{"food":4,"service":3.5,"ambience":4,"value":null,"acclaim":5},"sources":[{"url":"https://dining.example.org/page","title":"Dining","text":"A review","wiki":{"title":"Dining","summary":"Reviewed","body":"Review details","tags":["dining"]}}]}]' >dining.json
+"$RUN" restaurants:dining --file dining.json | grep '1 valid, 1 saved'
+"$RUN" restaurants:dining --file dining.json | grep '1 valid, 1 saved'
+SCRIPT
+[ "$(sql -c 'SELECT count(*) FROM "SourceWiki" w JOIN "PinSource" p ON w."sourceId"=p."sourceId" WHERE p."pinId"=3001 AND w.title=$$Dining$$')" = 1 ]
+sql -c 'UPDATE "PinTaste" SET source=$$hand$$ WHERE "pinId"=3001'
+cli <<'SCRIPT'
+"$RUN" products:taste --file /fixtures/taste.json --apply | grep '1 valid, 0 saved, 1 manual'
+SCRIPT
 echo 'Rust job integration checks passed'

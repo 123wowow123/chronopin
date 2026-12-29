@@ -62,20 +62,30 @@ mod guide;
 mod holdings;
 mod jinsei;
 mod live;
+pub(crate) use wiki::compiler as wiki_compiler;
 mod markets;
 mod models;
 mod music;
 mod people;
-mod pins;
+pub(crate) mod pins;
 mod series;
-mod stocks;
+mod sources;
+pub(crate) mod stocks;
 mod suggestions;
+mod thread;
+mod transcript;
+mod valuation;
 mod weather;
 pub(crate) use weather::client_ip;
 mod wiki;
+pub(crate) use wiki::preference::rebuild as rebuild_user_wiki;
 pub fn routes() -> Router<App> {
     Router::new()
         .merge(wiki::routes())
+        .merge(sources::routes())
+        .merge(thread::routes())
+        .merge(transcript::routes())
+        .merge(valuation::routes())
         .merge(suggestions::routes())
         .merge(weather::routes())
         .merge(music::routes())

@@ -244,7 +244,7 @@ mod tests {
         assert!(order(vec![node(1, Some(2), false), node(2, Some(1), false)]).is_empty());
     }
 }
-async fn stock_history(State(app): State<App>, Path(id): Path<i32>) -> Result<Json<V>> {
+pub(crate) async fn stock_history(State(app): State<App>, Path(id): Path<i32>) -> Result<Json<V>> {
     let mut stocks = rows(&app, include_str!("pin_stocks.sql"), &[&id]).await?;
     for item in &mut stocks {
         timestamp(&mut item["posted"], "at");

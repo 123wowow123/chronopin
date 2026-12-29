@@ -20,19 +20,22 @@ use url::{Url, form_urlencoded};
 
 mod account;
 mod activity;
-mod operations;
 mod ads;
 mod browse;
+mod metrics;
+mod operations;
 pub(crate) use browse::topic_name;
 mod chat;
+mod conflicts;
 mod connections;
 mod dashboard;
-mod discussion;
 mod digest;
+mod discussion;
 pub(crate) use digest::start_digest;
 mod editor;
 mod embed;
 mod guides;
+mod hub;
 mod locale;
 mod market;
 mod metadata;
@@ -40,9 +43,9 @@ mod profile;
 mod publisher;
 mod restaurant_admin;
 mod sky;
-mod special;
 mod source_wiki;
-pub(crate) use source_wiki::wiki_key;
+mod special;
+pub(crate) use source_wiki::{apply as apply_wiki, wiki_key};
 mod translations;
 pub(crate) use search::cards;
 mod search;
@@ -113,8 +116,14 @@ pub fn routes() -> Router<App> {
         .route("/api/horoscope/me", get(publisher::personal))
         .merge(ads::routes())
         .merge(translations::routes())
-        .route("/api/admin/weekly-digest",axum::routing::post(digest::test))
+        .route(
+            "/api/admin/weekly-digest",
+            axum::routing::post(digest::test),
+        )
         .merge(operations::routes())
+        .merge(metrics::routes())
+        .merge(hub::routes())
+        .merge(conflicts::routes())
         .merge(metadata::routes())
         .merge(restaurant_admin::routes())
         .layer(axum::middleware::map_response(
@@ -383,7 +392,7 @@ fn card(p: &Value, tz: Tz, expanded: bool) -> String {
     let liked = p["hasLike"] == true;
     let _ = write!(
         out,
-        r#"<div class="stats"><a href="/search?q={}">{}</a><span>{} views</span><span>{} likes</span><button type="button" aria-pressed="{liked}" data-toggle="/api/pins/{n}/like">Like</button><button type="button" aria-pressed="{watched}" data-toggle="/api/pins/{n}/favorite">Watch</button><button type="button" data-copy="{link}">Share</button></div></article>"#,
+        r#"<div class="stats"><a href="/search?q={}">{}</a><span data-views="{n}">{} views</span><span>{} likes</span><button type="button" aria-pressed="{liked}" data-toggle="/api/pins/{n}/like">Like</button><button type="button" aria-pressed="{watched}" data-toggle="/api/pins/{n}/favorite">Watch</button><button type="button" data-copy="{link}">Share</button></div></article>"#,
         component(&format!("user:{}", field(&p["user"], "userName"))),
         esc(field(&p["user"], "userName")),
         p["viewCount"].as_u64().unwrap_or(0),
@@ -581,9 +590,10 @@ async fn pin(
     if canonical != format!("/pin/{n}/{s}").trim_end_matches('/') {
         return Ok(Redirect::permanent(&canonical).into_response());
     }
-    let ((admin, discussion), controls) = tokio::try_join!(
+    let ((admin, discussion), controls, directory) = tokio::try_join!(
         discussion::load(&app, n, viewer),
-        connections::pin_controls(&app, viewer, &p)
+        connections::pin_controls(&app, viewer, &p),
+        hub::directory(&app, n)
     )?;
     let mut links = String::new();
     if viewer > 0 {
@@ -596,7 +606,7 @@ async fn pin(
         field(&p, "title"),
         "",
         &format!(
-            r#"<div class="detail"><nav><a href="/?pin={n}">← Timeline</a>{links}</nav>{}{controls}<div data-placement="pin-strip" data-pin="{n}"></div>{discussion}</div>"#,
+            r#"<div class="detail"><nav><a href="/?pin={n}">← Timeline</a>{links}</nav>{}{controls}{directory}<div data-placement="pin-strip" data-pin="{n}"></div>{discussion}</div>"#,
             card(&p, zone(&headers), true),
         ),
     )

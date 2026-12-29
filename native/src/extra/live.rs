@@ -198,9 +198,9 @@ async fn counts(app: App, headers: HeaderMap, user: i32, send: mpsc::Sender<Even
     }
 }
 type News = broadcast::Sender<(&'static str, V)>;
+static NEWS: OnceLock<News> = OnceLock::new();
 // One read across all open streams. No database polling without subscribers.
 fn news(app: App) -> broadcast::Receiver<(&'static str, V)> {
-    static NEWS: OnceLock<News> = OnceLock::new();
     NEWS.get_or_init(|| {
         let (send, _) = broadcast::channel(128);
         tokio::spawn(poll(app, send.clone()));

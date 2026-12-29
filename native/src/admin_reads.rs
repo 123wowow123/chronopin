@@ -16,7 +16,6 @@ type Params = HashMap<String, String>;
 const PATHS: &[&str] = &[
     "amazon-tags",
     "company-segments",
-    "conflicts",
     "pro-tip-translations",
     "restaurant-content",
     "restaurant-content/{id}",
@@ -31,10 +30,7 @@ pub fn routes() -> Router<App> {
     router
 }
 
-const CONFLICTS: &str = r#"SELECT (SELECT count(*)::int FROM "PersonCommittee") AS "seats", (SELECT count(DISTINCT "committeeId")::int FROM "PersonCommittee") AS "committees",
- (SELECT count(*)::int FROM "TickerSector") AS "tickers",(SELECT count(*)::int FROM "TickerSector" WHERE "sector" IS NULL) AS "tickersUnclassified",
- (SELECT count(*)::int FROM "GovWiki" WHERE "kind" = 'committee') AS "committeeWikis",(SELECT count(*)::int FROM "GovWiki" WHERE "kind" = 'filing') AS "filingWikis",
- (SELECT count(*)::int FROM "CompanyWiki") AS "companyWikis",(SELECT max("utcBuiltDateTime")::text FROM "GovWiki") AS "wikisBuilt""#;
+
 
 const CONTENT: &str = r#"SELECT id,profile,enabled,revision,"sourceKey","userId","utcCreatedDateTime","utcUpdatedDateTime" FROM "RestaurantContent" WHERE ($1::text IS NULL OR profile->'tile'->>'regionSlug'=$1) AND ($2::text IS NULL OR "sourceKey"=$2) AND ($3::integer IS NULL OR id=$3) ORDER BY id LIMIT $4 OFFSET $5"#;
 const SPECIALS: &str = r#"SELECT id,"regionSlug",profile,enabled,revision,"utcUpdatedDateTime" FROM "RestaurantSpecialVenue" WHERE ($1::text IS NULL OR "regionSlug"=$1) ORDER BY id"#;
@@ -236,10 +232,6 @@ async fn read(
         .strip_prefix("/api/admin/")
         .ok_or(S::NOT_FOUND)?;
     let body = match route {
-        "conflicts" => rows(&tx, CONFLICTS, &[])
-            .await?
-            .pop()
-            .ok_or(S::SERVICE_UNAVAILABLE)?,
         "amazon-tags" => tags(
             tx.query_opt(
                 r#"SELECT value FROM "AppSetting" WHERE key='amazonTags'"#,

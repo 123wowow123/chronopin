@@ -357,7 +357,9 @@ async fn page(
     if report.path == "settings/translations" {
         out.push_str(&translations::controls());
     }
-    if report.path == "digest" {out.push_str(operations::DIGEST);}
+    if report.path == "digest" {
+        out.push_str(operations::DIGEST);
+    }
     if report.path == "settings" {
         out.push_str(operations::IMPORTS);
         out.push_str(&settings());

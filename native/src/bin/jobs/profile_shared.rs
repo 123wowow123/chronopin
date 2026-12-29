@@ -596,6 +596,14 @@ pub(super) fn base(v: &Value) -> Result<Value> {
                 | "senator"
                 | "representative"
                 | "governor"
+                | "politician"
+                | "business"
+                | "entertainment"
+                | "sports"
+                | "arts"
+                | "science"
+                | "media"
+                | "netizen"
                 | "other"
         )
     ) {

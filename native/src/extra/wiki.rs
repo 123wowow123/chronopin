@@ -196,7 +196,7 @@ mod tests {
     }
 }
 #[path = "../bin/jobs/wiki.rs"]
-mod compiler;
+pub(crate) mod compiler;
 #[path = "../bin/jobs/profile_shared.rs"]
 mod profile;
 
@@ -386,7 +386,7 @@ async fn user(
     ))
 }
 #[path = "../bin/jobs/user_wiki.rs"]
-mod preference;
+pub(crate) mod preference;
 async fn rebuild_user(
     State(app): State<App>,
     h: HeaderMap,

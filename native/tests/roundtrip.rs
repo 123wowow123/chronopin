@@ -46,6 +46,8 @@ async fn account_and_watch_cycle() {
     assert_eq!(dest.host_str(), Some("appleid.apple.com"));
     let params: std::collections::HashMap<_, _> = dest.query_pairs().into_owned().collect();
     assert_eq!(params["response_mode"], "form_post");
+    assert_eq!(params["nonce"].len(), 43);
+    assert_ne!(params["nonce"], params["state"]);
     assert_eq!(
         params["redirect_uri"],
         format!("{base}/auth/apple/callback")
@@ -996,7 +998,30 @@ async fn account_and_watch_cycle() {
             .status(),
         404
     );
+    let mut axes = json!({});
+    for axis in [
+        "scale",
+        "automation",
+        "technical",
+        "efficiency",
+        "supplyChain",
+        "workforce",
+    ] {
+        axes[axis] = json!({"basis":"unknown","score":null,"reasoning":"No verified measurements","sources":[]});
+    }
     for (kind, body) in [
+        (
+            "factory",
+            json!({"source":"hand","sector":"Manufacturing","status":"announced","rubricYear":2026,"assessmentDate":"2026-01-01","axes":axes,"metrics":[]}),
+        ),
+        (
+            "event-info",
+            json!({"source":"hand","performers":[{"name":"Singer","type":"Person"}],"priceCurrency":"USD","lowPrice":25}),
+        ),
+        (
+            "performance",
+            json!({"charts":[{"title":"Battery","unit":"hours","bars":[{"label":"A","value":4},{"label":"B","value":8}]}]}),
+        ),
         (
             "sales",
             json!({"figures":[{"metric":"units","value":20,"sourceUrl":"https://example.org/sales"}]}),
@@ -1335,13 +1360,121 @@ async fn account_and_watch_cycle() {
         200
     );
     for (path, body, status) in [
-        ("/api/companies/991001/parent",json!({"parent":"Test fixtures"}),409),
-        ("/api/companies/991001/parent",json!({"parent":"Fixture parent"}),200),
-        ("/api/companies/991001/parent",json!({"parent":null}),200),
-        ("/api/companies/991001/executives",json!([{"name":"Test Person","title":"CEO","salary":50000,"currency":"USD","fiscalYear":2025}]),200),
-        ("/api/admin/company-segments",json!({"company":"Test fixtures","rows":[{"pinId":991001,"period":"Q1","periodEnd":"2025-03-31","amountBillions":4,"segment":"Products"}]}),200),
+        (
+            "/api/companies/991001/parent",
+            json!({"parent":"Test fixtures"}),
+            409,
+        ),
+        (
+            "/api/companies/991001/parent",
+            json!({"parent":"Fixture parent"}),
+            200,
+        ),
+        ("/api/companies/991001/parent", json!({"parent":null}), 200),
+        (
+            "/api/companies/991001/executives",
+            json!([{"name":"Test Person","title":"CEO","salary":50000,"currency":"USD","fiscalYear":2025}]),
+            200,
+        ),
+        (
+            "/api/admin/company-segments",
+            json!({"company":"Test fixtures","rows":[{"pinId":991001,"period":"Q1","periodEnd":"2025-03-31","amountBillions":4,"segment":"Products"}]}),
+            200,
+        ),
     ] {
-        assert_eq!(request(Method::PUT,path).json(&body).send().await.unwrap().status(),status,"{path}");
+        assert_eq!(
+            request(Method::PUT, path)
+                .json(&body)
+                .send()
+                .await
+                .unwrap()
+                .status(),
+            status,
+            "{path}"
+        );
+    }
+    db.execute(
+        r#"UPDATE "Person" SET "bioguideId"='X000001' WHERE id=991001"#,
+        &[],
+    )
+    .await
+    .unwrap();
+    let trade = json!({"filings":[{"chamber":"house","personId":991001,"filingId":"F123","sourceUrl":"https://example.org/test","trades":[{"txDate":"2026-01-01","txType":"sale","asset":"Example Share"}]}]});
+    for (method, path, body, status) in [
+        (
+            Method::PUT,
+            "/api/pins/991001/product-name",
+            json!({"productName":"Example  product"}),
+            200,
+        ),
+        (
+            Method::PUT,
+            "/api/pins/991001/subthread",
+            json!({"subthread":false}),
+            200,
+        ),
+        (
+            Method::POST,
+            "/api/pins/991001/merchants",
+            json!({"merchants":[{"label":"Shop","price":5,"url":"https://example.org/shop"}]}),
+            200,
+        ),
+        (
+            Method::POST,
+            "/api/pins/991001/merchants",
+            json!({"merchants":[{"label":"Shop","price":-1,"url":"https://example.org/shop"}]}),
+            400,
+        ),
+        (
+            Method::PUT,
+            "/api/pins/991001/outcome-photos",
+            json!({"photos":[{"label":"A","person":"Person","authorName":"Agency","authorUrl":"https://example.org","imageUrl":"https://img.chronopin.com/thumb/outcome-photos/demo.jpg"}]}),
+            200,
+        ),
+        (
+            Method::POST,
+            "/api/admin/stock-search-interest",
+            json!({"series":{"TEST":[10,35,70]}}),
+            201,
+        ),
+        (
+            Method::POST,
+            "/api/admin/stock-week-forecast",
+            json!({"forecasts":[{"symbol":"TEST","weekOf":"2026-01-05","predictedPct":5,"reason":"Expected sales exceed the previous quarter"}]}),
+            201,
+        ),
+        (
+            Method::POST,
+            "/api/admin/stock-outlook",
+            json!({"picks":[{"symbol":"TEST","weekOf":"2026-01-05","side":"bullish","rationale":"Recent reported results show a higher demand for this product","evidence":[{"pinId":991001}]}]}),
+            201,
+        ),
+        (
+            Method::POST,
+            "/api/admin/person-campaigns",
+            json!({"people":[{"bioguideId":"X000001","cycles":[{"cycle":2026,"office":"H","state":"TX","fecCandidateId":"H12345678","sourceUrl":"https://www.fec.gov/fixture","rivals":[],"pacs":[]}]}]}),
+            200,
+        ),
+        (
+            Method::POST,
+            "/api/admin/traders",
+            json!({"push":false,"positions":[{"traderSlug":"sample","ticker":"TEST","tradeDate":"2026-01-02","action":"hold","instrument":"stock","summary":"Fixture","sourceUrl":"https://example.org/"}]}),
+            201,
+        ),
+        (Method::PUT, "/api/admin/traders", json!({}), 200),
+        (Method::POST, "/api/admin/ticker-alerts", json!({}), 200),
+    ] {
+        let response = request(method, path).json(&body).send().await.unwrap();
+        assert_eq!(response.status(), status, "{path}");
+    }
+    for n in [1, 0] {
+        let response = request(Method::POST, "/api/admin/person-trades")
+            .json(&trade)
+            .send()
+            .await
+            .unwrap();
+        assert_eq!(response.status(), 200);
+        assert_eq!(response.json::<Value>().await.unwrap()["added"], n);
     }
     let tables = "/api/admin/db";
     let catalog = request(Method::GET, tables).send().await.unwrap();

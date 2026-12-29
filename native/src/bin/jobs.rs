@@ -21,8 +21,20 @@ mod references;
 #[path = "jobs/maintenance.rs"]
 mod maintenance;
 
+#[path = "jobs/calendar.rs"]
+mod calendar;
+#[path = "jobs/entertainment.rs"]
+mod entertainment;
 #[path = "jobs/models.rs"]
 mod models;
+#[path = "jobs/predicted.rs"]
+mod predicted;
+#[path = "jobs/prequels.rs"]
+mod prequels;
+#[path = "jobs/rubrics.rs"]
+mod rubrics;
+#[path = "jobs/sentiment.rs"]
+mod sentiment;
 
 #[path = "jobs/seeds.rs"]
 mod seeds;
@@ -47,10 +59,10 @@ mod ads;
 mod committees;
 #[path = "jobs/companies.rs"]
 mod companies;
-#[path="jobs/source_cli.rs"]
-mod source_cli;
 #[path = "jobs/restaurants.rs"]
 mod restaurants;
+#[path = "jobs/source_cli.rs"]
+mod source_cli;
 #[path = "jobs/traders.rs"]
 mod traders;
 #[path = "jobs/translations.rs"]
@@ -89,10 +101,15 @@ const USAGE: &str = r#"jobs <command> [options]
   people:notes FILE... [--topic legal] [--date YYYY-MM-DD] [--coverage partial] [--dry-run]
   people:assess | people:add-assessed FILE... [--dry-run]
   people:oge-transcribed [--person NAME] [--file PATH] [--dry-run]
+  people:terms [--apply] [--dir PATH]
+  people:netizen-avatars [--save] [--file FILE] [--dir LOCAL_DIR] [--prefix PUBLIC_URL]
+  people:netizens [--save] [--file FILE]
   people:wiki [--all|--id ID] [--out DIR] [--dry-run]
   thumbs:pull [--restaurants] [--dir LOCAL_DIR] [--dry-run]
   thumbs:small [--dir LOCAL_DIR] [--dry-run]
   thumbs:cards [--pin-ids A,B] [--dir LOCAL_DIR] [--dry-run]
+  activities:photos [--catalog DATA_DIR] [--dir LOCAL_DIR] [--prefix PUBLIC_URL] [--dry-run]
+  activities:photos:import FILE... [--catalog DATA_DIR] [--dir LOCAL_DIR] [--prefix PUBLIC_URL] [--dry-run]
   images:prepared [--prefix root|FOLDER] [--limit N] [--dir LOCAL_DIR] [--dry-run] [--prune]
   industry:forecasts [--dir PATH] [--dry-run]
   industry:btos [--file National.xlsx] [--dry-run]
@@ -106,6 +123,25 @@ const USAGE: &str = r#"jobs <command> [options]
   companies:logos [--id ID] [--all] [--file FILE] [--dry-run]
   companies:describe [--id ID] [--all] [--file FILE] [--dry-run]
   companies:local-names [--id ID] [--all] [--file FILE] [--dry-run]
+  companies:sentiment [--products] [--limit N] [--dry-run|--export FILE|--apply FILE]
+  comments:sentiment [--limit N] [--dry-run|--export FILE|--apply FILE]
+  reviews:sentiment [--limit N] [--dry-run|--export FILE|--apply FILE]
+  players:backfill --plan PATH|--apply PATH [--cache PATH]
+  games:info [--apply] [--pin ID] [--cache PATH]
+  merchants:steam [--apply] [--pin ID] [--cache PATH]
+  products:taste [--apply] [--file PATH] [--out PATH]
+  products:carperf [--dry] [--file PATH] [--out PATH]
+  restaurants:dining [--dry] [--file PATH] [--out PATH]
+  merchants:prices [--apply] [--limit N] [--pin ID] [--all] [--file PATH]
+  media:video-thumbs [--apply] [--limit N] [--pin ID] [--dir PATH]
+  media:dedupe [--apply] [--limit N] [--pin ID]
+  favicon:build [--out DIR] [--dry-run]
+  on-this-day:build [--fixtures DIR] [--date MM-DD] [--out FILE] [--dry-run]
+  specialty-days:build [--fixtures DIR] [--date MM-DD] [--out FILE] [--dry-run]
+  specialty-days:translate [--locale LIST] [--limit N] [--export FILE|--apply FILE] [--catalog DIR] [--dry-run]
+  specialty-days:traditions [--locale LIST] [--limit N] [--export FILE|--apply FILE] [--catalog DIR] [--dry-run]
+  specialty-days:traditions-generate [--locale LIST] [--limit N] [--export FILE|--apply FILE] [--catalog DIR] [--dry-run]
+  astronomy:eclipses [--decades LIST] [--from DATE] [--fixtures DIR] [--base URL] [--limit N] [--refresh] [--out FILE] [--dry-run]
   companies:marketcap [--id ID] [--all] [--file FILE] [--dry-run]
   companies:wiki [--id ID] [--dry-run]
   gov:wiki [--committees] [--filings] [--dry-run]
@@ -118,6 +154,8 @@ const USAGE: &str = r#"jobs <command> [options]
   user-wiki:build [--user ID]... [--out NEW_PRIVATE_DIRECTORY]
   tags:sync [--pin ID]... [--dry-run]
   threads:models [--apply]
+  threads:predicted [--apply] [--all] [--ids ID,ID]
+  threads:prequels [--apply] [--ids ID,ID] [--file FILE]
   wiki:export --out NEW_DIRECTORY [--limit N] [--pin ID]... [--retry-failed]
   wiki:apply --dir DIRECTORY [--by ACTOR] [--rewrite] [--dry-run]
   wiki:mark-unusable --dir PATH [--dry-run]
@@ -191,6 +229,23 @@ async fn run() -> Result<()> {
     if command == "restaurants:specials" {
         return restaurants::manage(args).await;
     }
+    if matches!(
+        command.as_str(),
+        "activities:photos" | "activities:photos:import"
+    ) {
+        return media::activity_photos::run(&root, command, args).await;
+    }
+    if matches!(
+        command.as_str(),
+        "favicon:build"
+            | "on-this-day:build"
+            | "specialty-days:build"
+            | "specialty-days:translate"
+            | "specialty-days:traditions"
+            | "specialty-days:traditions-generate"
+    ) {
+        return calendar::files(&root, command, args).await;
+    }
     if command == "images:prepared" {
         return media::prepare(args).await;
     }
@@ -262,6 +317,20 @@ async fn run() -> Result<()> {
         | "companies:local-names"
         | "companies:marketcap" => companies::run(&db, command, args).await?,
         "companies:wiki" | "gov:wiki" => wiki_cli::run(&mut db, command, args).await?,
+        "people:netizen-avatars" => media::avatars::run(&db, args).await?,
+        "companies:sentiment" | "comments:sentiment" | "reviews:sentiment" => {
+            sentiment::run(&mut db, command, args).await?
+        }
+        "players:backfill" | "games:info" | "merchants:steam" => {
+            entertainment::run(&mut db, command, args).await?
+        }
+        "products:taste" | "products:carperf" | "restaurants:dining" => {
+            rubrics::run(&mut db, &root, command, args).await?
+        }
+        "merchants:prices" | "media:video-thumbs" | "media:dedupe" => {
+            entertainment::run(&mut db, command, args).await?
+        }
+        "astronomy:eclipses" => calendar::run(&mut db, &root, command, args).await?,
         "people:committees" => committees::run(&mut db, args).await?,
         "restaurants:seed" => restaurants::catalog(&db, args).await?,
         "restaurants:specials:seed" | "restaurants:special-pins" => {
@@ -278,11 +347,15 @@ async fn run() -> Result<()> {
         | "people:notes"
         | "people:assess"
         | "people:add-assessed"
+        | "people:terms"
+        | "people:netizens"
         | "people:wiki"
         | "people:oge-transcribed" => people::run(&mut db, &root, command, args).await?,
+        "threads:predicted" => predicted::run(&mut db, args).await?,
+        "threads:prequels" => prequels::run(&mut db, args).await?,
         "threads:models" => models::run(&mut db, args).await?,
-        "wiki:export" => source_cli::export(&mut db,args).await?,
-        "wiki:apply" => source_cli::apply(&mut db,args).await?,
+        "wiki:export" => source_cli::export(&mut db, args).await?,
+        "wiki:apply" => source_cli::apply(&mut db, args).await?,
         "wiki:mark-unusable" => maintenance::unusable(&mut db, args).await?,
         "e2e:setting" | "e2e:product-pin" | "e2e:admin" | "e2e:verify-link" => {
             maintenance::fixture(&db, command, args).await?

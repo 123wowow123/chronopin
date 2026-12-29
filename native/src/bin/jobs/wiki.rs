@@ -104,7 +104,7 @@ impl Page {
         json!({"page":page,"title":self.title,"sources":self.sources})
     }
 }
-pub(super) fn company(c: &Value) -> Value {
+pub(crate) fn company(c: &Value) -> Value {
     let name = text(&c["name"]);
     let mut page = Page {
         title: name.into(),
@@ -196,7 +196,7 @@ pub(super) fn company(c: &Value) -> Value {
         tags,
     )
 }
-pub(super) fn committee(c: &Value, about: &Value) -> Value {
+pub(crate) fn committee(c: &Value, about: &Value) -> Value {
     let id = text(&c["id"]);
     let name = text(&c["name"]);
     let chamber = text(&c["chamber"]);
@@ -272,7 +272,7 @@ pub(super) fn committee(c: &Value, about: &Value) -> Value {
         tags,
     )
 }
-pub(super) fn filing(data: &Value) -> Value {
+pub(crate) fn filing(data: &Value) -> Value {
     let rows = items(data);
     let head = &rows[0];
     let who = text(&head["filer"]);

@@ -1,0 +1,2 @@
+INSERT INTO "PersonCampaign" ("personId", "cycle", "fecCandidateId", "office", "state", "district", "status", "party", "receipts", "disbursements", "cashOnHand", "individual", "pac", "partyCommittee", "selfFunded", "debts", "coverageEnd", "votePct", "sourceUrl")
+SELECT "personId", "cycle", "fecCandidateId", "office", "state", "district", "status", "party", "receipts", "disbursements", "cashOnHand", "individual", "pac", "partyCommittee", "selfFunded", "debts", "coverageEnd", "votePct", "sourceUrl" FROM jsonb_populate_record(NULL::"PersonCampaign",$1)

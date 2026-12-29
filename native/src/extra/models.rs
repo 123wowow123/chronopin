@@ -10,6 +10,7 @@ const DOWN: S = S::BAD_GATEWAY;
 pub(super) fn routes() -> Router<App> {
     Router::new()
         .route("/api/pins/{id}/eci-chart", get(eci))
+        .route("/api/pins/{id}/time-horizon", get(horizon))
         .route("/api/pins/{id}/param-chart", get(parameters))
         .route("/api/pins/{id}/model-chart", get(performance))
 }
@@ -812,5 +813,188 @@ mod tests {
             true,
         );
         assert_eq!(v.points[0]["key"], "wan 4.0");
+    }
+}
+
+// METR publishes the scalar metrics below as a block mapping. Restrict
+// parsing to this schema and never expand YAML aliases or custom tags.
+fn metr_name(slug: &str) -> String {
+    static DATE: LazyLock<Regex> = LazyLock::new(|| rx(r"_\d{4}_\d{2}_\d{2}|_\d{8}$"));
+    static GPT: LazyLock<Regex> = LazyLock::new(|| rx(r"^gpt(\d)"));
+    static CLAUDE: LazyLock<Regex> =
+        LazyLock::new(|| rx(r"^claude ([4-9])(?: (\d))? (opus|sonnet|haiku)$"));
+    static VERSION: LazyLock<Regex> = LazyLock::new(|| rx(r"\b(\d) (\d)\b"));
+    let s = DATE.replace_all(slug.trim_end_matches("_inspect"), "");
+    let s = GPT.replace(&s, "gpt_$1").replace('_', " ");
+    let s = CLAUDE.replace(&s, "claude $3 $1 $2");
+    let s = VERSION
+        .replace_all(s.trim(), "$1.$2")
+        .replace("mythos preview early", "mythos preview (early)");
+    let mut name = s
+        .split_whitespace()
+        .map(|word| {
+            if word == "gpt" {
+                return "GPT".into();
+            }
+            if word.starts_with('o') && word.as_bytes().get(1).is_some_and(u8::is_ascii_digit) {
+                return word.to_owned();
+            }
+            let mut letters = word.chars();
+            let first = letters.next().unwrap_or_default().to_ascii_uppercase();
+            format!("{first}{}", letters.as_str())
+        })
+        .collect::<Vec<_>>()
+        .join(" ");
+    if name.starts_with("GPT ") && name.as_bytes().get(4).is_some_and(u8::is_ascii_digit) {
+        name.replace_range(3..4, "-");
+    }
+    name.replace("Davinci 002", "Davinci-002")
+}
+fn horizons(raw: &str) -> Result<Vec<V>> {
+    // Keep input ordering for releases that share a date.
+    let mut models = Vec::<(String, V)>::new();
+    let mut parents = Vec::<(usize, &str)>::new();
+    let mut found = false;
+    for line in raw.lines() {
+        let body = line.trim_start();
+        let indent = line.len() - body.len();
+        let Some((k, value)) = body.split_once(':') else {
+            continue;
+        };
+        let k = k.trim().trim_matches(['\'', '"']);
+        if k.starts_with('#') || k.starts_with('-') {
+            continue;
+        }
+        let value = value
+            .split('#')
+            .next()
+            .unwrap_or_default()
+            .trim()
+            .trim_matches(['\'', '"']);
+        while parents.last().is_some_and(|(depth, _)| *depth >= indent) {
+            parents.pop();
+        }
+        if parents.is_empty() && k == "results" {
+            found = true;
+        }
+        if parents.first().is_some_and(|(_, root)| *root == "results") {
+            if parents.len() == 1 {
+                models.push((k.to_owned(), json!({})));
+            } else if let Some((_, point)) = models.last_mut() {
+                if parents.len() == 2 && k == "release_date" {
+                    point["date"] = value.into();
+                }
+                if parents.len() == 4 && parents[2].1 == "metrics" {
+                    let field = match parents[3].1 {
+                        "p50_horizon_length" => "p50",
+                        "p80_horizon_length" => "p80",
+                        _ => continue,
+                    };
+                    let property = match k {
+                        "estimate" => "minutes",
+                        "ci_low" => "low",
+                        "ci_high" => "high",
+                        _ => continue,
+                    };
+                    if let Ok(n) = value.parse::<f64>()
+                        && n.is_finite()
+                    {
+                        point[field][property] = n.into();
+                    }
+                }
+            }
+        }
+        if value.is_empty() {
+            parents.push((indent, k));
+        }
+    }
+    if !found {
+        return Err(DOWN);
+    }
+    let mut counts = HashMap::<String, usize>::new();
+    let mut points = Vec::new();
+    for (slug, mut point) in models {
+        if text(&point, "date").parse::<NaiveDate>().is_err() {
+            continue;
+        }
+        for field in ["p50", "p80"] {
+            let v = &point[field];
+            point[field] = if v["minutes"].as_f64().is_some_and(|m| m > 0.) {
+                json!({"minutes":v["minutes"],"low":v["low"],"high":v["high"]})
+            } else {
+                V::Null
+            };
+        }
+        if point["p50"].is_null() && point["p80"].is_null() {
+            continue;
+        }
+        let name = metr_name(&slug);
+        *counts.entry(name.clone()).or_default() += 1;
+        point["name"] = name.into();
+        points.push(point);
+    }
+    for p in &mut points {
+        let name = text(p, "name").to_owned();
+        let mut k = name.to_lowercase();
+        if counts[&name] > 1 {
+            let day = text(p, "date").parse::<NaiveDate>().map_err(|_| DOWN)?;
+            k.push_str(&format!(" {day}"));
+            p["name"] = format!("{name} ({})", day.format("%b %Y")).into();
+        }
+        p["key"] = k.into();
+    }
+    points.sort_by(|a, b| text(a, "date").cmp(text(b, "date")));
+    Ok(points)
+}
+fn horizon_chart(mut points: Vec<V>, ctx: &Context) -> Option<V> {
+    let date = rx(r" \d{4}-\d{2}-\d{2}$");
+    let keys = points.iter().map(|p| words(key(p))).collect::<Vec<_>>();
+    let own = points
+        .iter()
+        .filter(|p| contains(&ctx.current.words, &words(&date.replace(key(p), ""))))
+        .max_by_key(|p| (key(p).len(), text(p, "date")))?
+        .get("key")?
+        .clone();
+    for point in &mut points {
+        if point["key"] == own {
+            point["pinId"] = ctx.current.id.into();
+        } else if let Some(pin) = pin_for(&ctx.pins, &words(&date.replace(key(point), "")), &keys) {
+            point["pinId"] = pin.id.into();
+            point["href"] = pin.href().into();
+        }
+    }
+    Some(json!({"points":points,"pinned":own}))
+}
+async fn horizon(State(app): State<App>, Path(id): Path<i32>) -> Result<Response> {
+    let ctx = context(&app, id).await?;
+    let body = external::text("https://metr.org/assets/benchmark_results_1_1.yaml", 3600)
+        .await
+        .ok_or(DOWN)?;
+    Ok(reply(
+        horizon_chart(horizons(&body)?, &ctx),
+        "public, max-age=3600",
+    ))
+}
+#[cfg(test)]
+mod horizon_tests {
+    use super::*;
+    #[test]
+    fn metrics_and_duplicate_releases() {
+        assert_eq!(metr_name("claude_4_1_opus"), "Claude Opus 4.1");
+        assert_eq!(metr_name("gpt4o"), "GPT-4o");
+        let sample = "results:\n  claude_3_5_sonnet_20241020_inspect:\n    release_date: 2024-10-20\n    metrics:\n      p50_horizon_length:\n        estimate: 22\n        ci_low: 10\n  claude_3_5_sonnet_20240620_inspect:\n    release_date: '2024-06-20'\n    metrics:\n      p80_horizon_length:\n        estimate: 6.2\n";
+        let rows = horizons(sample).unwrap();
+        assert_eq!(rows.len(), 2);
+        assert_eq!(rows[0]["name"], "Claude 3.5 Sonnet (Jun 2024)");
+        assert_eq!(rows[1]["p50"]["low"], 10.);
+        assert_eq!(rows[1]["key"], "claude 3.5 sonnet 2024-10-20");
+        let current = Pin::new(&json!({"id":12,"title":"Claude 3.5 Sonnet launches"})).unwrap();
+        let ctx = Context {
+            current,
+            pins: vec![],
+            video: false,
+            ai: true,
+        };
+        assert_eq!(horizon_chart(rows, &ctx).unwrap()["points"][1]["pinId"], 12);
     }
 }
