@@ -2,7 +2,7 @@
 # Raw saved provider indexes and layout text, replayed in an isolated database.
 sql <<'SQL'
 INSERT INTO "Person"(id,name,slug,role,jurisdiction,"bioguideId") VALUES
-(395801,'Jane Example','fixture-efd','senator','California','X998801'),
+(395801,'Jane Testsenator','fixture-efd','senator','California','X998801'),
 (395802,'Mark Example','fixture-clerk','representative','California','X998802'),
 (395803,'Mark Example','fixture-wrong-state','representative','Florida','X998803');
 SQL
@@ -17,7 +17,7 @@ cat >2026FD.xml <<'XML'
 </FinancialDisclosure>
 XML
 echo ' SP Example (TST) [ST]  S (partial) 10/26/2026 10/27/2026 $1,001 - $15,000' >199111.txt
-echo '{"recordsFiltered":1,"data":[["Jane","Example","Senator","<a href=\"/search/view/ptr/fixture-01/\">PTR</a>","11/08/2025"]]}' >senate-0.json
+echo '{"recordsFiltered":1,"data":[["Jane","Testsenator","Senator","<a href=\"/search/view/ptr/fixture-01/\">PTR</a>","11/08/2025"]]}' >senate-0.json
 cat >senate-fixture-01.html <<'HTML'
 <table><tbody><tr><td>1</td><td>11/01/2025</td><td>Self</td><td>TST</td><td>Fixture</td><td>Stock</td><td>Purchase</td><td>$1,001 - $15,000</td></tr></tbody></table>
 HTML
