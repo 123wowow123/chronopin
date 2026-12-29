@@ -45,6 +45,7 @@ INSERT INTO "User"(id,"userName","firstName","lastName",email)
 VALUES (150,'example','Example','User','media@example.com');
 INSERT INTO "Pin"(id,"userId",title,"dateConfidence","allDay","utcStartDateTime","sourceUrl")
 VALUES (1,150,'Example','scheduled',true,'2026-10-08','https://store.steampowered.com/app/123/');
+SELECT setval(pg_get_serial_sequence('"Pin"','id'),(SELECT max(id) FROM "Pin"));
 UPDATE "Pin" SET "productName"='Example' WHERE id=1;
 INSERT INTO "PinTag"("pinId",name,kind,source) VALUES (1,'Gaming','category','user');
 SQL
@@ -73,6 +74,8 @@ for i in 1 2; do
  "$RUN" sales:rows --file sales.json --apply
  "$RUN" hotels:prices --file resorts.json --apply
  "$RUN" summarize:set --pin 1 --file summary.txt --apply
+ echo '{"pinId":1,"photos":[{"file":"fixture.png","label":"Test","person":"A Person","authorName":"Source","authorUrl":"https://example.org/source"}]}' >outcome.json
+ "$RUN" markets:outcome-photos --file outcome.json --input . --dir store --public-url https://img.chronopin.com/thumb --apply
  "$RUN" media:top-up --file images.json --dir store --apply
  "$RUN" players:backfill --apply plan.json
  "$RUN" merchants:steam --cache cache.json --apply
@@ -88,6 +91,8 @@ done
 grep -q 'Verified test summary' dump.json
 echo '[{"pinId":1,"blurb":"Should roll back"},{"pinId":2,"blurb":""}]' >invalid.json
 if "$RUN" products:blurbs --file invalid.json --apply; then exit 1; fi
+"$RUN" models:personality --out panels.json
+grep -q 'AA-PersonalityBench' panels.json
 "$RUN" products:review-audit --out audit.json
 grep -q 'PinCriticReview' audit.json
 echo '<ul><li>Current</li></ul>' >before.txt
@@ -115,6 +120,7 @@ DO $$ BEGIN
  ASSERT EXISTS(SELECT 1 FROM "ProductBlurb" WHERE blurb='Example blurb'), 'rollback';
  ASSERT EXISTS(SELECT 1 FROM "Pin" WHERE "priceUpperBound"=160), 'resort';
  ASSERT (SELECT count(*) FROM "PinPerf")=1, 'hardware';
+ ASSERT (SELECT count(*) FROM "PinOutcomePhoto")=1, 'outcomes';
  ASSERT (SELECT count(*) FROM "PinSteamApp")=2, 'game and demo';
  ASSERT (SELECT count(*) FROM "Merchant")=2, 'stores';
  ASSERT EXISTS(SELECT 1 FROM "Merchant" WHERE label='Steam' AND price=12), 'Steam price';
@@ -126,5 +132,31 @@ DO $$ BEGIN
  ASSERT (SELECT "episodeCount" FROM "Pin" WHERE id=1)=2, 'episodes';
  ASSERT (SELECT count(*) FROM "PinTag" WHERE name='Frontier Model')=1, 'model';
  ASSERT EXISTS(SELECT 1 FROM "IndustryForecast" WHERE slug='pc-retail-ram' AND jsonb_array_length(snapshot::jsonb->0->'points')=1), 'history';
+END $$;
+SQL
+cli <<'SCRIPT'
+cd /fixtures
+cat >review.json <<'DATA'
+[{"table":"PinCriticReview","pinSourceUrl":"https://store.steampowered.com/app/123/","reviews":[{"title":"Review","url":"https://example.org/review","quote":"Example","publishedDate":"2026-01-02"}]}]
+DATA
+"$RUN" products:pictures-load --apply
+"$RUN" products:pictures-load --apply
+for key in ciders mainland awards innovation; do
+ "$RUN" products:batch --batch "$key" --user-id 150 --apply
+ "$RUN" products:batch --batch "$key" --user-id 150 --apply
+done
+SCRIPT
+sql <<'SQL'
+INSERT INTO "PinCriticReview" ("pinId",reviews,source) VALUES(1,'[{"url":"https://example.org/review","sentiment":0.5}]','session');
+SQL
+cli <<'SCRIPT'
+cd /fixtures
+"$RUN" products:review-replay --file review.json --apply
+SCRIPT
+sql <<'SQL'
+DO $$ BEGIN
+ ASSERT (SELECT count(*) FROM "CompetitorPicture")>500, 'competitors';
+ ASSERT (SELECT count(*) FROM "Pin")=49, '48 product pins';
+ ASSERT EXISTS (SELECT FROM "PinCriticReview" WHERE "pinId"=1 AND reviews->0->>'sentiment'='0.5' AND reviews->0->>'publishedDate'='2026-01-02'), 'preserve sentiment';
 END $$;
 SQL

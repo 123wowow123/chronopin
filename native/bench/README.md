@@ -48,3 +48,25 @@ All 9,975 responses passed status, count and expected-title checks. Each row wit
 | 10,000,000 | 100 | 200 | 1995.15 | 28.13 | 51.01 | 51.22 |
 | 10,000,000 | 500 | 1000 | 1076.91 | 241.79 | 578.20 | 596.94 |
 | 10,000,000 | 1000 | 2000 | 1651.04 | 327.75 | 599.96 | 640.41 |
+
+## Container release from 25f11df
+
+The 29 December 2026 repeat used both executables extracted from the Rust-only application image `sha256:c0e9882925139790a2bbc7f7bb5ff4a423d109d201ba7a88028b6709b6348dad`. [Output including executable hashes](release-25f11df.txt) omits individual migration filenames. All 9,975 responses passed content checks. Redis was off. Another build ran during part of the test on the shared Docker host. These figures describe short bursts and include resource contention. Compare the 10 million pin single-client median of 2.73 ms with the 54.49 ms p95 in this run. Additional job ports and tests were added after this release.
+
+| Pins | Clients | Requests | Requests/s | Median ms | p95 ms | p99 ms |
+|---:|---:|---:|---:|---:|---:|---:|
+| 100,000 | 25 | 25 | 360.45 | 64.42 | 69.15 | 69.36 |
+| 100,000 | 1 | 100 | 446.69 | 2.15 | 2.98 | 3.57 |
+| 100,000 | 100 | 200 | 1960.18 | 33.53 | 51.42 | 53.45 |
+| 100,000 | 500 | 1000 | 2207.23 | 126.11 | 221.89 | 233.03 |
+| 100,000 | 1000 | 2000 | 2258.31 | 224.61 | 425.71 | 455.48 |
+| 1,000,000 | 25 | 25 | 1431.83 | 15.43 | 16.29 | 17.46 |
+| 1,000,000 | 1 | 100 | 597.25 | 1.74 | 1.78 | 1.92 |
+| 1,000,000 | 100 | 200 | 2188.62 | 31.38 | 44.41 | 46.67 |
+| 1,000,000 | 500 | 1000 | 2312.62 | 112.93 | 209.51 | 215.17 |
+| 1,000,000 | 1000 | 2000 | 2350.28 | 222.71 | 404.04 | 424.38 |
+| 10,000,000 | 25 | 25 | 128.71 | 189.08 | 194.03 | 194.23 |
+| 10,000,000 | 1 | 100 | 103.69 | 2.73 | 54.49 | 106.98 |
+| 10,000,000 | 100 | 200 | 2078.77 | 27.81 | 47.07 | 51.16 |
+| 10,000,000 | 500 | 1000 | 2158.38 | 119.01 | 218.95 | 236.88 |
+| 10,000,000 | 1000 | 2000 | 1989.89 | 249.64 | 484.03 | 499.84 |

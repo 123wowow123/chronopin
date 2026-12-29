@@ -1,0 +1,37 @@
+# Geodata jobs
+
+Run the Rust `jobs` binary from the checkout root with `DATABASE_URL` set to the deployment being managed. `CHRONOPIN_ROOT` overrides the checkout location. Commands on this page preview changes by default. Use `--out path.json` to capture the preview and `--apply` to write. The aliases `--dry` and `--dry-run` reject `--apply`. With `CHRONOPIN_OFFLINE=1`, use saved inputs. Offline mode blocks network traffic. Database writes are still possible with `--apply`.
+
+## Courses, circuits and utility lines
+
+- `jobs routes:course-line --pins 21,22 --file course.json --source "Race organizer" --url https://example.org/race --profile profile.json` validates an array of WGS84 longitude and latitude pairs. The optional elevation profile contains pairs of distance in km and altitude in metres. The final profile distance determines the length. Without a profile, the job estimates the length from the coordinates.
+- `jobs routes:osm-route --pins 21 --relation 123` joins connecting OpenStreetMap ways in either direction. Disconnected segments remain separate lines.
+- `jobs routes:osm-line --pins 21 --kind powerline --way 123,456 --relation 789 --tol 0.0005` simplifies a power line or pipeline. Set `--kind pipeline` for pipelines. At least one way or relation is required when using Overpass. For either OSM job, pass `--file response.json` with a saved Overpass JSON response containing geometry to avoid the network.
+- `jobs routes:race-circuits --file circuits.geojson` matches Formula 1 and Grand Prix pins to the nearest circuit within 1.5 km. By default the job reads `.scrape/routes/f1-circuits.geojson` if present, falling back to the bacinger/f1-circuits public dataset. Existing outlines are skipped. `--refresh` also considers circuits previously assigned by this job.
+- `jobs routes:prod --out routes.json` exports route shapes with local pin IDs and source URLs. Sending requires `--apply --base HTTPS_ORIGIN` with `CHRONOPIN_ADMIN_TOKEN` or `--token-file FILE`. The transfer matches active pins by exact source URL and skips missing or ambiguous matches. It uploads batches of 25 shapes and reports omissions. A transfer can partially succeed.
+
+Course and OSM route jobs replace the full shape. OSM utility lines and reviewed boundaries replace features of their own kind and preserve other features. Local shape writes run in a transaction and store original shapes under `.scrape/geodata/before-*.json` before commit. Preview files contain incoming features before merging.
+
+## Reviewed boundaries
+
+`jobs boundaries:import --manifest source.json --out preview.json` reads a nonempty array of pin matches. Each requires an exact `pinTitle`, positive integer `pinId`, boundary `kind`, `name`, `source`, HTTPS `sourceUrl`, and either a GeoJSON `file` or an HTTPS `url`. Relative paths resolve from the working directory. To replay URL inputs offline use `--fixtures DIR` containing `PINID-KIND.json`.
+
+- `district` requires a plan `vintage`. An optional `redrawFile` provides comparisons with unique IDs, names, before and after plans, credited polygon features, and statuses `inEffect`, `superseded`, `proposed` or `blocked`.
+- `wildfire` requires `observedAt` as an ISO year, month, day or UTC timestamp.
+- Optional `match` selects an exact feature property using `field` and `value`. Optional `preserveFeatureCredits` validates each feature's own attribution. All geometry must be complete WGS84 Polygon or MultiPolygon data with closed rings.
+
+The preview validates input data. Applying checks exact live pin titles and writes directly to the selected database. The Rust importer uses database access in place of the original boundary script's admin API token.
+
+## Natural events
+
+The following jobs publish through the curator API with `CURATOR_EMAIL` and `CURATOR_PASSWORD`. Supply `--base` for the same deployment as `DATABASE_URL`. The default is `http://localhost:3000`. The curator account is the author. An existing active source URL prevents duplicate event creation.
+
+- `jobs events:storms --days 30 --min-kts 64 --fixtures DIR` reads NASA EONET storm tracks from `storms.json`, sorts observations and derives the peak sustained winds. Stored track coordinates use latitude first.
+- `jobs events:storm-imagery --days 45 --min-kts 64 --pin 21` prepares NASA Worldview links for the first, peak and last observations on distinct days. The pin filter is optional. Apply checks the local and remote pin identity and skips pins with existing media. The fixture name is `storms.json`.
+- `jobs events:gdacs --days 90` reads GDACS orange and red flood alerts, keeps the newest episode of each event and adds the affected-area polygon when available. Fixtures use `gdacs.json` plus `gdacs-EVENTID.json` for each geometry response. The API creates the pin before the database stores its shape. If the shape step fails, inspect the pin before retrying.
+- `jobs events:volcanoes` uses the two reviewed reports and references migrated from the volcanic eruption script.
+- `jobs events:earthquakes` calls the [calendar discovery job](CALENDAR.md) with its existing filters, media and threading options. This namespaced command adds the preview default and requires `--apply`. The standalone `earthquakes` spelling retains its existing write default.
+
+## Verification
+
+Run `cargo test --locked --bin jobs geodata` from `native/` for offline shape validation, attribution, route joining, elevation, flood episode, storm track and report tests. The private PostGIS suite also runs `geodata_sql_cycle` inside a transaction with temporary tables. No live delivery is needed for either test.

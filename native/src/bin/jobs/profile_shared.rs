@@ -465,7 +465,7 @@ pub(super) fn skipped(url: &str, skip: &[String]) -> bool {
         })
     })
 }
-fn child(group: &str, v: &Value) -> Option<Value> {
+pub(crate) fn child(group: &str, v: &Value) -> Option<Value> {
     match group {
         "earnings" => earning(v),
         "matters" => matter(v),
@@ -530,7 +530,7 @@ fn child(group: &str, v: &Value) -> Option<Value> {
         _ => None,
     }
 }
-pub(super) fn base(v: &Value) -> Result<Value> {
+pub(crate) fn base(v: &Value) -> Result<Value> {
     let name = text(&v["name"], 200).ok_or("Expected a person name")?;
     let slug = name
         .nfd()
@@ -642,7 +642,11 @@ pub(super) fn base(v: &Value) -> Result<Value> {
     Ok(p)
 }
 
-async fn save_base(target: Option<i32>, tx: &Transaction<'_>, mut p: Value) -> Result<i32> {
+pub(crate) async fn save_base(
+    target: Option<i32>,
+    tx: &Transaction<'_>,
+    mut p: Value,
+) -> Result<i32> {
     let slug = p["slug"].as_str().unwrap().to_owned();
     let person = if let Some(id) = target {
         Some(
@@ -692,7 +696,7 @@ async fn save_base(target: Option<i32>, tx: &Transaction<'_>, mut p: Value) -> R
     Ok(tx.query_one(&format!(r#"INSERT INTO "Person" ({cols}) SELECT {cols} FROM jsonb_populate_record(NULL::"Person",$1) RETURNING id"#),&[&p]).await?.get(0))
 }
 
-pub(super) async fn append(tx: &Transaction<'_>, id: i32, table: &str, row: &Value) -> Result<u64> {
+pub(crate) async fn append(tx: &Transaction<'_>, id: i32, table: &str, row: &Value) -> Result<u64> {
     let cols = row
         .as_object()
         .unwrap()

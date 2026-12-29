@@ -33,14 +33,8 @@ const LIVE: &str = r#"SELECT a.id,a.title::text,a.body::text,a.url::text,a."imag
  FROM "SponsoredAd" a WHERE a.status='active' AND NOT a."needsRefund" AND a."impressionsServed"<a."impressionsBought"
  AND NOT ('u:'||a.id=ANY($1::text[])) AND (a."dailyLimit" IS NULL OR a."dailyLimit">coalesce((SELECT sum(i.count) FROM "AdImpression" i WHERE i."adKey"='u:'||a.id AND i.day=(now() AT TIME ZONE 'UTC')::date),0))
  ORDER BY EXISTS(SELECT FROM "AdUniqueViewer" v WHERE v."adKey"='u:'||a.id AND v."viewerKey"=$2),random() LIMIT $3 FOR UPDATE OF a SKIP LOCKED"#;
-const OTHER: &str = r#"WITH candidates AS (
- SELECT 'ad:'||a.id AS key,a.kind::text,a.program::text,a.url::text,a.program::text AS title,NULL::int AS "pinId",NULL::float8 AS price,NULL::text AS "imageUrl",NULL::text AS brand,NULL::float8 AS rating,NULL::text AS urgency,a.categories[1]::text AS category,a.weight::float8 AS weight
- FROM "Ad" a WHERE active AND weight>0 AND store='US' AND coalesce($1::int,13)>=a."minAge"
- UNION ALL SELECT 'p:'||a.id,'product',NULL,a.url,a.title,a."pinId",a.price,a.image,a.brand,a.rating,a.urgency,NULL,CASE WHEN a."pinId"=ANY($2::int[]) THEN 18 ELSE 1.5 END
- FROM "PinAd" a JOIN "Pin" p ON p.id=a."pinId" WHERE p."utcDeletedDateTime" IS NULL AND a.status='ok' AND a.image IS NOT NULL
- UNION ALL SELECT 'm:'||m.id,'product',NULL,m.url,coalesce(nullif(p."productName",''),p.title),m."pinId",m.price,NULL,m.brand,m.rating,NULL,NULL,CASE WHEN m."pinId"=ANY($2::int[]) THEN 4 ELSE 1 END
- FROM "Merchant" m JOIN "Pin" p ON p.id=m."pinId" WHERE p."utcDeletedDateTime" IS NULL AND m.url~*'^https?://(www\.|smile\.)?amazon\.com/' AND m.url!~*'/gp/video/')
- SELECT to_jsonb(c)-'weight' FROM candidates c WHERE NOT(key=ANY($3::text[])) AND ($4::text IS NULL OR key=$4) ORDER BY random()^(1.0/weight) DESC LIMIT $5"#;
+#[path = "rank.rs"]
+mod rank;
 async fn other(
     tx: &Transaction<'_>,
     age: Option<i32>,
@@ -59,12 +53,16 @@ async fn other(
         .map_err(db_error)?
         .map(|r| r.get::<_, Value>(0))
         .unwrap_or_default();
-    for row in tx
-        .query(OTHER, &[&age, &pins, &avoid, &only, &n])
+    let context = if pins.is_empty() {
+        vec![]
+    } else {
+        rank::contexts(tx, Some(pins)).await.map_err(db_error)?
+    };
+    let pool = rank::inventory(tx, age.or(Some(13)), only, avoid)
         .await
-        .map_err(db_error)?
-    {
-        let mut ad: Value = row.get(0);
+        .map_err(db_error)?;
+    for candidate in rank::pick(&pool, &context, n as usize, rand::random) {
+        let mut ad = candidate.data.clone();
         let Ok(mut url) = Url::parse(field(&ad, "url")) else {
             continue;
         };

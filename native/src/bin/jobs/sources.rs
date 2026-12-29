@@ -16,7 +16,7 @@ use url::Url;
 mod remote;
 #[path = "../../pages/source_wiki.rs"]
 #[allow(dead_code)]
-mod shared;
+pub(crate) mod shared;
 use remote::{address, bounded};
 use shared::wiki_key;
 type Result<T> = std::result::Result<T, S>;

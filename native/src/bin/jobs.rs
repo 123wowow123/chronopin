@@ -87,14 +87,20 @@ mod wiki;
 #[path = "jobs/wiki_cli.rs"]
 mod wiki_cli;
 
+#[path = "jobs/diagnostics.rs"]
+mod diagnostics;
 #[path = "jobs/geodata.rs"]
 mod geodata;
+#[path = "jobs/hospitality.rs"]
+mod hospitality;
 #[path = "jobs/imports.rs"]
 mod imports;
 #[path = "jobs/industry.rs"]
 mod industry;
 #[path = "jobs/music.rs"]
 mod music;
+#[path = "jobs/people_extra.rs"]
+mod people_extra;
 #[path = "jobs/power.rs"]
 mod power;
 
@@ -114,9 +120,20 @@ const USAGE: &str = r#"jobs <command> [options]
   routes:course-line | routes:osm-line | routes:osm-route | routes:race-circuits | routes:prod [--out FILE] [--apply]
   boundaries:import --manifest FILE [--fixtures DIR --out FILE] [--apply]
   events:earthquakes | events:storms | events:storm-imagery | events:gdacs | events:volcanoes [--fixtures DIR --out FILE] [--apply --base ORIGIN]
+  restaurants:audit-guides | restaurants:backfill-media | restaurants:check-fallback | restaurants:dining-reviews | restaurants:import-guide
+  restaurants:menu-reviews | restaurants:merge-guides | restaurants:repair-specials | restaurants:upload-dishes | restaurants:upload-pins | restaurants:upload-specials
+  hotels:resort-rubrics | hotels:resort-reviews
+  power:epoch | power:backfill | power:campuses | power:seed | power:wikis [see native/jobs/POWER.md]
   power:titles | power:normalize | power:cooling | power:plant-shapes | power:site-shapes | power:export [--ids IDS --file FILE --out FILE --apply]
   construction:titles | construction:apply [--file FILE --apply]
   jobs:restore-series | jobs:restore-credits | jobs:thin-drafts --file FILE --ids IDS [--apply]
+  products:batch --batch KEY [--user-id ID --limit N --out FILE --apply]
+  products:pictures-load | products:review-replay [--file FILE --apply]
+  jobs:check-outlook RUN_ID OUTLOOK_JSON
+  company:hub-draft NAME [rules.json]
+  ads:audit-relevance
+  models:personality [--out FILE] [--apply]
+  markets:outcome-photos | products:picture-upload --file FILE --input DIR --public-url URL [--dir DIR --apply]
   products:review-audit [--out NEW_FILE]
   summarize:dump --out NEW_FILE | summarize:set --pin ID --file PATH [--apply]
   tags:product-lifecycle | hardware:perf | hotels:prices | factories:capability [--file FILE] [--apply]
@@ -226,6 +243,7 @@ const USAGE: &str = r#"jobs <command> [options]
   trends:discover [options in native/jobs/RESEARCH.md]
   commodities:oil [options in native/jobs/RESEARCH.md]
   jobs:prices [options in native/jobs/RESEARCH.md]
+  people:holdings | people:districts | people:autopilot | people:full-profiles | people:ptr-probe [see native/jobs/PEOPLE.md]
   people:import (--congress [--file JSON --limit N] | --former [--dir DIR]) [--dry-run]
   people:campaigns [--file JSON | --dir DIR --cycles LIST] [--dry-run] [--prod --base URL --token-file FILE]
   people:trades (--file JSON | --senate-file FILE) [--dry-run] [--prod --base URL --token-file FILE]
@@ -365,6 +383,12 @@ async fn run() -> Result<()> {
         | "jobs:restore-series"
         | "jobs:restore-credits"
         | "jobs:thin-drafts"
+        | "products:batch"
+        | "products:pictures-load"
+        | "products:review-replay"
+        | "models:personality"
+        | "markets:outcome-photos"
+        | "products:picture-upload"
         | "products:review-audit"
         | "products:blurbs" => imports::run(&mut db, command, args).await?,
         "db:reset" | "create:db" => {
@@ -495,12 +519,23 @@ async fn run() -> Result<()> {
         | "trends:discover"
         | "commodities:oil"
         | "jobs:prices" => research::run(&mut db, &root, command, args).await?,
+        "people:holdings"
+        | "people:districts"
+        | "people:autopilot"
+        | "people:full-profiles"
+        | "people:ptr-probe" => people_extra::run(&mut db, &root, command, args).await?,
+        "jobs:check-outlook" | "company:hub-draft" | "ads:audit-relevance" => {
+            diagnostics::run(&mut db, &root, command, args).await?
+        }
         "people:import" => people::run(&mut db, &root, command, args).await?,
         "people:campaigns" | "people:trades" => filings::run(&mut db, command, args).await?,
         "people:committees" => committees::run(&mut db, args).await?,
         "restaurants:seed" => restaurants::catalog(&db, args).await?,
         "restaurants:specials:seed" | "restaurants:special-pins" => {
             restaurants::specials(&mut db, &root, command, args).await?
+        }
+        c if c.starts_with("restaurants:") || c.starts_with("hotels:") => {
+            hospitality::run(&mut db, &root, command, args).await?
         }
         "activities:seed" => activities::run(&mut db, &root, args).await?,
         "user-wiki:build" => wiki_cli::users(&mut db, args).await?,

@@ -1,0 +1,33 @@
+{
+  "entries": [
+    {
+      "pin": {
+        "sourceUrl": "https://www.upperhouse.com/en/chengdu/restaurants-and-bars/tivano/"
+      },
+      "content": {
+        "enabled": true,
+        "profile": {
+          "pinSourceUrl": "https://www.upperhouse.com/en/chengdu/restaurants-and-bars/tivano/",
+          "tile": {
+            "regionSlug": "chengdu",
+            "kind": "top",
+            "slug": "tivano",
+            "name": "TIVANO",
+            "neighborhood": "Jinjiang · Taikoo Li",
+            "cuisine": "Italian",
+            "address": "B1F, 81 Bitieshi Street, Jinjiang District, Chengdu, China",
+            "websiteUrl": "https://www.upperhouse.com/en/chengdu/restaurants-and-bars/tivano/",
+            "description": "Italian dining at Upper House Chengdu, with handmade pasta and a wood-fired kitchen.",
+            "checkedAt": "2026-10-10",
+            "recognition": "Chronopin selection",
+            "priceRange": "",
+            "image": "https://chronopin.blob.core.windows.net/thumb/restaurant-images/chengdu/researched/tivano-1-b9b9690905f04c8f.webp",
+            "imageCredit": "Upper House Chengdu",
+            "imageSourceUrl": "https://edge.sitecorecloud.io/swirehotels1-swirehotels-production-ebf6/media/SwireHotels/TheHouseCollective/TheTempleHouse/Images/dine/tivano/tivano-feat2.jpg?h=5389&iar=0&w=3593",
+            "imageNote": "TIVANO photograph from the operator’s branch page."
+          }
+        }
+      }
+    }
+  ]
+}

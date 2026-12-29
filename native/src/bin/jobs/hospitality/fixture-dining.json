@@ -1,0 +1,182 @@
+[
+  {
+    "pinId": 6443,
+    "scores": {
+      "food": 3,
+      "service": 3.5,
+      "ambience": 2.5,
+      "value": 3,
+      "acclaim": 3
+    }
+  },
+  {
+    "pinId": 2577,
+    "scores": {
+      "food": 4.5,
+      "service": 5,
+      "ambience": 4.5,
+      "value": 4,
+      "acclaim": 3
+    }
+  },
+  {
+    "pinId": 2590,
+    "scores": {
+      "food": 4.5,
+      "service": 4.5,
+      "ambience": 4.5,
+      "value": 4,
+      "acclaim": 0
+    }
+  },
+  {
+    "pinId": 2587,
+    "scores": {
+      "food": 4,
+      "service": 4.5,
+      "ambience": 4.5,
+      "value": 3,
+      "acclaim": 0
+    }
+  },
+  {
+    "pinId": 2731,
+    "scores": {
+      "food": 5,
+      "service": 5,
+      "ambience": 5,
+      "value": 4.5,
+      "acclaim": 4
+    }
+  },
+  {
+    "pinId": 2575,
+    "scores": {
+      "food": 4.5,
+      "service": 5,
+      "ambience": 4.5,
+      "value": 2.5,
+      "acclaim": 4
+    }
+  },
+  {
+    "pinId": 2782,
+    "scores": {
+      "food": 5,
+      "service": 5,
+      "ambience": 5,
+      "value": 4.5,
+      "acclaim": 3
+    }
+  },
+  {
+    "pinId": 2773,
+    "scores": {
+      "food": 3.5,
+      "service": 3.5,
+      "ambience": 3.5,
+      "value": 3.5,
+      "acclaim": 3
+    }
+  },
+  {
+    "pinId": 2720,
+    "scores": {
+      "food": 5,
+      "service": 5,
+      "ambience": 5,
+      "value": 4,
+      "acclaim": 3
+    }
+  },
+  {
+    "pinId": 2558,
+    "scores": {
+      "food": 4,
+      "service": 4,
+      "ambience": 3.5,
+      "value": 2.5,
+      "acclaim": 2
+    }
+  },
+  {
+    "pinId": 2573,
+    "scores": {
+      "food": 2,
+      "service": 2.5,
+      "ambience": 2.5,
+      "value": 1.5,
+      "acclaim": 0
+    }
+  },
+  {
+    "pinId": 2582,
+    "scores": {
+      "food": 2,
+      "service": 1.5,
+      "ambience": 1,
+      "value": 1.5,
+      "acclaim": null
+    }
+  },
+  {
+    "pinId": 2746,
+    "scores": {
+      "food": 4,
+      "service": 3,
+      "ambience": 4,
+      "value": 3,
+      "acclaim": 3
+    }
+  },
+  {
+    "pinId": 2760,
+    "scores": {
+      "food": 4.5,
+      "service": 4.5,
+      "ambience": 3,
+      "value": 4.5,
+      "acclaim": 3
+    }
+  },
+  {
+    "pinId": 2768,
+    "scores": {
+      "food": 4.5,
+      "service": 4,
+      "ambience": 4,
+      "value": 3,
+      "acclaim": 3
+    }
+  },
+  {
+    "pinId": 2733,
+    "scores": {
+      "food": null,
+      "service": null,
+      "ambience": null,
+      "value": null,
+      "acclaim": 4
+    }
+  },
+  {
+    "pinId": 2752,
+    "scores": {
+      "food": null,
+      "service": null,
+      "ambience": null,
+      "value": null,
+      "acclaim": 4
+    }
+  },
+  {
+    "pinId": 2772,
+    "scores": {
+      "food": null,
+      "service": null,
+      "ambience": null,
+      "value": null,
+      "acclaim": 4
+    }
+  }
+]
