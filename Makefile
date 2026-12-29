@@ -33,6 +33,6 @@ archive:
 		native Docker/postgis scripts/db/schema 'src/server/data/*.json' \
 		'scripts/industry/*.json' 'scripts/people/data/*.json' public Makefile README.md LICENSE \
 		'scripts/boundaries/*.json' 'scripts/construction/*.json' docs/research/three-mile-island-thread-2026-10-24.json docs/research/nuclear-restart-threads-2026-10-24.json 'scripts/products/*.json' 'scripts/restaurants/*.json' 'scripts/music/*.json' \
-		'docs/okf/*.md' docs/restaurant-china-guides.json docs/datacenter-stats-research-2026-10-21.json \
+		'docs/okf/*.md' docs/restaurant-china-guides.json docs/restaurant-san-diego-specials-repair-2026-10-29.json 'scripts/hotels/travel-expansion-*.json' docs/datacenter-stats-research-2026-10-21.json \
 		scripts/backup/aphelion.json scripts/backup/equinox.json scripts/backup/perihelion.json \
 		scripts/backup/religiousDays.json scripts/backup/solstice.json
