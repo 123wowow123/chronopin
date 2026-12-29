@@ -564,7 +564,7 @@ async fn account_and_watch_cycle() {
         assert_eq!(res.status(), 200, "{path}");
     }
     let source = format!("https://example.invalid/fixture-{seed}");
-    let new_pin = json!({"id":991001,"userId":991001,"title":"New release","sourceUrl":source,"utcStartDateTime":"2027-01-12T10:00:00Z","description":"Original","tags":["AI","Example"],"ratings":[{"score":4,"scoreMax":5,"source":"example","url":"https://example.invalid/score"}]});
+    let new_pin = json!({"id":991001,"userId":991001,"title":"New release","company":"Launch Studio","companyWikiUrl":"https://en.wikipedia.org/wiki/Launch","flightPath":{"points":[[28,-80],[30,-81]],"estimated":true},"sourceUrl":source,"utcStartDateTime":"2027-01-12T10:00:00Z","description":"Original","tags":["AI","Example"],"ratings":[{"score":4,"scoreMax":5,"source":"example","url":"https://example.invalid/score"}]});
     let res = profile(Method::POST, "/api/pins")
         .json(&new_pin)
         .send()
@@ -575,6 +575,9 @@ async fn account_and_watch_cycle() {
     let pid = pin["id"].as_i64().unwrap();
     assert_ne!(pid, 991001);
     let path = format!("/api/pins/{pid}");
+    let flight=db.query_one(r#"SELECT c.name::text, f.points FROM "Pin" p JOIN "Company" c ON c.id=p."companyId" JOIN "PinFlightPath" f ON f."pinId"=p.id WHERE p.id=$1"#,&[&(pid as i32)]).await.unwrap();
+    assert_eq!(flight.get::<_, String>(0), "Launch Studio");
+    assert_eq!(flight.get::<_, Value>(1), json!([[28, -80], [30, -81]]));
     assert_eq!(
         request(Method::POST, "/api/pins")
             .json(&new_pin)

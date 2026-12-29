@@ -20,6 +20,7 @@ mod comments;
 mod details;
 mod measurements;
 mod rubrics;
+mod travel;
 pub fn routes() -> Router<App> {
     Router::new()
         .merge(rubrics::routes())
@@ -200,7 +201,7 @@ async fn save_as(
 ) -> Result<Response> {
     let by = actor(&app, &h, true).await?;
     let user = posting_as.unwrap_or(by);
-    let data = sanitize(&v, pin.is_none())?;
+    let mut data = sanitize(&v, pin.is_none())?;
     let mut c = app.pool.get().await.map_err(db_error)?;
     let tx = c.transaction().await.map_err(db_error)?;
     let admin = rights(&tx, by, pin.is_none() && posting_as.is_none()).await?;
@@ -241,6 +242,7 @@ async fn save_as(
             return Err(BAD);
         }
     }
+    travel::resolve(&tx, &v, &mut data).await?;
     let cols = data
         .as_object()
         .ok_or(BAD)?
@@ -261,6 +263,7 @@ async fn save_as(
         tx.query_one(&format!(r#"INSERT INTO "Pin" ({names},"userId") SELECT {names},$2 FROM jsonb_populate_record(NULL::"Pin",$1) RETURNING id"#),&[&data,&user]).await.map_err(write_error)?.get(0)
     };
     children::write(&tx, id, user, owner, &v).await?;
+    travel::save(&tx, id, &v).await?;
     if posting_as.is_some() {
         tx.execute(r#"INSERT INTO "AdminAudit" ("userId",action,"table","key","after") VALUES ($1,'insert','Pin',$2,$3)"#,&[&by,&json!({"id":id}),&json!({"userId":user,"title":data["title"]})]).await.map_err(db_error)?;
     }

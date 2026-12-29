@@ -33,7 +33,7 @@ fn split(mut rest: &str, size: usize) -> Vec<&str> {
     }
     parts
 }
-fn messages(url: &str, kind: &str, title: Option<&str>, body: &str) -> Vec<String> {
+pub(crate) fn messages(url: &str, kind: &str, title: Option<&str>, body: &str) -> Vec<String> {
     let kind = match kind {
         "tweet" => "post on X",
         "youtube" => "YouTube video",

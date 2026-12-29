@@ -39,7 +39,7 @@ ALTER DATABASE test SET search_path TO bench,public;
 CREATE UNLOGGED TABLE bench."Pin" (
     id int PRIMARY KEY, "parentId" int, "utcStartDateTime" timestamptz,
     "utcCreatedDateTime" timestamptz, "utcDeletedDateTime" timestamptz,
-    "allDay" boolean, location geography, "dateConfidence" text, "companyId" int
+    "allDay" boolean, location geography, "dateConfidence" text, "companyId" int, "userId" int
 );
 CREATE INDEX ON bench."Pin" ("utcStartDateTime", id);
 CREATE INDEX ON bench."Pin" ("parentId") WHERE "parentId" IS NOT NULL;
