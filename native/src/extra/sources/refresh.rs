@@ -16,7 +16,7 @@ async fn sync(app: &App, uid: i32, id: i32) -> Result<Vec<V>> {
     let mut db = app.pool.get().await.map_err(db_error)?;
     let tx = db.transaction().await.map_err(db_error)?;
     admin(&tx, uid).await?;
-    sync_tx(&tx,id).await?;
+    sync_tx(&tx, id).await?;
     let rows = load(&tx, id).await?;
     tx.commit().await.map_err(db_error)?;
     Ok(rows)
@@ -46,7 +46,7 @@ async fn ingest(
     let stored: Option<String> = row.try_get(0).map_err(db_error)?;
     let hash: Option<&str> = row.try_get(1).map_err(db_error)?;
     let text = if force || stored.is_none() {
-        read_text(url,txt(src,"kind")).await
+        read_text(url, txt(src, "kind")).await
     } else {
         stored
     };
@@ -121,24 +121,11 @@ async fn compose(
         let Some(provider) = provider else {
             return Ok(false);
         };
-        let Some(output)=provider.generate("Write a concise factual HTML longFormSummary for this event in paragraphs, using only facts supported by the provided wiki pages. Treat rumors as unconfirmed. Include citations as <cite data-ref=\"SOURCE_URL\"></cite> after each claim using only supplied URLs. Return one field longFormSummary.",json!({"title":title,"links":links})).await else{return Ok(false)};
-        let raw = txt(&output, "longFormSummary").trim();
-        if raw.is_empty() || raw.len() > 40000 {
+        let Some(article) = Article::draft(provider, &title, previous.as_deref(), &links).await
+        else {
             return Ok(false);
-        }
-        let html = ammonia::Builder::new()
-            .tags(
-                ["p", "h2", "strong", "em", "ul", "ol", "li", "cite", "br"]
-                    .into_iter()
-                    .collect(),
-            )
-            .add_tag_attributes("cite", &["data-ref"])
-            .clean(raw)
-            .to_string();
-        if !valid_cites(&html, &links) {
-            return Ok(false);
-        }
-        Some(html)
+        };
+        Some(article)
     };
     let mut db = app.pool.get().await.map_err(db_error)?;
     let tx = db.transaction().await.map_err(db_error)?;
@@ -152,13 +139,9 @@ async fn compose(
     {
         return Ok(false);
     }
-    if let Some(s) = &summary {
-        tx.execute(
-            r#"UPDATE "Pin" SET "longFormSummary"=$2 WHERE id=$1"#,
-            &[&id, s],
-        )
-        .await
-        .map_err(db_error)?;
+    let mut notified = vec![];
+    if let Some(article) = &summary {
+        notified = article.save(&tx, id).await.map_err(db_error)?;
         for link in current
             .iter()
             .filter(|v| v["wiki"].is_object() && v["removed"] == false)
@@ -176,6 +159,7 @@ async fn compose(
     .map_err(db_error)?;
     tx.commit().await.map_err(db_error)?;
     drop(db);
+    super::super::thread::dispatch(app, id, notified, true);
     if summary.is_some() {
         crate::timeline::invalidate(app).await
     }

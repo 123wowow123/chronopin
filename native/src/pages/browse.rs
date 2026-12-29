@@ -402,14 +402,90 @@ async fn forecast(State(app): State<App>, Path(slug): Path<String>) -> Result<Ht
     Ok(doc(&industry, "", &body))
 }
 
-async fn map_page() -> Html<String> {
-    let today = Utc::now().date_naive();
-    let end = today + chrono::Duration::days(90);
-    doc(
-        "Map",
-        "",
-        &format!(
-            r#"<link rel="stylesheet" href="/assets/leaflet.css"><script src="/assets/leaflet.js" defer></script><script src="/assets/map.js" defer></script><form id="map-filter" class="filter" action="/map"><input name="q" aria-label="Filter map" placeholder="Search pins"><label>From <input type="date" name="from" value="{today}"></label><label>To <input type="date" name="to" value="{end}"></label><button>Update</button><span id="map-status" role="status">Loading pins…</span></form><div id="map" aria-label="Map of pins"></div>"#
-        ),
+fn map_filters(p: &Params, today: NaiveDate, viewer: i32) -> String {
+    let show = p.get("show").map(String::as_str).unwrap_or("");
+    let market = show == "market" || p.contains_key("listing") || p.contains_key("listings");
+    let choice = |v: bool| if v { " selected" } else { "" };
+    let date = |name: &str, scope: &str, default: NaiveDate| {
+        if p.contains_key("pin") || p.get(scope).is_some_and(|v| v == "all") {
+            return String::new();
+        }
+        match p.get(name) {
+            Some(raw) => raw
+                .get(..10)
+                .and_then(|s| s.parse::<NaiveDate>().ok())
+                .map(|v| v.to_string())
+                .unwrap_or_default(),
+            None => default.to_string(),
+        }
+    };
+    let from = date("from", "past", today);
+    let to = date("to", "future", today + chrono::Duration::days(90));
+    let q = esc(p.get("q").map(String::as_str).unwrap_or(""));
+    let mut watch = String::new();
+    if viewer > 0 {
+        let checked = if p.get("f").is_some_and(|s| s == "watch") {
+            " checked"
+        } else {
+            ""
+        };
+        watch = format!(
+            r#"<label><input type="checkbox" name="f" value="watch"{checked}> Watching</label>"#
+        );
+    }
+    let media = image_url(&json!({"thumbName":"listing/"})).unwrap_or_default();
+    format!(
+        r#"<h1 class="sr">Map</h1><link rel="stylesheet" href="/assets/leaflet.css"><script src="/assets/leaflet.js" defer></script><script src="/assets/map.js" defer></script>
+<form id="map-filter" class="filter" action="/map"><select name="show" aria-label="Map layer"><option value="">Pins</option><option value="restaurants"{}>Restaurants</option><option value="market"{}>Marketplace</option></select>
+<input type="search" name="q" value="{q}" aria-label="Filter map" placeholder="Search pins"><span id="map-dates"><label>From <input type="date" name="from" value="{from}"></label> <label>To <input type="date" name="to" value="{to}"></label> {watch}</span>
+<button>Update</button><a href="/map">Reset</a><span id="map-status" role="status">Loading pins…</span></form>
+<div id="map" aria-label="Map of pins" data-media="{}"></div>
+<details class="map-list"><summary>Show results as a list</summary><ol></ol><button type="button" hidden>Load more</button></details>"#,
+        choice(!market && show == "restaurants"),
+        choice(market),
+        esc(&media)
     )
+}
+async fn map_page(
+    State(app): State<App>,
+    headers: HeaderMap,
+    Query(p): Query<Params>,
+) -> Result<Response> {
+    let viewer = crate::auth::viewer(&app, &headers).await?;
+    if viewer == 0 && p.get("f").is_some_and(|s| s == "watch") {
+        return Ok(Redirect::temporary("/login").into_response());
+    }
+    let today = Utc::now().with_timezone(&zone(&headers)).date_naive();
+    let html = map_filters(&p, today, viewer);
+    Ok(doc("Map", "", &html).into_response())
+}
+#[cfg(test)]
+mod map_tests {
+    use super::*;
+    #[test]
+    fn map_links_preserve_scope() {
+        let today = NaiveDate::from_ymd_opt(2028, 2, 29).unwrap();
+        let form = map_filters(
+            &Params::from([
+                ("listing".into(), "123".into()),
+                ("q".into(), "\"><script>".into()),
+            ]),
+            today,
+            0,
+        );
+        assert!(form.contains("value=\"market\" selected"));
+        assert!(!form.contains("\"><script>"));
+        assert!(!form.contains("name=\"f\""));
+        let form = map_filters(
+            &Params::from([
+                ("future".into(), "all".into()),
+                ("f".into(), "watch".into()),
+            ]),
+            today,
+            123,
+        );
+        assert!(form.contains("name=\"from\" value=\"2028-02-29\""));
+        assert!(form.contains("name=\"to\" value=\"\""));
+        assert!(form.contains("value=\"watch\" checked"));
+    }
 }

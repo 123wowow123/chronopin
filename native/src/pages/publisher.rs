@@ -136,7 +136,7 @@ async fn listings(
     let ratings=db.query(r#"SELECT row_to_json(r) FROM (SELECT role,stars,body,"utcCreatedDateTime"::date AS day FROM "ListingRating"
        WHERE "rateeId"=$1 ORDER BY "utcCreatedDateTime" DESC LIMIT 100) r"#,&[&user]).await.map_err(db_error)?;
     let mut out = format!(
-        r#"<section class="prose account"><a href="/profile">My profile</a><h1>My listings</h1>{FORMS}{}"#,
+        r#"<section class="prose account"><nav><a href="/profile">My profile</a><a href="/map?show=market">Marketplace</a></nav><h1>My listings</h1>{FORMS}{}"#,
         market::MENU
     );
     if records.is_empty() {
@@ -155,6 +155,12 @@ async fn listings(
             esc(field(&v, "locationName")),
             esc(field(&v, "description"))
         );
+        if v["status"] != "sold" {
+            let _ = write!(
+                out,
+                r#"<a href="/map?show=market&amp;listing={n}">View listing</a> · "#
+            );
+        }
         if let Some(pin) = v["pinId"].as_i64() {
             let _ = write!(out, r#"<a href="/pin/{pin}">View pin</a>"#);
         }

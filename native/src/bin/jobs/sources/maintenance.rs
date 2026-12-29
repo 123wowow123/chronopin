@@ -108,39 +108,21 @@ pub(super) async fn refresh(
         .await?;
     let title: &str = before.try_get(0)?;
     let previous: Option<&str> = before.try_get(1)?;
-    let html = if !links.is_empty() {
+    let html = if links.is_empty() {
+        None
+    } else {
         let Some(provider) = provider else {
             return Ok(false);
         };
-        let Some(result)=provider.generate("Write factual HTML paragraphs for the event using only cited wiki pages. Mark unconfirmed claims. Cite claims with <cite data-ref=\"SOURCE_URL\"></cite>. Return JSON field longFormSummary.",json!({"title":title,"links":links})).await else{return Ok(false)};
-        let raw = txt(&result, "longFormSummary");
-        if raw.len() > 40000 {
+        let Some(article) = Article::draft(provider, title, previous, &links).await else {
             return Ok(false);
-        }
-        let html = ammonia::Builder::new()
-            .tags(
-                ["p", "ul", "ol", "li", "em", "strong", "h2", "br", "cite"]
-                    .into_iter()
-                    .collect(),
-            )
-            .add_tag_attributes("cite", &["data-ref"])
-            .clean(raw)
-            .to_string();
-        if !valid_cites(&html, &links) {
-            return Ok(false);
-        }
-        Some(html)
-    } else {
-        None
+        };
+        Some(article)
     };
     let tx = db.transaction().await?;
     if tx.query_opt(r#"SELECT 1 FROM "Pin" WHERE id=$1 AND title=$2 AND "longFormSummary" IS NOT DISTINCT FROM $3 AND "utcDeletedDateTime" IS NULL FOR UPDATE"#,&[&id,&title,&previous]).await?.is_none()||rows!=as_job(load(&tx,id).await)?{return Ok(false)}
-    if let Some(text) = &html {
-        tx.execute(
-            r#"UPDATE "Pin" SET "longFormSummary"=$2 WHERE id=$1"#,
-            &[&id, text],
-        )
-        .await?;
+    if let Some(article) = &html {
+        article.save(&tx, id).await?;
         for s in rows
             .iter()
             .filter(|s| s["removed"] == false && s["wiki"].is_object())

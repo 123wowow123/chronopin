@@ -30,8 +30,6 @@ pub fn routes() -> Router<App> {
     router
 }
 
-
-
 const CONTENT: &str = r#"SELECT id,profile,enabled,revision,"sourceKey","userId","utcCreatedDateTime","utcUpdatedDateTime" FROM "RestaurantContent" WHERE ($1::text IS NULL OR profile->'tile'->>'regionSlug'=$1) AND ($2::text IS NULL OR "sourceKey"=$2) AND ($3::integer IS NULL OR id=$3) ORDER BY id LIMIT $4 OFFSET $5"#;
 const SPECIALS: &str = r#"SELECT id,"regionSlug",profile,enabled,revision,"utcUpdatedDateTime" FROM "RestaurantSpecialVenue" WHERE ($1::text IS NULL OR "regionSlug"=$1) ORDER BY id"#;
 const VENUE: &str = r#"SELECT id,"regionSlug",profile,enabled,revision,"utcUpdatedDateTime","sourceKey","userId","utcCreatedDateTime" FROM "RestaurantSpecialVenue" WHERE id=$1"#;
@@ -293,8 +291,25 @@ async fn read(
 mod tests {
     use super::*;
     #[tokio::test]
-    #[ignore = "requires a local Rust server on port 13704"]
     async fn anonymous_requests_are_denied() {
+        let state = App {
+            pool: crate::Pool::builder(crate::Manager::new(
+                tokio_postgres::Config::new(),
+                tokio_postgres::NoTls,
+            ))
+            .build()
+            .unwrap(),
+            origin: "http://localhost".into(),
+            secret: Some("isolated-unit-test".into()),
+            redis: None,
+        };
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let addr = listener.local_addr().unwrap();
+        let server = tokio::spawn(async move {
+            axum::serve(listener, routes().with_state(state))
+                .await
+                .unwrap()
+        });
         let client = reqwest::Client::builder()
             .no_proxy()
             .redirect(reqwest::redirect::Policy::none())
@@ -302,10 +317,11 @@ mod tests {
             .unwrap();
         for pattern in PATHS {
             let path = pattern.replace("{id}", "1");
-            let url = format!("http://127.0.0.1:13704/api/admin/{path}");
+            let url = format!("http://{addr}/api/admin/{path}");
             let response = client.get(url).send().await.unwrap();
             assert_eq!(response.status(), S::UNAUTHORIZED, "{pattern}");
         }
+        server.abort();
     }
     #[test]
     fn scope_and_input_validation() {

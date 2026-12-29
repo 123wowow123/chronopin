@@ -234,6 +234,26 @@ fn thread_body(locale: &str) -> &'static str {
         _ => "New in a thread you watch",
     }
 }
+fn update_body(locale: &str) -> &'static str {
+    match locale.split(['-', '_']).next().unwrap_or("en") {
+        "ar" => "تم التحديث · دبوس تراقبه",
+        "de" => "Aktualisiert · ein Pin, den du beobachtest",
+        "es" => "Actualizado · un pin que sigues",
+        "fr" => "Mis à jour · un pin que vous suivez",
+        "hi" => "अपडेट हुआ · एक पिन जिसे आप देख रहे हैं",
+        "id" => "Diperbarui · pin yang Anda pantau",
+        "it" => "Aggiornato · un pin che segui",
+        "ja" => "更新されました · ウォッチ中のピン",
+        "ko" => "업데이트됨 · 지켜보는 핀",
+        "ms" => "Dikemas kini · pin yang anda tonton",
+        "pt" => "Atualizado · um pin que você acompanha",
+        "ru" => "Обновлён · отслеживаемый пин",
+        "th" => "อัปเดตแล้ว · หมุดที่คุณติดตาม",
+        "vi" => "Đã cập nhật · một ghim bạn đang quan sát",
+        "zh" => "已更新 · 你关注的图钉",
+        _ => "Updated · a pin you watch",
+    }
+}
 pub(crate) async fn welcome_thread(app: &App, id: i32) {
     let Ok(db) = app.pool.get().await else { return };
     let rows = match db.query(include_str!("welcome.sql"), &[&id]).await {
@@ -244,6 +264,14 @@ pub(crate) async fn welcome_thread(app: &App, id: i32) {
         }
     };
     drop(db);
+    dispatch(app, id, rows, false);
+}
+pub(super) fn dispatch(app: &App, id: i32, rows: Vec<tokio_postgres::Row>, updated: bool) {
+    let (kind, body): (&str, fn(&str) -> &'static str) = if updated {
+        ("update", update_body)
+    } else {
+        ("thread", thread_body)
+    };
     let Some(first) = rows.first() else { return };
     let title: &str = first.get(2);
     let image = first
@@ -262,12 +290,16 @@ pub(crate) async fn welcome_thread(app: &App, id: i32) {
     let mut recipients = HashMap::<_, Vec<i32>>::new();
     for r in &rows {
         recipients
-            .entry(thread_body(r.get::<_, Option<&str>>(1).unwrap_or("en")))
+            .entry(body(r.get::<_, Option<&str>>(1).unwrap_or("en")))
             .or_default()
             .push(r.get(0));
     }
+    let mut path = crate::pages::pin_path(id, title);
+    if updated {
+        path.push_str("#updates")
+    }
     for (body, ids) in recipients {
-        let payload = json!({"pinId":id,"type":"thread","title":title,"body":body,"url":crate::pages::pin_path(id,title),"image":image,"tag":format!("pin-{id}-thread")});
+        let payload = json!({"pinId":id,"type":kind,"title":title,"body":body,"url":path,"image":image,"tag":format!("pin-{id}-{kind}")});
         super::live::alert(&ids, &payload);
         let app = app.clone();
         tokio::spawn(async move {
