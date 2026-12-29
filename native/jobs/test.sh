@@ -670,4 +670,5 @@ test -s /fixtures/check.dump
 test "$(psql "$DATABASE_URL" -Atc 'SELECT count(*) FROM "PersonTrade" WHERE "filingId"=$$nil-min$$')" = 1
 test "$(psql "$DATABASE_URL" -Atc "SELECT count(*) FROM pg_database WHERE datname ~ '^cp_(in|old)_'")" = 0
 SCRIPT
+. native/jobs/test-music.sh
 echo 'Rust job integration checks passed'

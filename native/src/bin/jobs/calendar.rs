@@ -3,7 +3,7 @@ use chrono::{Datelike, NaiveDate};
 use regex::Regex;
 use std::{collections::BTreeSet, io::Write, sync::LazyLock, time::Duration};
 #[path = "calendar/discovery.rs"]
-mod discovery;
+pub(super) mod discovery;
 #[path = "calendar/eclipses.rs"]
 mod eclipses;
 #[path = "calendar/events.rs"]
@@ -54,12 +54,12 @@ fn read(path: &Path) -> Result<Value> {
 fn offline() -> bool {
     env::var("CHRONOPIN_OFFLINE").as_deref() == Ok("1")
 }
-struct Sources {
+pub(super) struct Sources {
     dir: Option<PathBuf>,
     http: reqwest::Client,
 }
 impl Sources {
-    fn new(f: &Flags) -> Result<Self> {
+    pub(super) fn new(f: &Flags) -> Result<Self> {
         let dir = f.get("fixtures").map(PathBuf::from);
         if dir.is_none() && offline() {
             return Err("Offline mode requires --fixtures PATH".into());

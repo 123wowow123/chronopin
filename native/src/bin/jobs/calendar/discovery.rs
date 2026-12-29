@@ -46,7 +46,7 @@ impl Sources {
         Ok(serde_json::from_str(&self.load(key, url, 0).await?)?)
     }
 }
-pub(super) struct Publisher<'a> {
+pub(crate) struct Publisher<'a> {
     http: &'a reqwest::Client,
     base: &'a str,
     token: Option<String>,
@@ -54,7 +54,7 @@ pub(super) struct Publisher<'a> {
     export: Vec<Value>,
 }
 impl<'a> Publisher<'a> {
-    pub(super) fn new(source: &'a Sources, f: &'a Flags) -> Result<Self> {
+    pub(crate) fn new(source: &'a Sources, f: &'a Flags) -> Result<Self> {
         let dry = f.contains_key("dry-run");
         if offline() && !dry {
             return Err("Use --dry-run in offline mode".into());
@@ -80,7 +80,7 @@ impl<'a> Publisher<'a> {
             export: vec![],
         })
     }
-    pub(super) async fn submit(
+    pub(crate) async fn submit(
         &mut self,
         id: Option<i32>,
         suffix: &str,

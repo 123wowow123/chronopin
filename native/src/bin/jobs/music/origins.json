@@ -1,0 +1,247 @@
+{
+ "MX": [
+  "Mexico",
+  "North America",
+  -102.55
+ ],
+ "US": [
+  "United States",
+  "North America",
+  -98.58
+ ],
+ "CA": [
+  "Canada",
+  "North America",
+  -96.35
+ ],
+ "JM": [
+  "Jamaica",
+  "Latin America",
+  -77.3
+ ],
+ "PR": [
+  "Puerto Rico",
+  "Latin America",
+  -66.59
+ ],
+ "DO": [
+  "Dominican Republic",
+  "Latin America",
+  -70.16
+ ],
+ "BB": [
+  "Barbados",
+  "Latin America",
+  -59.54
+ ],
+ "TT": [
+  "Trinidad and Tobago",
+  "Latin America",
+  -61.22
+ ],
+ "PA": [
+  "Panama",
+  "Latin America",
+  -80.78
+ ],
+ "CO": [
+  "Colombia",
+  "Latin America",
+  -74.29
+ ],
+ "PE": [
+  "Peru",
+  "Latin America",
+  -75.01
+ ],
+ "EC": [
+  "Ecuador",
+  "Latin America",
+  -78.18
+ ],
+ "VE": [
+  "Venezuela",
+  "Latin America",
+  -66.59
+ ],
+ "CL": [
+  "Chile",
+  "Latin America",
+  -71.54
+ ],
+ "AR": [
+  "Argentina",
+  "Latin America",
+  -63.61
+ ],
+ "UY": [
+  "Uruguay",
+  "Latin America",
+  -55.77
+ ],
+ "BR": [
+  "Brazil",
+  "Latin America",
+  -51.92
+ ],
+ "IE": [
+  "Ireland",
+  "Europe",
+  -8.24
+ ],
+ "ES": [
+  "Spain",
+  "Europe",
+  -3.74
+ ],
+ "GB": [
+  "United Kingdom",
+  "Europe",
+  -1.55
+ ],
+ "FR": [
+  "France",
+  "Europe",
+  2.21
+ ],
+ "BE": [
+  "Belgium",
+  "Europe",
+  4.47
+ ],
+ "NL": [
+  "Netherlands",
+  "Europe",
+  5.29
+ ],
+ "NO": [
+  "Norway",
+  "Europe",
+  8.47
+ ],
+ "CH": [
+  "Switzerland",
+  "Europe",
+  8.23
+ ],
+ "DK": [
+  "Denmark",
+  "Europe",
+  9.5
+ ],
+ "DE": [
+  "Germany",
+  "Europe",
+  10.45
+ ],
+ "IT": [
+  "Italy",
+  "Europe",
+  12.56
+ ],
+ "AT": [
+  "Austria",
+  "Europe",
+  14.55
+ ],
+ "SE": [
+  "Sweden",
+  "Europe",
+  18.06
+ ],
+ "PL": [
+  "Poland",
+  "Europe",
+  19.15
+ ],
+ "FI": [
+  "Finland",
+  "Europe",
+  25.75
+ ],
+ "RO": [
+  "Romania",
+  "Europe",
+  24.97
+ ],
+ "UA": [
+  "Ukraine",
+  "Europe",
+  31.17
+ ],
+ "NG": [
+  "Nigeria",
+  "Africa",
+  8.68
+ ],
+ "GH": [
+  "Ghana",
+  "Africa",
+  -1.02
+ ],
+ "ZA": [
+  "South Africa",
+  "Africa",
+  22.94
+ ],
+ "TZ": [
+  "Tanzania",
+  "Africa",
+  34.89
+ ],
+ "IN": [
+  "India",
+  "Asia",
+  78.96
+ ],
+ "TH": [
+  "Thailand",
+  "Asia",
+  100.99
+ ],
+ "SG": [
+  "Singapore",
+  "Asia",
+  103.82
+ ],
+ "CN": [
+  "China",
+  "Asia",
+  104.2
+ ],
+ "HK": [
+  "Hong Kong",
+  "Asia",
+  114.17
+ ],
+ "TW": [
+  "Taiwan",
+  "Asia",
+  120.96
+ ],
+ "PH": [
+  "Philippines",
+  "Asia",
+  121.77
+ ],
+ "KR": [
+  "South Korea",
+  "Asia",
+  127.77
+ ],
+ "JP": [
+  "Japan",
+  "Asia",
+  138.25
+ ],
+ "AU": [
+  "Australia",
+  "Oceania",
+  133.78
+ ],
+ "NZ": [
+  "New Zealand",
+  "Oceania",
+  172.89
+ ]
+}

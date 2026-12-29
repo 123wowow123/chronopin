@@ -45,6 +45,7 @@ INSERT INTO "User"(id,"userName","firstName","lastName",email)
 VALUES (150,'example','Example','User','media@example.com');
 INSERT INTO "Pin"(id,"userId",title,"dateConfidence","allDay","utcStartDateTime","sourceUrl")
 VALUES (1,150,'Example','scheduled',true,'2026-10-08','https://store.steampowered.com/app/123/');
+UPDATE "Pin" SET "productName"='Example' WHERE id=1;
 INSERT INTO "PinTag"("pinId",name,kind,source) VALUES (1,'Gaming','category','user');
 SQL
 cli <<'SCRIPT'
@@ -60,7 +61,18 @@ echo "<table aria-labelledby=history><tr><th>Model<th>$(date -u '+%b %d, %Y')<th
 mkdir store
 echo iVBORw0KGgoAAAANSUhEUgAAAyAAAAHCAQAAAAA/GJBlAAAAQ0lEQVR4nO3BgQAAAADDoPlTX+EAVQEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAvAaxigABBuORigAAAABJRU5ErkJggg== | base64 -d >fixture.png
 echo '[{"pinId":1,"pageUrl":"https://example.org/story","imageUrl":"https://example.org/photo.png","credit":"Example","file":"fixture.png"}]' >images.json
+echo '[{"pinId":1,"blurb":"Example blurb","rating":{"score":8,"max":10,"source":"Example"}}]' >blurbs.json
+echo '{"1":[{"metric":"units","value":20,"sourceUrl":"https://example.org/sales"}]}' >sales.json
+echo '[{"pinId":1,"low":140,"high":160,"currency":"USD"}]' >resorts.json
+echo '[{"sourceUrl":"https://store.steampowered.com/app/123/","charts":[{"title":"Throughput","unit":"items","bars":[{"label":"First","value":10},{"label":"Second","value":15}]}],"tables":[]}]' >perf.json
+echo 'Verified test summary' >summary.txt
 for i in 1 2; do
+ "$RUN" tags:product-lifecycle --apply
+ "$RUN" hardware:perf --file perf.json --apply
+ "$RUN" products:blurbs --file blurbs.json --apply
+ "$RUN" sales:rows --file sales.json --apply
+ "$RUN" hotels:prices --file resorts.json --apply
+ "$RUN" summarize:set --pin 1 --file summary.txt --apply
  "$RUN" media:top-up --file images.json --dir store --apply
  "$RUN" players:backfill --apply plan.json
  "$RUN" merchants:steam --cache cache.json --apply
@@ -72,6 +84,22 @@ for i in 1 2; do
  "$RUN" models:frontier-tag --file chart.json --apply
  "$RUN" jobs:prices --file prices.html --feed ram --apply
 done
+ "$RUN" summarize:dump --out dump.json
+grep -q 'Verified test summary' dump.json
+echo '[{"pinId":1,"blurb":"Should roll back"},{"pinId":2,"blurb":""}]' >invalid.json
+if "$RUN" products:blurbs --file invalid.json --apply; then exit 1; fi
+"$RUN" products:review-audit --out audit.json
+grep -q 'PinCriticReview' audit.json
+echo '<ul><li>Current</li></ul>' >before.txt
+"$RUN" summarize:set --pin 1 --file before.txt --apply
+echo '[{"id":1,"title":"Example","longFormSummary":"<ul><li>Credit: Example</li></ul>Part of the Nintendo series catalog"}]' >credits.json
+"$RUN" jobs:restore-credits --ids 1 --file credits.json --apply
+"$RUN" jobs:restore-series --ids 1 --file credits.json --apply
+printf '[{"id":1,"longFormSummary":"<ul><li>%0901d</li></ul>","addReferences":[{"url":"https://example.org/three","confidence":80}]}]' 1 >draft.json
+"$RUN" jobs:thin-drafts --ids 1 --file draft.json --apply
+"$RUN" summarize:dump --out after.json
+grep -q 'Credit: Example' after.json
+grep -q 'Nintendo series catalog' after.json
 echo '<item><title>Example</title><ht:approx_traffic>200+</ht:approx_traffic></item>' >trend.xml
 "$RUN" trends:discover --all --file trend.xml
 echo '<h3 id="2026-02-02-name">Ends</h3><table><tr><td>May 3, 2026</td><td>Model-X</td></tr></table>' >retire.html
@@ -82,12 +110,17 @@ echo '{"markets":[{"event_ticker":"KXWTI-26DEC31","close_time":"2026-12-31T17:00
 SCRIPT
 sql <<'SQL'
 DO $$ BEGIN
+ ASSERT EXISTS (SELECT 1 FROM "PinTag" WHERE name='Announced'), 'lifecycle';
+ ASSERT (SELECT count(*) FROM "PinSales")=1, 'sales';
+ ASSERT EXISTS(SELECT 1 FROM "ProductBlurb" WHERE blurb='Example blurb'), 'rollback';
+ ASSERT EXISTS(SELECT 1 FROM "Pin" WHERE "priceUpperBound"=160), 'resort';
+ ASSERT (SELECT count(*) FROM "PinPerf")=1, 'hardware';
  ASSERT (SELECT count(*) FROM "PinSteamApp")=2, 'game and demo';
  ASSERT (SELECT count(*) FROM "Merchant")=2, 'stores';
  ASSERT EXISTS(SELECT 1 FROM "Merchant" WHERE label='Steam' AND price=12), 'Steam price';
  ASSERT (SELECT count(*) FROM "PinGameInfo")=1, 'game info';
  ASSERT (SELECT count(*) FROM "PinRating")=2, 'ratings';
- ASSERT (SELECT count(*) FROM "PinReference")=1, 'market';
+ ASSERT (SELECT count(*) FROM "PinReference")=2, 'market';
  ASSERT (SELECT count(*) FROM "PinAward")=1, 'award';
  ASSERT (SELECT count(*) FROM "PinMedium")=2, 'video';
  ASSERT (SELECT "episodeCount" FROM "Pin" WHERE id=1)=2, 'episodes';
