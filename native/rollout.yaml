@@ -1,0 +1,48 @@
+# Operator template for an existing network with a proxy and database.
+# The proxy must fail over from app:3080 to app-next:3080.
+name: chronopin-rollout
+x-service: &service
+  image: $APP_IMAGE
+  env_file:
+    - $CHRONOPIN_SERVICE_ENV
+  networks: [service]
+x-web: &web
+  <<: *service
+  restart: unless-stopped
+  healthcheck:
+    test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:3080/health"]
+    interval: 5s
+    timeout: 5s
+    retries: 30
+services:
+  app:
+    <<: *web
+    build:
+      context: ..
+      dockerfile: native/Dockerfile
+  app-next:
+    <<: *web
+    profiles: [next]
+    environment:
+      CHRONOPIN_ALERT_WORKER: "0"
+  tools:
+    <<: *service
+    profiles: [tools]
+    entrypoint: ["jobs"]
+  faiss:
+    image: $FAISS_IMAGE
+    networks: [service]
+    volumes: ["index:/data"]
+    restart: unless-stopped
+    ulimits:
+      nofile:
+        soft: 65536
+        hard: 65536
+networks:
+  service:
+    external: true
+    name: $CHRONOPIN_SERVICE_NETWORK
+volumes:
+  index:
+    external: true
+    name: $CHRONOPIN_INDEX_VOLUME

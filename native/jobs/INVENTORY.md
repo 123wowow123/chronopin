@@ -10,13 +10,15 @@ Compared the 153 package commands from commit `6765693` with `jobs --help`. The 
 
 `db:refresh`, `ads:pin`, `ads:products`, `ads:holiday`, `db:pull-prod`, `thumbs:push`, `thumbs:pull`, `thumbs:small`, `thumbs:cards`, `images:prepared`, `create:data`, `backup:data`, `init:shebang`, `companies:logos`, `companies:describe`, `companies:sentiment`, `products:pictures`, `companies:executives`, `companies:parents`, `people:import`, `people:apply`, `people:assess`, `people:trades`, `traders:seed`, `people:netizen-avatars`, `gov:wiki`, `companies:wiki`, `people:committees`, `people:terms`, `people:oge-transcribed`, `people:campaigns`, `people:wiki`, `people:radar`, `people:add-assessed`, `people:notes`, `people:sweep`, `people:gap`, `media:video-thumbs`, `media:screen`, `media:manga-scores`, `earthquakes`, `launches:upcoming`, `tv:premieres`, `health:trials`, `spacex:launches`, `media:awards`, `media:studio-locations`, `media:top-up`, `media:dedupe`, `media:videos`, `media:twitch`, `media:alt-videos`, `media:score-markets`, `markets:volume`, `merchants:prices`, `merchants:steam`, `players:backfill`, `merchants:movies`, `games:info`, `products:taste`, `products:carperf`, `restaurants:dining`, `restaurants:dining:prod`, `hotels:rubric:prod`, `games:markets`, `places:resolve`, `places:refresh`, `restaurants:seed`, `activities:photos`, `activities:photos:import`, `events:refresh`, `ai:retirements`, `sports:tournaments`, `trends:discover`, `jobs:prices`, `jobs:run`, `jobs:mcp`, `models:frontier-tag`, `series:attach`, `industry:forecasts:prod`, `industry:ramp`, `industry:ornn`, `translations:sync`, `threads:models`, `threads:predicted`, `commodities:oil`, `references:apply`, `references:podcasts`, `duplicates:verify`, `comments:sentiment`, `reviews:sentiment`, `reviews:sentiment:prod`, `reviews:critic:prod`, `products:competitors:prod`, `suggestions:review`, `wiki:sync`, `wiki:transcripts`, `wiki:refetch-blocked`, `wiki:recover-dead`, `okf:export`, `okf:lint`, `user-wiki:build`, `stocks:sync`, `wiki:export`, `wiki:apply`, `wiki:prod`
 
-## Deployment commands omitted from this branch (4)
+## Deployment commands in the [Rust rollout client](../ROLLOUT.md) (4)
 
 `deploy`, `deploy:vm`, `deploy:image`, `deploy:faiss`
 
 ## Application and test infrastructure outside the jobs executable (7)
 
 `dev`, `build`, `start`, `lint`, `typecheck`, `test`, `test:e2e`
+
+See [the daily runner](DAILY.md), [data job evidence](PARITY-DATA.md) and [advertising](PARITY-ADS.md) for differences by operation.
 
 ## Additional jobs commands
 

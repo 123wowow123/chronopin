@@ -301,7 +301,7 @@ These operations use a supplied archive and explicit storage targets. They do no
 
 ### Deployment scope
 
-The four legacy deployment command names are outside this CLI. The old scripts and Azure guide assume a remotely built image, a pushed Git commit and legacy tools. The image deployment script still calls the old migration command and warms private HTTP addresses. Those procedures have not been validated for the Rust image. Existing deployment authorization and concurrency guards remain in place. No deployment was performed.
+The separate [Rust rollout client](../ROLLOUT.md) handles the four deployment commands. A preview has no remote effects. No deployment target is configured here.
 
 ## Company hubs and archived photography
 
