@@ -1,4 +1,5 @@
 use super::*;
+pub(crate) use crate::sources::replacements::difference_hash as dhash;
 #[path = "activity_photos.rs"]
 pub(crate) mod activity_photos;
 #[path = "avatars.rs"]

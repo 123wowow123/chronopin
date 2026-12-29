@@ -1,5 +1,7 @@
 'use strict';
 const root = document.documentElement;
+const clientLabels=JSON.parse(document.head.querySelector('meta[name="client-labels"]')?.content||'{}');
+window.cpLabel=key=>Object.hasOwn(clientLabels,key)?clientLabels[key]:key;
 const localeSelect=document.querySelector('#locale');
 const pagePrefix=location.pathname.split('/')[1]===root.lang?'/'+root.lang:'';
 const pagePath=path=>pagePrefix+path;
@@ -51,17 +53,89 @@ if(location.pathname===pagePath('/search')){
   const q=new URLSearchParams(location.search).get('q');
   if(q && q.length<=300 && /\s/.test(q)) metrics('popular-queries',{q});
 }
-if((detailViews||timeline) && window.EventSource){
-  let live;
+const marketPin=document.querySelector('[data-market-pin]');
+const stockPin=document.querySelector('[data-stock-alerts]');
+if((detailViews||timeline||marketPin||stockPin)&&window.EventSource){
+  let live,channel,timer,lastStocks='';
+  const num=new Intl.NumberFormat(root.lang||'en',{maximumFractionDigits:4});
+  function quote(q){
+    if(!Number.isFinite(q.price)||typeof q.symbol!=='string')return;
+    const change=Number.isFinite(q.changePercent)?' ('+(q.changePercent>0?'+':'')+num.format(q.changePercent)+'%)':'';
+    for(const slot of document.querySelectorAll('[data-quote]')){
+      if(slot.dataset.quote!==q.symbol)continue;
+      slot.textContent=(slot.hasAttribute('data-quote-pin')?q.symbol+' ':'')+num.format(q.price)+change;
+      slot.title=[q.marketStatus,q.asOf].filter(Boolean).join(' · ');
+    }
+  }
+  function odds({pinId,markets}){
+    if(!marketPin||Number(marketPin.dataset.marketPin)!==pinId||!Array.isArray(markets))return;
+    for(const host of marketPin.querySelectorAll('[data-odds-url]')){
+      const market=markets.find(m=>m.url===host.dataset.oddsUrl);
+      if(!market){host.textContent=window.cpLabel('Data unavailable.');continue;}
+      const title=document.createElement('h3');
+      title.textContent=market.title;
+      const stamp=document.createElement('small');
+      stamp.textContent=[market.closed?'Closed':null,market.fetchedAt?new Date(market.fetchedAt).toLocaleString():null].filter(Boolean).join(' · ');
+      host.replaceChildren(title,stamp);
+      for(const row of market.outcomes){
+        const line=document.createElement('div');
+        line.className='pin-bar';
+        const score=document.createElement('b');
+        const track=document.createElement('div');
+        const fraction=document.createElement('i');
+        const p=row.probability;
+        const valid=Number.isFinite(p)&&p>=0&&p<=1;
+        score.textContent=valid?num.format(p*100)+'%':'—';
+        fraction.style.width=(valid?100*p:0)+'%';
+        track.append(fraction);line.append(String(row.label),score,track);host.append(line);
+      }
+    }
+  }
+  function subscribe(kind,pins){
+    const key=channel;
+    fetch('/api/live/'+key+'/'+kind,{method:'PUT',mode:'same-origin',headers:{'content-type':'application/json'},body:JSON.stringify({pins})})
+      .then(res=>{if(res.status===404&&key===channel){disconnect();setTimeout(connect,5000);}})
+      .catch(()=>{});
+  }
+  function sync(){
+    if(!channel||document.hidden)return;
+    const ids=new Set();
+    if(stockPin)ids.add(Number(stockPin.dataset.stockAlerts));
+    if(timeline&&!timeline.hasAttribute('data-hide-quotes')){
+      for(const slot of timeline.querySelectorAll('[data-quote-pin]')){
+        const rect=slot.getBoundingClientRect();
+        if(rect.bottom>=0&&rect.top<=innerHeight&&rect.height)ids.add(Number(slot.dataset.quotePin));
+        if(ids.size>=40)break;
+      }
+    }
+    const key=Array.from(ids).join(',');
+    if(lastStocks!==key){lastStocks=key;subscribe('stocks',Array.from(ids));}
+  }
+  function schedule(){clearTimeout(timer);timer=setTimeout(sync,400);}
+  if(timeline){window.addEventListener('scroll',schedule,{passive:true});window.addEventListener('resize',schedule);}
+  function disconnect(){
+    live?.close();live=null;channel=null;lastStocks='';clearTimeout(timer);
+  }
   function connect(){
-    if(document.hidden){live?.close();live=null;return;}
+    if(document.hidden){disconnect();return;}
     if(live)return;
     live=new EventSource('/api/live');
+    live.addEventListener('hello',event=>{
+      const key=JSON.parse(event.data).id;
+      if(!/^[\da-f-]{36}$/i.test(key))return;
+      channel=key;lastStocks='';
+      if(marketPin)subscribe('odds',[Number(marketPin.dataset.marketPin)]);
+      sync();
+    });
+    live.addEventListener('stock',event=>quote(JSON.parse(event.data)));
+    live.addEventListener('odds',event=>odds(JSON.parse(event.data)));
+    live.addEventListener('notifications',event=>document.dispatchEvent(new CustomEvent('cp-inbox',{detail:JSON.parse(event.data)})));
     live.addEventListener('pin:view',event=>updateViews(JSON.parse(event.data)));
   }
   document.addEventListener('visibilitychange',connect);
-  window.addEventListener('pagehide',()=>{live?.close();live=null;});
+  window.addEventListener('pagehide',disconnect);
   window.addEventListener('pageshow',connect);
+  connect();
 }
 if (timeline && 'IntersectionObserver' in window) {
   const dwell=new Map(), visible=new Set(), seen=new Set(), batch=[];
@@ -200,6 +274,10 @@ for(const provider of document.querySelectorAll('a.oauth')){
   provider.addEventListener('click',()=>{
     const secure=location.protocol==='https:';
     const sameSite=secure&&provider.pathname==='/auth/apple'?'None':'Lax';
+    const input=document.querySelector('form[data-request="signup"] input[name="userName"]');
+    const handle=input?.value.trim().replace(/^@/,'')||'';
+    const picked=/^[a-zA-Z0-9_-]{1,254}$/.test(handle);
+    document.cookie='handle='+(picked?encodeURIComponent('@'+handle):'')+'; Path=/; Max-Age='+(picked?600:0)+'; SameSite='+sameSite+(secure?'; Secure':'');
     document.cookie='after_login='+encodeURIComponent(accountNext)+'; Path=/; Max-Age=600; SameSite='+sameSite+(secure?'; Secure':'');
   });
 }
@@ -232,6 +310,11 @@ document.addEventListener('click', async e=>{
     if(res.status===401){ promptLogin(); return; }
     if(!res.ok) throw Error(res.status);
     button.setAttribute('aria-pressed',String(!wasOn));
+    if(button.dataset.toggle.endsWith('/thread-watch')){
+      const current=document.querySelector('.thread [aria-current=page]')?.closest('li')?.dataset.stop;
+      const pin=button.dataset.toggle.split('/')[3];
+      if(!current||current===pin)document.querySelector('button[data-toggle="/api/pins/'+pin+'/favorite"]')?.setAttribute('aria-pressed',String(!wasOn));
+    }
     if(button.dataset.toggle.endsWith('/like')){
       const count=button.previousElementSibling;
       const next=Math.max(0,parseInt(count.textContent,10)+(wasOn?-1:1));
@@ -400,7 +483,8 @@ if ('IntersectionObserver' in window) {
     box.replaceChildren(group);
   }
   function request(box) {
-    const scope=box.dataset.pin||box.dataset.placement==='timeline-row'&&'timeline'||box.dataset.placement==='timeline-side'&&'timeline'||box.dataset.placement;
+    const slot=box.dataset.placement;
+    const scope=box.dataset.pin||(slot.startsWith('timeline-')?'timeline':slot);
     const prior=queues.get(scope)||Promise.resolve();
     queues.set(scope,prior.then(()=>show(box,scope)).catch(()=>{}));
   }
@@ -489,6 +573,13 @@ if ('IntersectionObserver' in window) {
       if(!preview.firstChild)preview.textContent=t('Notifications unavailable.');
     }finally{loading=false;preview.removeAttribute('aria-busy');}
   }
+  document.addEventListener('cp-inbox',event=>{
+    const unread=event.detail?.unreadCount;
+    if(!Number.isInteger(unread))return;
+    if(String(unread)!==badge.textContent)updated=0;
+    count(unread);
+    if(inbox.open)update();
+  });
   const existing=document.querySelector('main .notices');
   if(existing)count(Number(existing.dataset.unread));
   else setTimeout(update,800);

@@ -78,6 +78,7 @@ mod external {
                 url.domain()?,
                 "api.nasdaq.com"
                     | "itunes.apple.com"
+                    | "site.api.espn.com"
                     | "api.elections.kalshi.com"
                     | "gateway.polymarket.us"
                     | "clob.polymarket.com"
@@ -238,3 +239,6 @@ pub(crate) async fn prediction_odds(raw: &str) -> Option<V> {
 pub(crate) async fn market_json(raw: &str) -> Option<V> {
     external::json(raw, 20).await
 }
+
+#[path = "sources/person_links.rs"]
+pub(crate) mod person_links;

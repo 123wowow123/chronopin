@@ -73,7 +73,14 @@ fn former(x: &Value, terms: &[Value], last: &Value) -> Result<Value> {
     )
 }
 pub(super) async fn terms(db: &mut Client, args: &[String]) -> Result<()> {
-    let f = parse(args, &["apply"], &["dir"])?;
+    let f = parse(
+        args,
+        &["apply", "prod", "dry-run"],
+        &["dir", "base", "token-file", "people-file"],
+    )?;
+    let apply = f.contains_key("apply") && !f.contains_key("dry-run");
+    let remote = send::Directory::load(&f, apply).await?;
+    let mut pending = Vec::new();
     let directory = f.get("dir");
     let input = |name: &'static str| async move {
         if let Some(dir) = directory {
@@ -102,13 +109,20 @@ pub(super) async fn terms(db: &mut Client, args: &[String]) -> Result<()> {
     let mut ids = BTreeSet::new();
     let mut old = BTreeMap::new();
     for row in tx.query(r#"SELECT id,name::text,role,"bioguideId","wikidataId","wikiUrl","leftOfficeDate" FROM "Person""#,&[]).await?{
-for col in 3..=5{if let Some(id)=row.get::<_,Option<String>>(col){ids.insert(id);}}
-if let (Some(bio),Some(date))=(row.get::<_,Option<String>>(3),row.get::<_,Option<NaiveDate>>(6))&&matches!(row.get::<_,&str>(2),"representative"|"senator"){
-old.insert(bio,(row.get::<_,i32>(0),row.get::<_,String>(1),date));
-}
-}
+    let id:i32=row.get(0);
+        let name:String=row.get(1);
+        let date=if let Some(directory)=&remote{
+            let Some(live)=directory.people.get(&id) else{continue};
+            if live["name"]!=name{return Err(format!("Different remote name for ID {id}").into())}
+            shared::day(&live["leftOfficeDate"])
+        }else{row.get::<_,Option<NaiveDate>>(6)};
+        for col in 3..=5{if let Some(id)=row.get::<_,Option<String>>(col){ids.insert(id);}}
+        let role:&str=row.get(2);
+        if let (Some(bio),Some(date))=(row.get::<_,Option<String>>(3),date)&&matches!(role,"representative"|"senator"){
+            old.insert(bio,(id,name,date,role.to_string(),row.get::<_,Option<String>>(4)));
+        }
+    }
     let today = Utc::now().date_naive();
-    let apply = f.contains_key("apply");
     let mut n = 0;
     for x in history.as_array().ok_or("Missing historical legislators")? {
         let bio = required(&x["id"], "bioguide")?;
@@ -120,12 +134,14 @@ old.insert(bio,(row.get::<_,i32>(0),row.get::<_,String>(1),date));
         if end > today || sitting.contains(bio) {
             continue;
         }
-        if let Some((id, name, prev)) = old.get(bio) {
+        if let Some((id, name, prev, role, wikidata)) = old.get(bio) {
             if (end - *prev).num_days() <= 30 {
                 continue;
             }
             println!("{name}: {prev} -> {end}");
-            if apply {
+            if remote.is_some() {
+                pending.push(json!({"name":name,"role":role,"bioguideId":bio,"wikidataId":wikidata,"leftOfficeDate":end}));
+            } else if apply {
                 if tx.execute(r#"UPDATE "Person" SET "leftOfficeDate"=$2,"utcUpdatedDateTime"=now() WHERE id=$1 AND "leftOfficeDate"=$3"#,&[&id,&end,prev]).await?!=1{return Err("Legislator changed, retry".into())}
                 rebuild(&tx, *id).await?;
             }
@@ -141,7 +157,16 @@ old.insert(bio,(row.get::<_,i32>(0),row.get::<_,String>(1),date));
             }
             let record = former(x, terms, last)?;
             println!("{}: former {}", record["name"], record["role"]);
-            if apply {
+            if let Some(directory) = &remote {
+                if directory
+                    .people
+                    .values()
+                    .any(|p| p["name"] == record["name"])
+                {
+                    return Err(format!("Review unmatched local ID for {}", record["name"]).into());
+                }
+                pending.push(record);
+            } else if apply {
                 shared::save(&tx, &record, None)
                     .await
                     .map_err(|e| e.to_string())?;
@@ -151,6 +176,11 @@ old.insert(bio,(row.get::<_,i32>(0),row.get::<_,String>(1),date));
         n += 1;
     }
     tx.commit().await?;
+    if let Some(admin) = remote.and_then(|d| d.admin).filter(|_| apply) {
+        for person in &pending {
+            admin.call("POST", "/api/people", Some(person)).await?;
+        }
+    }
     println!("{n} changes");
     Ok(())
 }
@@ -316,12 +346,33 @@ fn current(role: &Value) -> Result<Option<Value>> {
     ))
 }
 
+#[path = "person_history.rs"]
+mod history;
 pub(super) async fn import(db: &mut Client, args: &[String]) -> Result<()> {
     let f = parse(
         args,
-        &["congress", "former", "dry-run"],
+        &[
+            "congress",
+            "former",
+            "dry-run",
+            "salary",
+            "salary-current",
+            "salary-former",
+            "tenure",
+            "laws",
+            "education",
+            "education-wiki",
+            "enrich",
+        ],
         &["file", "dir", "limit"],
     )?;
+    if history::MODES
+        .iter()
+        .any(|&k| k != "congress" && k != "former" && f.contains_key(k))
+        || (f.contains_key("former") && f.contains_key("file"))
+    {
+        return history::run(db, &f).await;
+    }
     if f.contains_key("former") {
         if f.keys()
             .any(|k| !matches!(k.as_str(), "former" | "dir" | "dry-run"))

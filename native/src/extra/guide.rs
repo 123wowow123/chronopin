@@ -1,4 +1,6 @@
 use super::*;
+#[path = "promotion.rs"]
+mod promotion;
 use chrono::{Datelike, Duration, TimeZone, Timelike};
 use chrono_tz::Tz;
 use regex::Regex;
@@ -343,13 +345,15 @@ fn offers(row: &V, now: DateTime<Tz>) -> Vec<V> {
         {
             continue;
         }
+        let resolved = promotion::resolve(s, text(v, "pinSourceUrl"), now.year());
+        let s = &resolved;
         let Some((starts, end)) = schedule(s, now) else {
             continue;
         };
         let Some(id) = row["id"].as_i64().and_then(|n| i32::try_from(n).ok()) else {
             continue;
         };
-        let mut offer = json!({"id":format!("{}#{i}",text(v,"pinSourceUrl")),"name":v["name"],"neighborhood":v["neighborhood"],"address":v["address"],"restaurantHref":crate::pages::pin_path(id,text(row,"title")),"venueKey":row["sourceKey"],"checkedAt":v["checkedAt"],"special":s,"end":end,"photos":photos(row)});
+        let mut offer = json!({"id":format!("{}#{i}",text(v,"pinSourceUrl")),"name":v["name"],"neighborhood":v["neighborhood"],"address":v["address"],"restaurantHref":crate::pages::pin_path(id,text(row,"title")),"venueKey":row["sourceKey"],"checkedAt":v["checkedAt"],"special":s,"end":end,"photos":promotion::photos_for_offer(row)});
         if let Some(start) = starts {
             offer["startsAt"] = start.into()
         }
@@ -357,6 +361,9 @@ fn offers(row: &V, now: DateTime<Tz>) -> Vec<V> {
             if !v[field].is_null() {
                 offer[field] = v[field].clone()
             }
+        }
+        if offer["kidsFriendly"].is_null() && promotion::kids(v) {
+            offer["kidsFriendly"] = true.into()
         }
         if let Some(menu) = arr(&v["menus"])
             .iter()
@@ -370,7 +377,7 @@ fn offers(row: &V, now: DateTime<Tz>) -> Vec<V> {
         }
         list.push(offer)
     }
-    list
+    promotion::dedup(list)
 }
 fn matches(item: &V, area: &str, query: &str) -> bool {
     (area == "all" || area.is_empty() || item["neighborhood"] == area)
@@ -425,7 +432,23 @@ pub(super) async fn handler(State(app): State<App>, Query(q): Query<Params>) -> 
         if discount {
             let mut offers = offers(&row, now);
             offers.retain(|v| matches(v, area, &query));
-            offers.sort_by(|a, b| text(a, "startsAt").cmp(text(b, "startsAt")));
+            offers.sort_by(|a, b| {
+                let time = text(a, "startsAt").cmp(text(b, "startsAt"));
+                if time != Ordering::Equal || a["startsAt"].is_string() {
+                    return time;
+                }
+                match sort {
+                    "lunch" => {
+                        (b["special"]["kind"] == "lunch").cmp(&(a["special"]["kind"] == "lunch"))
+                    }
+                    "food-price" | "drink-price" => compare(
+                        menu_price(std::slice::from_ref(&a["menu"]), sort == "drink-price"),
+                        menu_price(std::slice::from_ref(&b["menu"]), sort == "drink-price"),
+                        reverse,
+                    ),
+                    _ => Ordering::Equal,
+                }
+            });
             let Some(mut card) = offers.first().cloned() else {
                 continue;
             };
@@ -469,7 +492,7 @@ pub(super) async fn handler(State(app): State<App>, Query(q): Query<Params>) -> 
         }
     }
     items.sort_by(|(a, _, va), (b, _, vb)| {
-        let primary = compare(*va, *vb, reverse);
+        let primary = compare(*va, *vb, reverse && (!discount || sort != "lunch"));
         if discount {
             let tie = b["review"]["score"]
                 .as_f64()

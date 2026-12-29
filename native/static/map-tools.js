@@ -150,7 +150,7 @@ window.cpMaps=(()=>{
           if(k==='route'&&feature.geometry?.type==='LineString'){
             const line=feature.geometry.coordinates;
             if(line.length>1){
-              const end=line.at(-1),start=line[0],loop=end[0]===start[0]&&end[1]===start[1];
+              const end=line.at(-1),start=line[0],loop=Math.hypot(end[0]-start[0],end[1]-start[1])<0.003;
               for(const [coord,label] of (loop?[[start,'Start / finish']]:[[start,'Start'],[end,'Finish']])){
                 const marker=L.circleMarker([coord[1],near(coord[0],center)],{radius:6,fillOpacity:1,color:label==='Finish'?'#be123c':'#15803d'}).addTo(group);
                 link(marker,t(label));
@@ -187,6 +187,38 @@ window.cpMaps=(()=>{
     if(details.status==='rejected'||shape.status==='rejected')tools.append(el('span',t('Some map layers could not be loaded.')));
     draw(map,tools,point,track??details.value?.flightPath,shape.value);
   }
+  function stops(map,tools,id){
+    const rows=Array.from(document.querySelectorAll('.thread li'));
+    const pins=rows.map((li,i)=>({li,i})).filter(({li})=>li.hasAttribute('data-stop'));
+    if(!pins.length)return;
+    const layer=L.featureGroup();
+    let center=map.getCenter().lng;
+    const points=pins.map(({li})=>[Number(li.dataset.lat),center=near(Number(li.dataset.lon),center)]);
+    const bounds=L.latLngBounds(points);
+    const length=points.reduce((d,p,i)=>d+(i?map.distance(points[i-1],p):0),0);
+    if(length>0&&length<=map.distance(bounds.getSouthWest(),bounds.getNorthEast())*2.5){
+      L.polyline(points,{color:'#2563eb',weight:2,dashArray:'4 6'}).addTo(layer);
+    }
+    for(const [index,{li,i}] of pins.entries()){
+      const link=li.querySelector('a').cloneNode(true);
+      const icon=L.divIcon({className:'stop'+(Number(li.dataset.stop)===id?' current':''),html:String(i+1),iconSize:[26,26]});
+      L.marker(points[index],{icon,title:link.textContent}).bindPopup(link).addTo(layer);
+    }
+    let previous;
+    const toggle=button(tools,'Thread',()=>{
+      if(map.hasLayer(layer)){
+        map.removeLayer(layer);
+        map.setView(previous.center,previous.zoom);
+      }else{
+        previous={center:map.getCenter(),zoom:map.getZoom()};
+        layer.addTo(map);fit(map,layer);
+      }
+      toggle.setAttribute('aria-pressed',String(map.hasLayer(layer)));
+    });
+    toggle.setAttribute('aria-pressed','false');
+    toggle.dataset.threadMap='';
+    if(points.length&&pins.every(({li})=>Number(li.dataset.stop)!==id))toggle.click();
+  }
   const panel=document.querySelector('.pin-map');
   if(panel){
     let map,opening=false;
@@ -197,9 +229,13 @@ window.cpMaps=(()=>{
       try{
         await load();
         map=create(panel.querySelector('.map-viewport'));
+        map.scrollWheelZoom.disable();
+        map.on('click focus',()=>map.scrollWheelZoom.enable());
+        map.on('mouseout blur',()=>map.scrollWheelZoom.disable());
         const y=JSON.parse(panel.dataset.lat),x=JSON.parse(panel.dataset.lon);
         const point=Number.isFinite(y)&&Number.isFinite(x)?[y,x]:null;
         await decorate(map,panel.querySelector('[data-map-tools]'),Number(panel.dataset.pin),point,JSON.parse(panel.dataset.track),panel.dataset.shape==='true');
+        stops(map,panel.querySelector('[data-map-tools]'),Number(panel.dataset.pin));
       }catch{panel.querySelector('[data-map-tools]').textContent=t('Map unavailable.');}
       finally{opening=false;}
     });

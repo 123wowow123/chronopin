@@ -118,7 +118,7 @@ async fn decide(db: &mut Client, run: i32, v: &Value) -> Result<Value> {
     };
     let tx = db.transaction().await?;
     budget(&tx, run, "decide_duplicate").await?;
-    let count=tx.execute(r#"UPDATE "PinDuplicate" d SET status=$3,verdict=$4,"verdictReasoning"=$5,"utcVerifiedDateTime"=now(),"utcDecidedDateTime"=CASE WHEN $3='suggested' THEN NULL ELSE now() END FROM "Pin" a,"Pin" b WHERE d."pinId"=$1 AND d."otherPinId"=$2 AND d.status='suggested' AND a.id=$1 AND b.id=$2 AND a."utcDeletedDateTime" IS NULL AND b."utcDeletedDateTime" IS NULL"#,&[&a,&b,&status,&decision,&reason]).await?;
+    let count=tx.execute(r#"UPDATE "PinDuplicate" d SET status=$3::text,verdict=$4,"verdictReasoning"=$5,"utcVerifiedDateTime"=now(),"utcDecidedDateTime"=CASE WHEN $3::text='suggested' THEN NULL ELSE now() END FROM "Pin" a,"Pin" b WHERE d."pinId"=$1 AND d."otherPinId"=$2 AND d.status='suggested' AND a.id=$1 AND b.id=$2 AND a."utcDeletedDateTime" IS NULL AND b."utcDeletedDateTime" IS NULL"#,&[&a,&b,&status,&decision,&reason]).await.map_err(|e|format!("Duplicate update failed: {}",e.as_db_error().map(|e|e.message()).unwrap_or("query error")))?;
     if count != 1 {
         return Err("Pair missing or already decided".into());
     }
@@ -172,12 +172,16 @@ pub(super) async fn call(db: &mut Client, run: i32, tool: &str, v: &Value) -> Re
     let (out, pin, detail) = match tool {
         "create_pin" => {
             let why = string(v, "why")?;
-            let response = api
-                .call("POST", "/api/admin/pins", Some(&create(v)?))
-                .await?;
+            let mut body = create(v)?;
+            let handle = curator(v)?;
+            let db_handle:String=tx.query_opt(r#"SELECT "userName"::text FROM "User" WHERE lower(ltrim("userName"::text,'@'))=$1 AND "utcDeletedDateTime" IS NULL ORDER BY ("userName"::text LIKE '@%') DESC LIMIT 1"#,&[&handle]).await?.ok_or("Unknown curator in this database")?.get(0);
+            body["pins"][0]["userName"] = json!(db_handle);
+            let response = api.call("POST", "/api/admin/pins", Some(&body)).await?;
             let saved = &response["results"][0];
             let pin = pin_id(&json!({"pinId":saved["id"]}))
                 .map_err(|_| format!("Create failed: {}", saved["error"]))?;
+            let source = string(&v["pin"], "sourceUrl")?;
+            tx.query_opt(r#"SELECT id FROM "Pin" WHERE id=$1 AND "sourceUrl"=$2 AND "utcDeletedDateTime" IS NULL"#,&[&pin,&source]).await?.ok_or("Job database and pin API differ")?;
             (saved.clone(), Some(pin), why)
         }
         "update_pin" => {
@@ -185,11 +189,25 @@ pub(super) async fn call(db: &mut Client, run: i32, tool: &str, v: &Value) -> Re
             let pin = pin_id(v)?;
             let path = format!("/api/pins/{pin}");
             let old = api.call("GET", &path, None).await?;
+            let local=tx.query_opt(r#"SELECT "userId","sourceUrl",title FROM "Pin" WHERE id=$1 AND "utcDeletedDateTime" IS NULL"#,&[&pin]).await?.ok_or("Missing pin")?;
+            if old["id"] != pin
+                || old["sourceUrl"] != json!(local.get::<_, Option<String>>(1))
+                || old["title"] != local.get::<_, &str>(2)
+            {
+                return Err("Pin changed or job database and API differ".into());
+            }
+            let owner = local.get::<_, i32>(0);
             let changes = patch(&old, &v["patch"])?;
             let saved = api.call("PUT", &path, Some(&changes)).await?;
             if saved["id"] != pin {
                 return Err("Pin save failed".into());
             }
+            tx.query_opt(
+                r#"SELECT id FROM "Pin" WHERE id=$1 AND "userId"=$2"#,
+                &[&pin, &owner],
+            )
+            .await?
+            .ok_or("Owner changed unexpectedly")?;
             (saved, Some(pin), reason)
         }
         "ticker_alerts_update" => (

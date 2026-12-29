@@ -1,4 +1,5 @@
 use super::pin_form;
+use crate::pages::{account, analytics, notices, threads};
 use std::{fs, process::Command};
 
 #[test]
@@ -14,9 +15,37 @@ fn edit_and_preview() {
     );
     doc.push_str(&form.replace("<script defer src=", "<script type='text/plain' data-src="));
     doc.push_str(r#"<details class="pin-map" data-lat="45" data-lon="0" data-track="null" data-shape="true" data-pin="123"><summary>Map</summary><div class="map-viewport"></div><div data-map-tools></div></details>"#);
+    doc.push_str(notices::bell(true));
+    let preview = notices::list(
+        &[serde_json::json!({"type":"pin","pinId":12,"pinTitle":"Example","read":false})],
+        1,
+    );
+    doc.push_str(&format!(
+        r#"<template id="notice-fixture">{preview}</template>"#
+    ));
+    doc.push_str(
+        &analytics::render(
+            &serde_json::json!({"id":123,"series":[{}]}),
+            &serde_json::Value::Null,
+        )
+        .replace("<script defer src=", "<script type='text/plain' data-src="),
+    );
+    doc.push_str(&threads::render(&serde_json::json!({"thread":[{"id":123,"latitude":45,"longitude":0,"title":"Start"},{"id":124,"latitude":46,"longitude":1,"title":"Finish"}]}),123,chrono_tz::UTC));
+    doc.push_str(
+        &account::notification_controls()
+            .replace("<script defer src=", "<script type='text/plain' data-src="),
+    );
+    doc.push_str(r#"<div data-stock-alerts="123"><details data-price="QRS"><summary>QRS <span data-quote="QRS"></span></summary><div data-move-list="QRS"></div><div data-prices><button>Load</button><span role=status></span></div></details></div>"#);
+    doc.push_str(&analytics::market_panels(
+        &serde_json::json!({"id":123,"sourceUrl":"https://polymarket.com/event/example"}),
+        true,
+    ));
     for script in [
         include_str!("../../static/vendor/leaflet.js"),
         include_str!("mock.js"),
+        include_str!("../../static/timeline.js"),
+        include_str!("../../static/series.js"),
+        include_str!("../../static/alerts.js"),
         include_str!("../../static/forms.js"),
         include_str!("../../static/map-tools.js"),
         include_str!("../../static/pin-editor.js"),

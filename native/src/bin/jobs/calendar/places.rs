@@ -1,4 +1,6 @@
 use super::*;
+#[path = "busy.rs"]
+mod busy;
 use scraper::{Html, Selector};
 pub(super) const RESOLVE: &str = r#"SELECT p.id,p.title::text,p.address::text,ST_Y(p.location::geometry),ST_X(p.location::geometry),c.name::text
  FROM "Pin" p LEFT JOIN "Company" c ON c.id=p."companyId" LEFT JOIN "PinPlace" pp ON pp."pinId"=p.id
@@ -266,6 +268,13 @@ pub(super) async fn run(db: &Client, root: &Path, cmd: &str, args: &[String]) ->
         if refresh {
             let key: &str = row.get(2);
             let html = panel(root, &src, id, key).await?;
+            if apply
+                && src.dir.is_none()
+                && !offline()
+                && let Err(error) = busy::publish(key, &html)
+            {
+                eprintln!("Place {id} occupancy unavailable: {error}")
+            }
             let Some((rating, hours, heading)) = rating(&html) else {
                 eprintln!("{id} {title}: no rating");
                 continue;

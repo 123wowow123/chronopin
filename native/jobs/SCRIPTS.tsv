@@ -115,21 +115,21 @@ scripts/jobs/restoreSeriesCatalog.ts	related command	jobs:restore-series
 scripts/jobs/run.ts	package command	jobs:run
 scripts/jobs/stdoutGuard.ts	helper	see parent workflow
 scripts/launches/upcoming.ts	package command	launches:upcoming, spacex:launches
-scripts/markets/_g1.mts	historical scratch batch	photo helpers and manual inputs required
-scripts/markets/_g2.mts	historical scratch batch	photo helpers and manual inputs required
-scripts/markets/_g2all.mts	historical scratch batch	photo helpers and manual inputs required
-scripts/markets/_g2flags.mts	historical scratch batch	photo helpers and manual inputs required
-scripts/markets/_g2teams.mts	historical scratch batch	photo helpers and manual inputs required
-scripts/markets/_g3covers.mts	historical scratch batch	photo helpers and manual inputs required
-scripts/markets/_g3leads.mts	historical scratch batch	photo helpers and manual inputs required
-scripts/markets/_g3logos.mts	historical scratch batch	photo helpers and manual inputs required
-scripts/markets/_gall.mts	historical scratch batch	photo helpers and manual inputs required
-scripts/markets/_gcan.mts	historical scratch batch	photo helpers and manual inputs required
-scripts/markets/_gextra.mts	historical scratch batch	photo helpers and manual inputs required
-scripts/markets/_gfinal.mts	historical scratch batch	photo helpers and manual inputs required
-scripts/markets/_glima.mts	historical scratch batch	photo helpers and manual inputs required
-scripts/markets/_gnonfree.mts	historical scratch batch	photo helpers and manual inputs required
-scripts/markets/_ids.mts	historical scratch batch	photo helpers and manual inputs required
+scripts/markets/_g1.mts	photo research	markets:photo-batch --batch people
+scripts/markets/_g2.mts	photo research	markets:photo-batch --batch gaps
+scripts/markets/_g2all.mts	photo research	markets:photo-batch --batch teams
+scripts/markets/_g2flags.mts	photo research	markets:photo-batch --batch flags
+scripts/markets/_g2teams.mts	photo research	markets:photo-batch --batch teams
+scripts/markets/_g3covers.mts	photo research	markets:photo-batch --batch covers
+scripts/markets/_g3leads.mts	photo research	markets:photo-batch --batch wiki
+scripts/markets/_g3logos.mts	photo research	markets:photo-batch --batch logos
+scripts/markets/_gall.mts	photo research	markets:photo-batch --batch all
+scripts/markets/_gcan.mts	photo research	markets:photo-batch --batch teams
+scripts/markets/_gextra.mts	photo research	markets:photo-batch --batch logos
+scripts/markets/_gfinal.mts	photo research	markets:photo-batch --batch people, wiki
+scripts/markets/_glima.mts	photo research	markets:photo-batch --batch lima
+scripts/markets/_gnonfree.mts	photo research	markets:photo-batch --batch infobox
+scripts/markets/_ids.mts	photo research	markets:photo-ids
 scripts/markets/eurovision-asia-backfill-2026-11-11.mjs	archived batch	markets:contenders
 scripts/markets/jayz-halftime-backfill-2026-11-11.mjs	archived batch	markets:contenders
 scripts/markets/mirrorOutcomePhotos.mts	related command	markets:mirror-photos

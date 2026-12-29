@@ -140,3 +140,7 @@ async fn admin(tx: &tokio_postgres::Transaction<'_>, user: i32) -> Result<()> {
     tx.query_opt(r#"SELECT 1 FROM "User" WHERE id=$1 AND role='admin' AND "utcDeletedDateTime" IS NULL FOR SHARE"#,&[&user]).await.map_err(db_error)?.ok_or(S::FORBIDDEN)?;
     Ok(())
 }
+
+pub(crate) fn market_key(s: &str) -> Option<String> {
+    markets::parse(s).map(|m| m.alert_key())
+}

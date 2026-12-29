@@ -36,7 +36,7 @@ const PROVIDERS: [Provider; 5] = [
         column: "facebookId",
         authorize: "https://www.facebook.com/dialog/oauth",
         token: "https://graph.facebook.com/oauth/access_token",
-        profile: "https://graph.facebook.com/me?fields=id,first_name,last_name,email",
+        profile: "https://graph.facebook.com/me?fields=id,first_name,last_name,email,picture.type(large)",
         scope: "email,public_profile",
     },
     Provider {
@@ -75,13 +75,13 @@ impl Provider {
             .ok_or(OFF)
     }
     fn enabled(self) -> bool {
-        self.var("ID").is_ok()
+        self.var("ID").is_ok_and(|v| v != "id")
             && if self.name == "apple" {
                 ["KEY", "KEY_ID", "TEAM_ID"]
                     .iter()
                     .all(|k| self.var(k).is_ok())
             } else {
-                self.var("SECRET").is_ok()
+                self.var("SECRET").is_ok_and(|v| v != "secret")
             }
     }
     fn callback(self, app: &App) -> String {
@@ -188,15 +188,7 @@ async fn start(State(app): State<App>, uri: Uri) -> Result<Response> {
     )
 }
 fn landing(path: Option<String>, created: bool) -> String {
-    let path = path
-        .filter(|s| {
-            s.starts_with('/')
-                && !s.starts_with("//")
-                && !s.contains('\\')
-                && s.is_ascii()
-                && !s.chars().any(char::is_control)
-        })
-        .unwrap_or_else(|| "/".into());
+    let path = crate::pages::login_landing(path.as_deref().unwrap_or("/"), None);
     if created {
         format!(
             "/signup/details?redirect={}",
@@ -227,7 +219,15 @@ async fn callback(State(app): State<App>, uri: Uri, h: HeaderMap, body: Bytes) -
             "after_login=; HttpOnly; Path=/; Max-Age=0",
         )
     };
+    let handle_clear = if p.name == "apple" {
+        "handle=; HttpOnly; Path=/; Max-Age=0; SameSite=None; Secure"
+    } else {
+        "handle=; HttpOnly; Path=/; Max-Age=0; SameSite=Lax"
+    };
     let result = async {
+        if body.len() > 32768 || fields.contains_key("error") {
+            return Err(INVALID);
+        }
         let state = fields
             .get("state")
             .filter(|s| s.len() == 43)
@@ -250,25 +250,53 @@ async fn callback(State(app): State<App>, uri: Uri, h: HeaderMap, body: Bytes) -
         }
         let secret = app.secret.as_deref().ok_or(OFF)?;
         let info = exchange(p, &app, &fields, nonce).await?;
-        let (id, role, password, new) = link(&app, p, info).await?;
+        let (id, role, password, new) =
+            link(&app, p, info, cookie(&h, "handle").as_deref()).await?;
         let (_, token) = session(&app, secret, id, role, fingerprint(secret, &password))?;
         redirect(
             &landing(cookie(&h, "after_login"), new),
-            &[expire, clear, &token],
+            &[expire, clear, handle_clear, &token],
         )
     }
     .await;
-    result.or_else(|_| redirect("/login?oauth=failed", &[expire, clear]))
+    result.or_else(|_| redirect("/login?oauth=failed", &[expire, clear, handle_clear]))
 }
 async fn get_json(r: reqwest::RequestBuilder) -> Result<Value> {
-    r.send()
+    let answer: Value = r
+        .send()
         .await
         .map_err(|_| OFF)?
         .error_for_status()
         .map_err(|_| INVALID)?
         .json()
         .await
-        .map_err(|_| INVALID)
+        .map_err(|_| INVALID)?;
+    if !answer["error"].is_null() {
+        return Err(INVALID);
+    }
+    Ok(answer)
+}
+async fn apple_keys(
+    client: &Client,
+    endpoint: &str,
+    jwt: &str,
+) -> Result<std::sync::Arc<jsonwebtoken::jwk::JwkSet>> {
+    type Cached = (Instant, std::sync::Arc<jsonwebtoken::jwk::JwkSet>);
+    static KEYS: tokio::sync::Mutex<Option<Cached>> = tokio::sync::Mutex::const_new(None);
+    let header = jsonwebtoken::decode_header(jwt).map_err(|_| INVALID)?;
+    let kid = header.kid.ok_or(INVALID)?;
+    let mut cache = KEYS.lock().await;
+    if let Some((when, keys)) = cache.as_ref()
+        && when.elapsed() < Duration::from_secs(600)
+        && (keys.find(&kid).is_some() || when.elapsed() < Duration::from_secs(30))
+    {
+        return Ok(keys.clone());
+    }
+    let keys: jsonwebtoken::jwk::JwkSet =
+        serde_json::from_value(get_json(client.get(endpoint)).await?).map_err(|_| INVALID)?;
+    let keys = std::sync::Arc::new(keys);
+    *cache = Some((Instant::now(), keys.clone()));
+    Ok(keys)
 }
 async fn exchange(p: Provider, app: &App, fields: &Params, nonce: &str) -> Result<Value> {
     let client = Client::builder()
@@ -291,8 +319,7 @@ async fn exchange(p: Provider, app: &App, fields: &Params, nonce: &str) -> Resul
     let token = get_json(client.post(p.token).form(&form)).await?;
     if p.name == "apple" {
         let jwt = token["id_token"].as_str().ok_or(INVALID)?;
-        let keys: jsonwebtoken::jwk::JwkSet =
-            serde_json::from_value(get_json(client.get(p.profile)).await?).map_err(|_| INVALID)?;
+        let keys = apple_keys(&client, p.profile, jwt).await?;
         let mut claims = apple_claims(jwt, &keys, &id, nonce)?;
         if let Some(user) = fields
             .get("user")
@@ -338,8 +365,79 @@ fn apple_claims(
     }
     Ok(claims)
 }
-async fn link(app: &App, p: Provider, info: Value) -> Result<(i32, String, String, bool)> {
+fn public_name(info: &Value, ali: bool) -> (String, String) {
+    let name = |s: Option<&str>| {
+        s.unwrap_or("")
+            .trim()
+            .chars()
+            .filter(|c| !c.is_control())
+            .take(100)
+            .collect::<String>()
+    };
+    if ali {
+        let label = name(info["name"].as_str());
+        let show = info["type"] == "user"
+            && !label.contains(['@', ':'])
+            && !matches!(
+                label.to_ascii_lowercase().as_str(),
+                "admin" | "administrator" | "root" | "owner" | "account" | "user" | "ram"
+            );
+        return (if show { label } else { String::new() }, String::new());
+    }
+    (
+        name(
+            info["given_name"]
+                .as_str()
+                .or_else(|| info["first_name"].as_str()),
+        ),
+        name(
+            info["family_name"]
+                .as_str()
+                .or_else(|| info["last_name"].as_str()),
+        ),
+    )
+}
+fn signup_handle(raw: Option<&str>) -> Option<String> {
+    let value = raw?.trim().strip_prefix('@')?;
+    if value.is_empty()
+        || value.len() > 254
+        || !value
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'_' | b'-'))
+    {
+        return None;
+    }
+    Some(format!("@{value}"))
+}
+fn provider_picture(info: &Value) -> Option<&str> {
+    let raw = info["picture"]
+        .as_str()
+        .or_else(|| info["picture"]["data"]["url"].as_str())?;
+    let url = Url::parse(raw).ok()?;
+    (raw.len() <= 1000
+        && url.scheme() == "https"
+        && url.domain().is_some()
+        && url.username().is_empty()
+        && url.password().is_none())
+    .then_some(raw)
+}
+async fn link(
+    app: &App,
+    p: Provider,
+    info: Value,
+    requested: Option<&str>,
+) -> Result<(i32, String, String, bool)> {
     let ali = p.name.starts_with("alibaba");
+    let (first, last) = public_name(&info, ali);
+    let profile = matches!(p.name, "google" | "facebook");
+    let photo = profile.then(|| provider_picture(&info)).flatten();
+    let locale = info["locale"].as_str().filter(|v| {
+        profile
+            && !v.is_empty()
+            && v.len() <= 5
+            && v.bytes()
+                .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'_' | b'-'))
+    });
     let sub = info[if p.name == "facebook" { "id" } else { "sub" }]
         .as_str()
         .filter(|s| !s.is_empty())
@@ -369,6 +467,14 @@ async fn link(app: &App, p: Provider, info: Value) -> Result<(i32, String, Strin
     let mut db = app.pool.get().await.map_err(db_error)?;
     let tx = db.transaction().await.map_err(db_error)?;
     let column = p.column;
+    // A provider ID can arrive on simultaneous callbacks before any matching
+    // account exists. Older schemas only index these columns.
+    tx.query_one(
+        "SELECT pg_advisory_xact_lock(7204,hashtext($1))",
+        &[&format!("{column}:{sub}")],
+    )
+    .await
+    .map_err(db_error)?;
     // Resolve a provider subject first. An email match requires a trusted assertion
     // and may never replace a different linked identity.
     let find = format!(
@@ -402,37 +508,39 @@ async fn link(app: &App, p: Provider, info: Value) -> Result<(i32, String, Strin
         if !ali && (!verified || email.is_none()) {
             return Err(INVALID);
         }
-        let handle = format!(
+        let mut handle = format!(
             "@user{}",
             u64::from_be_bytes(account::random::<8>()?) % 100000000000
         );
-        let name = |k: &str, alt: &str| {
-            info[k]
-                .as_str()
-                .or_else(|| info[alt].as_str())
-                .unwrap_or_default()
-                .chars()
-                .take(100)
-                .collect::<String>()
-        };
+        if let Some(requested) = signup_handle(requested) {
+            tx.query_one(
+                "SELECT pg_advisory_xact_lock(7205,hashtext(lower($1)))",
+                &[&requested],
+            )
+            .await
+            .map_err(db_error)?;
+            if tx.query_opt(r#"SELECT FROM "User" WHERE "userName"=$1::text::citext AND "utcDeletedDateTime" IS NULL"#,&[&requested]).await.map_err(db_error)?.is_none(){handle=requested;}
+        }
         let sql = format!(
             r#"INSERT INTO "User" ("{column}",provider,email,"userName","firstName","lastName","emailVerifiedDateTime") VALUES ($1,$2,$3::text::citext,$4::text::citext,$5,$6,CASE WHEN $7::boolean THEN now() END) RETURNING id,role,password"#
         );
         tx.query_one(
             &sql,
-            &[
-                &sub,
-                &p.name,
-                &email,
-                &handle,
-                &name("given_name", "first_name"),
-                &name("family_name", "last_name"),
-                &verified,
-            ],
+            &[&sub, &p.name, &email, &handle, &first, &last, &verified],
         )
         .await
         .map_err(db_error)?
     };
+    // Provider updates may fill blank profile fields only. Never replace
+    // names, pictures or locales a returning reader has chosen.
+    if !created || photo.is_some() || locale.is_some() {
+        tx.execute(r#"UPDATE "User" SET
+         "firstName"=CASE WHEN "firstName"='' THEN $2::text ELSE "firstName" END,
+         "lastName"=CASE WHEN "lastName"='' THEN $3::text ELSE "lastName" END,
+         "pictureUrl"=coalesce(nullif("pictureUrl",''),$4::text),
+         locale=coalesce(locale::text,$5::text)
+         WHERE id=$1 AND (("firstName"='' AND $2::text<>'') OR ("lastName"='' AND $3::text<>'') OR (nullif("pictureUrl",'') IS NULL AND $4::text IS NOT NULL) OR (locale IS NULL AND $5::text IS NOT NULL))"#,&[&row.get::<_,i32>(0),&first,&last,&photo,&locale]).await.map_err(db_error)?;
+    }
     tx.commit().await.map_err(db_error)?;
     Ok((
         row.get(0),
@@ -444,6 +552,15 @@ async fn link(app: &App, p: Provider, info: Value) -> Result<(i32, String, Strin
 }
 #[test]
 fn local_redirects_only() {
+    for path in [
+        "/auth/logout",
+        "/api/main",
+        "/anything/..//evil.test",
+        "/signup",
+    ] {
+        assert_eq!(landing(Some(path.into()), false), "/")
+    }
+    assert_eq!(landing(Some("/ja/logout".into()), false), "/ja");
     for path in [
         "//example.com",
         "/\\example.com",
@@ -547,15 +664,71 @@ mod apple_tests {
         let p = PROVIDERS[2];
         let seed = URL_SAFE_NO_PAD.encode(account::random::<12>().unwrap());
         let mut claims = json!({"sub":seed,"email":format!("{seed}@privaterelay.appleid.example"),"email_verified":false,"given_name":"Test"});
-        assert_eq!(link(&app, p, claims.clone()).await.unwrap_err(), INVALID);
+        assert_eq!(
+            link(&app, p, claims.clone(), None).await.unwrap_err(),
+            INVALID
+        );
         claims["email_verified"] = json!("true");
-        let (id, role, _, created) = link(&app, p, claims.clone()).await.unwrap();
+        let (id, role, _, created) = link(&app, p, claims.clone(), Some(&format!("@person{seed}")))
+            .await
+            .unwrap();
         assert!(created);
         assert_eq!(role, "user");
-        let (same, _, _, created) = link(&app, p, json!({"sub":seed})).await.unwrap();
+        let (same, _, _, created) = link(
+            &app,
+            p,
+            json!({"sub":seed,"given_name":"Changed","family_name":"Reader"}),
+            Some("@different"),
+        )
+        .await
+        .unwrap();
         assert_eq!(id, same);
         assert!(!created);
+        let r = app
+            .pool
+            .get()
+            .await
+            .unwrap()
+            .query_one(
+                r#"SELECT "firstName","lastName","userName"::text FROM "User" WHERE id=$1"#,
+                &[&id],
+            )
+            .await
+            .unwrap();
+        assert_eq!(r.get::<_, &str>(0), "Test");
+        assert_eq!(r.get::<_, &str>(1), "Reader");
+        assert_eq!(r.get::<_, &str>(2), format!("@person{seed}"));
         claims["sub"] = json!(format!("other{seed}"));
-        assert_eq!(link(&app, p, claims).await.unwrap_err(), INVALID);
+        assert_eq!(link(&app, p, claims, None).await.unwrap_err(), INVALID);
     }
+}
+
+#[test]
+fn selected_handle_and_profile() {
+    assert_eq!(
+        signup_handle(Some("@Reader-123")).as_deref(),
+        Some("@Reader-123")
+    );
+    for invalid in ["reader", "@invalid.name", "@@", "@", "@<bad>"] {
+        assert!(signup_handle(Some(invalid)).is_none())
+    }
+    for invalid in ["ROOT", "owner", "name@example.invalid", "role:session"] {
+        assert_eq!(
+            public_name(&json!({"type":"user","name":invalid}), true).0,
+            ""
+        )
+    }
+    assert_eq!(
+        public_name(&json!({"type":"user","name":"Lin"}), true).0,
+        "Lin"
+    );
+    assert_eq!(
+        public_name(&json!({"type":"role","name":"Lin"}), true).0,
+        ""
+    );
+    assert!(provider_picture(&json!({"picture":"file:///tmp/a"})).is_none());
+    assert_eq!(
+        provider_picture(&json!({"picture":{"data":{"url":"https://img.example/photo"}}})),
+        Some("https://img.example/photo")
+    );
 }

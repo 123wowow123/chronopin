@@ -170,6 +170,7 @@ const USAGE: &str = r#"jobs <command> [options]
   references:reasoning:apply --file PATH | --items JSON
   references:apply --id ID [--time-zone IANA] --file PATH | --refs JSON
   people:apply | people:gap FILE... [--dry-run]
+  people:apply --prod --base URL [--only SLUG,SLUG] [--token-file FILE] [--dry-run]
   people:radar FILE... [--skip-hosts A,B] [--dry-run]
   people:sweep --out DIRECTORY [--date YYYY-MM-DD] FILE... [--dry-run]
   people:link-pins [--dry-run]
@@ -177,9 +178,10 @@ const USAGE: &str = r#"jobs <command> [options]
   people:assess | people:add-assessed FILE... [--dry-run]
   people:oge-transcribed [--person NAME] [--file PATH] [--dry-run]
   people:terms [--apply] [--dir PATH]
+  people:terms and people:oge-transcribed accept --prod (--base URL --token-file FILE | --people-file PREVIEW.json --dry-run)
   people:netizen-avatars [--save] [--file FILE] [--dir LOCAL_DIR] [--prefix PUBLIC_URL]
   people:netizens [--save] [--file FILE]
-  people:wiki [--all|--id ID] [--out DIR] [--dry-run]
+  people:wiki [--all|--id ID] [--sources --limit N] [--out DIR] [--dry-run]
   thumbs:pull [--restaurants] [--dir LOCAL_DIR] [--dry-run]
   thumbs:small [--dir LOCAL_DIR] [--dry-run]
   thumbs:cards [--pin-ids A,B] [--dir LOCAL_DIR] [--dry-run]
@@ -207,8 +209,8 @@ const USAGE: &str = r#"jobs <command> [options]
   comments:sentiment [--limit N] [--workers N] [--dry-run|--export FILE|--apply FILE|--responses FILE]
   reviews:sentiment [--limit N] [--workers N] [--dry-run|--export FILE|--apply FILE|--responses FILE]
   players:backfill --plan PATH|--apply PATH [--cache PATH]
-  games:info [--apply] [--pin ID] [--cache PATH]
-  merchants:steam [--apply] [--pin ID] [--cache PATH]
+  games:info [--apply] [--pin ID | --ids ID,ID] [--cache PATH] [--pause MS] [--out FILE]
+  merchants:steam [--apply] [--pin ID | --ids ID,ID] [--cache PATH] [--pause MS] [--out FILE]
   products:taste [--apply] [--file PATH] [--out PATH]
   products:carperf [--dry] [--file PATH] [--out PATH]
   restaurants:dining [--dry] [--file PATH] [--out PATH]
@@ -232,6 +234,7 @@ const USAGE: &str = r#"jobs <command> [options]
   markets:volume [options in native/jobs/SOURCES.md]
   markets:photo-gaps [--kind person|logo|cover] [--ids A,B] [--skip A,B] [--limit N] [--odds FILE] [--wiki FILE] [--no-hints] [--out FILE]
   markets:photo-leads --file FILE [--wiki FILE] [--provider FILE] [--out FILE]
+  markets:photo-batch --batch flags|logos|lima|covers|wiki|infobox|teams|people|gaps|all [--ids A,B --provider FILE --wiki FILE --odds FILE --out FILE]
   markets:photo-ids [--out FILE]
   references:podcasts [options in native/jobs/SOURCES.md]
   wiki:prod [options in native/jobs/SOURCES.md]
@@ -257,7 +260,8 @@ const USAGE: &str = r#"jobs <command> [options]
   spacex:launches [--base URL] [--dry-run] [--limit N] [--fixtures DIR] [--out FILE]
   tv:premieres [--min-weight N] [--from DATE --to DATE] [--base URL] [--dry-run] [--limit N] [--fixtures DIR] [--out FILE]
   health:trials [--min-enrollment N] [--from DATE --to DATE] [--base URL] [--dry-run] [--limit N] [--fixtures DIR] [--out FILE]
-  companies:parents [--set CHILD=PARENT]... [--all] [--dry-run] [--apply FILE] [--out FILE]
+  companies:parents [--set CHILD=PARENT]... [--company NAME] [--all] [--dry-run] [--apply FILE] [--out FILE]
+  Company parents and executives accept --prod (--base URL --token-file FILE | --companies-file PREVIEW.json --dry-run)
   companies:executives [--all] [--company NAME] [--apply FILE] [--out FILE] [--dry-run]
   events:refresh [--ids LIST --hours N --limit N --pause N --export FILE --extra FILE --fixtures DIR|--import FILE --tasks FILE] [--apply --push BASE]
   duplicates:suggest [--id N] [--dry-run]
@@ -302,6 +306,7 @@ const USAGE: &str = r#"jobs <command> [options]
   e2e:admin EMAIL | e2e:verify-link EMAIL
   e2e:setting get KEY | e2e:setting put KEY JSON
   jobs:run (--job ID | --all [--jobs A,B]) [--prepare --out PATH | --driver auto|api|session]
+  jobs:tick [--dry-run [--at RFC3339]] [--driver auto|api|session]
   jobs:run --finish ID [--report PATH]
   jobs:mcp (--run ID | --follow | --all [--jobs A,B])
   jobs:export <id>                    Emit actions and sentiment rows as JSON
@@ -483,10 +488,7 @@ async fn run() -> Result<()> {
                     &db,
                     &root,
                     "search:refresh",
-                    &[
-                        "--pinfile".into(),
-                        pinfile.to_string_lossy().into_owned(),
-                    ],
+                    &["--pinfile".into(), pinfile.to_string_lossy().into_owned()],
                 )
                 .await?;
             }
@@ -574,6 +576,7 @@ async fn run() -> Result<()> {
         "duplicates:suggest" | "duplicates:verify" | "duplicates:feed" | "suggestions:review" => {
             sources::run(&mut db, &root, command, args).await?
         }
+        "markets:photo-batch" => sources::photo_gaps::batch(&db,args).await?,
         "markets:photo-gaps" | "markets:photo-ids" => {
             sources::photo_gaps::run(&db, command, args).await?
         }
@@ -633,6 +636,7 @@ async fn run() -> Result<()> {
         "clean:e2e" => maintenance::cleanup(&mut db, args).await?,
         "create:search" | "search:refresh" | "delete:search:pins" | "search:index:db"
         | "search:refresh:db" => maintenance::index(&db, &root, command, args).await?,
+        "jobs:tick" => daily::tick(&mut db, &root, args).await?,
         "jobs:run" => daily::run(&mut db, &root, args).await?,
         "jobs:mcp" => daily::mcp(&mut db, &root, args).await?,
         "jobs:export" if args.len() == 1 => checks::export(&db, args[0].parse()?).await?,

@@ -1,5 +1,7 @@
 use super::*;
 use crate::remote_admin::Admin;
+#[path = "company_remote.rs"]
+mod remote;
 use scraper::{Html, Selector};
 use std::collections::BTreeSet;
 #[path = "../../admin/company_values.rs"]
@@ -240,8 +242,26 @@ fn options(args: &[String]) -> Result<(Flags, Vec<Value>)> {
     let flags = parse(
         &rest,
         &["all", "dry-run", "prod"],
-        &["company", "apply", "delay", "base", "token-file", "out"],
+        &[
+            "company",
+            "apply",
+            "delay",
+            "base",
+            "token-file",
+            "out",
+            "companies-file",
+        ],
     )?;
+    if !flags.contains_key("prod")
+        && ["base", "token-file", "companies-file"]
+            .iter()
+            .any(|k| flags.contains_key(*k))
+    {
+        return Err("Remote options require --prod".into());
+    }
+    if flags.contains_key("companies-file") && !flags.contains_key("dry-run") {
+        return Err("Cached company IDs are for dry-run only".into());
+    }
     if let Some(file) = flags.get("apply") {
         inputs.extend(serde_json::from_reader::<_, Vec<Value>>(fs::File::open(
             file,
@@ -257,7 +277,7 @@ pub(crate) async fn run(db: &mut Client, cmd: &str, args: &[String]) -> Result<(
     let mut generated = false;
     if pending.is_empty() && !f.contains_key("apply") {
         if parent_mode && prod {
-            for row in db.query(r#"SELECT c.name::text,p.name::text,p."wikiUrl" FROM "Company" c JOIN "Company" p ON p.id=c."parentCompanyId" ORDER BY c.id"#,&[]).await?{
+            for row in db.query(r#"SELECT c.name::text,p.name::text,p."wikiUrl" FROM "Company" c JOIN "Company" p ON p.id=c."parentCompanyId" WHERE ($1::text IS NULL OR c.id::text=$1 OR lower(c.name::text)=lower($1)) ORDER BY c.id"#,&[&f.get("company")]).await?{
 pending.push(json!({"company":row.get::<_,&str>(0),"parent":row.get::<_,&str>(1),"wikiUrl":row.get::<_,Option<&str>>(2)}))
 }
         } else {
@@ -319,25 +339,13 @@ pending.push(json!({"company":row.get::<_,&str>(0),"parent":row.get::<_,&str>(1)
     if let Some(file) = f.get("out") {
         serde_json::to_writer_pretty(fs::File::create_new(file)?, &pending)?
     }
-    if generated && !dry && !pending.is_empty() {
+    if generated && !dry && !prod && !pending.is_empty() {
         println!("{}", serde_json::to_string_pretty(&pending)?);
         println!("Review proxy results before saving via --apply FILE");
         return Ok(());
     }
-    let mut remote = None;
-    let mut ids = BTreeMap::new();
-    if prod && !dry {
-        let api = Admin::new(
-            f.get("base").ok_or("Specify --base")?,
-            f.get("token-file").map(fs::read_to_string).transpose()?,
-        )?;
-        let companies = api.call("GET", "/api/companies", None).await?;
-        for item in companies.as_array().ok_or("No company list")? {
-            if let (Some(id), Some(name)) = (item["id"].as_i64(), item["name"].as_str()) {
-                ids.insert(name.to_lowercase(), id);
-            }
-        }
-        remote = Some(api);
+    if prod {
+        return remote::publish(&f, parent_mode, &pending).await;
     }
     let tx = db.transaction().await?;
     let mut count = 0;
@@ -362,14 +370,7 @@ pending.push(json!({"company":row.get::<_,&str>(0),"parent":row.get::<_,&str>(1)
             count += 1;
             continue;
         }
-        if let Some(api) = &remote {
-            let id = ids
-                .get(&name.to_lowercase())
-                .ok_or_else(|| format!("Unknown company {name}"))?;
-            let route = if parent_mode { "parent" } else { "executives" };
-            api.call("PUT", &format!("/api/companies/{id}/{route}"), Some(body))
-                .await?;
-        } else {
+        {
             let id = tx
                 .query_one(
                     r#"SELECT id FROM "Company" WHERE name=$1::text::citext"#,

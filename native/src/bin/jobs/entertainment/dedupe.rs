@@ -1,5 +1,5 @@
 use super::*;
-use crate::sources::replacements::difference_hash;
+use crate::media::dhash;
 struct Photo {
     link: i32,
     id: i32,
@@ -12,7 +12,7 @@ async fn hash(photo: &Photo, store: Option<&media::Store>) -> Option<u64> {
             && let Ok(bytes) = s.read(path).await
             && let Ok(image) = media::decode(bytes)
         {
-            return Some(difference_hash(&image));
+            return Some(dhash(&image));
         }
         if store.is_none()
             && !path.contains("..")
@@ -38,7 +38,7 @@ async fn remote_hash(url: &str) -> Option<u64> {
     let (_, bytes) = media::activity_photos::download(url, 12_000_000)
         .await
         .ok()?;
-    Some(difference_hash(&media::decode(bytes).ok()?))
+    Some(dhash(&media::decode(bytes).ok()?))
 }
 fn nearest(kept: &[(Photo, u64)], h: u64, limit: u32) -> Option<(&Photo, u32)> {
     kept.iter()
@@ -146,8 +146,5 @@ fn nearest_prior_picture() {
             image::Luma([255 - (x * 255 / n) as u8])
         }))
     };
-    assert_eq!(
-        difference_hash(&gradient(180)),
-        difference_hash(&gradient(720))
-    );
+    assert_eq!(dhash(&gradient(180)), dhash(&gradient(720)));
 }

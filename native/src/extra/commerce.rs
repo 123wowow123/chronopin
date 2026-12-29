@@ -1,4 +1,6 @@
 use super::*;
+#[path = "place_busy.rs"]
+mod place_busy;
 use axum::{body::Bytes, extract::ConnectInfo, routing::post};
 use regex::Regex;
 use std::{
@@ -6,7 +8,9 @@ use std::{
     sync::LazyLock,
     time::{Duration, Instant},
 };
-use unicode_normalization::{UnicodeNormalization, char::is_combining_mark};
+#[path = "shopping.rs"]
+mod shopping;
+use shopping::exact;
 pub(super) fn routes() -> Router<App> {
     Router::new()
         .route("/api/pins/{id}/place", get(place))
@@ -35,7 +39,11 @@ fn open_now(raw: &str) -> Option<bool> {
         _ => None,
     }
 }
+#[cfg(test)]
 fn business(v: &V, g: &V, y: &V) -> Option<V> {
+    business_with_reading(v, g, y, None)
+}
+fn business_with_reading(v: &V, g: &V, y: &V, busy: Option<V>) -> Option<V> {
     let mut scores = vec![];
     let mut google = score(
         "Google",
@@ -84,11 +92,11 @@ fn business(v: &V, g: &V, y: &V) -> Option<V> {
     } else {
         V::Null
     };
-    if scores.is_empty() && reservation.is_null() && hours.is_null() {
+    if scores.is_empty() && reservation.is_null() && hours.is_null() && busy.is_none() {
         return None;
     }
     Some(
-        json!({"scores":scores,"sources":scores.iter().map(|v|&v["source"]).collect::<Vec<_>>(),"hours":hours,"busy":null,"reservation":reservation}),
+        json!({"scores":scores,"sources":scores.iter().map(|v|&v["source"]).collect::<Vec<_>>(),"hours":hours,"busy":busy,"reservation":reservation}),
     )
 }
 fn env(k: &str) -> Option<String> {
@@ -124,50 +132,16 @@ async fn place(State(app): State<App>, Path(id): Path<i32>) -> Result<Response> 
     {
         return Ok(S::NO_CONTENT.into_response());
     }
-    let (g, y) = tokio::join!(live(&row, true), live(&row, false));
-    Ok(match business(&row, &g, &y) {
+    let place = value(&row, "googlePlaceId").unwrap_or_default();
+    let (g, y, busy) = tokio::join!(
+        live(&row, true),
+        live(&row, false),
+        place_busy::read(&place)
+    );
+    Ok(match business_with_reading(&row, &g, &y, busy) {
         Some(data) => ([("cache-control", "private, max-age=300")], Json(data)).into_response(),
         None => S::NO_CONTENT.into_response(),
     })
-}
-fn words(raw: &str) -> Vec<String> {
-    static FRACTION: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(\d+)\s*/\s*(\d+)").unwrap());
-    let s = raw
-        .replace(['™', '®', '©', '℠'], " ")
-        .nfkd()
-        .filter(|c| !is_combining_mark(*c))
-        .collect::<String>()
-        .to_lowercase();
-    FRACTION
-        .replace_all(&s, "${1}fraction$2")
-        .split(|c: char| !c.is_ascii_alphanumeric() && c != '.')
-        .map(|s| s.trim_matches('.'))
-        .filter(|s| !s.is_empty())
-        .map(str::to_owned)
-        .collect()
-}
-fn exact(product: &str, title: &str) -> bool {
-    static EXCLUSIONS: LazyLock<Regex> = LazyLock::new(|| {
-        Regex::new(r"\b(for|fits|compatible|replacement|case|cover|band|strap|charger|cable|protector|skin|sticker|decal|stand|mount|holder|adapter|box only|empty box|no box|parts|broken|repair|lot|bundle|toys?|diecast|die cast|miniatures?|replica|figures?|figurines?|rc|remote control|kids|children|hot wheels|matchbox|lego|plush)\b|\b1(?: |fraction)(12|18|24|32|36|43|64)\b").unwrap()
-    });
-    let product = words(product);
-    let title = words(title);
-    let wanted = product
-        .iter()
-        .filter(|s| {
-            !matches!(
-                s.as_str(),
-                "a" | "an" | "and" | "the" | "of" | "x" | "with" | "edition"
-            )
-        })
-        .collect::<Vec<_>>();
-    if wanted.is_empty() || !wanted.into_iter().all(|s| title.contains(s)) {
-        return false;
-    }
-    let full = format!(" {} ", product.join(" "));
-    EXCLUSIONS
-        .find_iter(&title.join(" "))
-        .all(|m| full.contains(&format!(" {} ", m.as_str())))
 }
 fn best(product: &str, body: &V) -> Option<V> {
     let mut exacts = vec![];

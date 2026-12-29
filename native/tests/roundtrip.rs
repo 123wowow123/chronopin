@@ -96,7 +96,7 @@ async fn account_and_watch_cycle() {
         .iter()
         .map(|v| v.to_str().unwrap())
         .collect();
-    for name in ["oauth_state=", "after_login="] {
+    for name in ["oauth_state=", "after_login=", "handle="] {
         assert!(cleared.iter().any(|v| v.starts_with(name)
             && v.contains("Max-Age=0")
             && v.contains("SameSite=None; Secure")));
@@ -109,6 +109,32 @@ async fn account_and_watch_cycle() {
             .all(|v| !v.to_str().unwrap().starts_with("token="))
     );
 
+    // A denied form-post must not issue a session even for matching state.
+    let denied = web
+        .post(format!("{base}/auth/apple/callback"))
+        .header(
+            "cookie",
+            format!(
+                "{}; handle=%40picked; after_login=%2Fprofile",
+                state.split(';').next().unwrap()
+            ),
+        )
+        .form(&[
+            ("error", "access_denied"),
+            ("state", params["state"].as_str()),
+        ])
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(denied.status(), 303);
+    assert_eq!(denied.headers()["location"], "/login?oauth=failed");
+    assert!(
+        denied
+            .headers()
+            .get_all("set-cookie")
+            .iter()
+            .all(|v| !v.to_str().unwrap().starts_with("token="))
+    );
     let login = client
         .post(format!("{base}/auth/local"))
         .json(&json!({"email":"one@example.invalid","password":"fixture-only"}))

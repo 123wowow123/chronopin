@@ -39,3 +39,15 @@ grep -q 'Fixture forecast' market-snapshot/seedForecasts.json
 grep -q 'Fixture impact' market-snapshot/seedMarketImpacts.json
 SCRIPT
 [ "$(sql -c 'SELECT count(*) FROM "PinOutcomePhoto" WHERE "pinId"=350005')" = 2 ]
+cli <<'SCRIPT'
+cd /fixtures
+export CHRONOPIN_OFFLINE=1
+"$RUN" markets:photo-batch --batch flags --ids 21047 >flag-plan
+grep -q 'flagcdn.com/w640/fi.png' flag-plan
+"$RUN" markets:photo-batch --batch lima >lima-plan
+grep -q 'El Peruano' lima-plan
+"$RUN" markets:photo-batch --batch infobox >art-plan
+grep -q 'Wikipedia' art-plan
+"$RUN" markets:photo-batch --batch all --ids 350005 --odds odds.json --wiki wiki.json >all-plan
+grep -q '350005' all-plan
+SCRIPT

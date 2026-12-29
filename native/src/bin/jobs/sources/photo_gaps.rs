@@ -346,6 +346,15 @@ pub(crate) async fn leads(args: &[String]) -> Job<()> {
         f.get("file")
             .ok_or("Provide --file with pinId and labels")?,
     )?;
+    let wiki = f.get("wiki").map(|p| read(p)).transpose()?;
+    let provider = f
+        .get("provider")
+        .map(|p| read(p))
+        .transpose()?
+        .unwrap_or_default();
+    output(&f, plan(&input, wiki.as_ref(), &provider).await?)
+}
+async fn plan(input: &V, wiki: Option<&V>, provider: &V) -> Job<V> {
     let pin = input["pinId"]
         .as_i64()
         .filter(|n| (1..=i32::MAX as i64).contains(n))
@@ -355,12 +364,6 @@ pub(crate) async fn leads(args: &[String]) -> Job<()> {
     if labels.is_empty() || labels.len() > 500 {
         return Err("Provide 1 to 500 labels".into());
     }
-    let wiki = f.get("wiki").map(|p| read(p)).transpose()?;
-    let provider = f
-        .get("provider")
-        .map(|p| read(p))
-        .transpose()?
-        .unwrap_or_default();
     let mut seen = HashSet::new();
     let mut selected = vec![];
     let mut lookup = vec![];
@@ -375,13 +378,13 @@ pub(crate) async fn leads(args: &[String]) -> Job<()> {
         {
             return Err("Empty, duplicate or too-long label/title".into());
         }
-        let row = candidate(r, title, &provider)?;
+        let row = candidate(r, title, provider)?;
         if row.is_none() && !r["artist"].is_string() && r["team"] != true {
             lookup.push(title.to_string());
         }
         selected.push((label, title, row));
     }
-    let hints = hints(&lookup, wiki.as_ref(), provider.is_null() && online()).await;
+    let hints = hints(&lookup, wiki, provider.is_null() && online()).await;
     let mut photos = vec![];
     let mut unresolved = vec![];
     for (i, (label, title, row)) in selected.into_iter().enumerate() {
@@ -394,11 +397,12 @@ pub(crate) async fn leads(args: &[String]) -> Job<()> {
         photo["file"] = format!("photo-{:03}.jpg", i + 1).into();
         photos.push(photo);
     }
-    output(
-        &f,
-        json!({"pinId":pin,"photos":photos,"unresolved":unresolved}),
-    )
+    Ok(json!({"pinId":pin,"photos":photos,"unresolved":unresolved}))
 }
+
+#[path = "photo_batches.rs"]
+mod batches;
+pub(crate) use batches::batch;
 #[cfg(test)]
 mod tests {
     use super::*;

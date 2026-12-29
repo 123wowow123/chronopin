@@ -35,8 +35,8 @@ pub(super) fn selector(kind: Option<&str>) -> String {
     out
 }
 
-pub(super) fn bell() -> &'static str {
-    if !signin::has_credentials() {
+pub(super) fn bell(credentials: bool) -> &'static str {
+    if !credentials {
         return "";
     }
     r#"<details id="inbox"><summary aria-label="Notifications"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 17h16l-2-4V9a6 6 0 0 0-12 0v4zM10 20a2 2 0 0 0 4 0"/></svg><span hidden></span></summary><div class="inbox-panel"><nav><a href="/notifications">All notifications</a><a href="/profile/notifications">Settings</a></nav><div id="inbox-items" aria-live="polite"></div></div></details>"#

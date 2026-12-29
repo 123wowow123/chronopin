@@ -460,12 +460,52 @@ pub(super) fn render(pin: &Value, signals: &Value) -> String {
         }
         out.push_str("</section>");
     }
+    let auth = signin::has_credentials();
+    let markets = market_panels(pin, auth);
+    out.push_str(&markets);
+    let stocks = items(pin, "stocks");
+    if !stocks.is_empty() {
+        let _ = write!(
+            out,
+            r#"<section class="insight" data-stock-alerts="{}"><h2>Stocks</h2>"#,
+            id(pin)
+        );
+        for row in stocks {
+            let Some(symbol) = crate::extra::stocks::normalize(field(row, "symbol")) else {
+                continue;
+            };
+            let _ = write!(
+                out,
+                r#"<details data-price="{symbol}"><summary><b>{symbol}</b> {} · {} <span data-quote="{symbol}"></span></summary><a href="/search?q=ticker%3A{symbol}">View pins</a>"#,
+                esc(field(row, "name")),
+                esc(field(row, "relation"))
+            );
+            if let Some(price) = row["startPrice"].as_f64() {
+                let _ = write!(
+                    out,
+                    "<p><time>{}</time> · {price}</p>",
+                    esc(field(row, "startDay"))
+                );
+            }
+            if auth {
+                let _ = write!(out, r#"<div data-move-list="{symbol}"></div>"#);
+            }
+            out.push_str(r#"<div data-prices><button type="button">Load chart</button><span role="status"></span></div></details>"#);
+        }
+        out.push_str("</section>");
+    }
+    if auth && (!markets.is_empty() || !stocks.is_empty()) {
+        out.push_str(r#"<script defer src="/assets/alerts.js"></script>"#);
+    }
     if !items(pin, "series").is_empty() {
         let _ = write!(
             out,
-            r#"<section class="insight" data-series="{}"><h2>Historical data</h2><button type="button">Load chart</button><span role="status"></span></section><script defer src="/assets/series.js"></script>"#,
+            r#"<section class="insight" data-series="{}"><h2>Historical data</h2><button type="button">Load chart</button><span role="status"></span></section>"#,
             id(pin)
         );
+    }
+    if !stocks.is_empty() || !items(pin, "series").is_empty() {
+        out.push_str(r#"<script defer src="/assets/series.js"></script>"#);
     }
     out
 }
@@ -488,4 +528,59 @@ fn chart_units_and_untrusted_inputs() {
     assert!(!html.contains("javascript:"));
     assert!(!html.contains("fill-opacity"));
     assert_eq!(render(&Value::Null, &Value::Null), "");
+}
+
+pub(super) fn market_panels(pin: &Value, auth: bool) -> String {
+    let mut seen = std::collections::HashSet::new();
+    let mut out = String::new();
+    for raw in std::iter::once(field(pin, "sourceUrl"))
+        .chain(items(pin, "references").iter().map(|r| field(r, "url")))
+    {
+        let Some(key) = crate::extra::market_key(raw) else {
+            continue;
+        };
+        if !seen.insert(key.clone()) {
+            continue;
+        }
+        let Ok(url) = Url::parse(raw.trim()) else {
+            continue;
+        };
+        if out.is_empty() {
+            let _ = write!(
+                out,
+                r#"<section class="insight" data-market-pin="{}"><h2>Market odds</h2>"#,
+                id(pin)
+            );
+        }
+        let _ = write!(
+            out,
+            r#"<div class="market-row">{}<div data-odds-url="{}"></div>"#,
+            link(url.as_str(), url.host_str().unwrap_or("Market")),
+            esc(url.as_str())
+        );
+        if auth && key.len() <= 200 {
+            let _ = write!(
+                out,
+                r#"<div data-move-list="{}" data-market></div>"#,
+                esc(&key)
+            );
+        }
+        out.push_str("</div>");
+        if seen.len() == 4 {
+            break;
+        }
+    }
+    if !out.is_empty() {
+        out.push_str("</section>");
+    }
+    out
+}
+#[test]
+fn scoped_market_controls() {
+    let p = json!({"id":42,"sourceUrl":"https://polymarket.com/event/example","references":[{"url":"https://polymarket.com/event/example"},{"url":"https://kalshi.com/markets/kx-series"},{"url":"https://evil.example/event/no"}]});
+    let html = market_panels(&p, true);
+    assert_eq!(html.matches("data-odds-url").count(), 2);
+    assert!(html.contains("p:example") && html.contains("k:KX-SERIES"));
+    assert!(!html.contains("evil.example"));
+    assert!(!market_panels(&p, false).contains("data-move-list"));
 }

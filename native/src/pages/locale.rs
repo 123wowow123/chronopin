@@ -82,6 +82,68 @@ async fn dispatch(lang: &'static str, mut req: Request, next: Next) -> Response 
 pub(super) fn label<'a>(lang: &str, key: &'a str) -> &'a str {
     LABELS[lang][key].as_str().unwrap_or(key)
 }
+pub(super) fn script_labels(body: &str) -> String {
+    let Some(lang) = current().filter(|s| *s != "en") else {
+        return String::new();
+    };
+    let mut keys = vec![
+        "Saved.",
+        "Saving…",
+        "Thread",
+        "Turn off",
+        "None",
+        "Alert me",
+        "Save",
+        "Premium",
+        "Turn on notifications",
+        "Turn off notifications",
+        "points",
+        "Try again",
+        "Loading…",
+        "Source",
+        "Image",
+        "Link",
+        "Remove",
+        "Follow",
+        "Unfollow",
+        "Block",
+        "Unblock",
+        "Share",
+    ];
+    if body.contains("/assets/map-tools.js") {
+        keys.extend([
+            "Start",
+            "Finish",
+            "Compare",
+            "Before",
+            "After",
+            "Clear",
+            "Estimated",
+            "Measure distance",
+            "Finish measuring",
+            "Undo point",
+            "My location",
+            "Elevation",
+            "Search pins",
+            "Search listings",
+            "points",
+            "Finish drawing",
+            "Draw track",
+            "Image URL",
+            "Undo",
+            "Redo",
+            "Uploading image…",
+            "Save",
+            "Remove link",
+        ]);
+    }
+    let words = keys
+        .into_iter()
+        .filter_map(|key| LABELS[lang][key].as_str().map(|value| (key, value)))
+        .collect::<BTreeMap<_, _>>();
+    let json = serde_json::to_string(&words).expect("static labels");
+    format!(r#"<meta name="client-labels" content="{}">"#, esc(&json))
+}
 pub(super) fn selector() -> String {
     let lang = current().unwrap_or("en");
     let mut out = format!(
@@ -99,11 +161,12 @@ pub(super) fn selector() -> String {
 fn localize(lang: &str, html: &str) -> String {
     static LINKS: LazyLock<Regex> =
         LazyLock::new(|| Regex::new(r#" (href|action)="(/[^"]*)""#).unwrap());
+    // Only translate explicitly valued options to avoid changing submitted values.
     static TEXT: LazyLock<Regex> = LazyLock::new(|| {
-        Regex::new(r#"<(button|label|summary|legend|a|h1|h2|th)(?: [^>]*)?>([A-Za-z][A-Za-z ,?&/\-]{1,62})<"#).unwrap()
+        Regex::new(r#"<(?:(?:button|label|summary|legend|a|h1|h2|th|dt|strong data-new)(?: [^>]*)?|option value="[^"]*"(?: [^>]*)?|span class="(?:notice-type|axis)"|input type="checkbox"[^>]*)>( ?)([A-Za-z][A-Za-z ,?&./…'\-]{1,75}?)( ?)<"#).unwrap()
     });
     static ATTR: LazyLock<Regex> = LazyLock::new(|| {
-        Regex::new(r#"(aria-label|placeholder)="(Search pins|Search|Menu)""#).unwrap()
+        Regex::new(r#"(aria-label|placeholder)="([A-Za-z][A-Za-z ,?&./\-]{1,62})""#).unwrap()
     });
     let links = LINKS.replace_all(html, |c: &Captures| {
         let path = &c[2];
@@ -132,7 +195,10 @@ fn localize(lang: &str, html: &str) -> String {
         if translated == key {
             c[0].to_owned()
         } else {
-            c[0].replace(&format!(">{key}<"), &format!(">{}<", esc(translated)))
+            let start = c.get(2).unwrap().start() - c.get(0).unwrap().start();
+            let mut result = c[0].to_owned();
+            result.replace_range(start..start + key.len(), &esc(translated));
+            result
         }
     });
     let attrs = ATTR.replace_all(&text, |c: &Captures| {
@@ -167,8 +233,36 @@ mod tests {
     #[test]
     fn labels_and_internal_navigation() {
         for &(lang, _) in &LANGUAGES[1..] {
-            assert!(LABELS[lang].as_object().unwrap().len() >= 80);
+            assert!(LABELS[lang].as_object().unwrap().len() >= 310);
+            for key in [
+                "Timeline",
+                "Marketplace",
+                "My profile",
+                "Music",
+                "Cars",
+                "Travel",
+                "Create",
+                "About",
+                "Advertise",
+                "Mark all as read",
+                "Load chart",
+                "Draw track",
+                "Follow back",
+                "Search guide",
+            ] {
+                assert!(LABELS[lang][key].is_string(), "{lang} {key}");
+            }
         }
+        let controls = localize(
+            "es",
+            r#"<label><input type="checkbox" value="watch"> Watching</label><select><option>Map</option><option value="Map" selected>Map</option></select><label>From <input></label><span class="axis">Service</span><span>Service</span>"#,
+        );
+        assert!(!controls.contains(" Watching</label>"));
+        assert!(
+            controls.contains(r#"<option>Map</option><option value="Map" selected>Mapa</option>"#)
+        );
+        assert!(controls.contains("Desde <input>"));
+        assert!(controls.contains("Servicio</span><span>Service"));
         let es = localize(
             "es",
             r#"<html lang="en"><a href="/map">Map</a><form action="/api/users"></form><a href="//other.example">External</a><script src="/assets/timeline.js"></script>"#,

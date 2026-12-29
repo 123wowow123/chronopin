@@ -346,7 +346,7 @@ async fn restaurants(db: &Client, since: DateTime<Utc>) -> Result<Value> {
         .map(|(url, _)| *url)
         .collect::<Vec<_>>();
     let openings = rows(db, include_str!("regions.sql"), &[&names, &urls]).await?;
-    let specials=db.query(r#"SELECT "regionSlug",count(*) FROM "RestaurantSpecialVenue" WHERE enabled GROUP BY 1"#,&[]).await?.into_iter().map(|r|(r.get::<_,String>(0),r.get::<_,i64>(1))).collect::<BTreeMap<_,_>>();
+    let specials=db.query(r#"SELECT "regionSlug",count(*) FROM "RestaurantSpecialVenue" WHERE enabled AND "regionSlug" IS NOT NULL GROUP BY 1"#,&[]).await?.into_iter().map(|r|(r.get::<_,String>(0),r.get::<_,i64>(1))).collect::<BTreeMap<_,_>>();
     let mut output = vec![];
     for (slug, region) in &cities {
         let Some(name) = region.first() else { continue };

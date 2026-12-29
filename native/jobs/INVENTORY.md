@@ -1,6 +1,6 @@
 # Original command inventory
 
-Compared the 153 package commands from commit `6765693` with `jobs --help`. The jobs executable lists 247 command names, including 142 from the original package. See [behavior, options and limitations](README.md).
+Compared the 153 package commands from commit `6765693` with `jobs --help`. The jobs executable lists 249 command names, including 142 from the original package. See [behavior, options and limitations](README.md).
 
 ## Jobs commands covering the principal workflow (36)
 
@@ -36,8 +36,8 @@ The following names include consolidated batch workflows and new utilities. A co
 - `hardware:perf`
 - `hotels:expand-travel-shelves`, `hotels:prices`, `hotels:resort-reviews`, `hotels:resort-rubrics`, `hotels:seed-budget-friendly-resorts`
 - `industry:btos`, `industry:ornn-row`
-- `jobs:check-outlook`, `jobs:restore-credits`, `jobs:restore-series`, `jobs:thin-drafts`
-- `markets:contenders`, `markets:mirror-photos`, `markets:outcome-photos`, `markets:photo-gaps`, `markets:photo-ids`, `markets:photo-leads`
+- `jobs:check-outlook`, `jobs:restore-credits`, `jobs:restore-series`, `jobs:thin-drafts`, `jobs:tick`
+- `markets:contenders`, `markets:mirror-photos`, `markets:outcome-photos`, `markets:photo-batch`, `markets:photo-gaps`, `markets:photo-ids`, `markets:photo-leads`
 - `models:perf-tiles`, `models:personality`
 - `music:catalog`, `music:drafts`, `music:media`, `music:seed`, `music:wikis`
 - `people:autopilot`, `people:districts`, `people:full-profiles`, `people:holdings`, `people:ptr-probe`

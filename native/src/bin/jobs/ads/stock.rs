@@ -1,4 +1,53 @@
 use super::*;
+#[path = "../../../extra/shopping.rs"]
+mod shopping;
+fn movie_title(work: Option<&str>, pin: &str) -> Option<String> {
+    static YEAR: LazyLock<Regex> =
+        LazyLock::new(|| Regex::new(r"\s*\((?:19|20)\d{2}\)\s*$").unwrap());
+    static QUOTED: LazyLock<Regex> =
+        LazyLock::new(|| Regex::new(r#"['‘"“]([^'’"”]{2,})['’"”]"#).unwrap());
+    static EVENT: LazyLock<Regex> = LazyLock::new(|| {
+        Regex::new(r"(?i)\s+(?:(?:finally|officially)\s+)?(?:premieres?|releases?|is released|opens?|arrives?|launches?|debuts?|swings into|returns?|hits|comes to|streams|set for|gets|trailer|coming to|lands)\b").unwrap()
+    });
+    let value = work
+        .filter(|s| s.trim().chars().count() > 1)
+        .or_else(|| {
+            QUOTED
+                .captures(pin)
+                .and_then(|m| m.get(1).map(|m| m.as_str()))
+        })
+        .unwrap_or_else(|| {
+            EVENT
+                .find_iter(pin)
+                .last()
+                .map(|m| &pin[..m.start()])
+                .unwrap_or(pin)
+        });
+    let title = YEAR
+        .replace(value, "")
+        .split_whitespace()
+        .collect::<Vec<_>>()
+        .join(" ");
+    (title.chars().count() > 1).then_some(title)
+}
+#[test]
+fn exact_titles() {
+    assert_eq!(
+        movie_title(Some("Dune (2021)"), "x").as_deref(),
+        Some("Dune")
+    );
+    assert_eq!(
+        movie_title(None, "A Test Movie finally premieres in theaters").as_deref(),
+        Some("A Test Movie")
+    );
+    assert_eq!(
+        movie_title(None, "‘The Mountain’ trailer").as_deref(),
+        Some("The Mountain")
+    );
+    assert!(shopping::exact("The Mountain", "Mountain collectible"));
+    assert!(!shopping::exact("The Mountain", "Case for Mountain"));
+}
+
 use chrono::{Duration, NaiveDate, Utc};
 static DAYS: LazyLock<Value> =
     LazyLock::new(|| serde_json::from_str(include_str!("../../../api/holidays.json")).unwrap());
@@ -37,7 +86,7 @@ pub(super) async fn movies(
     limit: i64,
     max: usize,
 ) -> Result<Value> {
-    let rows=db.query(r#"SELECT p.id,p.title,coalesce(nullif(p."productName",''),p.title) FROM "Pin" p
+    let rows=db.query(r#"SELECT p.id,p.title,p."productName" FROM "Pin" p
  WHERE p."utcDeletedDateTime" IS NULL AND EXISTS (SELECT 1 FROM "PinTag" t WHERE t."pinId"=p.id AND t.kind='category' AND t.name='Movie')
  AND (SELECT count(*) FROM "PinAd" a WHERE a."pinId"=p.id AND a.status='ok')<2
  AND (CASE WHEN cardinality($2::int[])>0 THEN p.id=ANY($2) ELSE p."utcStartDateTime">=now()-interval '120 days' AND p."utcStartDateTime"<now()+interval '45 days' END)
@@ -45,17 +94,12 @@ pub(super) async fn movies(
     let reject = Regex::new(
         r"(?i)\b(blu-?ray|dvd|4k|digital|soundtrack|cd|vinyl|book|novel|paperback|hardcover|poster|sticker)\b",
     )?;
-    let suffix = Regex::new(
-        r"(?i)\s*(?:\(\d{4}\)|\s+(?:in theaters|theatrical release|movie release|premiere))$",
-    )?;
     let mut out = vec![];
     for row in rows {
         let id: i32 = row.get(0);
-        let title = suffix.replace(row.get(2), "");
-        if title.trim().is_empty() {
+        let Some(title) = movie_title(row.get(2), row.get(1)) else {
             continue;
-        }
-        let contains = Regex::new(&format!(r"(?i)\b{}\b", regex::escape(title.trim())))?;
+        };
         let mut added = vec![];
         let mut tried = HashSet::new();
         for kind in [
@@ -75,7 +119,7 @@ pub(super) async fn movies(
             if let Some(hit) = hits.iter().find(|h| {
                 reviewed(h, 4.3, 100)
                     && !reject.is_match(str_at(h, "title"))
-                    && contains.is_match(str_at(h, "title"))
+                    && shopping::exact(&title, str_at(h, "title"))
                     && !tried.contains(str_at(h, "asin"))
             }) {
                 let asin = str_at(hit, "asin");
