@@ -122,9 +122,12 @@ const USAGE: &str = r#"jobs <command> [options]
   events:earthquakes | events:storms | events:storm-imagery | events:gdacs | events:volcanoes [--fixtures DIR --out FILE] [--apply --base ORIGIN]
   restaurants:audit-guides | restaurants:backfill-media | restaurants:check-fallback | restaurants:dining-reviews | restaurants:import-guide
   restaurants:menu-reviews | restaurants:merge-guides | restaurants:repair-specials | restaurants:upload-dishes | restaurants:upload-pins | restaurants:upload-specials
+  activities:sync-fixes | places:geocode-missing | hotels:seed-budget-friendly-resorts | hotels:expand-travel-shelves
   hotels:resort-rubrics | hotels:resort-reviews
   power:epoch | power:backfill | power:campuses | power:seed | power:wikis [see native/jobs/POWER.md]
   power:titles | power:normalize | power:cooling | power:plant-shapes | power:site-shapes | power:export [--ids IDS --file FILE --out FILE --apply]
+  construction:status | construction:research | construction:power | construction:dams
+  construction:estimates | construction:timelines | construction:media | power:nuclear [--manifest FILE --ids IDS --out NEW_FILE]
   construction:titles | construction:apply [--file FILE --apply]
   jobs:restore-series | jobs:restore-credits | jobs:thin-drafts --file FILE --ids IDS [--apply]
   products:batch --batch KEY [--user-id ID --limit N --out FILE --apply]
@@ -534,7 +537,10 @@ async fn run() -> Result<()> {
         "restaurants:specials:seed" | "restaurants:special-pins" => {
             restaurants::specials(&mut db, &root, command, args).await?
         }
-        c if c.starts_with("restaurants:") || c.starts_with("hotels:") => {
+        c if matches!(c, "activities:sync-fixes" | "places:geocode-missing")
+            || c.starts_with("restaurants:")
+            || c.starts_with("hotels:") =>
+        {
             hospitality::run(&mut db, &root, command, args).await?
         }
         "activities:seed" => activities::run(&mut db, &root, args).await?,
