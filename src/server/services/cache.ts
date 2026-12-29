@@ -1,6 +1,7 @@
 // Cache tags for server-rendered pages. Route handlers that change pins call
 // these so the next visitor (and crawler) sees the change.
 
+import { invalidatePublicPages } from './timelineCache';
 import { revalidateTag } from 'next/cache';
 import { DEFAULT_MULTILINGUAL, type OtherLocale } from '@/lib/multilingual';
 import { getMultilingual } from '../model/appSetting';
@@ -62,6 +63,7 @@ export async function offeredLocales(): Promise<OtherLocale[]> {
 // After the admin setting changes: the proxy follows at once, and the cached
 // pages and sitemap drop (or gain) languages.
 export function setOfferedLocales(locales: OtherLocale[]) {
+  invalidatePublicPages();
   Object.assign(multilingualCache(), { locales, expires: Date.now() + MULTILINGUAL_TTL_MS, inflight: undefined });
   revalidateTag(TAGS.timeline, { expire: 0 });
   revalidateTag(TAGS.sitemap, { expire: 0 });
@@ -77,6 +79,7 @@ const safeRevalidateTag = (tag: string, options?: any) => {
 // made (and the new slug agrees with the proxy's). Lists of pins can be a
 // moment stale.
 export function invalidatePin(id: number | string) {
+  invalidatePublicPages();
   const numId = Number(id);
   pinPathCache().delete(numId);
   (globalThis as unknown as { __chronopinPinSourceHashes?: Map<number, unknown> }).__chronopinPinSourceHashes?.delete(numId);
@@ -97,12 +100,14 @@ export function expirePinPage(id: number | string) {
 }
 
 export function invalidateTimeline() {
+  invalidatePublicPages();
   safeRevalidateTag(TAGS.timeline, 'max');
 }
 
 // A setting that changes which pins every timeline page holds: expire at once,
 // so the admin sees the effect on their next load rather than after a stale one.
 export function expireTimeline() {
+  invalidatePublicPages();
   revalidateTag(TAGS.timeline, { expire: 0 });
 }
 

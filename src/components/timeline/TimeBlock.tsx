@@ -6,6 +6,7 @@ import { Fragment, useLayoutEffect, useRef, useSyncExternalStore } from 'react';
 import { BAG_LIMIT, BAG_LIMIT_PHONE, marketCapWeight, marketImpactWeight, sampleBag } from '@/lib/bagSample';
 import { useDayNews } from '@/lib/client/dayNews';
 import { leaveTimelineForDay } from '@/lib/client/dayReturn';
+import { useCardWindow } from '@/lib/client/cardWindow';
 import { useImpression } from '@/lib/client/impressions';
 import { stackDuplicates, type PinStack } from '@/lib/duplicates';
 import { formatDayKey, lunarDate, monthDayOf, moonPhase, timespan, weekdayPlanet } from '@/lib/format';
@@ -231,8 +232,10 @@ export function TimeBlock({
   const unloaded = Math.max(0, (dayTotal ?? 0) - bag.pins.length);
   // What "View all" would still add to a day of this many columns.
   const leftOut = (columns: number) => stacks.length + unloaded - Math.min(shown.length, 2 * columns);
-  // The link goes at the first width wide enough to leave nothing out.
-  const hiddenFrom = leftOut(2) === 0 ? 'sm:hidden' : (WIDE_COLUMNS.find((_, i) => leftOut(3 + i) === 0)?.hide ?? '');
+  // Until hydration only two tracks exist. Keep the day link available
+  // even on wide displays when scripts are off or still loading.
+  const tracks = useDayTracks();
+  const hiddenFrom = leftOut(2) === 0 ? 'sm:hidden' : (WIDE_COLUMNS.find((_, i) => 3 + i <= tracks && leftOut(3 + i) === 0)?.hide ?? '');
   // Pins the day gained since this browser last saw it, for the "View all"
   // pill's badge. Counted raw (duplicates too), which reads the same whether
   // the day is loaded whole or only counted.
@@ -327,7 +330,7 @@ export function TimeBlock({
 
       {bag.pins.length ? (
         <>
-          <PinColumns cards={cards} ranks={shown.map((s) => s.rank)} lift={shown.map((s) => marketCapWeight(s.stack.pin.companyMarketCap) * marketImpactWeight(s.stack.pin.marketImpact))} whole={!sample} />
+          <PinColumns tracks={tracks} cards={cards} ranks={shown.map((s) => s.rank)} lift={shown.map((s) => marketCapWeight(s.stack.pin.companyMarketCap) * marketImpactWeight(s.stack.pin.marketImpact))} whole={!sample} />
           {sample && leftOut(1) > 0 && daySearchHref ? (
             <ShowMore href={daySearchHref(bag.day)} total={stacks.length + unloaded} fresh={fresh} hiddenFrom={hiddenFrom} />
           ) : null}
@@ -369,8 +372,7 @@ export function TimeBlock({
 // Within those first four, a large-cap company's card (`lift`, its market-cap
 // weight) goes ahead of the date order, biggest first: top-left is the biggest
 // name. Phones keep date order through each card's `order`.
-function PinColumns({ cards, ranks, lift, whole }: { cards: React.ReactElement[]; ranks: number[]; lift: number[]; whole: boolean }) {
-  const tracks = useDayTracks(whole);
+function PinColumns({ cards, ranks, lift, whole, tracks }: { tracks: number; cards: React.ReactElement[]; ranks: number[]; lift: number[]; whole: boolean }) {
   const byRank = (from: number, to: number) => cards.filter((_, i) => ranks[i] >= from && ranks[i] < to);
   const first = whole ? cards : cards.map((c, i) => ({ c, i })).filter(({ i }) => ranks[i] >= 0 && ranks[i] < BAG_LIMIT).sort((a, b) => lift[b.i] - lift[a.i]).map(({ c }) => c);
   const perTrack = whole ? tracks : 2;
@@ -383,6 +385,7 @@ function PinColumns({ cards, ranks, lift, whole }: { cards: React.ReactElement[]
         </div>
       ))}
       {WIDE_COLUMNS.map(({ column }, i) => {
+        if (2 + i >= tracks) return null;
         const held = wide(i);
         return held.length ? (
           <div key={column} className={`hidden ${cardColumn} ${column}`}>
@@ -402,16 +405,15 @@ function subscribeTracks(listener: () => void) {
   };
 }
 
-const noSubscribe = () => () => {};
 const twoTracks = () => 2;
 const readTracks = () => 2 + WIDE_COLUMNS.filter(({ query }) => window.matchMedia(query).matches).length;
 
 // How many tracks a day has at this window width (2 from sm up to 3xl; below
 // sm the two dissolve into one list anyway). The server cannot know the
 // window, so it deals a whole day into two and the rest follow on hydration;
-// a sampled day places its cards by rank and never asks.
-function useDayTracks(whole: boolean) {
-  return useSyncExternalStore(whole ? subscribeTracks : noSubscribe, whole ? readTracks : twoTracks, twoTracks);
+// a sampled day mounts the extra ranked columns at the same breakpoints.
+function useDayTracks() {
+  return useSyncExternalStore(subscribeTracks, readTracks, twoTracks);
 }
 
 // One card of a day, stacked over its duplicates if it has any. Only the
@@ -441,11 +443,12 @@ function DayCard({
   useImpression(ref, pin.id, counted);
   // By someone the reader blocked, or a pin they are not interested in.
   const leftOut = useLeftOut()(pin);
+  const height = useCardWindow(ref, counted && !leftOut);
   if (leftOut) return null;
   const card = <PinCard pin={pin} serverTimeZone={serverTimeZone} priority={priority} dimPredicted={dimPredicted} />;
   return (
-    <div ref={ref} id={anchor ? `pin-${pin.id}` : undefined} data-start={pin.utcStartDateTime} role="listitem" className={`mb-2.5 ${className}`} style={{ order }}>
-      {hidden.length ? (
+    <div ref={ref} id={anchor ? `pin-${pin.id}` : undefined} data-start={pin.utcStartDateTime} role="listitem" className={`mb-2.5 ${className}`} style={{ order, height: height ?? undefined }} aria-label={height != null ? pin.title : undefined}>
+      {height != null ? null : hidden.length ? (
         <DuplicateStack pin={pin} hiddenCount={hidden.length}>
           {card}
         </DuplicateStack>

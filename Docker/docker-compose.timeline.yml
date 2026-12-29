@@ -1,0 +1,21 @@
+# One sidecar per Redis instance, shared by both web slots.
+services:
+  timeline-redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--save", "", "--appendonly", "no", "--maxmemory", "96mb", "--maxmemory-policy", "allkeys-lru"]
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 2s
+      retries: 10
+
+  timeline-cache:
+    build: ./timeline
+    image: ${TIMELINE_IMAGE:-chronopin-timeline:local}
+    environment:
+      REDIS_URL: redis://timeline-redis:6379/
+    depends_on:
+      timeline-redis:
+        condition: service_healthy
+    restart: unless-stopped

@@ -1,8 +1,9 @@
+import { publicPage, sharedPage } from '@/server/services/timelineCache';
 import { requestTimeZone } from '@/server/viewer';
 import type { NextRequest } from 'next/server';
 import { getUser, requireUser } from '@/server/auth';
 import { requireVerifiedEmail } from '@/server/emailVerification';
-import { json, paginationHeaders, paginationLink, readJson, route } from '@/server/http';
+import { json, publicOrigin, paginationHeaders, paginationLink, readJson, route } from '@/server/http';
 import { createPin } from '@/server/services/createPin';
 import { getPins } from '@/server/services/timeline';
 import { linkParams, resolveCreatedSince } from '@/server/util/createdFilter';
@@ -17,17 +18,29 @@ export const GET = route(async (request: NextRequest) => {
     created_within: query.get('created_within'),
   });
 
-  const pins = await getPins({
-    userId: user?.id ?? 0,
-    fromDateTime: query.get('from_date_time'),
-    lastPinId: Number(query.get('last_pin_id')) || 0,
-    onlyFavorites: !!query.get('hasFavorite'),
-    createdSince,
-    timeZone: requestTimeZone(request),
-  });
+  const timeZone = requestTimeZone(request);
+  const load = async () => {
+    const pins = await getPins({
+      userId: user?.id ?? 0,
+      fromDateTime: query.get('from_date_time'),
+      lastPinId: Number(query.get('last_pin_id')) || 0,
+      onlyFavorites: !!query.get('hasFavorite'),
+      createdSince,
+      timeZone,
+    });
 
-  const link = paginationLink(request, pins, linkParams(createdSince));
-  return json(pins, 200, paginationHeaders(link, pins.queryCount));
+    const link = paginationLink(request, pins, linkParams(createdSince));
+    return json(pins, 200, paginationHeaders(link, pins.queryCount));
+  };
+  if (!sharedPage({
+    signedIn: !!user,
+    favorites: !!query.get('hasFavorite'),
+    nearby: query.has('near'),
+    relativeWindow: !!query.get('created_within'),
+  })) return load();
+  return publicPage([publicOrigin(request), request.nextUrl.pathname, timeZone,
+    query.get('from_date_time'), query.get('last_pin_id'), createdSince?.toISOString(),
+  ], load);
 });
 
 // Creates a pin authored by the signed-in user. Besides the pin's own fields

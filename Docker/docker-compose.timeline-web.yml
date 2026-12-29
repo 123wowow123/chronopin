@@ -1,0 +1,12 @@
+# Overlay on docker-compose.prod.yml and docker-compose.timeline.yml.
+# The web slots can run independently if the sidecar is unavailable.
+services:
+  app:
+    environment:
+      TIMELINE_CACHE_URL: http://timeline-cache:7080
+  app-next:
+    environment:
+      TIMELINE_CACHE_URL: http://timeline-cache:7080
+  tools:
+    environment:
+      TIMELINE_CACHE_URL: http://timeline-cache:7080

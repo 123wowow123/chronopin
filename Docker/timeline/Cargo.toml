@@ -1,0 +1,10 @@
+[package]
+name = "timeline-cache"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+axum = "0.8"
+redis = { version = "0.32", features = ["tokio-comp", "connection-manager"] }
+tokio = { version = "1", features = ["macros", "rt-multi-thread"] }
+lz4_flex = "0.12"

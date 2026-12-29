@@ -1,7 +1,8 @@
+import { publicPage, sharedPage } from '@/server/services/timelineCache';
 import { requestTimeZone } from '@/server/viewer';
 import type { NextRequest } from 'next/server';
 import { getUser } from '@/server/auth';
-import { json, paginationHeaders, paginationLink, route } from '@/server/http';
+import { json, publicOrigin, paginationHeaders, paginationLink, route } from '@/server/http';
 import { getTimeline } from '@/server/services/timeline';
 import { linkParams, resolveCreatedSince } from '@/server/util/createdFilter';
 import { nearLinkParams, resolveNear } from '@/server/util/nearFilter';
@@ -27,20 +28,33 @@ export const GET = route(async (request: NextRequest) => {
   const aroundAt = query.get('around');
   const around = aroundAt && !Number.isNaN(Date.parse(aroundAt)) ? { dateTime: aroundAt, pinId: 0 } : null;
 
-  const pins = await getTimeline({
-    userId: user?.id ?? 0,
-    fromDateTime: query.get('from_date_time'),
-    around,
-    lastPinId: Number(query.get('last_pin_id')) || 0,
-    onlyFavorites: !!query.get('hasFavorite'),
-    createdSince,
-    timeZone: requestTimeZone(request),
-    near,
-  });
+  const timeZone = requestTimeZone(request);
+  const locale = requestLocale(request);
+  const load = async () => {
+    const pins = await getTimeline({
+      userId: user?.id ?? 0,
+      fromDateTime: query.get('from_date_time'),
+      around,
+      lastPinId: Number(query.get('last_pin_id')) || 0,
+      onlyFavorites: !!query.get('hasFavorite'),
+      createdSince,
+      timeZone,
+      near,
+    });
 
-  const link = paginationLink(request, pins, { ...linkParams(createdSince), ...nearLinkParams(near) });
-  // In the page's language (?lang=), like the server-rendered first page.
-  const body = toJson<{ pins: PinJson[] }>(pins);
-  await localizePins(body.pins, requestLocale(request));
-  return json(body, 200, paginationHeaders(link, pins.queryCount));
+    const link = paginationLink(request, pins, { ...linkParams(createdSince), ...nearLinkParams(near) });
+    // In the page's language (?lang=), like the server-rendered first page.
+    const body = toJson<{ pins: PinJson[] }>(pins);
+    await localizePins(body.pins, locale);
+    return json(body, 200, paginationHeaders(link, pins.queryCount));
+  };
+  if (!sharedPage({
+    signedIn: !!user,
+    favorites: !!query.get('hasFavorite'),
+    nearby: !!near,
+    relativeWindow: !!query.get('created_within'),
+  })) return load();
+  return publicPage([publicOrigin(request), request.nextUrl.pathname, timeZone, locale,
+    query.get('from_date_time'), query.get('last_pin_id'), createdSince?.toISOString(), around,
+  ], load);
 });
