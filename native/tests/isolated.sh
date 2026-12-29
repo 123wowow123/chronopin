@@ -32,7 +32,13 @@ case "${OFFLINE_BUILD:-0}" in
   1) network=none; setup='export CARGO_NET_OFFLINE=true' ;;
   *) echo "Use OFFLINE_BUILD=0 or OFFLINE_BUILD=1" >&2; exit 1 ;;
 esac
-build "$network" "$setup"' && cargo test $PROFILE_FLAGS --locked --bins && cargo build $PROFILE_FLAGS --locked --bins && cargo test $PROFILE_FLAGS --locked --test roundtrip --test pages --test extra_alerts --test billing --no-run'
+# The container invokes sh -ec, so a failed command stops the build.
+build "$network" "$setup"'
+  cargo test $PROFILE_FLAGS --locked --bins
+  cargo build $PROFILE_FLAGS --locked --bins
+  cargo test $PROFILE_FLAGS --locked \
+    --test roundtrip --test pages --test extra_alerts --test billing --no-run
+'
 docker network create --internal "$name" >/dev/null
 trap cleanup EXIT
 trap 'exit 1' INT TERM
@@ -53,17 +59,28 @@ done
 docker run --rm --network "$name" -e DATABASE_URL -v "$PWD:/repo:ro" -w /repo \
   -v "$volume:/build:ro" alpine $bin/jobs create:db
 docker run -d --name "$name-web" --network "$name" --network-alias cp-test-web \
-  -e DATABASE_URL -e SESSION_SECRET -e STRIPE_WEBHOOK_SECRET=test-events-only -e APPLE_ID=test.chronopin.web -e APPLE_TEAM_ID=test-only -e APPLE_KEY_ID=test-only -e APPLE_KEY=offline-only -e CHRONOPIN_OFFLINE=1 -e BIND=0.0.0.0:3080 -e SITE_URL=http://cp-test-web:3080 \
-  -e CHRONOPIN_ROOT=/repo -v "$PWD/public:/repo/public:ro" -v "$PWD/src/server/data:/repo/src/server/data:ro" -v "$volume:/build:ro" alpine $bin/chronopin >/dev/null
+  -e DATABASE_URL -e SESSION_SECRET -e STRIPE_WEBHOOK_SECRET=test-events-only \
+  -e APPLE_ID=test.chronopin.web -e APPLE_TEAM_ID=test-only \
+  -e APPLE_KEY_ID=test-only -e APPLE_KEY=offline-only \
+  -e CHRONOPIN_OFFLINE=1 -e BIND=0.0.0.0:3080 -e SITE_URL=http://cp-test-web:3080 \
+  -e CHRONOPIN_ROOT=/repo -v "$PWD/public:/repo/public:ro" \
+  -v "$PWD/src/server/data:/repo/src/server/data:ro" -v "$volume:/build:ro" \
+  alpine "$bin/chronopin" >/dev/null
 docker exec -i "$name-web" sh -s -- "$bin/chronopin" < native/tests/replicas.sh
 # Keep all OAuth test credentials ephemeral and limited to the isolated test runner.
 APPLE_KEY=$(openssl genpkey -algorithm EC -pkeyopt ec_paramgen_curve:P-256)
 REDIS_URL=redis://cp-rust-test-redis:6379/0
 export APPLE_KEY REDIS_URL
-build "$name" 'set -e
-cargo test --offline --locked $PROFILE_FLAGS --bin chronopin -- shared_auth_cycle pool_saturation_cycle fragment_cache_cycle --ignored
-APPLE_ID=test.chronopin.web APPLE_KEY_ID=fixture APPLE_TEAM_ID=fixture cargo test --offline --locked $PROFILE_FLAGS --bin chronopin apple_provider_cycle -- --ignored
-cargo test --offline --locked $PROFILE_FLAGS --bin jobs sql_cycle -- --ignored && cargo test --offline --locked $PROFILE_FLAGS --bin chronopin apple_account_cycle -- --ignored && cargo test --offline --locked $PROFILE_FLAGS --test roundtrip --test pages --test extra_alerts --test billing -- --ignored' || {
+build "$name" '
+  cargo test --offline --locked $PROFILE_FLAGS --bin chronopin -- \
+    shared_auth_cycle pool_saturation_cycle fragment_cache_cycle --ignored
+  APPLE_ID=test.chronopin.web APPLE_KEY_ID=fixture APPLE_TEAM_ID=fixture \
+    cargo test --offline --locked $PROFILE_FLAGS --bin chronopin apple_provider_cycle -- --ignored
+  cargo test --offline --locked $PROFILE_FLAGS --bin jobs sql_cycle -- --ignored
+  cargo test --offline --locked $PROFILE_FLAGS --bin chronopin apple_account_cycle -- --ignored
+  cargo test --offline --locked $PROFILE_FLAGS \
+    --test roundtrip --test pages --test extra_alerts --test billing -- --ignored
+' || {
   docker logs "$name-web"
   exit 1
 }

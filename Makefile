@@ -14,7 +14,6 @@ image: check-source
 browser:
 	RUN_BROWSER_BENCH=1 sh native/tests/image.sh
 
-
 smoke:
 	sh native/tests/image.sh
 

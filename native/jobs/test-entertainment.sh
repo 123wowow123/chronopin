@@ -3,41 +3,9 @@
 # Provide a compiled jobs executable via JOBS_BINARY or the named Cargo volume.
 set -eu
 cd "$(dirname "$0")/../.."
-name=cp-media-test-$$
-db=$name-db
-if [ -n "${JOBS_BINARY:-}" ]; then
-    binary=$JOBS_BINARY:/jobs:ro
-    exe=/jobs
-else
-    binary=${CARGO_VOLUME:-cp-native-build}:/build:ro
-    exe=${JOBS_EXE:-/build/target/release/jobs}
-fi
-cleanup(){
-    docker rm -f "$name-cli" "$db" >/dev/null 2>&1 || :
-    docker network rm "$name" >/dev/null 2>&1 || :
-    docker volume rm "$name" >/dev/null 2>&1 || :
-}
-docker network create --internal "$name" >/dev/null
-trap cleanup EXIT
-trap 'exit 1' INT TERM
-docker volume create "$name" >/dev/null
-docker run -d --rm --name "$db" --network "$name" --tmpfs /var/lib/postgresql/data:rw,size=768m \
-    -e POSTGRES_DB=test -e POSTGRES_HOST_AUTH_METHOD=trust chronopin-postgis:17 >/dev/null
-n=0
-until docker exec "$db" pg_isready -h 127.0.0.1 -U postgres -d test >/dev/null 2>&1; do
-    n=$((n+1))
-    [ "$n" -lt 60 ] || exit 1
-    sleep 1
-done
-sql(){ docker exec -i "$db" psql -v ON_ERROR_STOP=1 -U postgres -d test -At "$@"; }
-docker run --rm -d --name "$name-cli" --network "$name" -v "$binary" \
-      -v "$PWD/scripts/industry:/repo/scripts/industry:ro" \
-      -v "$PWD/scripts/db/schema:/repo/scripts/db/schema:ro" \
-      -v "$PWD/src/server/data:/repo/src/server/data:ro" \
-      -v "$name:/fixtures" -w /repo -e "DATABASE_URL=postgres://postgres@$db/test" \
-      -e CHRONOPIN_OFFLINE=1 -e SESSION_SECRET=test-secret-never-deployed -e "JOBS_REAL_BINARY=$exe" -e RUN=/fixtures/test-jobs alpine sleep infinity >/dev/null
-. native/jobs/test-recorder.sh
-cli(){ docker exec -i "$name-cli" sh -eu; }
+. native/jobs/test-stack.sh
+start_jobs_stack media
+
 cli <<'SCRIPT'
 "$RUN" create:db
 SCRIPT

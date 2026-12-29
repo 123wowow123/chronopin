@@ -76,7 +76,7 @@ Apply migrations with `jobs create:db` before starting the new web service. Migr
 | Signup per client address | 15 | 60 minutes |
 | Verification resend per account | 1 | 1 minute |
 
-When proxying, set CHRONOPIN_TRUSTED_PROXIES to the comma-separated IP addresses of the proxies that append the client address to X-Forwarded-For. The app processes the chain from the peer backwards to the first untrusted hop. With an empty list the TCP peer determines the address. All visitors behind an unconfigured proxy will share its address limit.
+When proxying, set CHRONOPIN_TRUSTED_PROXIES to the comma-separated IP addresses of the proxies that append the client address to X-Forwarded-For. Each process reads this list once. Restart the web service after changing it. The app processes the chain from the peer backwards to the first untrusted hop. With an empty list the TCP peer determines the address. All visitors behind an unconfigured proxy will share its address limit.
 
 ### Pool settings
 
@@ -94,14 +94,15 @@ The `/og/site` and `/og/pin/{id}` handlers render 1200 × 630 JPEGs using IBM Pl
 
 ## Verification
 
+Run `make test` from the repository root. It checks the source tree, builds the PostGIS image and runs the Rust tests, isolated HTTP checks and both job suites. The default build profile is `release`. To run all suites against a development build with cached dependencies, use the following command.
+
 ```sh
-docker build -t chronopin-postgis:17 Docker/postgis
-sh native/tests/isolated.sh
-sh native/jobs/test-suite.sh
-sh native/bench/run.sh
+PROFILE=dev OFFLINE_BUILD=1 make test
 ```
 
-With an existing dev build cache, use `PROFILE=dev OFFLINE_BUILD=1 sh native/tests/isolated.sh` to avoid installing packages or downloading crates. The first test script builds the Rust executables, runs unit tests and creates a fresh private database for the HTTP test. It keeps Cargo artifacts in the cp-native-build volume for the other scripts. Use separate CARGO_VOLUME names for simultaneous builds. The scale test temporarily uses several GiB. Other tests use a populated local database and specific fixture IDs. See [public API checks](tests/public-api.md), [browser checks](PAGES.md) and [benchmark methodology](bench/README.md).
+The Rust build and test runner reuses the `cp-native-build` Docker volume. Set a different `CARGO_VOLUME` for concurrent builds. To rerun just the job suites with the same development executables, use `PROFILE=dev sh native/jobs/test-suite.sh`. Both suites use the selected profile unless you specify an executable with `JOBS_BINARY` or override its location in the build volume with `JOBS_EXE` or `JOBS_BUILD_TARGET`.
+
+Run `make benchmark` separately. The scale test temporarily uses several GiB. Some additional tests need a populated local database and specific fixture IDs. See [public API checks](tests/public-api.md), [browser checks](PAGES.md) and [benchmark methodology](bench/README.md).
 
 For a route inventory, run the following in a source checkout. The first command reproduces the checked-in manifest for the original reference revision. The second checks the actual Axum matcher without calling database handlers. It strips Next route groups and the language prefix, normalizes dynamic parameters and prints each matched and missing path. The method manifest also checks HTTP verbs. The two JPEG routes originally declared in route.tsx, robots, the manifest and the sitemaps have separate HTTP tests. Registration alone cannot verify localization, permissions or feature parity.
 

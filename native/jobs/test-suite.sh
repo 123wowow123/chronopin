@@ -8,7 +8,7 @@ reports=$(mktemp -d .scrape/job-checks.XXXXXXXX)
 trap 'rm -f "$reports/core" "$reports/media" "$reports/help" "$reports/expected" "$reports/seen" "$reports/missing"; rmdir "$reports"' EXIT
 trap 'exit 1' INT TERM
 JOB_RUN_REPORT=$reports/core JOB_HELP_REPORT=$reports/help sh native/jobs/test.sh
-JOB_RUN_REPORT=$reports/media JOBS_EXE=/build/${JOBS_BUILD_TARGET:-target/release}/jobs sh native/jobs/test-entertainment.sh
+JOB_RUN_REPORT=$reports/media sh native/jobs/test-entertainment.sh
 tr -cs 'a-zA-Z0-9_:-' '\n' <"$reports/help" | grep -E '^([a-z][a-z0-9_-]*(:[a-z][a-z0-9_-]*)+|warm|earthquakes)$' | sort -u >"$reports/expected"
 cat "$reports/core" "$reports/media" | sort -u >"$reports/seen"
 # This authenticated job runs separately in the page integration test.
