@@ -22,6 +22,7 @@ window.fetch=async(url,options)=>{
     subscriptions.push({url,pins:JSON.parse(options.body).pins});
     return new Response(null,{status:204});
   }
+  if(url==='/api/pins/123/model-chart')return Response.json({pinned:'alpha',points:[{name:'Alpha',key:'alpha',price:0.4,elo:1347,year:2026}]});
   if(url==='/api/push')return Response.json({publicKey:'dGVzdA'});
   if(url==='/api/push/subscription'){
     push=options.method==='POST';return new Response(null,{status:204});

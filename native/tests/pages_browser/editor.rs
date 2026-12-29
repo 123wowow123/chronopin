@@ -26,7 +26,7 @@ fn edit_and_preview() {
     doc.push_str(
         &analytics::render(
             &serde_json::json!({"id":123,"series":[{}]}),
-            &serde_json::Value::Null,
+            &serde_json::json!({"analytics":{"comparison":[{"name":"Sample","pinId":123,"date":"2025-01-02","params":7,"days":2},{"name":"Peer","pinId":124,"date":"2026-01-02","params":21,"days":10}]}}),
         )
         .replace("<script defer src=", "<script type='text/plain' data-src="),
     );

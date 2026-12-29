@@ -90,3 +90,101 @@
     bind(row.querySelector('[data-prices]'),'/api/stocks/'+encodeURIComponent(row.dataset.price),row.dataset.price);
   }
 })();
+
+(()=>{
+  const box=document.querySelector('[data-model-pin]');
+  if(!box)return;
+  const pin=Number(box.dataset.modelPin),saved=JSON.parse(box.dataset.models);
+  const [metric,year]=box.querySelectorAll('select'),log=box.querySelector('input');
+  const load=box.querySelector('button'),plot=box.querySelector('[data-graph]'),info=box.querySelector('output');
+  const modes=[
+    ['params','Parameters (billions)',''],['compute','Training compute (FLOP)',''],['days','Training days',''],
+    ['elo','Cost vs. quality (Arena Elo)','model-chart'],['eci','Epoch capabilities index','eci-chart'],
+    ['params','IKP parameter estimates (billions)','param-chart'],
+    ['p80','METR 80% (minutes)','time-horizon'],['p50','METR 50% (minutes)','time-horizon']
+  ].filter(([key,,api])=>api||saved.some(p=>Number.isFinite(p[key])));
+  modes.forEach(([,name],i)=>metric.add(new Option(name,i)));
+  const cache=new Map([['',{points:saved}]]);
+  const fmt=v=>Number(v.toPrecision(4)).toString();
+  function draw(reset=false){
+    const [key,name,api]=modes[metric.value];
+    const data=cache.get(api),cost=key==='elo';
+    plot.replaceChildren();info.textContent='';
+    year.hidden=!data;load.hidden=!!data;
+    if(!data)return;
+    const all=data.points.map(p=>{
+      const v=p[key];
+      const x=cost?p.price:Date.parse(p.date);
+      const y=v?.minutes??v;
+      return {p,x,y,yr:cost?p.year:p.date?.slice(0,4),own:p.pinId===pin||p.key!=null&&(p.key===data.pinned||data.also?.includes(p.key))};
+    }).filter(q=>Number.isFinite(q.x)&&Number.isFinite(q.y)&&(!log.checked||(cost?q.x:q.y)>0));
+    if(reset){
+      year.replaceChildren(new Option('All years',''));
+      for(const y of Array.from(new Set(all.map(q=>String(q.yr)))).sort().reverse())year.add(new Option(y,y));
+    }
+    const rows=all.filter(q=>!year.value||String(q.yr)===year.value).sort((a,b)=>Number(!!a.own)-Number(!!b.own)||a.x-b.x);
+    if(!rows.length){info.textContent='No comparable data.';return;}
+    const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
+    svg.setAttribute('viewBox','0 0 600 312');svg.setAttribute('aria-label',name);
+    function add(tag,attrs,text){
+      const node=document.createElementNS(svg.namespaceURI,tag);
+      for(const [k,v] of Object.entries(attrs))node.setAttribute(k,v);
+      if(text)node.textContent=text;
+      svg.append(node);return node;
+    }
+    function axis(key,start,end,logged,format){
+      const f=logged?Math.log10:v=>v,vals=rows.map(q=>f(q[key]));
+      const min=Math.min(...vals),max=Math.max(...vals);
+      for(let i=0;i<=4;i++){
+        if(min===max&&i!==2)continue;
+        const at=start+i*(end-start)/4,val=min+i*(max-min)/4;
+        if(key==='y')add('line',{x1:85,x2:552,y1:at,y2:at,stroke:'currentColor',opacity:.15});
+        add('text',{x:key==='x'?at:78,y:key==='x'?281:at+4,'text-anchor':key==='x'?'middle':'end',fill:'currentColor','font-size':13},format(logged?10**val:val));
+      }
+      return n=>max===min?(start+end)/2:start+(end-start)*(f(n)-min)/(max-min);
+    }
+    const x=axis('x',85,552,log.checked&&cost,v=>cost?'$'+fmt(v):new Date(v).toISOString().slice(0,7));
+    const y=axis('y',260,18,log.checked&&!cost,fmt);
+    const unit=data.kind==='video'?'USD per second':'USD per million tokens';
+    add('text',{x:315,y:306,'text-anchor':'middle',fill:'currentColor','font-size':13},cost?unit:'Release date');
+    const picker=document.createElement('select');picker.setAttribute('aria-label','Model');
+    let active;
+    function show(i){
+      const {p,y,yr}=rows[i],range=p[key]?.minutes?p[key]:p;
+      const bounds=Number.isFinite(range.low)&&Number.isFinite(range.high)?fmt(range.low)+'–'+fmt(range.high):'';
+      info.textContent=[p.name,p.organization,cost?yr:p.date,fmt(y),bounds,cost?fmt(p.price)+' '+unit:p.basis,p.frontier?'Frontier':''].filter(Boolean).join(' · ');
+      if(p.pinId&&p.pinId!==pin&&Number.isInteger(p.pinId)){
+        const a=document.createElement('a');a.href=pagePath('/pin/'+p.pinId);a.textContent='View pin';info.append(' · ',a);
+      }
+      active?.setAttribute('stroke','none');active=rows[i].circle;active.setAttribute('stroke','currentColor');
+      picker.value=String(i);
+    }
+    rows.forEach(({p,x:u,y:v,own},i)=>{
+      const color=own?'#e3565e':p.frontier?'#17a287':'var(--link)';
+      const circle=add('circle',{cx:x(u),cy:y(v),r:own?7:4,fill:color,'stroke-width':2});
+      rows[i].circle=circle;
+      circle.onpointerenter=circle.onclick=()=>show(i);
+      picker.add(new Option(p.name+(own?' ★':''),i));
+    });
+    picker.onchange=()=>show(Number(picker.value));
+    plot.append(svg,picker);
+    show(Math.max(0,rows.findIndex(q=>q.own)));
+  }
+  load.onclick=async()=>{
+    const api=modes[metric.value][2];
+    load.disabled=true;
+    try{
+      const res=await fetch('/api/pins/'+pin+'/'+api,{mode:'same-origin'});
+      if(!res.ok||res.status===204)throw Error();
+      const data=await res.json();
+      if(!Array.isArray(data.points))throw Error();
+      cache.set(api,data);
+      if(api===modes[metric.value][2])draw(true);
+    }catch{if(api===modes[metric.value][2])info.textContent='Data unavailable.';}
+    finally{load.disabled=false;}
+  };
+  metric.onchange=()=>draw(true);
+  log.onchange=()=>draw(true);
+  year.onchange=()=>draw();
+  draw(true);
+})();

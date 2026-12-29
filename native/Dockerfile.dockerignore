@@ -32,3 +32,5 @@ public/**/*.mts
 !docs/research/nuclear-restart-threads-2026-10-24.json
 !scripts/boundaries/research-pin-wikis-2026-10-25.json
 !scripts/boundaries/us-redraw-sources-2026-10-25.json
+!scripts/hotels/travel-expansion-*.json
+!docs/restaurant-san-diego-specials-repair-2026-10-29.json

@@ -4,6 +4,14 @@
   const form=find('[data-request=pin]'),body=find('.rich-body');
   const click=(i,y,x)=>maps[i].fire('click',{latlng:L.latLng(y,x)});
   try{
+    check(document.querySelectorAll('[data-graph] circle').length===2&&find('.model-plot output').textContent.includes('Sample'),'stored comparison');
+    const years=find('[aria-label="Release year"]');
+    years.value='2026';years.onchange();
+    check(document.querySelectorAll('[data-graph] circle').length===1&&find('.model-plot output a')?.getAttribute('href')==='/pin/124','filter comparison');
+    const metric=find('[aria-label="Metric"]');
+    metric.value=[...metric.options].find(o=>o.text.includes('Arena Elo')).value;metric.onchange();
+    find('.model-plot button').click();await wait();
+    check(find('.model-plot output').textContent.includes('1347'),'quality comparison');
     check(body?.textContent==='First','initial rich content');
     body.focus();
     const data=new DataTransfer();
