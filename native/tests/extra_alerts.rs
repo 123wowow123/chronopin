@@ -74,7 +74,7 @@ async fn alert_cycle() {
       VALUES (1,'@author','A','User',false,'user'),(2,'@watcher','B','User',true,'admin'),(3,'@blocked','C','User',true,'admin'),(4,'@lapser','D','User',false,'user');
     INSERT INTO "UserBlock"("blockerId","blockedId") VALUES(1,3);
     INSERT INTO "Pin"(id,"userId",title,"utcStartDateTime","allDay")
-      VALUES (1,1,'Now',now(),false),(2,1,'Soon',now()+interval '14 minutes',false),(3,1,'Old',now()-interval '11 minutes',false),(4,1,'All day',now(),true);
+      VALUES (1,1,'Now',now(),false),(2,1,'Soon',now()+interval '14 minutes',false),(3,1,'Old',now()-interval '11 minutes',false),(4,1,'All day',date_trunc('day',now(),'UTC'),true);
     INSERT INTO "Favorite"("userId","pinId") VALUES (2,1),(2,2),(2,3),(2,4),(3,1),(4,2);
     INSERT INTO "MoveAlert"(id,"userId","pinId",kind,subject,label,threshold,baseline)
       SELECT id,id,1,'stock','TEST','Test',5,'{"price":100}' FROM "User" WHERE id>1;"#).await.unwrap();
@@ -123,7 +123,7 @@ async fn alert_cycle() {
         chrono::DateTime<chrono::Utc>,
         &str,
     ) = (saved.get(0), saved.get(1), saved.get(2), saved.get(3));
-    db.batch_execute(r#"INSERT INTO "Pin"(id,"userId",title,"utcStartDateTime") VALUES (5,3,'Blocked',now()),(6,2,'Self',now());
+    db.batch_execute(r#"INSERT INTO "Pin"(id,"userId",title,"utcStartDateTime","allDay") VALUES (5,3,'Blocked',now(),false),(6,2,'Self',now(),false);
     INSERT INTO "OwnTicker"("userId",symbol,"utcCreatedDateTime") VALUES(2,'TEST','2026-01-01'),(4,'TEST','2026-07-01')"#).await.unwrap();
     for expected in [1, 0] {
         let added = db
