@@ -15,6 +15,9 @@ struct Index {
 }
 impl Index {
     fn connect() -> Result<Self> {
+        if env::var("CHRONOPIN_OFFLINE").as_deref() == Ok("1") {
+            return Err("FAISS writes are disabled offline".into());
+        }
         let base =
             env::var("FAISS_URL").map_err(|_| "Explicit FAISS_URL required for index writes")?;
         let url = url::Url::parse(&base)?;
@@ -74,7 +77,14 @@ pub async fn index(db: &Client, root: &Path, cmd: &str, args: &[String]) -> Resu
             .get("pinfile")
             .map(PathBuf::from)
             .unwrap_or_else(|| root.join("scripts/backup/seedPins.json"));
-        serde_json::from_reader(std::io::BufReader::new(fs::File::open(file)?))?
+        serde_json::from_reader(std::io::BufReader::new(fs::File::open(&file).map_err(
+            |e| {
+                format!(
+                    "{}: {e}. Supply --pinfile or index the database.",
+                    file.display()
+                )
+            },
+        )?))?
     } else {
         Vec::new()
     };

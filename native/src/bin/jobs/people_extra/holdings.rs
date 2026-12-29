@@ -71,18 +71,19 @@ fn refresh(root: &Path, dir: &Path, day: chrono::NaiveDate) -> Result<Value> {
         json!({"checkedAt":day,"profiles":profiles,"sourceAudit":sources.into_values().collect::<Vec<_>>(),"disclosure":"Public strategy holdings and client returns may be partial and do not establish personal holdings or personal returns."}),
     )
 }
-pub(super) async fn run(db: &mut Client, root: &Path, f: &Flags) -> Result<Value> {
-    if let Some(dir) = f.get("refresh-dir") {
-        if f.contains_key("file") || f.contains_key("apply") {
-            return Err("Refresh and review a catalog before applying it".into());
-        }
-        let day = f
-            .get("date")
-            .map(|s| s.parse())
-            .transpose()?
-            .unwrap_or_else(|| chrono::Utc::now().date_naive());
-        return refresh(root, Path::new(dir), day);
+pub(super) fn prepare(root: &Path, f: &Flags) -> Result<Value> {
+    let dir = f.get("refresh-dir").ok_or("Provide --refresh-dir")?;
+    if f.contains_key("file") || f.contains_key("apply") {
+        return Err("Refresh and review a catalog before applying it".into());
     }
+    let day = f
+        .get("date")
+        .map(|s| s.parse())
+        .transpose()?
+        .unwrap_or_else(|| chrono::Utc::now().date_naive());
+    refresh(root, Path::new(dir), day)
+}
+pub(super) async fn run(db: &mut Client, root: &Path, f: &Flags) -> Result<Value> {
     let file = f
         .get("file")
         .map(PathBuf::from)

@@ -19,7 +19,7 @@ fn items<'a>(v: &'a Value, k: &str) -> &'a [Value] {
     v[k].as_array().map(Vec::as_slice).unwrap_or_default()
 }
 pub(super) async fn run(
-    db: &mut Client,
+    db: Option<&mut Client>,
     root: &Path,
     command: &str,
     args: &[String],
@@ -40,9 +40,15 @@ pub(super) async fn run(
             f.get("file")
                 .ok_or("Provide --file with pdftotext layout text")?
         )?)?),
-        "people:districts" => districts::run(db, &f).await?,
-        "people:holdings" => holdings::run(db, root, &f).await?,
-        _ => profiles::run(db, root, &f, command == "people:full-profiles").await?,
+        "people:holdings" if f.contains_key("refresh-dir") => holdings::prepare(root, &f)?,
+        _ => {
+            let db = db.ok_or("This people job requires DATABASE_URL")?;
+            match command {
+                "people:districts" => districts::run(db, &f).await?,
+                "people:holdings" => holdings::run(db, root, &f).await?,
+                _ => profiles::run(db, root, &f, command == "people:full-profiles").await?,
+            }
+        }
     };
     if let Some(file) = output {
         serde_json::to_writer_pretty(file, &result)?

@@ -1,7 +1,9 @@
 // Open Graph image endpoints from the two legacy route.tsx files.
 mod map;
 use crate::{App, db_error, media};
-use ab_glyph::{Font, FontRef, ScaleFont, VariableFont, point};
+use ab_glyph::{Font, ScaleFont};
+#[path = "lettering.rs"]
+mod lettering;
 use axum::{
     Router,
     body::Bytes,
@@ -14,9 +16,9 @@ use image::{
     DynamicImage, ImageReader, Rgb, RgbImage,
     imageops::{FilterType, replace},
 };
+use lettering::{FONT, draw_at};
 use std::{
     io::Cursor,
-    sync::LazyLock,
     time::{Duration, Instant},
 };
 use tokio::sync::{Mutex, Semaphore};
@@ -26,42 +28,11 @@ pub fn routes() -> Router<App> {
         .route("/og/site", get(site))
         .route("/og/pin/{id}", get(pin))
 }
-static FONT: LazyLock<FontRef> = LazyLock::new(|| {
-    let mut f = FontRef::try_from_slice(include_bytes!("../static/fonts/IBMPlexSans.ttf")).unwrap();
-    f.set_variation(b"wght", 650.);
-    f
-});
 static SLOTS: Semaphore = Semaphore::const_new(3);
 const WHITE: [u8; 3] = [251, 252, 254];
 const AQUA: [u8; 3] = [95, 235, 211];
-fn ink(canvas: &mut RgbImage, x: u32, y: u32, color: [u8; 3], alpha: f32) {
-    if let Some(px) = canvas.get_pixel_mut_checked(x, y) {
-        for (p, v) in px.0.iter_mut().zip(color) {
-            *p = (*p as f32 * (1. - alpha) + v as f32 * alpha).round() as u8
-        }
-    }
-}
 fn draw(canvas: &mut RgbImage, s: &str, y: i32, size: f32, color: [u8; 3]) {
     draw_at(canvas, s, 72., y, size, color)
-}
-fn draw_at(canvas: &mut RgbImage, s: &str, mut x: f32, y: i32, size: f32, color: [u8; 3]) {
-    let f = FONT.as_scaled(size);
-    for c in s.chars() {
-        let id = f.glyph_id(c);
-        if let Some(g) = FONT.outline_glyph(id.with_scale_and_position(size, point(x, y as f32))) {
-            let b = g.px_bounds();
-            g.draw(|i, j, a| {
-                ink(
-                    canvas,
-                    (b.min.x as i32 + i as i32) as u32,
-                    (b.min.y as i32 + j as i32) as u32,
-                    color,
-                    a,
-                )
-            });
-        }
-        x += f.h_advance(id)
-    }
 }
 fn wrap(s: &str, size: f32, max: f32) -> Vec<String> {
     let f = FONT.as_scaled(size);

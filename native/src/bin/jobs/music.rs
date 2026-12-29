@@ -110,7 +110,7 @@ fn embedded() -> Result<Value> {
     ))?)
 }
 pub(super) async fn run(
-    db: &mut Client,
+    db: Option<&mut Client>,
     root: &Path,
     command: &str,
     args: &[String],
@@ -215,7 +215,14 @@ pub(super) async fn run(
         return Ok(());
     }
     development()?;
-    pins::run(db, &dir, &f, command, drafts).await
+    pins::run(
+        db.ok_or("This music job requires DATABASE_URL")?,
+        &dir,
+        &f,
+        command,
+        drafts,
+    )
+    .await
 }
 
 #[cfg(test)]

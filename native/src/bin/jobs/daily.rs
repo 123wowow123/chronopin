@@ -203,6 +203,27 @@ async fn prepare(
     result
 }
 
+fn validate_mode(flags: &Flags, offline: bool) -> Result<()> {
+    let prepare = flags.contains_key("prepare");
+    if flags.contains_key("out") && !prepare {
+        return Err("--out requires --prepare".into());
+    }
+    if let Some(driver) = flags.get("driver") {
+        if prepare {
+            return Err("Choose --prepare or --driver".into());
+        }
+        if !matches!(driver.as_str(), "auto" | "api" | "session") {
+            return Err("Unknown driver".into());
+        }
+    }
+    if offline && !prepare {
+        return Err(
+            "Drivers are disabled offline. Use --prepare to generate local instructions.".into(),
+        );
+    }
+    Ok(())
+}
+
 pub(super) async fn run(db: &mut Client, root: &Path, args: &[String]) -> Result<()> {
     let f = parse(
         args,
@@ -222,6 +243,7 @@ pub(super) async fn run(db: &mut Client, root: &Path, args: &[String]) -> Result
         println!("Closed run {id}");
         return Ok(());
     }
+    validate_mode(&f, env::var("CHRONOPIN_OFFLINE").as_deref() == Ok("1"))?;
     let full = f.contains_key("all");
     if full == f.contains_key("job")
         || (!full && f.contains_key("jobs"))
@@ -240,11 +262,6 @@ pub(super) async fn run(db: &mut Client, root: &Path, args: &[String]) -> Result
             .map(PathBuf::from)
             .unwrap_or_else(env::temp_dir);
         return prepare(db, root, &jobs, &dir, full).await;
-    }
-    if f.get("driver")
-        .is_some_and(|d| !matches!(d.as_str(), "auto" | "api" | "session"))
-    {
-        return Err("Unknown driver".into());
     }
     let slot = format!("manual:{}{}", if full { "full:" } else { "" }, stamp());
     let mut failures = 0;
@@ -423,6 +440,16 @@ pub(super) async fn mcp(db: &mut Client, root: &Path, args: &[String]) -> Result
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn local_preparation_never_calls_driver() {
+        let mut flags = Flags::from([("out".into(), "work".into())]);
+        assert!(validate_mode(&flags, false).is_err());
+        flags.insert("prepare".into(), "true".into());
+        assert!(validate_mode(&flags, true).is_ok());
+        flags.insert("driver".into(), "api".into());
+        assert!(validate_mode(&flags, false).is_err());
+        assert!(validate_mode(&Flags::new(), true).is_err());
+    }
     #[test]
     fn configured_jobs() {
         let jobs = configured(Value::Null, Some("weekly,news")).unwrap();

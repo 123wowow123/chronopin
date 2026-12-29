@@ -116,7 +116,7 @@ pub(super) fn validate(v: &Value) -> Result<()> {
     window(v, Utc::now().date_naive())?;
     Ok(())
 }
-fn summary(v: &Value, city: &str) -> String {
+pub(super) fn summary(v: &Value, city: &str) -> String {
     let escape = |s: &str| html_escape::encode_double_quoted_attribute(s).replace('\'', "&#39;");
     let cost = field(v, "costNote");
     let extra = if cost.is_empty() {

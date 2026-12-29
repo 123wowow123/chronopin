@@ -122,7 +122,7 @@ echo '[{"title":"Aphelion","utcStartDateTime":"7/4/2001 13:37"}]' >aphelion.json
 "$RUN" create:data --only calendar --dir /fixtures | grep 'inserted: 0'
 echo '[{"id":17,"userName":"example","firstName":"Ex","lastName":"Ample","password":"must-not-load"}]' >seedUsersPublic.json
 echo '[{"id":9,"name":"Test"}]' >seedCompanies.json
-echo '[{"id":31,"companyId":9,"title":"Old","user":{"id":17},"utcStartDateTime":"-002560-01-01T00:00:00.000Z","latitude":29.9,"longitude":31.1,"media":[{"id":52,"type":"3"}],"references":[{"id":53,"url":"https://example.org","confidence":80}]}]' >seedPins.json
+echo '[{"id":31,"companyId":9,"title":"Old","user":{"id":17},"utcStartDateTime":"-002560-01-01T00:00:00.000Z","latitude":29.9,"longitude":31.1,"media":[{"id":52,"type":"3","weight":0.375}],"references":[{"id":53,"url":"https://example.org","confidence":80}]}]' >seedPins.json
 echo '[{"id":2,"pinId":31,"name":"Demo","kind":"topic","source":"user"}]' >seedTags.json
 "$RUN" create:data --only public --dir /fixtures
 if "$RUN" create:data --only public --dir /fixtures; then exit 1;fi
@@ -148,7 +148,9 @@ SQL
 cli <<'SCRIPT'
 mkdir -p /fixtures/scripts/backup
 for f in aphelion solstice equinox perihelion religiousDays; do cp /fixtures/"$f.json" /fixtures/scripts/backup/; done
-CHRONOPIN_ROOT=/fixtures "$RUN" backup:data --dir /fixtures/snapshot
+if "$RUN" backup:data --dir /fixtures/skipped --calendar-dir /fixtures/absent; then exit 1;fi
+test ! -e /fixtures/skipped
+"$RUN" backup:data --dir /fixtures/snapshot --calendar-dir /fixtures/scripts/backup
 if "$RUN" backup:data --dir /fixtures/snapshot; then exit 1;fi
 if grep -q 'password' /fixtures/snapshot/seedUsersPublic.json; then exit 1;fi
 "$RUN" db:reset >/dev/null
@@ -157,6 +159,7 @@ if grep -q 'password' /fixtures/snapshot/seedUsersPublic.json; then exit 1;fi
 SCRIPT
 [ "$(sql -c 'SELECT count(*) FROM "User"')" = 2 ]
 [ "$(sql -c 'SELECT body FROM "Message"')" = 'keep me' ]
+[ "$(sql -c 'SELECT weight FROM "PinMedium" WHERE "mediumId"=52 AND "pinId"=31')" = '0.375' ]
 [ "$(sql -c 'SELECT text FROM "Source" WHERE id=27')" = 'offline body' ]
 [ "$(sql -c 'SELECT title FROM "PinTranslation"')" = Ancien ]
 cli <<'SCRIPT'
@@ -515,10 +518,16 @@ echo '[{"citySlug":"austin","slug":"demo"}]' >activities.json
 echo '[{"key":"austin/demo","imageUrl":"https://images.example.org/raw","pageUrl":"https://example.org/events","credit":"Example credit","file":"photo.png"}]' >input.json
 "$RUN" activities:photos:import --catalog . --dir . --prefix https://images.example.org/thumb/ input.json --dry-run | grep '1 photos validated'
 test ! -e activityPhotos.json
+echo busy >activityPhotos.json.part
+if "$RUN" activities:photos:import --catalog . --dir . --prefix https://images.example.org/thumb/ input.json; then exit 1;fi
+test ! -e activity-images
+grep busy activityPhotos.json.part
+rm activityPhotos.json.part
 "$RUN" activities:photos:import --catalog . --dir . --prefix https://images.example.org/thumb/ input.json | grep '1 photos recorded'
 grep 'https://images.example.org/thumb/activity-images/austin/demo-' activityPhotos.json
 test -s activity-images/austin/demo-*.webp
 "$RUN" activities:photos --catalog . --dir . | grep '0 photos recorded'
+test ! -e activityPhotos.json.part
 SCRIPT
 sql <<'SQL'
 INSERT INTO "Pin"(id,"userId",title,"dateConfidence","allDay","utcStartDateTime","sourceUrl")

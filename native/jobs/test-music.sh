@@ -15,8 +15,8 @@ echo '{"xx-2024-1":"https://test.example/song.m4a"}' >musicAudioPreviews.json
 echo '{"example":{"code":"SG"}}' >originOverrides.json
 echo '{"xx-2024-1":"unverifiable"}' >musicAuditVerdicts.json
 echo '[{"url":"https://test.example/offline-chart","kind":"web","title":"Test Singles","generatedBy":"process:offline-fixture","wiki":{"title":"Local example chart","body":"A citation.","summary":"Summary","tags":["pop"]}}]' >musicWikis.json
-"$RUN" music:catalog --dir . --file songs.json --waves 4 --enrich --bundle release | grep '1 songs, 1 previews, 1 videos'
-"$RUN" music:drafts --dir . --file release/music.json.gz --out drafts.json
+env -u DATABASE_URL "$RUN" music:catalog --dir . --file songs.json --waves 4 --enrich --bundle release | grep '1 songs, 1 previews, 1 videos'
+env -u DATABASE_URL "$RUN" music:drafts --dir . --file release/music.json.gz --out drafts.json
 grep 'Unverified chart claim' drafts.json
 "$RUN" music:seed --dir . --file release/music.json.gz --user-id 17 | grep '1 initially missing'
 "$RUN" music:seed --dir . --file release/music.json.gz --user-id 17 --out mapped.json --apply | grep '1 mapped, 1 initially missing, 2 media'

@@ -3,7 +3,7 @@ mod editorial;
 #[path = "imports/panels.rs"]
 mod panels;
 #[path = "imports/photos.rs"]
-mod photos;
+pub(super) mod photos;
 #[path = "imports/products.rs"]
 mod products;
 use super::*;

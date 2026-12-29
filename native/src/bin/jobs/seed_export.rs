@@ -24,7 +24,7 @@ SELECT (to_jsonb(p)-'location'-'marketVolume'-'marketVolumeAt') || jsonb_build_o
  'user',jsonb_build_object('id',u.id,'userName',u."userName"),'company',c.name,'companyWikiUrl',c."wikiUrl",
  'latitude',ST_Y(p.location::geometry),'longitude',ST_X(p.location::geometry),
  'categories',ARRAY(SELECT name FROM "PinTag" WHERE "pinId"=p.id AND kind='category' ORDER BY id),
- 'media',ARRAY(SELECT to_jsonb(m) FROM "PinMedium" pm JOIN "Medium" m ON pm."mediumId"=m.id WHERE pm."pinId"=p.id AND pm."utcDeletedDateTime" IS NULL ORDER BY pm.id),
+ 'media',ARRAY(SELECT to_jsonb(m)||jsonb_build_object('weight',pm.weight) FROM "PinMedium" pm JOIN "Medium" m ON pm."mediumId"=m.id WHERE pm."pinId"=p.id AND pm."utcDeletedDateTime" IS NULL ORDER BY pm.id),
  'merchants',ARRAY(SELECT to_jsonb(m) FROM "Merchant" m WHERE "pinId"=p.id ORDER BY id),
  'ratings',ARRAY(SELECT to_jsonb(r) FROM "PinRating" r WHERE "pinId"=p.id ORDER BY id),
  'references',ARRAY(SELECT to_jsonb(r)||jsonb_build_object('addedByUserId',k.id) FROM "PinReference" r LEFT JOIN kept_user k ON k.id=r."addedByUserId" WHERE r."pinId"=p.id ORDER BY r.id),
