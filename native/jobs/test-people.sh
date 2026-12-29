@@ -80,3 +80,39 @@ echo '[{"id":{"bioguide":"B000002"},"name":{"first":"Former","last":"Member"},"t
 "$RUN" people:terms --dir . --prod --people-file remote-people.json | grep '1 changes'
 if "$RUN" people:terms --dir . --prod --people-file remote-people.json --apply; then exit 1; fi
 SCRIPT
+# Archived provider responses can be replayed without contacting any service.
+sql <<'SQL'
+INSERT INTO "Person"(id,name,slug,role,"bioguideId","leftOfficeDate") VALUES
+ (351077,'Example Speaker','example-speaker','representative','X999977',NULL),
+ (351078,'Example Senator','example-senator','senator','X999978','2023-01-03');
+SQL
+cli <<'SCRIPT'
+cd /fixtures/people-extra
+export CHRONOPIN_OFFLINE=1
+cat >records.json <<'JSON'
+{
+ "enrich":{"results":{"bindings":[{"bio":{"value":"X999977"},"p":{"value":"https://www.wikidata.org/entity/Q999977"},"article":{"value":"https://en.wikipedia.org/wiki/Example_Speaker"}}]}},
+ "education":{"results":{"bindings":[{"article":{"value":"https://en.wikipedia.org/wiki/Example_Speaker"},"p":{"value":"https://www.wikidata.org/entity/Q999977"},"degreeLabel":{"value":"Juris Doctor"}}]}},
+ "tenure":{"results":{"bindings":[{"bio":{"value":"X999977"},"pos":{"value":"http://www.wikidata.org/entity/Q13218630"},"start":{"value":"2019-01-03T00:00:00Z"}}]}},
+ "laws":{"X999977":{"sponsoredLegislation":[{"type":"HR","number":"11","title":"Fixture statute","congress":117,"latestAction":{"text":"Became Public Law No: 117-3.","actionDate":"2022-09-01"}}]}},
+ "salary":{"objects":[{"role_type":"representative","person":{"bioguideid":"X999977"},"startdate":"2019-01-03","enddate":"2021-01-03","leadership_title":"Speaker"}]},
+ "former":{"results":{"bindings":[{"p":{"value":"http://www.wikidata.org/entity/Q999979"},"pLabel":{"value":"Executive Example"},"pos":{"value":"http://www.wikidata.org/entity/Q11699"},"start":{"value":"2009-01-20"},"end":{"value":"2013-01-20"}}]}}
+}
+JSON
+echo '{"X999977":{"sponsoredLegislation":[],"pagination":{"next":"another page"}}}' >incomplete-laws.json
+if "$RUN" people:import --laws --file incomplete-laws.json; then exit 1; fi
+"$RUN" people:import --salary-former --salary-current --dry-run
+for i in 1 2;do
+ "$RUN" people:import --file records.json --enrich --education --tenure --salary --laws --former
+done
+"$RUN" people:import --salary-former --salary-current
+SCRIPT
+sql <<'SQL'
+DO $$ BEGIN
+ ASSERT EXISTS (SELECT FROM "Person" WHERE id=351077 AND "educationLevel"=4 AND "inOfficeSince"='2019-01-03' AND "utcLawsCheckedDateTime" IS NOT NULL), 'imported credentials';
+ ASSERT EXISTS (SELECT FROM "PersonContribution" WHERE "personId"=351077 AND reference='Pub. L. 117-3'), 'enacted law';
+ ASSERT (SELECT count(*) FROM "PersonEarning" WHERE "personId"=351077 AND amount=223500)=2, 'midyear salary';
+ ASSERT EXISTS (SELECT FROM "PersonEarning" WHERE "personId"=351078 AND year=2022 AND amount=174000), 'former salary year';
+ ASSERT (SELECT count(*) FROM "Person" WHERE name='Executive Example' AND role='vice-president')=1, 'former executive';
+END $$;
+SQL

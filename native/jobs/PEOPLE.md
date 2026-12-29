@@ -22,3 +22,15 @@ The five commands in this guide cover the standalone holdings, districts, fullPr
 ## Tests
 
 Run `cargo test --locked --manifest-path native/Cargo.toml --bin jobs people_extra::` from the repository root. When the original data directories are available, the unit tests check both reviewed profile catalogs and the four holdings catalogs. [test-people.sh](test-people.sh) runs within [test.sh](test.sh) against an isolated database and synthetic profiles.
+
+## People enrichment
+
+`people:import` writes by default. Add `--dry-run` to preview or `--limit N` to cap the eligible people processed per enrichment mode. The extra modes below use the configured database and saved source data. They do not contact providers. For multiple modes, supply one JSON object keyed by the flag names without leading dashes, as in [test-people.sh](test-people.sh). For a single mode supply its data directly. Each combined import runs in one transaction. A preview validates proposals without saving, so a newly proposed Wikipedia URL will only match later modes after saving.
+
+- `--salary-current` adds the statutory member rate to sitting senators and representatives missing this year's salary. `--salary-former` fills the last salary for members who left since 2015 with no salary entries. Departures through January 3 use the prior year. Both skip deceased people. These are the archived CRS rates, not a new pay determination.
+- `--salary --file FILE` takes a complete GovTrack role history with an objects array. It keeps the highest applicable rate on July 1 of each year from 2009 through the current year, including leadership premiums. Only rows from the same CRS salary source are replaced. Supply all pages for each member.
+- `--laws --file FILE` maps Bioguide IDs to complete Congress.gov sponsoredLegislation responses. Combine all pages first. A pagination.next link stops the import. A completed lookup is recorded even if no law was enacted. Hand-entered contributions remain intact.
+- `--enrich`, `--education`, `--tenure` and `--former` with `--file FILE` read Wikidata SPARQL results.bindings with each field under value. Enrichment joins bio to p, article, image and religionLabel. Education matches article and degreeLabel to a source entity p. Tenure uses bio, pos, start and optional end, taking the current chamber's latest continuous service with gaps of at most 120 days. Former profiles use p, pLabel, pos, start and end with optional bio, seatLabel, birth, death, partyLabel and the enrichment fields. Include all terms, especially open terms, to avoid misclassifying current officials. Existing identities are skipped. Former presidents and vice presidents qualify along with members leaving Congress since 2015.
+- `--education-wiki --file FILE` fills missing degrees from a map of English Wikipedia article URLs to lead-section wikitext. It reads the education and alma mater fields of the infobox. It skips unknown qualifications.
+
+The standalone `--congress` and `--former --dir DIR` flows remain available. The archive modes require the operator to collect, paginate and verify provider responses separately.
