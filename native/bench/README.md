@@ -16,6 +16,18 @@ The client sends HTTP/1.1 requests to `/api/main` with a deterministic spread of
 
 These are short bursts on a shared Docker host with warmed connections to PostgreSQL. The benchmark exercises real SQL, Rust response assembly and HTTP with Redis disabled. Synthetic pins have no media, tags, confidence scores, thread relatives or personalized activity. There is no TLS, browser rendering, reverse proxy, compression, geospatial filtering, write traffic or sustained soak. Empty related tables, simplified indexes and physical date ordering favor fast reads. Storage cache state and competing activity can vary between stages. Treat the numbers as measurements of this specific read path. Production capacity and migration speedup require representative data and a matched baseline.
 
+## Release image from 4ef6e56
+
+The [raw run](release-4ef6e56.txt) identifies the Linux ARM64 image and the two executable hashes. This run used the application code from `perf/rust-only` revision `4ef6e56` and the image benchmark runner from `8bb9551`. No other Chronopin builds were running during timing. All 9,975 HTTP responses returned the expected page size and pin titles.
+
+| Synthetic pins | 1 client median | 1 client p95 | 1,000 clients, requests/s | 1,000 clients p95 | 1,000 clients p99 |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 100,000 | 1.68 ms | 2.34 ms | 2,541 | 377.65 ms | 393.96 ms |
+| 1,000,000 | 1.65 ms | 1.90 ms | 2,558 | 377.94 ms | 397.44 ms |
+| 10,000,000 | 1.91 ms | 2.31 ms | 1,951 | 493.21 ms | 525.14 ms |
+
+This measures timeline JSON reads using open connections, synthetic data and Redis disabled. It does not measure complete page loads, unrelated workflows, cold TLS handshakes or sustained production traffic. At 10 million rows the slowest 5% of requests at 1,000 clients took about half a second or longer. That tail latency matters when choosing a production concurrency limit. See the [earlier paired comparison](comparison.md) for the measurements taken against the Node.js baseline.
+
 ## Recorded run
 
 [Raw output](results.txt) includes the Linux ARM64 PostgreSQL version and release hashes. All 9,975 responses passed validation, including 75 warmups. Latencies below are p95 in milliseconds. The last column is throughput for the two 1,000-client bursts.
@@ -80,3 +92,5 @@ Run `make browser` after building the PostGIS and application images. This optio
 The Rust driver in tests/browser.rs uses the Chrome DevTools pipe directly. It records the starting and scrolled DOM sizes, loads eight more groups of dates, measures 120 animation frames while scrolling back, collects JavaScript heap usage, returns to the first card and checks desktop and mobile layouts. Browser timing varies with hardware, display emulation and competing builds.
 
 To compare two already-running local servers with the same populated database, use `CHRONOPIN_BENCH_PORTS=13701,13704 cargo test --manifest-path native/Cargo.toml --locked --test browser -- --ignored --nocapture`. The driver checks the order and membership of every card in the layout at the end of the eight scrolls.
+
+On the [same release image](browser-4ef6e56.json), the test found 30 initial anchors and 255 after scrolling. There were 42 mounted articles after scrolling. The 95th percentile frame interval was 16.7 ms and no interval exceeded 33.34 ms. Desktop and mobile visibility checks passed with no uncaught page errors. This is a single headless sample. The exact number of loaded anchors depends on when background prefetch completes.
