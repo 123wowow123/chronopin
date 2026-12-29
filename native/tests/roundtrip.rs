@@ -930,7 +930,15 @@ async fn account_and_watch_cycle() {
         )
     };
     let reviews = "/api/pins/991001/reviews";
-    assert!(matches!(request(Method::DELETE,reviews).send().await.unwrap().status().as_u16(),204|404));
+    assert!(matches!(
+        request(Method::DELETE, reviews)
+            .send()
+            .await
+            .unwrap()
+            .status()
+            .as_u16(),
+        204 | 404
+    ));
     let upload = request(Method::PUT, reviews)
         .multipart(
             form("photos")
@@ -988,26 +996,59 @@ async fn account_and_watch_cycle() {
             .status(),
         404
     );
- for (kind,body) in [
- ("sales",json!({"figures":[{"metric":"units","value":20,"sourceUrl":"https://example.org/sales"}]})),
- ("pro-tips",json!({"tips":[{"tip":"Sample tip"}]})),
- ("candidates",json!([{"name":"Track","rank":1,"category":"song"}])),
- ("competitors",json!([{"name":"Rival","rank":1}])),
- ("players",json!({"apps":[{"kind":"game","appId":123}]})),
- ("game-info",json!({"platforms":["ps5"],"maturityBoard":"ESRB","maturityRating":"E"}))
- ]{
- let endpoint=format!("/api/pins/991001/{kind}");
- let response=request(Method::PUT,&endpoint).json(&body).send().await.unwrap();
- assert_eq!(response.status(),200,"{kind}");
- assert_eq!(request(Method::DELETE,&endpoint).send().await.unwrap().status(),204,"{kind}");
- }
- let upload=request(Method::POST,"/upload/uploadFile").multipart(form("image")).send().await.unwrap();
- assert_eq!(upload.status(),200);
- assert_eq!(upload.json::<Value>().await.unwrap()["success"],1);
- assert_eq!(request(Method::POST,"/upload/fetchUrl").json(&json!({"url":"http://127.0.0.1/"})).send().await.unwrap().status(),400);
- let denied=request(Method::PUT,"/api/products/pictures").json(&json!([{"companyId":991001,"product":"Test","pictureUrl":"https://example.org/photo.jpg"}])).send().await.unwrap();
- assert_eq!(denied.status(),200);
- assert_eq!(denied.json::<Value>().await.unwrap()["saved"],0);
+    for (kind, body) in [
+        (
+            "sales",
+            json!({"figures":[{"metric":"units","value":20,"sourceUrl":"https://example.org/sales"}]}),
+        ),
+        ("pro-tips", json!({"tips":[{"tip":"Sample tip"}]})),
+        (
+            "candidates",
+            json!([{"name":"Track","rank":1,"category":"song"}]),
+        ),
+        ("competitors", json!([{"name":"Rival","rank":1}])),
+        ("players", json!({"apps":[{"kind":"game","appId":123}]})),
+        (
+            "game-info",
+            json!({"platforms":["ps5"],"maturityBoard":"ESRB","maturityRating":"E"}),
+        ),
+    ] {
+        let endpoint = format!("/api/pins/991001/{kind}");
+        let response = request(Method::PUT, &endpoint)
+            .json(&body)
+            .send()
+            .await
+            .unwrap();
+        assert_eq!(response.status(), 200, "{kind}");
+        assert_eq!(
+            request(Method::DELETE, &endpoint)
+                .send()
+                .await
+                .unwrap()
+                .status(),
+            204,
+            "{kind}"
+        );
+    }
+    let upload = request(Method::POST, "/upload/uploadFile")
+        .multipart(form("image"))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(upload.status(), 200);
+    assert_eq!(upload.json::<Value>().await.unwrap()["success"], 1);
+    assert_eq!(
+        request(Method::POST, "/upload/fetchUrl")
+            .json(&json!({"url":"http://127.0.0.1/"}))
+            .send()
+            .await
+            .unwrap()
+            .status(),
+        400
+    );
+    let denied=request(Method::PUT,"/api/products/pictures").json(&json!([{"companyId":991001,"product":"Test","pictureUrl":"https://example.org/photo.jpg"}])).send().await.unwrap();
+    assert_eq!(denied.status(), 200);
+    assert_eq!(denied.json::<Value>().await.unwrap()["saved"], 0);
     let picture = "/api/users/me/picture";
     let avatar = request(Method::PUT, picture)
         .multipart(form("picture"))
@@ -1230,21 +1271,78 @@ async fn account_and_watch_cycle() {
             .status(),
         204
     );
- let jobs=request(Method::GET,"/api/admin/daily-jobs").send().await.unwrap();
- assert_eq!(jobs.status(),200);
- let setting=jobs.json::<Value>().await.unwrap()["setting"].clone();
- assert!(setting["jobs"].as_array().unwrap().len()>0);
- assert_eq!(request(Method::PUT,"/api/admin/daily-jobs").json(&setting).send().await.unwrap().status(),200);
- assert_eq!(request(Method::POST,"/api/admin/daily-jobs/run").json(&json!({"jobId":"invalid-job"})).send().await.unwrap().status(),400);
- for (kind,body) in [("forecast",json!({"outcome":"Event","reasoning":"Test","probability":50})),("market-impact",json!({"reason":"Test","weight":6}))]{
- let path=format!("/api/pins/991001/{kind}");
- assert_eq!(request(Method::PUT,&path).json(&body).send().await.unwrap().status(),200,"{kind}");
- assert_eq!(request(Method::DELETE,&path).send().await.unwrap().status(),204);
- }
- let res=request(Method::PUT,"/api/products/pictures").json(&json!([{"companyId":991001,"product":"Test","pictureUrl":"https://example.org/photo.jpg"}])).send().await.unwrap();
- assert_eq!(res.status(),200);
- assert_eq!(res.json::<Value>().await.unwrap()["saved"],1);
- assert_eq!(request(Method::GET,"/api/products/pictures?companyId=991001").send().await.unwrap().status(),200);
+    let jobs = request(Method::GET, "/api/admin/daily-jobs")
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(jobs.status(), 200);
+    let setting = jobs.json::<Value>().await.unwrap()["setting"].clone();
+    assert!(setting["jobs"].as_array().unwrap().len() > 0);
+    assert_eq!(
+        request(Method::PUT, "/api/admin/daily-jobs")
+            .json(&setting)
+            .send()
+            .await
+            .unwrap()
+            .status(),
+        200
+    );
+    assert_eq!(
+        request(Method::POST, "/api/admin/daily-jobs/run")
+            .json(&json!({"jobId":"invalid-job"}))
+            .send()
+            .await
+            .unwrap()
+            .status(),
+        400
+    );
+    for (kind, body) in [
+        (
+            "forecast",
+            json!({"outcome":"Event","reasoning":"Test","probability":50}),
+        ),
+        ("market-impact", json!({"reason":"Test","weight":6})),
+    ] {
+        let path = format!("/api/pins/991001/{kind}");
+        assert_eq!(
+            request(Method::PUT, &path)
+                .json(&body)
+                .send()
+                .await
+                .unwrap()
+                .status(),
+            200,
+            "{kind}"
+        );
+        assert_eq!(
+            request(Method::DELETE, &path)
+                .send()
+                .await
+                .unwrap()
+                .status(),
+            204
+        );
+    }
+    let res=request(Method::PUT,"/api/products/pictures").json(&json!([{"companyId":991001,"product":"Test","pictureUrl":"https://example.org/photo.jpg"}])).send().await.unwrap();
+    assert_eq!(res.status(), 200);
+    assert_eq!(res.json::<Value>().await.unwrap()["saved"], 1);
+    assert_eq!(
+        request(Method::GET, "/api/products/pictures?companyId=991001")
+            .send()
+            .await
+            .unwrap()
+            .status(),
+        200
+    );
+    for (path, body, status) in [
+        ("/api/companies/991001/parent",json!({"parent":"Test fixtures"}),409),
+        ("/api/companies/991001/parent",json!({"parent":"Fixture parent"}),200),
+        ("/api/companies/991001/parent",json!({"parent":null}),200),
+        ("/api/companies/991001/executives",json!([{"name":"Test Person","title":"CEO","salary":50000,"currency":"USD","fiscalYear":2025}]),200),
+        ("/api/admin/company-segments",json!({"company":"Test fixtures","rows":[{"pinId":991001,"period":"Q1","periodEnd":"2025-03-31","amountBillions":4,"segment":"Products"}]}),200),
+    ] {
+        assert_eq!(request(Method::PUT,path).json(&body).send().await.unwrap().status(),status,"{path}");
+    }
     let tables = "/api/admin/db";
     let catalog = request(Method::GET, tables).send().await.unwrap();
     assert_eq!(catalog.status(), 200);

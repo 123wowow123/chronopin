@@ -456,4 +456,19 @@ grep -q '"dryRun":true' /fixtures/dining.json
 grep 'require reviewed' /fixtures/missing
 SCRIPT
 [ "$(sql -c 'SELECT profile->'\''clicked'\''->>0 FROM "UserWiki" WHERE "userId"=20')" = 31 ]
+cli <<'SCRIPT'
+cat >/fixtures/company.json <<'JSON'
+{"9":{"marketCap":{"data":{"summaryData":{"MarketCap":{"value":"$20,001,511"}}}},"wiki":{"title":"Demo","extract":"Demo makes things. Some sell. Third sentence."},"entity":{"claims":{"P856":[{"mainsnak":{"datavalue":{"value":"https://www.example.org"}}}]},"labels":{"zh":{"value":"测试公司"}}}}}
+JSON
+for what in marketcap describe logos local-names; do
+ "$RUN" companies:$what --id 9 --all --dry-run | grep '1 companies selected'
+ "$RUN" companies:$what --id 9 --all --file /fixtures/company.json | grep '1 companies checked'
+ "$RUN" companies:$what --id 9 --dry-run | grep '0 companies selected'
+done
+SCRIPT
+sql <<'SQL'
+DO $$ BEGIN
+ IF NOT EXISTS(SELECT 1 FROM "Company" WHERE id=9 AND "marketCap"=20001511 AND "logoUrl" LIKE 'https://www.google.com/s2/favicons?domain=%' AND cardinality("localNames")=2 AND description='Demo makes things. Some sell.') THEN RAISE EXCEPTION 'Company import mismatch'; END IF;
+END $$;
+SQL
 echo 'Rust job integration checks passed'

@@ -22,7 +22,7 @@ async fn verified(app: &App, h: &HeaderMap, write: bool) -> Result<i32> {
     crate::auth::limit(format!("import:{id}"), 60, 60)?;
     Ok(id)
 }
-fn address(s: &str) -> Result<Url> {
+pub(crate) fn address(s: &str) -> Result<Url> {
     if s.len() > 4096 || s.chars().any(char::is_control) {
         return Err(BAD);
     }
@@ -118,7 +118,7 @@ fn public(ip: IpAddr) -> bool {
         }
     }
 }
-async fn bounded(url: Url, limit: usize) -> Result<(Url, Vec<u8>)> {
+pub(crate) async fn bounded(url: Url, limit: usize) -> Result<(Url, Vec<u8>)> {
     tokio::time::timeout(Duration::from_secs(20), fetch(url, limit))
         .await
         .map_err(|_| S::GATEWAY_TIMEOUT)?

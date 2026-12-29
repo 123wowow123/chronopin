@@ -23,7 +23,7 @@ const OFF: S = S::SERVICE_UNAVAILABLE;
 const MISSING: S = S::NOT_FOUND;
 const MB: usize = 1024 * 1024;
 const LARGE: S = S::PAYLOAD_TOO_LARGE;
-mod import;
+pub(crate) mod import;
 mod products;
 mod reviews;
 static SLOTS: tokio::sync::Semaphore = tokio::sync::Semaphore::const_new(2);

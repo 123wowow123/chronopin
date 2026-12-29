@@ -45,6 +45,10 @@ mod activities;
 mod ads;
 #[path = "jobs/committees.rs"]
 mod committees;
+#[path = "jobs/companies.rs"]
+mod companies;
+#[path="jobs/source_cli.rs"]
+mod source_cli;
 #[path = "jobs/restaurants.rs"]
 mod restaurants;
 #[path = "jobs/traders.rs"]
@@ -99,6 +103,10 @@ const USAGE: &str = r#"jobs <command> [options]
   translations:sync [--pin ID [--force]] [--locale A,B] [--limit N] [--export NEW_PATH | --dry-run]
   translations:sync --apply FILE
   traders:seed [--file PATH] [--prices] [--dry-run]
+  companies:logos [--id ID] [--all] [--file FILE] [--dry-run]
+  companies:describe [--id ID] [--all] [--file FILE] [--dry-run]
+  companies:local-names [--id ID] [--all] [--file FILE] [--dry-run]
+  companies:marketcap [--id ID] [--all] [--file FILE] [--dry-run]
   companies:wiki [--id ID] [--dry-run]
   gov:wiki [--committees] [--filings] [--dry-run]
   people:committees [--seats] [--sectors] [--names] [--dir PATH] [--dry-run]
@@ -110,6 +118,8 @@ const USAGE: &str = r#"jobs <command> [options]
   user-wiki:build [--user ID]... [--out NEW_PRIVATE_DIRECTORY]
   tags:sync [--pin ID]... [--dry-run]
   threads:models [--apply]
+  wiki:export --out NEW_DIRECTORY [--limit N] [--pin ID]... [--retry-failed]
+  wiki:apply --dir DIRECTORY [--by ACTOR] [--rewrite] [--dry-run]
   wiki:mark-unusable --dir PATH [--dry-run]
   create:search | search:refresh [--pinfile PATH] [--dry-run]
   search:index:db | search:refresh:db | delete:search:pins [--dry-run]
@@ -247,6 +257,10 @@ async fn run() -> Result<()> {
         "ads:pin" | "ads:products" | "ads:holiday" => ads::run(&mut db, command, args).await?,
         "translations:sync" => translations::run(&mut db, args).await?,
         "traders:seed" => traders::run(&mut db, args).await?,
+        "companies:logos"
+        | "companies:describe"
+        | "companies:local-names"
+        | "companies:marketcap" => companies::run(&db, command, args).await?,
         "companies:wiki" | "gov:wiki" => wiki_cli::run(&mut db, command, args).await?,
         "people:committees" => committees::run(&mut db, args).await?,
         "restaurants:seed" => restaurants::catalog(&db, args).await?,
@@ -267,6 +281,8 @@ async fn run() -> Result<()> {
         | "people:wiki"
         | "people:oge-transcribed" => people::run(&mut db, &root, command, args).await?,
         "threads:models" => models::run(&mut db, args).await?,
+        "wiki:export" => source_cli::export(&mut db,args).await?,
+        "wiki:apply" => source_cli::apply(&mut db,args).await?,
         "wiki:mark-unusable" => maintenance::unusable(&mut db, args).await?,
         "e2e:setting" | "e2e:product-pin" | "e2e:admin" | "e2e:verify-link" => {
             maintenance::fixture(&db, command, args).await?

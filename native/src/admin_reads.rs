@@ -39,7 +39,7 @@ const CONFLICTS: &str = r#"SELECT (SELECT count(*)::int FROM "PersonCommittee") 
 const CONTENT: &str = r#"SELECT id,profile,enabled,revision,"sourceKey","userId","utcCreatedDateTime","utcUpdatedDateTime" FROM "RestaurantContent" WHERE ($1::text IS NULL OR profile->'tile'->>'regionSlug'=$1) AND ($2::text IS NULL OR "sourceKey"=$2) AND ($3::integer IS NULL OR id=$3) ORDER BY id LIMIT $4 OFFSET $5"#;
 const SPECIALS: &str = r#"SELECT id,"regionSlug",profile,enabled,revision,"utcUpdatedDateTime" FROM "RestaurantSpecialVenue" WHERE ($1::text IS NULL OR "regionSlug"=$1) ORDER BY id"#;
 const VENUE: &str = r#"SELECT id,"regionSlug",profile,enabled,revision,"utcUpdatedDateTime","sourceKey","userId","utcCreatedDateTime" FROM "RestaurantSpecialVenue" WHERE id=$1"#;
-const SEGMENTS: &str = r#"SELECT "period","periodEnd"::date::text AS "periodEnd",segment,"amountBillions"::float8 AS "amountBillions","pinId" FROM "CompanySegmentRevenue" WHERE "companyId"=$1 ORDER BY "periodEnd",segment"#;
+pub(crate) const SEGMENTS: &str = r#"SELECT "period","periodEnd"::date::text AS "periodEnd",segment,"amountBillions"::float8 AS "amountBillions","pinId" FROM "CompanySegmentRevenue" WHERE "companyId"=$1 ORDER BY "periodEnd",segment"#;
 const TIPS: &str = r#"SELECT t.id AS "proTipId",t."pinId",t.tip,
  (SELECT json_object_agg(locale,trim("sourceHash")) FROM "PinProTipTranslation" v WHERE v."proTipId"=t.id) AS have
  FROM "PinProTip" t JOIN "Pin" p ON p.id=t."pinId"
