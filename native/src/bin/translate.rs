@@ -358,7 +358,13 @@ async fn main() -> Result<()> {
             } else {
                 String::new()
             };
-            cache.insert(s, value);
+            cache.insert(s.clone(), value);
+        }
+        if kind == "content"
+            && let Some(text) = cache.get_mut(&s)
+            && !text.is_empty()
+        {
+            *text = pin::checked(lang, &s, text).unwrap_or_default();
         }
     }
     let mut errors = vec![];
