@@ -2,9 +2,13 @@ use super::*;
 use chrono::{Datelike, NaiveDate};
 use regex::Regex;
 use std::{collections::BTreeSet, io::Write, sync::LazyLock, time::Duration};
+#[path = "calendar/eclipses.rs"]
 mod eclipses;
+#[path = "calendar/feeds.rs"]
 mod feeds;
+#[path = "calendar/icons.rs"]
 mod icons;
+#[path = "calendar/labels.rs"]
 mod labels;
 fn save(path: &Path, data: &[u8]) -> Result<()> {
     let dir = path

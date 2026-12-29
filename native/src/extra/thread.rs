@@ -10,7 +10,7 @@ const ACCESS: &str = r#"SELECT p."userId"=$2 OR EXISTS(SELECT 1 FROM "User" u WH
  p.title, p."parentId", coalesce(substring(p."sourceUrl" FROM 'myanimelist\.net/anime/(\d{1,9})'),(SELECT substring(url FROM 'myanimelist\.net/anime/(\d{1,9})') FROM "PinRating" WHERE "pinId"=p.id AND source='MyAnimeList'))::int
  FROM "Pin" p WHERE p.id=$1 AND p."utcDeletedDateTime" IS NULL"#;
 const CANDIDATES: &str = r#"WITH RECURSIVE below(id) AS (SELECT $1::int UNION SELECT p.id FROM "Pin" p JOIN below b ON p."parentId"=b.id)
- SELECT p.id,p.title,extract(epoch from p."utcStartDateTime")::float8, p."utcStartDateTime"<a."utcStartDateTime",p."companyId"=a."companyId" AND NOT (p.id=ANY("pinDuplicateGroup"(a.id))) AND (p."utcStartDateTime",p.id)<(a."utcStartDateTime",a.id),
+ SELECT p.id,p.title,extract(epoch from p."utcStartDateTime")::float8, p."utcStartDateTime"<a."utcStartDateTime",p."companyId"=a."companyId" AND NOT coalesce(p.id=ANY("pinDuplicateGroup"(a.id)),false) AND (p."utcStartDateTime",p.id)<(a."utcStartDateTime",a.id),
  CASE WHEN $2 THEN coalesce(substring(p."sourceUrl" FROM 'myanimelist\.net/anime/(\d{1,9})'), (SELECT substring(url FROM 'myanimelist\.net/anime/(\d{1,9})') FROM "PinRating" WHERE "pinId"=p.id AND source='MyAnimeList'))::int END
  FROM "Pin" a JOIN "Pin" p ON p."utcStartDateTime"<=a."utcStartDateTime" AND p."utcDeletedDateTime" IS NULL
  WHERE a.id=$1 AND p.id NOT IN (SELECT id FROM below)

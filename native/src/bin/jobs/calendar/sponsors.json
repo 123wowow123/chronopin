@@ -1,0 +1,128 @@
+{
+  "Amgen": {
+    "wiki": "Amgen",
+    "symbol": "AMGN",
+    "name": "Amgen",
+    "note": "the California biotech behind Repatha and the MariTide obesity programme"
+  },
+  "AstraZeneca": {
+    "wiki": "AstraZeneca",
+    "symbol": "AZN",
+    "name": "AstraZeneca",
+    "note": "the Anglo-Swedish drugmaker with a large oncology and cardiometabolic pipeline"
+  },
+  "Pfizer": {
+    "wiki": "Pfizer",
+    "symbol": "PFE",
+    "name": "Pfizer",
+    "note": "the New York drugmaker behind Comirnaty and Paxlovid"
+  },
+  "Novo Nordisk A/S": {
+    "wiki": "Novo_Nordisk",
+    "symbol": "NVO",
+    "name": "Novo Nordisk",
+    "note": "the Danish maker of Ozempic and Wegovy"
+  },
+  "Eli Lilly and Company": {
+    "wiki": "Eli_Lilly_and_Company",
+    "symbol": "LLY",
+    "name": "Eli Lilly and Company",
+    "note": "the Indianapolis drugmaker behind Mounjaro and Zepbound"
+  },
+  "Merck Sharp & Dohme LLC": {
+    "wiki": "Merck_%26_Co.",
+    "symbol": "MRK",
+    "name": "Merck & Co.",
+    "note": "the New Jersey drugmaker behind Keytruda"
+  },
+  "GlaxoSmithKline": {
+    "wiki": "GSK_plc",
+    "symbol": "GSK",
+    "name": "GSK",
+    "note": "the British vaccines and specialty medicines group"
+  },
+  "Sanofi": {
+    "wiki": "Sanofi",
+    "symbol": "SNY",
+    "name": "Sanofi",
+    "note": "the French drugmaker and vaccine maker behind Dupixent"
+  },
+  "AbbVie": {
+    "wiki": "AbbVie",
+    "symbol": "ABBV",
+    "name": "AbbVie",
+    "note": "the Illinois drugmaker behind Humira, Skyrizi and Rinvoq"
+  },
+  "Boehringer Ingelheim": {
+    "wiki": "Boehringer_Ingelheim",
+    "symbol": null,
+    "name": "Boehringer Ingelheim",
+    "note": "the family-owned German drugmaker behind Jardiance"
+  },
+  "Bristol-Myers Squibb": {
+    "wiki": "Bristol_Myers_Squibb",
+    "symbol": "BMY",
+    "name": "Bristol Myers Squibb",
+    "note": "the New York drugmaker behind Eliquis and Opdivo"
+  },
+  "Johnson & Johnson": {
+    "wiki": "Johnson_%26_Johnson",
+    "symbol": "JNJ",
+    "name": "Johnson & Johnson",
+    "note": "the New Jersey healthcare group behind Stelara and Darzalex"
+  },
+  "Regeneron Pharmaceuticals": {
+    "wiki": "Regeneron_Pharmaceuticals",
+    "symbol": "REGN",
+    "name": "Regeneron Pharmaceuticals",
+    "note": "the New York biotech behind Eylea and Dupixent"
+  },
+  "Vertex Pharmaceuticals Incorporated": {
+    "wiki": "Vertex_Pharmaceuticals",
+    "symbol": "VRTX",
+    "name": "Vertex Pharmaceuticals",
+    "note": "the Boston biotech behind Trikafta and Casgevy"
+  },
+  "Novartis": {
+    "wiki": "Novartis",
+    "symbol": "NVS",
+    "name": "Novartis",
+    "note": "the Swiss drugmaker behind Entresto and Kisqali"
+  },
+  "Roche Pharma AG": {
+    "wiki": "Hoffmann-La_Roche",
+    "symbol": "RHHBY",
+    "name": "Roche",
+    "note": "the Swiss pharmaceuticals and diagnostics group"
+  },
+  "Hoffmann-La Roche": {
+    "wiki": "Hoffmann-La_Roche",
+    "symbol": "RHHBY",
+    "name": "Roche",
+    "note": "the Swiss pharmaceuticals and diagnostics group"
+  },
+  "Bayer": {
+    "wiki": "Bayer",
+    "symbol": "BAYRY",
+    "name": "Bayer",
+    "note": "the German pharmaceuticals and crop science group"
+  },
+  "Gilead Sciences": {
+    "wiki": "Gilead_Sciences",
+    "symbol": "GILD",
+    "name": "Gilead Sciences",
+    "note": "the California biotech behind Biktarvy and Veklury"
+  },
+  "Moderna": {
+    "wiki": "Moderna",
+    "symbol": "MRNA",
+    "name": "Moderna",
+    "note": "the Massachusetts mRNA vaccine maker"
+  },
+  "Takeda Pharmaceutical Company Limited": {
+    "wiki": "Takeda_Pharmaceutical_Company",
+    "symbol": "TAK",
+    "name": "Takeda",
+    "note": "Japan's largest drugmaker"
+  }
+}

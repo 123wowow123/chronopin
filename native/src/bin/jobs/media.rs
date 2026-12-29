@@ -1,6 +1,6 @@
 use super::*;
 #[path = "activity_photos.rs"]
-pub(super) mod activity_photos;
+pub(crate) mod activity_photos;
 #[path = "avatars.rs"]
 pub(super) mod avatars;
 use futures_util::{StreamExt, TryStreamExt};

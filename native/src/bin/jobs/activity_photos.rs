@@ -11,7 +11,7 @@ fn text<'a>(v: &'a Value, key: &str) -> Result<&'a str> {
         .filter(|s| !s.is_empty())
         .ok_or_else(|| format!("Missing {key}").into())
 }
-pub(super) fn https(input: &str) -> Result<Url> {
+pub(crate) fn https(input: &str) -> Result<Url> {
     let u = remote::address(input).map_err(|_| "Expected a public URL")?;
     if u.scheme() != "https" {
         return Err("Expected HTTPS".into());
@@ -39,7 +39,7 @@ pub(super) fn meta(base: &Url, html: &str) -> Option<Url> {
     }
     None
 }
-pub(super) async fn download(url: Url, max: usize) -> Result<(Url, Vec<u8>)> {
+pub(crate) async fn download(url: Url, max: usize) -> Result<(Url, Vec<u8>)> {
     let wiki = url
         .domain()
         .is_some_and(|host| host.ends_with(".wikimedia.org") || host.ends_with(".wikipedia.org"));

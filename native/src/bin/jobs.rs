@@ -31,6 +31,8 @@ mod models;
 mod predicted;
 #[path = "jobs/prequels.rs"]
 mod prequels;
+#[path = "jobs/remote_admin.rs"]
+mod remote_admin;
 #[path = "jobs/rubrics.rs"]
 mod rubrics;
 #[path = "jobs/sentiment.rs"]
