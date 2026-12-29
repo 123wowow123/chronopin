@@ -22,8 +22,12 @@ benchmark:
 	CHRONOPIN_IMAGE="$${CHRONOPIN_IMAGE:-chronopin-native:local}" sh native/bench/run.sh
 
 check-source:
-	@files="$$(find . -type d \( -name .git -o -name .scrape -o -name target \) -prune -o \( -name node_modules -o -name package.json -o -name package-lock.json -o -name pnpm-lock.yaml -o -name yarn.lock -o -name '*.ts' -o -name '*.tsx' -o -name '*.mts' -o -name '*.cts' -o -name '*.cjs' \) -print)" && \
+	@files="$$(find . -type d \( -name .git -o -name .scrape -o -name target \) -prune -o \( -name node_modules -o -name .npmrc -o -name .nvmrc -o -name .node-version -o -name npm-shrinkwrap.json -o -name package.json -o -name package-lock.json -o -name pnpm-lock.yaml -o -name yarn.lock -o -name '*.ts' -o -name '*.tsx' -o -name '*.mts' -o -name '*.cts' -o -name '*.cjs' -o \( -name '*.mjs' ! -path './public/jinsei/physics.mjs' \) \) -print)" && \
 	test -z "$$files" || { echo "Unexpected Node or TypeScript paths" >&2; echo "$$files" >&2; exit 1; }
+	@status=0; grep -rEl --include='*.js' --include='*.mjs' --include='*.sh' \
+		"(^#!.*[ /](node|tsx|ts-node)( |$$)|from [\"']node:|require\\([\"']node:)" \
+		native/static native/tests native/jobs public scripts || status=$$?; \
+	test "$$status" -eq 1 || { echo "Check Node-specific imports and interpreters" >&2; exit 1; }
 
 .PHONY: archive
 archive:
