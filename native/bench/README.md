@@ -72,3 +72,11 @@ The 29 December 2026 repeat used both executables extracted from the Rust-only a
 | 10,000,000 | 100 | 200 | 2078.77 | 27.81 | 47.07 | 51.16 |
 | 10,000,000 | 500 | 1000 | 2158.38 | 119.01 | 218.95 | 236.88 |
 | 10,000,000 | 1000 | 2000 | 1989.89 | 249.64 | 484.03 | 499.84 |
+
+## Browser benchmark
+
+Run `make browser` after building the PostGIS and application images. This optional test needs a local Rust toolchain on macOS or Linux and a Chrome or Chromium executable. Set CHROME if the executable is outside the default location. It starts a disposable database and a fresh headless browser profile, with the web service on a temporary loopback port. Only local GET requests are allowed from the test page. Image and media requests are blocked. The fixture inserts 751 pins, six hours apart, and clears the disposable Redis cache.
+
+The Rust driver in tests/browser.rs uses the Chrome DevTools pipe directly. It records the starting and scrolled DOM sizes, loads eight more groups of dates, measures 120 animation frames while scrolling back, collects JavaScript heap usage, returns to the first card and checks desktop and mobile layouts. Browser timing varies with hardware, display emulation and competing builds.
+
+To compare two already-running local servers with the same populated database, use `CHRONOPIN_BENCH_PORTS=13701,13704 cargo test --manifest-path native/Cargo.toml --locked --test browser -- --ignored --nocapture`. The driver checks the order and membership of every card in the layout at the end of the eight scrolls.
