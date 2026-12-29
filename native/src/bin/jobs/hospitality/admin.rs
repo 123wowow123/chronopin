@@ -3,7 +3,7 @@ use migration::source_key;
 use remote_admin::Admin;
 use std::collections::BTreeSet;
 use url::form_urlencoded::Serializer;
-fn encode(k: &str, v: &str) -> String {
+pub(super) fn encode(k: &str, v: &str) -> String {
     Serializer::new(String::new()).append_pair(k, v).finish()
 }
 fn list<'a>(v: &'a Value, k: &str) -> &'a [Value] {
@@ -21,16 +21,16 @@ fn lookup<'a>(records: &'a [Value], key: &str) -> Result<Option<&'a Value>> {
     }
     Ok(found)
 }
-fn id(v: &Value) -> Result<i64> {
+pub(super) fn id(v: &Value) -> Result<i64> {
     Ok(v["id"]
         .as_i64()
         .filter(|n| *n > 0)
         .ok_or("Expected numeric ID")?)
 }
-async fn get(api: &Admin, url: &str) -> Result<Value> {
+pub(super) async fn get(api: &Admin, url: &str) -> Result<Value> {
     api.call("GET", url, None).await
 }
-async fn table(api: &Admin, name: &str, query: &str) -> Result<Vec<Value>> {
+pub(super) async fn table(api: &Admin, name: &str, query: &str) -> Result<Vec<Value>> {
     let mut all = vec![];
     loop {
         let page = get(
@@ -333,17 +333,17 @@ fn plan(snapshot: &Value, items: &[Value], repair: bool) -> Result<Vec<Value>> {
     }
     Ok(plans)
 }
-async fn attach(api: &Admin, pin: i64, p: &Value) -> Result<()> {
+pub(super) async fn attach(api: &Admin, pin: i64, p: &Value) -> Result<()> {
     let url = string(p, "url")?;
     let found = table(api, "Medium", &encode("thumbName", url)).await?;
     let mid = if let Some(old) = found.first() {
         id(old)?
     } else {
-        let credit = format!(
-            "{} · {}",
-            string(p, "credit")?,
-            p["note"].as_str().unwrap_or_default()
-        );
+        let author = string(p, "credit")?;
+        let credit = p["note"]
+            .as_str()
+            .filter(|s| !s.is_empty())
+            .map_or_else(|| author.to_owned(), |note| format!("{author} · {note}"));
         let body = json!({"type":"1","thumbName":url,"originalUrl":url,"thumbWidth":p["width"],"originalWidth":p["width"],"thumbHeight":p["height"],"originalHeight":p["height"],"authorName":credit,"authorUrl":p["sourcePage"]});
         id(&api
             .call("POST", "/api/admin/db/Medium", Some(&body))

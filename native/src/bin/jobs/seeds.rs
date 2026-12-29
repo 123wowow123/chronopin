@@ -40,6 +40,39 @@ fn read(path: &Path) -> Result<Vec<Value>> {
     })
 }
 
+const CALENDAR_FILES: [&str; 5] = [
+    "aphelion.json",
+    "solstice.json",
+    "perihelion.json",
+    "equinox.json",
+    "religiousDays.json",
+];
+
+// Read the small public reference files before starting a potentially large
+// private export. Keep these exact bytes until the snapshot is complete.
+fn calendar_inputs(dir: &Path) -> Result<Vec<(&'static str, Vec<u8>)>> {
+    let mut files = Vec::new();
+    for name in CALENDAR_FILES {
+        let path = dir.join(name);
+        let data = fs::read(&path).map_err(|e| {
+            format!(
+                "{}: {e}. Provide --calendar-dir for a full backup.",
+                path.display()
+            )
+        })?;
+        let records: Vec<Value> =
+            serde_json::from_slice(&data).map_err(|e| format!("{}: {e}", path.display()))?;
+        if records
+            .iter()
+            .any(|r| !r["title"].is_string() || !r["utcStartDateTime"].is_string())
+        {
+            return Err(format!("Invalid calendar records in {}", path.display()).into());
+        }
+        files.push((name, data));
+    }
+    Ok(files)
+}
+
 async fn calendar(tx: &Transaction<'_>, dir: &Path) -> Result<()> {
     let mut dates = Vec::new();
     for year in 1986..=2100 {
@@ -47,14 +80,8 @@ async fn calendar(tx: &Transaction<'_>, dir: &Path) -> Result<()> {
             dates.push(json!({"title":title,"utcStartDateTime":date}));
         }
     }
-    for name in [
-        "aphelion",
-        "solstice",
-        "equinox",
-        "perihelion",
-        "religiousDays",
-    ] {
-        dates.extend(read(&dir.join(format!("{name}.json")))?);
+    for name in CALENDAR_FILES {
+        dates.extend(read(&dir.join(name))?);
     }
     let count=tx.execute(r#"INSERT INTO "DateTime"(title,"utcStartDateTime","alwaysShow")
         SELECT DISTINCT d.title,d."utcStartDateTime",true FROM jsonb_populate_recordset(NULL::"DateTime",$1) d
@@ -105,6 +132,21 @@ async fn insert(tx: &Transaction<'_>, name: &str, rows: &[Value]) -> Result<()> 
     }
     println!("{name}: {inserted}/{} inserted", rows.len());
     Ok(())
+}
+
+fn link_medium(id: &Value, item: &Value) -> Result<Value> {
+    let mid = item["id"]
+        .as_i64()
+        .filter(|n| *n > 0 && *n <= i64::from(i32::MAX))
+        .ok_or_else(|| format!("Missing media ID on pin {id}"))?;
+    let weight = match item.get("weight") {
+        None | Some(Value::Null) => 1.,
+        Some(w) => w
+            .as_f64()
+            .filter(|n| (0.0..=1.0).contains(n))
+            .ok_or_else(|| format!("Invalid media weight on pin {id}"))?,
+    };
+    Ok(json!({"pinId":id,"mediumId":mid,"weight":weight}))
 }
 
 fn pin(row: &mut Value) -> Result<()> {
@@ -201,7 +243,7 @@ async fn public(tx: &Transaction<'_>, dir: &Path, private: bool) -> Result<()> {
                         related
                             .entry("PinMedium")
                             .or_default()
-                            .push(json!({"pinId":id,"mediumId":item["id"]}));
+                            .push(link_medium(&id, &item)?);
                     } else {
                         item["pinId"] = id.clone();
                     }
@@ -296,7 +338,23 @@ async fn translations(tx: &Transaction<'_>, dir: &Path, save: bool) -> Result<()
 }
 
 pub(super) async fn run(db: &mut Client, root: &Path, args: &[String], save: bool) -> Result<()> {
-    let flags = parse(args, &[], &["dir", "only"])?;
+    let flags = parse(args, &[], &["dir", "only", "calendar-dir"])?;
+    let scope = flags.get("only").map(String::as_str).unwrap_or("all");
+    if flags.contains_key("calendar-dir") && !(save && scope == "all") {
+        return Err("--calendar-dir applies only to full backup:data exports".into());
+    }
+    if save && !flags.contains_key("dir") {
+        return Err("Pass --dir with a fresh private backup directory".into());
+    }
+    let reference = if save && scope == "all" {
+        let input = flags
+            .get("calendar-dir")
+            .map(PathBuf::from)
+            .unwrap_or_else(|| root.join("scripts/backup"));
+        calendar_inputs(&input)?
+    } else {
+        Vec::new()
+    };
     let dir = flags
         .get("dir")
         .map(PathBuf::from)
@@ -306,22 +364,10 @@ pub(super) async fn run(db: &mut Client, root: &Path, args: &[String], save: boo
         .isolation_level(tokio_postgres::IsolationLevel::RepeatableRead)
         .start()
         .await?;
-    let scope = flags.get("only").map(String::as_str).unwrap_or("all");
     if save {
-        if !flags.contains_key("dir") {
-            return Err("Pass --dir with a fresh private backup directory".into());
-        }
         export::save(&tx, &dir, scope).await?;
-        if scope == "all" {
-            for file in [
-                "aphelion.json",
-                "solstice.json",
-                "perihelion.json",
-                "equinox.json",
-                "religiousDays.json",
-            ] {
-                fs::copy(root.join("scripts/backup").join(file), dir.join(file))?;
-            }
+        for (name, data) in reference {
+            fs::File::create_new(dir.join(name))?.write_all(&data)?;
         }
     } else {
         if dir.join(".incomplete").exists() {
@@ -366,6 +412,27 @@ mod tests {
         assert_eq!(v["utcStartDateTime"], "2561-01-01 00:00:00.000 BC");
         assert_eq!(v["location"], "SRID=4326;POINT(31.1 29.9)");
         assert_eq!(v["userId"], 3);
+    }
+    #[test]
+    fn media_weight_compatibility() -> Result<()> {
+        let pin = json!(100);
+        assert_eq!(link_medium(&pin, &json!({"id":1}))?["weight"], 1.);
+        assert_eq!(
+            link_medium(&pin, &json!({"id":1,"weight":0.25}))?["weight"],
+            0.25
+        );
+        assert!(link_medium(&pin, &json!({"id":1,"weight":2})).is_err());
+        assert!(link_medium(&pin, &json!({})).is_err());
+        Ok(())
+    }
+    #[test]
+    fn packaged_dates() -> Result<()> {
+        let base = Path::new(env!("CARGO_MANIFEST_DIR")).join("../scripts/backup");
+        if base.exists() {
+            assert_eq!(calendar_inputs(&base)?.len(), 5);
+        }
+        assert!(calendar_inputs(&base.join("missing-calendar")).is_err());
+        Ok(())
     }
     #[test]
     fn calendar_rules() {
@@ -427,6 +494,12 @@ const GROUPS: &[Group] = &[
             ("notes", "PersonResearchNote"),
             ("pins", "PinPerson"),
             ("holdings", "PersonHoldings"),
+            ("districts", "PersonDistrict"),
+            ("committees", "PersonCommittee"),
+            ("trades", "PersonTrade"),
+            ("campaigns", "PersonCampaign"),
+            ("campaignRivals", "PersonCampaignRival"),
+            ("campaignPacs", "PersonCampaignPac"),
         ],
     ),
     (

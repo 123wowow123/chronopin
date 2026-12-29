@@ -92,6 +92,44 @@ pub(crate) async fn prepare_entry(v: &Value, auto: bool) -> Result<(Value, Vec<u
     let data = json!({"key":key,"width":w,"height":h,"credit":credit,"sourceUrl":page.as_str(),"imageSourceUrl":image.as_str(),"sha256":hash});
     Ok((data, bytes))
 }
+// Reserve the catalog update before storing any blobs. Container builds mount
+// the default catalog read-only. A failed validation must release the slot.
+struct PendingCatalog {
+    path: PathBuf,
+    writer: fs::File,
+    published: bool,
+}
+impl PendingCatalog {
+    fn reserve(manifest: &Path) -> Result<Self> {
+        let path = manifest.with_extension("json.part");
+        let writer = fs::File::create_new(&path).map_err(|e| {
+            format!(
+                "{}: {e}. Use --catalog with a writable, unclaimed directory.",
+                path.display()
+            )
+        })?;
+        Ok(Self {
+            path,
+            writer,
+            published: false,
+        })
+    }
+    fn publish(mut self, manifest: &Path, photos: &[Value]) -> Result<()> {
+        serde_json::to_writer_pretty(&mut self.writer, photos)?;
+        self.writer.sync_all()?;
+        fs::rename(&self.path, manifest)?;
+        self.published = true;
+        Ok(())
+    }
+}
+impl Drop for PendingCatalog {
+    fn drop(&mut self) {
+        if !self.published {
+            let _ = fs::remove_file(&self.path);
+        }
+    }
+}
+
 pub(crate) async fn run(root: &Path, cmd: &str, args: &[String]) -> Result<()> {
     let auto = cmd == "activities:photos";
     let mut files = vec![];
@@ -119,6 +157,11 @@ pub(crate) async fn run(root: &Path, cmd: &str, args: &[String]) -> Result<()> {
     let manifest = data.join("activityPhotos.json");
     let read =
         |p: &Path| -> Result<Vec<Value>> { Ok(serde_json::from_reader(fs::File::open(p)?)?) };
+    let pending = if dry {
+        None
+    } else {
+        Some(PendingCatalog::reserve(&manifest)?)
+    };
     let mut photos = if manifest.exists() {
         read(&manifest)?
     } else {
@@ -212,14 +255,12 @@ pub(crate) async fn run(root: &Path, cmd: &str, args: &[String]) -> Result<()> {
     }
     added.retain(|p| !banners.contains(p["imageSourceUrl"].as_str().unwrap()));
     let count = added.len();
-    if !dry && count > 0 {
+    if let Some(pending) = pending
+        && count > 0
+    {
         photos.extend(added);
         photos.sort_by(|a, b| a["key"].as_str().cmp(&b["key"].as_str()));
-        let temp = manifest.with_extension(format!("json.{}.part", std::process::id()));
-        let mut out = fs::File::create_new(&temp)?;
-        serde_json::to_writer_pretty(&mut out, &photos)?;
-        out.sync_all()?;
-        fs::rename(temp, manifest)?;
+        pending.publish(&manifest, &photos)?;
     }
     println!(
         "{count} photos {}, {failed} failed",

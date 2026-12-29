@@ -136,6 +136,8 @@ const USAGE: &str = r#"jobs <command> [options]
   company:hub-draft NAME [rules.json]
   ads:audit-relevance
   models:personality [--out FILE] [--apply]
+  products:picture-sheets --input DIR [--only FILE]
+  products:picture-gather --input DIR --file FILE
   markets:outcome-photos | products:picture-upload --file FILE --input DIR --public-url URL [--dir DIR --apply]
   products:review-audit [--out NEW_FILE]
   summarize:dump --out NEW_FILE | summarize:set --pin ID --file PATH [--apply]
@@ -143,7 +145,7 @@ const USAGE: &str = r#"jobs <command> [options]
   sales:rows --file FILE | sales:cars --dir DIR | products:blurbs --file FILE [--apply]
   create:data [--only public|calendar|translations|sources|stocks|people|private] [--dir PATH]
   db:refresh | init:shebang [--dir PATH]
-  backup:data [--only public|translations|sources|stocks|people|private] --dir NEW_DIRECTORY
+  backup:data [--only public|translations|sources|stocks|people|private] [--calendar-dir DIR] --dir NEW_DIRECTORY
   backup:tables [--dir PATH] [--only A,B] [--restore]
   references:list [--below 2] [--batch 0 --of 1] [--out PATH]
   references:reasoning:list [--batch 0 --of 1] [--out PATH]
@@ -337,6 +339,12 @@ async fn run() -> Result<()> {
     if matches!(command.as_str(), "warm" | "db:pull-prod" | "db:dump-local") {
         return operations::run(&root, command, args).await;
     }
+    if matches!(
+        command.as_str(),
+        "products:picture-sheets" | "products:picture-gather"
+    ) {
+        return imports::photos::prepare(command, args).await;
+    }
     if command == "restaurants:specials" {
         return restaurants::manage(args).await;
     }
@@ -365,6 +373,17 @@ async fn run() -> Result<()> {
     }
     if command == "images:prepared" {
         return media::prepare(args).await;
+    }
+    if matches!(command.as_str(), "music:catalog" | "music:drafts") {
+        return music::run(None, &root, command, args).await;
+    }
+    if command == "people:ptr-probe"
+        || (command == "people:holdings"
+            && args
+                .iter()
+                .any(|v| v == "--refresh-dir" || v.starts_with("--refresh-dir=")))
+    {
+        return people_extra::run(None, &root, command, args).await;
     }
     let url = env::var("DATABASE_URL").map_err(|_| "Set DATABASE_URL to the intended database")?;
     let (mut db, connection) = tokio_postgres::connect(&url, NoTls).await?;
@@ -500,7 +519,7 @@ async fn run() -> Result<()> {
             companies::directory::run(&mut db, command, args).await?
         }
         "events:refresh" => calendar::run(&mut db, &root, command, args).await?,
-        c if c.starts_with("music:") => music::run(&mut db, &root, command, args).await?,
+        c if c.starts_with("music:") => music::run(Some(&mut db), &root, command, args).await?,
         c if c.starts_with("power:") || c.starts_with("construction:") => {
             power::run(&mut db, &root, command, args).await?
         }
@@ -522,11 +541,9 @@ async fn run() -> Result<()> {
         | "trends:discover"
         | "commodities:oil"
         | "jobs:prices" => research::run(&mut db, &root, command, args).await?,
-        "people:holdings"
-        | "people:districts"
-        | "people:autopilot"
-        | "people:full-profiles"
-        | "people:ptr-probe" => people_extra::run(&mut db, &root, command, args).await?,
+        "people:holdings" | "people:districts" | "people:autopilot" | "people:full-profiles" => {
+            people_extra::run(Some(&mut db), &root, command, args).await?
+        }
         "jobs:check-outlook" | "company:hub-draft" | "ads:audit-relevance" => {
             diagnostics::run(&mut db, &root, command, args).await?
         }

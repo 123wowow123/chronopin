@@ -18,7 +18,7 @@ echo '{"features":[]}' >districts.geojson
 "$RUN" people:districts --dir . --date 2026-10-01 --apply >seats.json
 grep fixture-member seats.json
 echo ' SP Demo (ABC) [ST] P 01/01/2026 01/02/2026 $1,001 - $15,000' >report.txt
-"$RUN" people:ptr-probe --file report.txt --out trades.json
+env -u DATABASE_URL "$RUN" people:ptr-probe --file report.txt --out trades.json
 grep '"amountHigh": 15000' trades.json
 if "$RUN" people:full-profiles --file sample.json --apply; then exit 1;fi
 SCRIPT
@@ -50,10 +50,15 @@ cd /fixtures/people-extra
 mkdir -p scripts/people/data
 echo '{"profiles":[{"name":"Fixture Member","profile":{"contributions":[{"reference":"autopilot-33","sourceUrl":"https://start.joinautopilot.com/strategies/fixture"}]}}]}' >scripts/people/data/autopilot.json
 echo '{"portfolioKey":33,"name":"Demo portfolio","holdings_as_of":"2025-04-01","other_holdings_count":0,"other_weight_pct":0,"holdings":[{"symbol":"demo","name":"Example","weight_pct":100}],"as_of":"2025-04-01","start":"2020-01-02","performance":{"monthly":0.02},"performanceDisclosure":"Simulated portfolio."}' >autopilot-33.json
-CHRONOPIN_ROOT="$PWD" "$RUN" people:holdings --refresh-dir . --date 2025-04-02 --out strategy.json
+CHRONOPIN_ROOT="$PWD" env -u DATABASE_URL "$RUN" people:holdings --refresh-dir . --date 2025-04-02 --out strategy.json
 grep '"sha256"' strategy.json
 "$RUN" people:holdings --file strategy.json --apply | grep '"changed": true'
 sed 's/2025-04-01/2025-03-01/g' strategy.json >stale.json
 if "$RUN" people:holdings --file stale.json --apply; then exit 1;fi
+"$RUN" backup:data --only people --dir /fixtures/people-extra/export
+grep -q 'Maine' export/seedPeople.json
+grep -q 'nil-min' export/seedPeople.json
+grep -q 'S0ME0002' export/seedPeople.json
+grep -q 'C001' export/seedPeople.json
 SCRIPT
 [ "$(sql -c 'SELECT jsonb_array_length(h.portfolios) FROM "PersonHoldings" h JOIN "Person" p ON p.id=h."personId" WHERE p.slug=$$fixture-member$$')" = 2 ]

@@ -16,7 +16,7 @@ pub(super) async fn check(db: &mut Client) -> Result<()> {
         .replace("{order}", "DESC")
         .replace("{op}", "<")
         .replace("$2::timestamptz", "$2::text::timestamptz")
-        .replace("$4::timestamptz", "$4::text::timestamptz")
+        .replace("$4", "$4::text::timestamptz")
         + " SELECT id FROM picked ORDER BY id";
     for (i, expected) in [
         &[2, 3, 5, 8, 10][..],

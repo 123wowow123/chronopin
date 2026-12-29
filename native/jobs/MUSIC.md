@@ -1,6 +1,6 @@
 # Music catalog and chart pins
 
-The Rust jobs executable shares the compressed catalog used by the web player. The five commands below do their work locally and never contact a media provider, production API or SSH host. The jobs dispatcher requires a development DATABASE_URL. Set CHRONOPIN_ROOT to a checkout to locate scripts/music or use `--dir DIR` for cached input files. The commands create new output files. They never edit the bundled player catalog.
+The Rust jobs executable shares the compressed catalog used by the web player. The five commands below do their work locally and never contact a media provider, production API or SSH host. Catalog and draft generation work without a database. Set DATABASE_URL to a development database for seed, media and wiki operations. Set CHRONOPIN_ROOT to a checkout to locate scripts/music or use `--dir DIR` for cached input files. The commands create new output files. They never edit the bundled player catalog.
 
 ## Build the player data
 

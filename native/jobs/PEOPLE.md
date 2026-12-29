@@ -1,6 +1,6 @@
 # Reviewed people imports
 
-The five commands in this guide cover the standalone holdings, districts, fullProfiles, autopilot and ptrProbe scripts. They accept local files and use no external APIs. Run with DATABASE_URL pointing to a development database. Set CHRONOPIN_ROOT to the checkout when running elsewhere. Updates default to preview. Pass `--apply` to write the requested changes transactionally. All commands print JSON or write a new file with `--out FILE`. Save reports outside version control, especially reports containing financial records. A failed command can leave an empty report file.
+The five commands in this guide cover the standalone holdings, districts, fullProfiles, autopilot and ptrProbe scripts. They accept local files and use no external APIs. The PTR probe and holdings refresh with `--refresh-dir` run without a database. For other commands set DATABASE_URL to a development database. Set CHRONOPIN_ROOT to the checkout when running elsewhere. Updates default to preview. Pass `--apply` to write the requested changes transactionally. All commands print JSON or write a new file with `--out FILE`. Save reports outside version control, especially reports containing financial records. A failed command can leave an empty report file.
 
 ## Profiles
 

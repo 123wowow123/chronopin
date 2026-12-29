@@ -3,10 +3,14 @@ use super::*;
 mod admin;
 #[path = "hospitality/fallback.rs"]
 mod fallback;
+#[path = "hospitality/locations.rs"]
+mod locations;
 #[path = "hospitality/photos.rs"]
 mod photos;
 #[path = "hospitality/reviews.rs"]
 mod reviews;
+#[path = "hospitality/travel.rs"]
+mod travel;
 #[path = "../../author/rubric_values.rs"]
 mod values;
 
@@ -53,9 +57,22 @@ pub(super) async fn run(db: &mut Client, root: &Path, cmd: &str, args: &[String]
             "region",
             "public-url",
             "input",
+            "cities",
+            "country",
+            "suffix",
+            "remove",
+            "state",
+            "catalog",
         ],
     )?;
     match cmd {
+        "hotels:expand-travel-shelves" => travel::run(root, &f).await,
+        "activities:sync-fixes" => locations::sync(db, root, &f).await,
+        "places:geocode-missing" => locations::geocode(db, &f).await,
+        "hotels:seed-budget-friendly-resorts" => Err(
+            "Retired unsafe seed. Use authenticated hotel management and source URL identity."
+                .into(),
+        ),
         "restaurants:check-fallback" => fallback::check(db).await,
         "restaurants:audit-guides"
         | "restaurants:repair-specials"

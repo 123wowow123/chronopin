@@ -3,10 +3,10 @@ use image::{DynamicImage, imageops::FilterType::Lanczos3};
 use media::activity_photos::{download, https};
 use sha2::{Digest, Sha256};
 use std::io::Cursor;
-fn hash(data: &[u8]) -> String {
+pub(super) fn hash(data: &[u8]) -> String {
     format!("{:x}", Sha256::digest(data))
 }
-fn webp(img: &DynamicImage, w: u32, h: u32) -> Result<Vec<u8>> {
+pub(super) fn webp(img: &DynamicImage, w: u32, h: u32) -> Result<Vec<u8>> {
     let mut buf = Cursor::new(vec![]);
     if img.width() > w || img.height() > h {
         img.resize(w, h, Lanczos3)
@@ -16,7 +16,7 @@ fn webp(img: &DynamicImage, w: u32, h: u32) -> Result<Vec<u8>> {
     }
     Ok(buf.into_inner())
 }
-async fn fetch(url: &str, f: &Flags) -> Result<Vec<u8>> {
+pub(super) async fn fetch(url: &str, f: &Flags) -> Result<Vec<u8>> {
     let target = https(url)?;
     if let Some(folder) = f.get("fixtures") {
         return Ok(fs::read(Path::new(folder).join(hash(url.as_bytes())))?);
@@ -158,7 +158,7 @@ fn safe(name: &str) -> bool {
                 .all(|b| b.is_ascii_alphanumeric() || b"-_.".contains(&b))
     })
 }
-async fn upload(f: &Flags, base: &str, bytes: Vec<u8>, dish: bool) -> Result<Value> {
+pub(super) async fn upload(f: &Flags, base: &str, bytes: Vec<u8>, dish: bool) -> Result<Value> {
     if !safe(base) {
         return Err("Unsafe blob prefix".into());
     }
@@ -336,10 +336,18 @@ pub(super) async fn uploads(db: &mut Client, root: &Path, cmd: &str, f: &Flags) 
     for data in catalogs.values_mut() {
         replace(data, &mapping)
     }
-    if !dish && f.contains_key("apply") && !f.contains_key("out") {
-        return Err("Catalog migration requires --out FILE".into());
-    }
-    let report = json!({"photos":records,"catalogs":catalogs});
+    let report = Value::Object(serde_json::Map::from_iter([
+        ("photos".into(), Value::Array(records)),
+        (
+            "catalogs".into(),
+            Value::Object(
+                catalogs
+                    .into_iter()
+                    .map(|(k, v)| (k.to_owned(), v))
+                    .collect(),
+            ),
+        ),
+    ]));
     if let Some(p) = f.get("out") {
         save(p, &report)?
     } else {
