@@ -91,6 +91,8 @@ cp /fixtures/results/wikis/1.json /fixtures/results/wikis/2.json
 "$RUN" wiki:mark-unusable --dir /fixtures
 "$RUN" backup:tables --dir /fixtures/db >/dev/null
 "$RUN" backup:tables --dir /fixtures/db --only BackupCase
+"$RUN" backup:tables --dir /fixtures/partial --only BackupCase
+if "$RUN" backup:tables --restore --dir /fixtures/partial --only User; then exit 1;fi
 SCRIPT
 [ "$(sql -c 'SELECT id FROM "User"')" = 150 ]
 [ "$(sql -c 'SELECT id FROM "Source" WHERE attempts=3')" = 1 ]
@@ -121,7 +123,7 @@ echo '[{"title":"Aphelion","utcStartDateTime":"7/4/2001 13:37"}]' >aphelion.json
 "$RUN" create:data --only calendar --dir /fixtures
 "$RUN" create:data --only calendar --dir /fixtures | grep 'inserted: 0'
 echo '[{"id":17,"userName":"example","firstName":"Ex","lastName":"Ample","password":"must-not-load"}]' >seedUsersPublic.json
-echo '[{"id":9,"name":"Test"}]' >seedCompanies.json
+echo '[{"id":9,"name":"Test","parentCompanyId":10},{"id":10,"name":"Fixture Parent","utcCreatedDateTime":"2020-01-01"}]' >seedCompanies.json
 echo '[{"id":31,"companyId":9,"title":"Old","user":{"id":17},"utcStartDateTime":"-002560-01-01T00:00:00.000Z","latitude":29.9,"longitude":31.1,"media":[{"id":52,"type":"3","weight":0.375}],"references":[{"id":53,"url":"https://example.org","confidence":80}]}]' >seedPins.json
 echo '[{"id":2,"pinId":31,"name":"Demo","kind":"topic","source":"user"}]' >seedTags.json
 "$RUN" create:data --only public --dir /fixtures
@@ -131,6 +133,7 @@ echo '[{"pinId":31,"locale":"fr","title":"Ancien","sourceHash":"0123456789abcdef
 "$RUN" create:data --only translations --dir /fixtures
 "$RUN" backup:data --only translations --dir /fixtures/saved
 SCRIPT
+[ "$(sql -c 'SELECT count(*) FROM "Company" WHERE id=9 AND "parentCompanyId"=10 AND "utcCreatedDateTime" IS NOT NULL')" = 1 ]
 [ "$(sql -c 'SELECT count(*) FROM "User" WHERE id=17 AND password IS NULL')" = 1 ]
 [ "$(sql -c 'SELECT count(*) FROM "Pin" p JOIN "PinMedium" m ON m."pinId"=p.id WHERE p.id=31 AND m."mediumId"=52 AND ST_Y(p.location::geometry)=29.9 AND extract(year from p."utcStartDateTime")=-2561')" = 1 ]
 sql -c 'DELETE FROM "PinTranslation"'

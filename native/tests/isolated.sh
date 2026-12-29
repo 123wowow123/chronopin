@@ -12,6 +12,7 @@ case "${PROFILE:-release}" in
 esac
 build() {
   docker run --rm --network "$1" -v "$PWD/native:/app:ro" -v "$volume:/build" \
+    -v "$PWD/scripts/construction:/scripts/construction:ro" -v "$PWD/docs/research:/docs/research:ro" \
     -v "$PWD/scripts/music:/scripts/music:ro" -v "$PWD/scripts/people/data:/scripts/people/data:ro" \
     -v "$PWD/scripts/restaurants:/scripts/restaurants:ro" -v "$PWD/src/server/data:/src/server/data:ro" \
     -v "$PWD/docs/restaurant-china-guides.json:/docs/restaurant-china-guides.json:ro" \

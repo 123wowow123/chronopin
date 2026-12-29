@@ -3,7 +3,7 @@ use sha2::{Digest, Sha256};
 use std::io::Cursor;
 #[path = "../../../media/remote.rs"]
 #[allow(dead_code)]
-mod remote;
+pub(super) mod remote;
 
 fn source(root: &Path, entry: &Value) -> Result<PathBuf> {
     let filename = entry["file"].as_str().ok_or("Missing file")?;
