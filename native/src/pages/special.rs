@@ -1,4 +1,5 @@
 use super::*;
+mod weekly;
 use crate::db_error;
 use std::sync::LazyLock;
 
@@ -11,6 +12,7 @@ pub(super) fn routes() -> Router<App> {
         .route("/election/{year}", get(election))
         .route("/trades", get(trades))
         .route("/trades/outlook", get(trades))
+        .route("/assets/weekly-outlook.js", get(weekly::script))
         .route("/advertise", get(advertise))
         .route("/premium", get(plans))
         .route("/heavy-use", get(plans))
@@ -75,7 +77,7 @@ const TRADES: &str = r#"SELECT row_to_json(r),count(*) OVER() FROM (
     AND ($2::text='' OR strpos(lower(concat_ws(' ',p.name,t.ticker,t.asset)),lower($2))>0)
  ) r ORDER BY filed DESC,id DESC LIMIT 50 OFFSET $3"#;
 const OUTLOOK: &str = r#"SELECT row_to_json(r),count(*) OVER() FROM (
- SELECT h."weekOf" AS week,h.side,h.symbol,h.name,h.rationale,h."utcPickedDateTime"::date AS picked,f."predictedPct" AS forecast_pct
+ SELECT h."weekOf" AS week,h.side,h.symbol,h.name,h.rationale,h."utcPickedDateTime"::date AS picked,f."predictedPct" AS forecast_pct, f."latestPredictedPct" AS revised_pct
  FROM "StockOutlookHistory" h LEFT JOIN "StockWeekForecast" f ON f.symbol=h.symbol AND f."weekOf"=h."weekOf"
  WHERE h."weekOf">=current_date-($1::integer-1) AND ($2::text='' OR strpos(lower(concat_ws(' ',h.name,h.symbol)),lower($2))>0)
  ) r ORDER BY week DESC,symbol,side LIMIT 50 OFFSET $3"#;
@@ -117,6 +119,15 @@ async fn trades(
         <form class="filters"><label>Search<input name="q" value="{}" type="search"></label><label>Past days<input type="number" name="days" min="1" max="3650" value="{days}"></label><button>Apply</button></form>"#,
         esc(q)
     );
+    if !outlook {
+        // An unavailable projection should not hide the trade disclosures.
+        match db.query(weekly::PICKS, &[]).await {
+            Ok(rows) => weekly::panel(&mut out, rows.iter().map(|r| r.get::<_, Value>(0))),
+            Err(err) => {
+                db_error(err);
+            }
+        }
+    }
     if !outlook && viewer > 0 {
         let on=db.query_opt(r#"SELECT 1 FROM "PersonTradeWatchAll" WHERE "userId"=$1 AND "utcDeletedDateTime" IS NULL"#,&[&viewer]).await.map_err(db_error)?.is_some();
         let (method, label) = if on {
