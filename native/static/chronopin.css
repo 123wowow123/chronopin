@@ -145,3 +145,16 @@ footer{padding:20px;display:flex;gap:16px;flex-wrap:wrap;justify-content:center;
 .map-list summary,.oauth{font-weight:600}
 .oauth{display:block;text-align:center;border:1px solid var(--line);padding:8px;border-radius:8px}
 @media(max-width:680px){#map{height:65dvh;min-height:290px}#map-filter input[type=date]{max-width:126px;font-size:14px}}
+.timeline-controls{background:var(--panel);border:1px solid var(--line);border-radius:12px}
+.timeline-controls summary{padding:9px 12px;font-weight:600;font-size:14px}
+.timeline-controls form{border:none;padding-top:0}
+.timeline-controls input[type=date]{background:var(--raised);color:var(--ink);padding:5px;border-radius:8px}
+.timeline-controls button{font-weight:600}
+@media(max-width:1279px){
+  .layout:has(.timeline-controls){display:grid;grid-template-columns:minmax(0,1fr)}
+  .layout aside:has(.timeline-controls){display:contents}
+  .timeline-controls{grid-row:1;position:sticky;top:54px;z-index:3;align-self:start}
+  .timeline-controls summary{padding:6px 10px;text-align:center}
+  .timeline-controls form{max-height:55dvh;overflow:auto}
+  #timeline [data-day],#timeline [data-start]{scroll-margin-top:35px}
+}

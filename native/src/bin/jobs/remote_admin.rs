@@ -6,7 +6,7 @@ pub(crate) struct Admin {
     client: reqwest::Client,
     token: String,
 }
-fn origin(base: &str) -> Result<Url> {
+pub(crate) fn origin(base: &str) -> Result<Url> {
     let u = Url::parse(base)?;
     let local = matches!(u.host_str(), Some("127.0.0.1" | "localhost" | "[::1]"));
     if !(u.scheme() == "https" || u.scheme() == "http" && local)

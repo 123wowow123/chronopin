@@ -536,17 +536,101 @@ async fn timeline_html(app: &App, mut params: Params, tz: Tz, viewer: i32) -> Re
     ));
     Ok(out)
 }
+fn timeline_controls(p: &Params) -> String {
+    let date = p
+        .get("around")
+        .and_then(|s| s.get(..10))
+        .and_then(|s| s.parse::<NaiveDate>().ok())
+        .map(|d| d.to_string())
+        .unwrap_or_default();
+    let span = p.get("created_within").map(String::as_str).unwrap_or("");
+    let watching = p.get("hasFavorite").is_some_and(|v| !v.is_empty());
+    let checked = if watching { " checked" } else { "" };
+    let mut choices = String::new();
+    let mut matched = false;
+    for (value, name) in [
+        ("", "All"),
+        ("12h", "12 hours"),
+        ("1d", "24 hours"),
+        ("3d", "3 days"),
+        ("1w", "1 week"),
+        ("1mo", "1 month"),
+    ] {
+        let selected = if value == span {
+            matched = true;
+            " selected"
+        } else {
+            ""
+        };
+        let _ = write!(
+            choices,
+            r#"<option value="{value}"{selected}>{name}</option>"#
+        );
+    }
+    if !matched {
+        let _ = write!(
+            choices,
+            r#"<option value="{0}" selected>{0}</option>"#,
+            esc(span)
+        );
+    }
+    let mut active = vec![];
+    if !date.is_empty() {
+        active.push(date.as_str());
+    }
+    if !span.is_empty() {
+        active.push(span);
+    }
+    if watching {
+        active.push("Watching");
+    }
+    let mut preserved = String::new();
+    for key in ["near", "within", "lang"] {
+        if let Some(value) = p.get(key) {
+            let _ = write!(
+                preserved,
+                r#"<input type="hidden" name="{key}" value="{}">"#,
+                esc(value)
+            );
+        }
+    }
+    if p.contains_key("near") && p.contains_key("within") {
+        active.push("Nearby");
+    }
+    let status = if active.is_empty() {
+        "Jump to date".into()
+    } else {
+        esc(&active.join(" · "))
+    };
+    format!(
+        r#"<details class="timeline-controls"><summary>Filters · {status}</summary><form action="/">
+<label>Jump to date <input type="date" name="around" value="{date}"></label>
+<label>Refreshed within <select name="created_within">{choices}</select></label>
+<label><input type="checkbox" name="hasFavorite" value="1"{checked}> Watching</label>{preserved}
+<button>Apply</button><nav><a href="/">Today</a><a href="/tags">Tags</a><a href="/companies">Companies</a></nav>
+</form></details>"#
+    )
+}
 async fn home(
     State(app): State<App>,
     Query(params): Query<Params>,
     headers: HeaderMap,
-) -> Result<Html<String>> {
+) -> Result<Response> {
     let tz = zone(&headers);
     let viewer = crate::auth::viewer(&app, &headers).await?;
     let mut params = params;
+    params.retain(|key, val| key != "around" || !val.is_empty());
+    if params.get("f").is_some_and(|s| s == "watch") {
+        params.insert("hasFavorite".into(), "1".into());
+    }
+    if viewer == 0 && params.get("hasFavorite").is_some_and(|v| !v.is_empty()) {
+        let target = signin::link("/login", &format!("/?{}", query(&params)));
+        return Ok(Redirect::temporary(&target).into_response());
+    }
     if viewer > 0 {
         account::defaults(&app, viewer, &mut params).await?;
     }
+    let controls = timeline_controls(&params);
     let (timeline, aside) = tokio::join!(
         timeline_html(&app, params, tz, viewer),
         browse::sidebar(&app)
@@ -556,11 +640,11 @@ async fn home(
         title,
         "",
         &format!(
-            r#"<h1 class="sr">{title}</h1><div class="layout"><div id="timeline">{}</div>{}</div>"#,
+            r#"<h1 class="sr">{title}</h1><div class="layout"><div id="timeline">{}</div><aside>{controls}{}</aside></div>"#,
             timeline?,
             aside.unwrap_or_default()
         ),
-    ))
+    ).into_response())
 }
 async fn fragment(
     State(app): State<App>,
@@ -648,6 +732,19 @@ mod tests {
         assert_eq!(day(&pin, tz).unwrap().to_string(), "2025-12-31");
         pin["allDay"] = true.into();
         assert_eq!(day(&pin, tz).unwrap().to_string(), "2026-01-01");
+    }
+    #[test]
+    fn active_filters_are_escaped() {
+        let html = timeline_controls(&Params::from([
+            ("around".into(), "2028-02-29".into()),
+            ("created_within".into(), "2w".into()),
+            ("hasFavorite".into(), "1".into()),
+            ("lang".into(), "\"><script>".into()),
+        ]));
+        assert!(html.contains("2028-02-29 · 2w · Watching"));
+        assert!(html.contains("value=\"2w\" selected"));
+        assert!(html.contains("value=\"1\" checked"));
+        assert!(!html.contains("<script>"));
     }
     #[test]
     fn cursor_preserves_filters() {

@@ -204,17 +204,23 @@ async fn send(
     tx.execute(r#"UPDATE "Conversation" c SET "lastMessageId"=m.id,"utcLastMessageDateTime"=m."utcCreatedDateTime" FROM "Message" m WHERE c.id=$1 AND m.id=$2"#,&[&cid,&mid]).await.map_err(db_error)?;
     tx.execute(r#"UPDATE "ConversationMember" SET "lastReadMessageId"=$3 WHERE "conversationId"=$1 AND "userId"=$2"#,&[&cid,&id,&mid]).await.map_err(db_error)?;
     tx.commit().await.map_err(db_error)?;
+    crate::extra::direct(id, other, mid, "message");
     Ok(response(S::CREATED, json!({"message":row.get::<_,V>(1)})))
 }
 async fn mark(State(app): State<App>, h: HeaderMap, Path(other): Path<i32>) -> Result<S> {
     let id = actor(&app, &h, true).await?;
     let db = app.pool.get().await.map_err(db_error)?;
-    db.query_opt(
-        include_str!("../sql/chat/read.sql"),
-        &[&id, &id.min(other), &id.max(other)],
-    )
-    .await
-    .map_err(db_error)?;
+    if let Some(r) = db
+        .query_opt(
+            include_str!("../sql/chat/read.sql"),
+            &[&id, &id.min(other), &id.max(other)],
+        )
+        .await
+        .map_err(db_error)?
+        && let Some(mid) = r.get::<_, Option<i32>>(1)
+    {
+        crate::extra::direct(id, other, mid, "read");
+    }
     Ok(S::NO_CONTENT)
 }
 async fn report(
@@ -254,5 +260,6 @@ async fn unsend(
         .await
         .map_err(db_error)?
         .ok_or(MISSING)?;
+    crate::extra::direct(id, other, mid, "update");
     Ok(response(S::OK, json!({"message":row.get::<_,V>(0)})))
 }

@@ -1,4 +1,8 @@
 use super::*;
+#[path = "scores.rs"]
+mod scores;
+#[path = "videos.rs"]
+mod videos;
 use regex::Regex;
 use tokio_postgres::Transaction;
 fn link<'a>(v: &'a Value, k: &str, domains: &[&str]) -> Result<&'a str> {
@@ -285,20 +289,19 @@ pub(super) async fn run(
             }
         }
     } else {
-        if matches!(
-            cmd,
-            "media:awards" | "media:videos" | "media:twitch" | "media:score-markets"
-        ) {
+        if matches!(cmd, "media:awards") {
             return Err("Pass --file PATH with sourced findings".into());
         }
         let categories = match cmd {
             "media:manga-scores" => vec!["Manga", "Comics"],
             "merchants:movies" => vec!["Movie"],
-            "games:markets" => vec!["Gaming"],
+            "games:markets" | "media:twitch" => vec!["Gaming"],
             "media:screen" => vec!["Anime"],
             _ => vec!["Movie", "TV", "Gaming", "Anime"],
         };
-        let rows=db.query(r#"SELECT p.id,p.title,extract(year FROM p."utcStartDateTime")::int FROM "Pin" p WHERE p."utcDeletedDateTime" IS NULL AND (cardinality($1::int[])=0 OR p.id=ANY($1)) AND EXISTS(SELECT FROM "PinBaseCache" c WHERE c.id=p.id AND c.categories::text[] && $2::text[]) AND ($3::bool IS FALSE OR p.location IS NULL AND coalesce(p.address,'')='' AND EXISTS(SELECT 1 FROM "Company" c WHERE c.id=p."companyId" AND c."hqLatitude" IS NOT NULL AND c."hqLongitude" IS NOT NULL AND c."hqAddress" IS NOT NULL)) ORDER BY p.id LIMIT $4"#,&[&ids,&categories,&(cmd=="media:studio-locations"),&limit]).await?;
+        let rows=db.query(r#"SELECT p.id,coalesce(nullif(p."productName",''),p.title),extract(year FROM p."utcStartDateTime")::int,EXISTS(SELECT 1 FROM "PinBaseCache" g WHERE g.id=p.id AND 'Gaming'=ANY(g.categories) AND NOT g.categories::text[] && ARRAY['Anime','Movie','TV']) FROM "Pin" p WHERE p."utcDeletedDateTime" IS NULL AND (cardinality($1::int[])=0 OR p.id=ANY($1)) AND EXISTS(SELECT FROM "PinBaseCache" c WHERE c.id=p.id AND c.categories::text[] && $2::text[]) AND ($3::bool IS FALSE OR p.location IS NULL AND coalesce(p.address,'')='' AND EXISTS(SELECT 1 FROM "Company" c WHERE c.id=p."companyId" AND c."hqLatitude" IS NOT NULL AND c."hqLongitude" IS NOT NULL AND c."hqAddress" IS NOT NULL)) ORDER BY p.id LIMIT $4"#,&[&ids,&categories,&(cmd=="media:studio-locations"),&limit]).await?;
+        let mut index = scores::Index::default();
+        let mut videos = videos::Lookup::default();
         for r in rows {
             let id: i32 = r.get(0);
             let title: &str = r.get(1);
@@ -307,7 +310,14 @@ pub(super) async fn run(
                 data.insert(id, json!({"pinId":id,"title":title}));
                 continue;
             }
-            if let Some(mut v) = discover(cmd, title, year).await? {
+            let finding = match cmd {
+                "media:score-markets" => index.find(title, year, r.get(3)).await?,
+                "media:twitch" | "media:videos" => {
+                    videos.lookup(cmd == "media:twitch", title).await?
+                }
+                _ => discover(cmd, title, year).await?,
+            };
+            if let Some(mut v) = finding {
                 v["pinId"] = json!(id);
                 data.insert(id, v);
             }
