@@ -25,6 +25,7 @@ mod analytics;
 mod browse;
 mod metrics;
 mod operations;
+mod threads;
 pub(crate) use browse::topic_name;
 mod chat;
 mod conflicts;
@@ -45,6 +46,7 @@ mod profile;
 mod publisher;
 mod restaurant_admin;
 mod signin;
+pub(crate) use signin::landing as login_landing;
 mod sitemap;
 mod sky;
 mod source_wiki;
@@ -130,6 +132,15 @@ pub fn routes() -> Router<App> {
                 asset(
                     "text/javascript; charset=utf-8",
                     include_str!("../static/series.js"),
+                )
+            }),
+        )
+        .route(
+            "/assets/alerts.js",
+            get(|| async {
+                asset(
+                    "text/javascript; charset=utf-8",
+                    include_str!("../static/alerts.js"),
                 )
             }),
         )
@@ -294,15 +305,16 @@ fn rendered(
     let (title, query) = (locale::title(title), esc(query));
     let social = metadata::social(&title, pin);
     let languages = locale::selector();
-    let bell = notices::bell();
+    let bell = notices::bell(signin::has_credentials());
+    let labels = locale::script_labels(body);
     let year = Utc::now().format("%Y").to_string();
     locale::render(format!(
-        r##"<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{title} · Chronopin</title>{social}<link rel="icon" href="/assets/logo.svg"><link rel="stylesheet" href="/assets/chronopin.css"><script defer src="/assets/timeline.js"></script></head><body>
+        r##"<!doctype html><html lang="en"><head><meta charset="utf-8">{labels}<meta name="viewport" content="width=device-width,initial-scale=1"><title>{title} · Chronopin</title>{social}<link rel="icon" href="/assets/logo.svg"><link rel="stylesheet" href="/assets/chronopin.css"><script defer src="/assets/timeline.js"></script></head><body>
 <a class="skip" href="#content">Skip to content</a>
 <header data-navbar><a href="/" class="brand" aria-label="Chronopin"><img width="31" height="31" src="/assets/logo.svg" alt=""><b>Chronopin</b></a>
 <form action="/search" role="search"><input name="q" type="search" maxlength="500" placeholder="Search" aria-label="Search pins" value="{query}"><button aria-label="Search"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="M15 15l6 6"/></svg></button></form>
 <nav><a href="/">Timeline</a><a href="/map">Map</a><a href="/profile">Account</a></nav>
-{bell}<details class="menu"><summary aria-label="Menu">☰</summary><nav><a href="/">Timeline</a><a href="/map">Map</a><a href="/map?show=market">Marketplace</a><a href="/tags">All tags</a><a href="/companies">All companies</a><a href="/people">People</a><a href="/profile">My profile</a><a href="/on-this-day">On this day</a><a href="/forecasts">Forecasts</a><a href="/predictions">Predictions</a><a href="/construction">Construction</a><a href="/restaurants">Restaurants</a><a href="/activities">Activities</a><a href="/trades">Trades</a><a href="/notifications">Notifications</a><a href="/create">Create</a><a href="/search-guide">Search guide</a>{languages}<button id="theme">Change theme</button></nav></details></header>
+{bell}<details class="menu"><summary aria-label="Menu">☰</summary><nav><a href="/">Timeline</a><a href="/map">Map</a><a href="/map?show=market">Marketplace</a><a href="/tags">All tags</a><a href="/companies">All companies</a><a href="/people">People</a><a href="/profile">My profile</a><a href="/profile/preferences">Preferences</a><a href="/messages">Messages</a><a href="/search?f=watch">Watched pins</a><a href="/profile/search-alerts">Search alerts</a><a href="/on-this-day">On this day</a><a href="/forecasts">Forecasts</a><a href="/predictions">Predictions</a><a href="/construction">Construction</a><a href="/products">Products</a><a href="/cars">Cars</a><a href="/music">Music</a><a href="/travel">Travel</a><a href="/restaurants">Restaurants</a><a href="/activities">Activities</a><a href="/trades">Trades</a><a href="/notifications">Notifications</a><a href="/create">Create</a><a href="/search-guide">Search guide</a>{languages}<button id="theme">Change theme</button></nav></details></header>
 <main id="content">{body}</main><footer>© {year} Chronopin <a href="/about">About</a><a href="/embed">Embed</a><a href="/advertise">Advertise</a><a href="/premium">Premium</a><a href="/heavy-use">Heavy use</a><a href="/privacy">Privacy policy</a><a href="/terms">Terms of use</a><a href="/contact">Contact</a><a href="/search-guide">Search guide</a></footer></body></html>"##
     ))
 }
@@ -437,6 +449,16 @@ fn card(p: &Value, tz: Tz, expanded: bool) -> String {
         }
     }
     let n = id(p);
+    if !expanded {
+        for stock in items(p, "stocks").iter().take(3) {
+            if let Some(symbol) = crate::extra::stocks::normalize(field(stock, "symbol")) {
+                let _ = write!(
+                    out,
+                    r#"<span data-quote="{symbol}" data-quote-pin="{n}"></span>"#
+                );
+            }
+        }
+    }
     let watched = p["hasFavorite"] == true;
     let liked = p["hasLike"] == true;
     let _ = write!(
@@ -668,9 +690,11 @@ async fn home(
         let target = signin::link("/login", &format!("/?{}", query(&params)));
         return Ok(Redirect::temporary(&target).into_response());
     }
-    if viewer > 0 {
-        account::defaults(&app, viewer, &mut params).await?;
-    }
+    let quotes = if viewer > 0 && !account::defaults(&app, viewer, &mut params).await? {
+        " data-hide-quotes"
+    } else {
+        ""
+    };
     let controls = timeline_controls(&params);
     let (timeline, aside) = tokio::join!(
         timeline_html(&app, params, tz, viewer),
@@ -681,7 +705,7 @@ async fn home(
         title,
         "",
         &format!(
-            r#"<h1 class="sr">{title}</h1><div class="layout"><div id="timeline">{}</div><aside>{controls}{}</aside></div>"#,
+            r#"<h1 class="sr">{title}</h1><div class="layout"><div id="timeline"{quotes}>{}</div><aside>{controls}{}</aside></div>"#,
             timeline?,
             aside.unwrap_or_default()
         ),
@@ -735,9 +759,14 @@ async fn pin(
             let _ = write!(links, r#"<a href="/update/{n}">Edit</a>"#);
         }
     }
+    let thread = threads::render(&signals, n, zone(&headers));
     let map = if p["latitude"].is_number() && p["longitude"].is_number()
         || p["flightPath"].is_object()
         || signals["siteShape"] == true
+        || (!thread.is_empty()
+            && items(&signals, "thread")
+                .iter()
+                .any(|row| row["latitude"].is_number() && row["longitude"].is_number()))
     {
         format!(
             r#"<details class="pin-map" data-pin="{n}" data-shape="{}" data-lat="{}" data-lon="{}" data-track="{}"><summary>Explore map</summary><div class="map-viewport"></div><div data-map-tools></div><script defer src="/assets/map-tools.js"></script></details>"#,
@@ -754,7 +783,7 @@ async fn pin(
         field(&p, "title"),
         "",
         &format!(
-            r#"<div class="detail"><nav><a href="/?pin={n}">← Timeline</a>{links}</nav>{}{map}{controls}{charts}{directory}<div data-placement="pin-strip" data-pin="{n}"></div>{discussion}</div>"#,
+            r#"<div class="detail"><nav><a href="/?pin={n}">← Timeline</a>{links}</nav>{}{map}{controls}{thread}{charts}{directory}<div data-placement="pin-strip" data-pin="{n}"></div>{discussion}</div>"#,
             card(&p, zone(&headers), true),
         ),
         Some((&p,&canonical,&sitemap::pin_policy(&signals,&p))),

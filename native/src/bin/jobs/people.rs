@@ -8,6 +8,8 @@ use tokio_postgres::Transaction;
 mod directory;
 #[path = "profiles.rs"]
 mod profiles;
+#[path = "people_send.rs"]
+mod send;
 #[path = "profile_shared.rs"]
 pub(crate) mod shared;
 #[path = "sweep.rs"]
@@ -261,6 +263,7 @@ pub(super) async fn run(
         "people:link-pins" => {
             link(db, parse(args, &["dry-run"], &[])?.contains_key("dry-run")).await
         }
+        "people:apply" if args.iter().any(|s| s == "--prod") => send::run(db, args).await,
         "people:gap" | "people:apply" | "people:radar" => profiles::run(db, command, args).await,
         "people:wiki" => wiki::run(db, args).await,
         "people:oge-transcribed" => filings(db, root, args).await,
@@ -279,7 +282,11 @@ fn amount(s: &str) -> (Option<i64>, Option<i64>) {
 }
 
 async fn filings(db: &mut Client, root: &Path, args: &[String]) -> Result<()> {
-    let f = parse(args, &["dry-run"], &["person", "file"])?;
+    let f = parse(
+        args,
+        &["dry-run", "prod"],
+        &["person", "file", "base", "token-file", "people-file"],
+    )?;
     let path = f
         .get("file")
         .map(PathBuf::from)
@@ -287,8 +294,12 @@ async fn filings(db: &mut Client, root: &Path, args: &[String]) -> Result<()> {
     let reports: Vec<Value> = serde_json::from_reader(fs::File::open(path)?)?;
     let dry = f.contains_key("dry-run");
     let name = f.get("person").map_or("Donald J. Trump", String::as_str);
+    let remote = send::Directory::load(&f, !dry).await?;
+    let mut pending = Vec::new();
     let tx = db.transaction().await?;
-    let person = if dry {
+    let person = if let Some(directory) = &remote {
+        directory.exact(name)?
+    } else if dry {
         0
     } else {
         tx.query_one(
@@ -322,10 +333,14 @@ async fn filings(db: &mut Client, root: &Path, args: &[String]) -> Result<()> {
                 .ok_or("Missing transaction date")?
                 .parse::<NaiveDate>()?;
             let (low, high) = amount(row["amount"].as_str().unwrap_or(""));
-            trades.push(json!({"asset":asset,"txType":kind,"txDate":txdate,"amountLow":low,"amountHigh":high}));
+            trades.push(json!({"owner":"self","asset":asset,"txType":kind,"txDate":txdate,"amountLow":low,"amountHigh":high}));
         }
         checked += trades.len();
         if dry || trades.is_empty() {
+            continue;
+        }
+        if remote.is_some() {
+            pending.push(json!({"filings":[{"personId":person,"chamber":"executive","replace":true,"filingId":file,"filedDate":date,"sourceUrl":url,"trades":trades}]}));
             continue;
         }
         let batch = Value::Array(trades);
@@ -345,6 +360,15 @@ async fn filings(db: &mut Client, root: &Path, args: &[String]) -> Result<()> {
             FROM jsonb_populate_recordset(NULL::"PersonTrade",$3) ON CONFLICT ON CONSTRAINT "UC_PersonTrade_line" DO NOTHING"#,&[&person,&file,&batch,&date,&url]).await?;
     }
     tx.commit().await?;
+    if let Some(admin) = remote.and_then(|d| d.admin).filter(|_| !dry) {
+        for report in &pending {
+            admin
+                .call("POST", "/api/admin/person-trades", Some(report))
+                .await?;
+        }
+        println!("{} reports sent, {checked} rows", pending.len());
+        return Ok(());
+    }
     println!(
         "{} reports, {checked} rows, {total} inserted",
         reports.len()

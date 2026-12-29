@@ -27,3 +27,16 @@ DO $$ BEGIN
  ASSERT EXISTS (SELECT FROM "Company" WHERE id=350020 AND "marketCap"=73250010 AND description LIKE 'Archive Fixture%' AND "logoUrl" IS NOT NULL AND "localNames"::text LIKE '%時計工房%'), 'Company provider fixture';
 END $$;
 SQL
+cli <<'SCRIPT'
+cd /fixtures
+export CHRONOPIN_OFFLINE=1
+echo '[{"id":4123,"name":"ARCHIVE FIXTURE"}]' >remote-companies.json
+echo '[{"company":"Archive Fixture","executives":[{"name":"Example Executive","title":"Chief Executive"}]}]' >execs-remote.json
+"$RUN" companies:parents --set 'Archive Fixture=Fixture Holding' --prod --companies-file remote-companies.json --dry-run | grep 'PUT /api/companies/4123/parent'
+"$RUN" companies:executives --apply execs-remote.json --prod --companies-file remote-companies.json --dry-run | grep 'PUT /api/companies/4123/executives'
+if "$RUN" companies:executives --apply execs-remote.json --prod --companies-file remote-companies.json; then exit 1; fi
+echo '[{"id":1,"name":"Archive Fixture"},{"id":2,"name":"archive fixture"}]' >ambiguous-companies.json
+if "$RUN" companies:parents --set 'Archive Fixture=Fixture Holding' --prod --companies-file ambiguous-companies.json --dry-run; then exit 1; fi
+SCRIPT
+[ "$(sql -c 'SELECT count(*) FROM "Company" WHERE name=$$Fixture Holding$$')" = 0 ]
+[ "$(sql -c 'SELECT count(*) FROM "CompanyExecutive" WHERE "companyId"=350020')" = 0 ]

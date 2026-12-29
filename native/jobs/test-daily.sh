@@ -77,3 +77,22 @@ IF (SELECT count(*) FROM "PinDuplicate" WHERE "pinId"=350020 AND status='rejecte
 END IF;
 END $$;
 SQL
+sql <<'SQL'
+UPDATE "JobRun" SET status='ok',"utcFinishedDateTime"=now() WHERE id=990011;
+INSERT INTO "AppSetting"(key,value,"userId","utcUpdatedDateTime") VALUES ('dailyJobs','{"jobs":[{"id":"news","enabled":true,"timeZone":"America/Los_Angeles","times":["06:00"],"tasks":["revisits"],"maxNewPins":0,"maxUpdates":0}]}',17,now()) ON CONFLICT(key) DO UPDATE SET value=excluded.value;
+SQL
+cli <<'SCRIPT'
+export CHRONOPIN_OFFLINE=1
+"$RUN" jobs:tick --dry-run --at 2026-12-29T14:30:00Z | grep 'news@2026-12-29T06:00 America/Los_Angeles'
+"$RUN" jobs:tick --dry-run --at 2026-12-29T17:01:00Z | grep '"due":\[\]'
+if "$RUN" jobs:tick --at 2026-12-29T14:30:00Z; then exit 1; fi
+SCRIPT
+sql <<'SQL'
+INSERT INTO "JobRun"(id,"jobId",slot,trigger,status) VALUES (990012,'news','news@2026-12-29T06:00 America/Los_Angeles','schedule','running');
+SQL
+cli <<'SCRIPT'
+export CHRONOPIN_OFFLINE=1
+"$RUN" jobs:tick --dry-run --at 2026-12-29T14:30:00Z | grep '"due":\[\]'
+echo '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"save_product_blurb","arguments":{"pinId":350020,"blurb":"exceed budget"}}}' | "$RUN" jobs:mcp --run 990012 |grep 'limit reached'
+SCRIPT
+[ "$(sql -c 'SELECT blurb FROM "ProductBlurb" WHERE "pinId"=350020')" = 'Fixture product line' ]

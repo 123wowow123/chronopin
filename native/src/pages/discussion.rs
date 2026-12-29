@@ -9,6 +9,7 @@ use std::sync::LazyLock;
 // fetches all sections, including whether the viewer may moderate replies.
 static SQL: LazyLock<String> = LazyLock::new(|| {
     let analytics = analytics::projection();
+    let thread = threads::SUMMARY;
     let comments = COMMENTS.replace("$2", "NULLIF($2,0)").replace("$3", "10");
     let reviews = REVIEWS.replace("$3", "''");
     format!(
@@ -19,6 +20,7 @@ static SQL: LazyLock<String> = LazyLock::new(|| {
         EXISTS(SELECT FROM "User" WHERE id=$2 AND role='admin' AND "utcDeletedDateTime" IS NULL),
         jsonb_build_object(
           'analytics',{analytics},
+          'thread',{thread},
           'siteShape',EXISTS(SELECT FROM "PinSiteShape" WHERE "pinId"=$1),
           'hide',(SELECT value->'enabled' FROM "AppSetting" WHERE key='hideThinPins'),
           'config',(SELECT value FROM "AppSetting" WHERE key='multilingual'),

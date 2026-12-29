@@ -1,4 +1,6 @@
-#[path="ads_season.rs"] mod ads_season;
+#[path="daily/pins.rs"] mod job_pins;
+#[path = "ads_season.rs"]
+mod ads_season;
 // Run on the same disposable container network as native/tests/isolated.sh.
 use base64::{Engine, engine::general_purpose::STANDARD};
 use reqwest::{Client, redirect::Policy};
@@ -524,12 +526,13 @@ async fn render_legacy_pages() {
     assert_eq!(result["pinsAdded"], json!([]));
     assert!(!result["pinsWouldAdd"].as_array().unwrap().is_empty());
     ad_cycle(&client, &admin, &reader, &db).await;
-    ads_season::check(&client,&db).await;
+    ads_season::check(&client, &db).await;
     translation_cycle(&client, &admin, &reader, &db).await;
     metrics_cycle(&client, &reader, &db).await;
     operations_cycle(&client, &admin, &reader, &db).await;
     company_cycle(&client, &admin, &reader, &db).await;
     editor_cycle(&client, &admin, &reader, &db).await;
+    job_pins::check(&db,&admin).await;
 }
 
 async fn assert_pin_visibility(client: &Client, token: &str, expected: bool) {
@@ -1260,7 +1263,65 @@ async fn company_cycle(client: &Client, admin: &str, user: &str, db: &tokio_post
 }
 
 async fn editor_cycle(client: &Client, admin: &str, reader: &str, db: &tokio_postgres::Client) {
-    db.batch_execute(r#"INSERT INTO "Pin"(id,"userId",title,"utcStartDateTime") VALUES(994081,994001,'Map fixture','2026-03-03') ON CONFLICT DO NOTHING;"#).await.unwrap();
+    db.batch_execute(r#"INSERT INTO "Pin"(id,"userId",title,"utcStartDateTime") VALUES(994081,994001,'Map fixture','2026-03-03') ON CONFLICT DO NOTHING;
+        INSERT INTO "PinHotel"("pinId",rooms,cleanliness,service,value,acclaim,location,source,basis)
+           VALUES(994081,4.5,3,2.5,4,4.5,5,'hand','Local score <script>') ON CONFLICT DO NOTHING;
+        INSERT INTO "Notification"(id,"userId","actorId",type,"pinId") VALUES(994081,994002,994001,'pin',994081)
+           ON CONFLICT(id) DO UPDATE SET "utcReadDateTime"=null,"utcDeletedDateTime"=null;"#).await.unwrap();
+    let preview = format!("{SERVER}/es/notifications/preview");
+    assert_eq!(client.get(&preview).send().await.unwrap().status(), 401);
+    let response = client
+        .get(&preview)
+        .bearer_auth(reader)
+        .send()
+        .await
+        .unwrap()
+        .error_for_status()
+        .unwrap();
+    assert!(
+        response.headers()["cache-control"]
+            .to_str()
+            .unwrap()
+            .contains("no-store")
+    );
+    let html = response.text().await.unwrap();
+    for value in ["Marcar todo como leído", "/es/pin/994081", "Map fixture"] {
+        assert!(html.contains(value), "preview missing {value}");
+    }
+    let page = format!("{SERVER}/notifications?type=pin");
+    let html = client
+        .get(&page)
+        .bearer_auth(reader)
+        .send()
+        .await
+        .unwrap()
+        .error_for_status()
+        .unwrap()
+        .text()
+        .await
+        .unwrap();
+    assert!(html.contains(r#"id="inbox""#));
+    assert!(html.contains(r#"option value="pin" selected"#));
+    client
+        .post(format!("{SERVER}/api/notifications/read"))
+        .bearer_auth(reader)
+        .send()
+        .await
+        .unwrap()
+        .error_for_status()
+        .unwrap();
+    let html = client
+        .get(&page)
+        .bearer_auth(reader)
+        .send()
+        .await
+        .unwrap()
+        .error_for_status()
+        .unwrap()
+        .text()
+        .await
+        .unwrap();
+    assert!(!html.contains("data-read-all"));
     let url = format!("{SERVER}/api/pins/994081");
     let edit = |body: Value| client.put(&url).bearer_auth(admin).json(&body);
     let v = json!({"latitude":21.5,"longitude":179,"flightPath":{"points":[[23,179],[24,181]],"label":"Trip","estimated":true}});
@@ -1304,6 +1365,8 @@ async fn editor_cycle(client: &Client, admin: &str, reader: &str, db: &tokio_pos
     for (path, needle) in [
         ("/update/994081", "data-points=\"[[23,179],[24,181]]\""),
         ("/pin/994081/map-fixture", "class=\"pin-map\""),
+        ("/pin/994081/map-fixture", "Local score &lt;script&gt;"),
+        ("/es/pin/994081/map-fixture", "4.5/5"),
     ] {
         let html = client
             .get(format!("{SERVER}{path}"))

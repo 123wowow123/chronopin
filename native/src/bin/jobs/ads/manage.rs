@@ -174,6 +174,9 @@ impl Ads {
         )
         .await?;
         tx.commit().await?;
+        if let Some(id) = added["id"].as_i64() {
+            self.auto(db, &[id as i32]).await;
+        }
         let mut output = json!({"added":added});
         if self.table == "PinAd" {
             output["brandMatchesPin"] =
@@ -203,6 +206,7 @@ impl Ads {
             r#"SELECT to_jsonb(a) FROM "{table}" a {live} WHERE $1::bool OR a."checkedDateTime"<now()-interval '11 hours' {photo} ORDER BY a."checkedDateTime",a.id LIMIT $2"#
         );
         let rows = db.query(&sql, &[&all, &limit]).await?;
+        let mut refreshed = vec![];
         let mut broken = vec![];
         let mut ok = 0;
         let mut unread = 0;
@@ -243,10 +247,12 @@ impl Ads {
                     row["tier"] = stock::tier(str_at(&row, "holiday"), &row).into()
                 }
                 self.save(&tx, &row).await?;
+                refreshed.push(id);
                 ok += 1;
             }
             tx.commit().await?;
         }
+        self.auto(db, &refreshed).await;
         let key = if table == "ProductAd" {
             "broken"
         } else {

@@ -202,3 +202,5 @@ SQL
 . native/jobs/test-seed-paths.sh
 
 . native/jobs/test-predictions.sh
+
+. native/jobs/test-media-controls.sh

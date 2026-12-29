@@ -10,6 +10,10 @@ DATA
 "$RUN" people:autopilot --file sample.json | grep '"create"'
 "$RUN" people:autopilot --file sample.json --apply | grep '"create"'
 "$RUN" people:autopilot --file sample.json --apply | grep '"unchanged"'
+"$RUN" people:apply --prod --base https://example.org --only fixture-member --dry-run | grep 'would send fixture-member'
+if "$RUN" people:apply --prod --base https://example.org --only fixture-member, --dry-run; then exit 1; fi
+if "$RUN" people:apply --prod --base https://example.org --only absent-slug --dry-run; then exit 1; fi
+"$RUN" people:wiki --sources --limit 1 --dry-run | grep '1 cited link'
 echo '{"profiles":[{"name":"Fixture Member","portfolios":[{"key":"sample","name":"Sample","scope":"strategy","asOf":"2024-05-12","checkedAt":"2024-05-13","sourceUrl":"https://example.org/fund","complete":true,"holdings":[{"symbol":"xyz","name":"XYZ","weightPercent":100}]}]}]}' >holdings.json
 "$RUN" people:holdings --file holdings.json --apply | grep '"changed": true'
 "$RUN" people:holdings --file holdings.json --apply | grep '"changed": false'
@@ -62,3 +66,17 @@ grep -q 'S0ME0002' export/seedPeople.json
 grep -q 'C001' export/seedPeople.json
 SCRIPT
 [ "$(sql -c 'SELECT jsonb_array_length(h.portfolios) FROM "PersonHoldings" h JOIN "Person" p ON p.id=h."personId" WHERE p.slug=$$fixture-member$$')" = 2 ]
+cli <<'SCRIPT'
+cd /fixtures/people-extra
+export CHRONOPIN_OFFLINE=1
+echo '[{"id":9700251,"name":"Example"}]' >remote-people.json
+echo '[{"id":9700251,"name":"Example"},{"id":9700252,"name":"Example"}]' >ambiguous.json
+echo '[{"filingId":"sample","sourceUrl":"https://example.org/filing","filedDate":"2026-01-02","rows":[{"desc":"Demo","type":"sale","date":"2026-01-01","amount":"$1,001 - $15,000"}]}]' >remote-filing.json
+"$RUN" people:oge-transcribed --prod --people-file remote-people.json --file remote-filing.json --person Example --dry-run | grep '1 reports, 1 rows'
+if "$RUN" people:oge-transcribed --prod --people-file ambiguous.json --file remote-filing.json --person Example --dry-run; then exit 1; fi
+if "$RUN" people:oge-transcribed --prod --people-file remote-people.json --file remote-filing.json --person Example; then exit 1; fi
+echo '[{"id":{"bioguide":"A000001"}}]' >legislators-current.json
+echo '[{"id":{"bioguide":"B000002"},"name":{"first":"Former","last":"Member"},"terms":[{"start":"2021-01-03","end":"2023-01-03","type":"rep","state":"ME","district":1,"party":"Independent"}]}]' >legislators-historical.json
+"$RUN" people:terms --dir . --prod --people-file remote-people.json | grep '1 changes'
+if "$RUN" people:terms --dir . --prod --people-file remote-people.json --apply; then exit 1; fi
+SCRIPT

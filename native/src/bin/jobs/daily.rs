@@ -4,6 +4,8 @@ use std::os::unix::fs::OpenOptionsExt;
 use std::time::Duration;
 #[path = "daily_drivers.rs"]
 mod drivers;
+#[path = "daily/schedule.rs"]
+mod schedule;
 #[path = "daily_tools.rs"]
 mod tools;
 
@@ -75,9 +77,19 @@ async fn claim(db: &mut Client, job: &Value, slot: &str, driver: &str) -> Result
     let run = tx
         .query_opt(
             r#"INSERT INTO "JobRun" ("jobId",slot,trigger,tasks,driver)
-    SELECT $1,$2,'manual',$3,$4 WHERE NOT EXISTS(SELECT FROM "JobRun" WHERE status='running')
+    SELECT $1,$2,$5,$3,$4 WHERE NOT EXISTS(SELECT FROM "JobRun" WHERE status='running')
     ON CONFLICT ("jobId",slot) DO NOTHING RETURNING id"#,
-            &[&tools::string(job, "id")?, &slot, &job["tasks"], &driver],
+            &[
+                &tools::string(job, "id")?,
+                &slot,
+                &job["tasks"],
+                &driver,
+                &if slot.starts_with("manual:") {
+                    "manual"
+                } else {
+                    "schedule"
+                },
+            ],
         )
         .await?
         .ok_or("Another run is open or this slot has been claimed")?;
@@ -104,6 +116,7 @@ async fn prompt(db: &Client, root: &Path, jobs: &[Value], full: bool) -> Result<
     if full {
         text.push_str("Call begin_job before each job and finish_job with its report before starting another.\n");
     }
+    text.push_str("Before creating a pin, search by subject and source URL with find_pins. Add new evidence to the existing pin when the event is already covered. Check dates, authorship, the original source, media credits and any location uncertainty. Use scrape_url to draft a new pin and review it before creation. Keep unconfirmed claims distinct from facts. Record lessons with record_learning. Include pin IDs and reasons for skipped work in your report.\n");
     let config = defaults();
     for job in jobs {
         let id = tools::string(job, "id")?;
@@ -121,8 +134,9 @@ async fn prompt(db: &Client, root: &Path, jobs: &[Value], full: bool) -> Result<
             .filter_map(Value::as_str)
         {
             text.push_str(&format!(
-                "- {task} — {}\n",
-                config["labels"][task].as_str().unwrap_or(task)
+                "- {task} — {}. {}\n",
+                config["labels"][task].as_str().unwrap_or(task),
+                config["instructions"][task].as_str().unwrap_or_default()
             ));
         }
     }
@@ -264,8 +278,25 @@ pub(super) async fn run(db: &mut Client, root: &Path, args: &[String]) -> Result
         return prepare(db, root, &jobs, &dir, full).await;
     }
     let slot = format!("manual:{}{}", if full { "full:" } else { "" }, stamp());
+    execute(
+        db,
+        root,
+        &f,
+        jobs.into_iter().map(|job| (job, slot.clone())).collect(),
+    )
+    .await
+}
+pub(super) async fn tick(db: &mut Client, root: &Path, args: &[String]) -> Result<()> {
+    schedule::tick(db, root, args).await
+}
+async fn execute(
+    db: &mut Client,
+    root: &Path,
+    f: &Flags,
+    jobs: Vec<(Value, String)>,
+) -> Result<()> {
     let mut failures = 0;
-    for job in jobs {
+    for (job, slot) in jobs {
         let choice = f
             .get("driver")
             .map(String::as_str)

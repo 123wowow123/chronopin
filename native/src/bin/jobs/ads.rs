@@ -145,13 +145,19 @@ pub(super) async fn tool(
     Ok(Value::Array(rows.iter().map(|r| r.get(0)).collect()))
 }
 impl Ads {
-    async fn pending(self, db: &Client, locales: &[&str], limit: usize) -> Result<Vec<Value>> {
+    async fn pending(
+        self,
+        db: &Client,
+        locales: &[&str],
+        limit: usize,
+        ids: Option<&[i32]>,
+    ) -> Result<Vec<Value>> {
         let Self { table, id } = self;
         let sql = format!(
-            r#"SELECT a.id,a.title,coalesce((SELECT jsonb_object_agg(locale,trim("sourceHash")) FROM "{table}Translation" t WHERE t."{id}"=a.id),'{{}}'::jsonb) FROM "{table}" a WHERE status='ok' ORDER BY id"#
+            r#"SELECT a.id,a.title,coalesce((SELECT jsonb_object_agg(locale,trim("sourceHash")) FROM "{table}Translation" t WHERE t."{id}"=a.id),'{{}}'::jsonb) FROM "{table}" a WHERE status='ok' AND ($1::int[] IS NULL OR id=ANY($1)) ORDER BY id"#
         );
         let mut todo = vec![];
-        for row in db.query(&sql, &[]).await? {
+        for row in db.query(&sql, &[&ids]).await? {
             if todo.len() >= limit {
                 break;
             }
@@ -230,7 +236,7 @@ impl Ads {
             .map(|s| s.parse::<usize>())
             .transpose()?
             .unwrap_or(100000);
-        let todo = self.pending(db, &locales, limit).await?;
+        let todo = self.pending(db, &locales, limit, None).await?;
         if let Some(path) = f.get("export") {
             let mut file = fs::File::create_new(path)?;
             serde_json::to_writer_pretty(&mut file, &todo)?;
@@ -242,6 +248,43 @@ impl Ads {
             println!("0 pending");
             return Ok(());
         }
+        println!("{} saved", self.translate(db, todo).await?);
+        Ok(())
+    }
+    async fn auto(self, db: &mut Client, ids: &[i32]) {
+        if self.table == "ProductAd"
+            || ids.is_empty()
+            || cfg!(test)
+            || env::var("CHRONOPIN_OFFLINE").as_deref() == Ok("1")
+            || env::var_os("ANTHROPIC_API_KEY").is_none()
+        {
+            return;
+        }
+        if let Err(err) = self.translate_configured(db, ids).await {
+            eprintln!("{} translation deferred: {err}", self.table)
+        }
+    }
+    async fn translate_configured(self, db: &mut Client, ids: &[i32]) -> Result<()> {
+        let Some(row)=db.query_opt(r#"SELECT value->'locales' FROM "AppSetting" WHERE key='multilingual' AND EXISTS(SELECT FROM "AppSetting" WHERE key='autoTranslate' AND value->'enabled'='true'::jsonb)"#,&[]).await?else{return Ok(())};
+        let locales: Option<Value> = row.get(0);
+        let langs = LANGS
+            .into_iter()
+            .filter(|lang| {
+                locales
+                    .as_ref()
+                    .and_then(Value::as_array)
+                    .is_some_and(|l| l.iter().any(|v| v == *lang))
+            })
+            .collect::<Vec<_>>();
+        if !langs.is_empty() {
+            let todo = self.pending(db, &langs, ids.len(), Some(ids)).await?;
+            if !todo.is_empty() {
+                self.translate(db, todo).await?;
+            }
+        }
+        Ok(())
+    }
+    async fn translate(self, db: &mut Client, todo: Vec<Value>) -> Result<usize> {
         let translator = super::translations::Translator::new()?;
         let mut saved = 0;
         for v in todo {
@@ -252,8 +295,7 @@ impl Ads {
             let items=locales.iter().map(|l|json!({(self.id):v[self.id],"locale":l,"title":result[l.as_str().unwrap()],"sourceHash":v["sourceHash"]})).collect::<Vec<_>>();
             saved += self.apply(db, &items).await?;
         }
-        println!("{saved} saved");
-        Ok(())
+        Ok(saved)
     }
 }
 pub(super) async fn run(db: &mut Client, cmd: &str, args: &[String]) -> Result<()> {

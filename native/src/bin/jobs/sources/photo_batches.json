@@ -1,0 +1,1105 @@
+{
+  "flags": [
+    {
+      "pinId": 21047,
+      "kind": "logo",
+      "labels": [
+        {
+          "label": "Denmark",
+          "flag": "dk"
+        },
+        {
+          "label": "Finland",
+          "flag": "fi"
+        },
+        {
+          "label": "Iceland",
+          "flag": "is"
+        },
+        {
+          "label": "Costa Rica",
+          "flag": "cr"
+        },
+        {
+          "label": "Israel",
+          "flag": "il"
+        },
+        {
+          "label": "Sweden",
+          "flag": "se"
+        },
+        {
+          "label": "Norway",
+          "flag": "no"
+        },
+        {
+          "label": "Netherlands",
+          "flag": "nl"
+        },
+        {
+          "label": "Luxembourg",
+          "flag": "lu"
+        },
+        {
+          "label": "Switzerland",
+          "flag": "ch"
+        }
+      ]
+    },
+    {
+      "pinId": 1993,
+      "kind": "logo",
+      "labels": [
+        {
+          "label": "United States",
+          "flag": "us"
+        },
+        {
+          "label": "China",
+          "flag": "cn"
+        },
+        {
+          "label": "Russia",
+          "flag": "ru"
+        },
+        {
+          "label": "India",
+          "flag": "in"
+        },
+        {
+          "label": "European Space Agency",
+          "flag": "eu"
+        }
+      ]
+    },
+    {
+      "pinId": 2076,
+      "kind": "logo",
+      "labels": [
+        {
+          "label": "Europe",
+          "flag": "eu"
+        },
+        {
+          "label": "USA",
+          "flag": "us"
+        }
+      ]
+    }
+  ],
+  "covers": [
+    {
+      "pinId": 1962,
+      "kind": "cover",
+      "labels": [
+        {
+          "label": "Lux",
+          "artist": "Rosalía",
+          "query": "LUX Rosalía"
+        },
+        {
+          "label": "you seem pretty sad for a girl so in love",
+          "artist": "Olivia Rodrigo",
+          "query": "you seem pretty sad for a girl so in love Olivia Rodrigo"
+        },
+        {
+          "label": "This Music May Contain Hope",
+          "artist": "RAYE",
+          "query": "THIS MUSIC MAY CONTAIN HOPE RAYE"
+        },
+        {
+          "label": "The Art of Loving",
+          "artist": "Olivia Dean",
+          "query": "The Art of Loving Olivia Dean"
+        },
+        {
+          "label": "Dandelion",
+          "artist": "Ella Langley",
+          "query": "Dandelion Ella Langley"
+        },
+        {
+          "label": "The Life of a Showgirl",
+          "artist": "Taylor Swift",
+          "query": "The Life of a Showgirl Taylor Swift"
+        },
+        {
+          "label": "Lost Weekend",
+          "artist": "Phoebe Bridgers",
+          "query": "Lost Weekend Phoebe Bridgers"
+        },
+        {
+          "label": "The Romantic",
+          "artist": "Bruno Mars",
+          "query": "The Romantic Bruno Mars"
+        }
+      ]
+    },
+    {
+      "pinId": 1961,
+      "kind": "cover",
+      "labels": [
+        {
+          "label": "Resident Evil Requiem",
+          "title": "Resident Evil Requiem",
+          "steam": 3764200
+        },
+        {
+          "label": "Control Resonant",
+          "title": "CONTROL Resonant",
+          "steam": 3669870
+        },
+        {
+          "label": "Phantom Blade Zero",
+          "title": "Phantom Blade Zero",
+          "steam": 4115450
+        }
+      ]
+    }
+  ],
+  "logos": [
+    {
+      "pinId": 1989,
+      "kind": "logo",
+      "labels": [
+        {
+          "label": "Gemini",
+          "imageSource": "https://cdn.simpleicons.org/googlegemini/8E75B2",
+          "authorName": "Simple Icons (Google Gemini logo)",
+          "authorUrl": "https://simpleicons.org/?q=gemini",
+          "title": "Google Gemini"
+        },
+        {
+          "label": "Claude",
+          "imageSource": "https://cdn.simpleicons.org/claude/D97757",
+          "authorName": "Simple Icons (Claude logo)",
+          "authorUrl": "https://simpleicons.org/?q=claude",
+          "title": "Claude (Anthropic)"
+        },
+        {
+          "label": "Qwen",
+          "imageSource": "https://cdn.simpleicons.org/qwen/615CED",
+          "authorName": "Simple Icons (Qwen logo)",
+          "authorUrl": "https://simpleicons.org/?q=qwen",
+          "title": "Qwen (Alibaba)"
+        },
+        {
+          "label": "Ernie",
+          "imageSource": "https://cdn.simpleicons.org/baidu/2932E1",
+          "authorName": "Simple Icons (Baidu logo)",
+          "authorUrl": "https://simpleicons.org/?q=baidu",
+          "title": "Ernie (Baidu)"
+        }
+      ]
+    },
+    {
+      "pinId": 1990,
+      "kind": "logo",
+      "labels": [
+        {
+          "label": "Gemini",
+          "imageSource": "https://cdn.simpleicons.org/googlegemini/8E75B2",
+          "authorName": "Simple Icons (Google Gemini logo)",
+          "authorUrl": "https://simpleicons.org/?q=gemini",
+          "title": "Google Gemini"
+        },
+        {
+          "label": "Claude",
+          "imageSource": "https://cdn.simpleicons.org/claude/D97757",
+          "authorName": "Simple Icons (Claude logo)",
+          "authorUrl": "https://simpleicons.org/?q=claude",
+          "title": "Claude (Anthropic)"
+        },
+        {
+          "label": "Qwen",
+          "imageSource": "https://cdn.simpleicons.org/qwen/615CED",
+          "authorName": "Simple Icons (Qwen logo)",
+          "authorUrl": "https://simpleicons.org/?q=qwen",
+          "title": "Qwen (Alibaba)"
+        },
+        {
+          "label": "Ernie",
+          "imageSource": "https://cdn.simpleicons.org/baidu/2932E1",
+          "authorName": "Simple Icons (Baidu logo)",
+          "authorUrl": "https://simpleicons.org/?q=baidu",
+          "title": "Ernie (Baidu)"
+        }
+      ]
+    },
+    {
+      "pinId": 20116,
+      "kind": "logo",
+      "labels": [
+        {
+          "label": "Goldman Sachs",
+          "imageSource": "https://cdn.simpleicons.org/goldmansachs/7399C6",
+          "authorName": "Simple Icons (Goldman Sachs logo)",
+          "authorUrl": "https://simpleicons.org/?q=goldman",
+          "title": "Goldman Sachs"
+        },
+        {
+          "label": "Bank of America",
+          "imageSource": "https://cdn.simpleicons.org/bankofamerica/E31837",
+          "authorName": "Simple Icons (Bank of America logo)",
+          "authorUrl": "https://simpleicons.org/?q=bank+of+america",
+          "title": "Bank of America"
+        }
+      ]
+    },
+    {
+      "pinId": 20769,
+      "kind": "logo",
+      "labels": [
+        {
+          "label": "Labour Party",
+          "kind": "logo",
+          "imageSource": "https://www.labour.org.nz/media/u2blonkk/nz-labour-og.png",
+          "authorName": "New Zealand Labour Party (labour.org.nz)",
+          "authorUrl": "https://www.labour.org.nz",
+          "title": "New Zealand Labour Party"
+        }
+      ]
+    },
+    {
+      "pinId": 1979,
+      "kind": "logo",
+      "labels": [
+        {
+          "label": "New Democratic Party",
+          "kind": "logo",
+          "imageSource": "https://www.ndp.ca/canadandp-logo-orange-en.svg",
+          "authorName": "NDP (ndp.ca)",
+          "authorUrl": "https://www.ndp.ca",
+          "title": "New Democratic Party of Canada"
+        }
+      ]
+    }
+  ],
+  "wiki": [
+    {
+      "pinId": 1989,
+      "kind": "logo",
+      "labels": [
+        {
+          "label": "Gemini",
+          "title": "Gemini (language model)"
+        },
+        {
+          "label": "Claude",
+          "title": "Claude (language model)"
+        },
+        {
+          "label": "ChatGPT",
+          "title": "ChatGPT"
+        },
+        {
+          "label": "Kimi",
+          "title": "Kimi (chatbot)"
+        },
+        {
+          "label": "Grok",
+          "title": "Grok (chatbot)"
+        },
+        {
+          "label": "Qwen",
+          "title": "Qwen"
+        },
+        {
+          "label": "Ernie",
+          "title": "Ernie Bot"
+        }
+      ]
+    },
+    {
+      "pinId": 1990,
+      "kind": "logo",
+      "labels": [
+        {
+          "label": "Gemini",
+          "title": "Gemini (language model)"
+        },
+        {
+          "label": "Claude",
+          "title": "Claude (language model)"
+        },
+        {
+          "label": "ChatGPT",
+          "title": "ChatGPT"
+        },
+        {
+          "label": "Kimi",
+          "title": "Kimi (chatbot)"
+        },
+        {
+          "label": "Grok",
+          "title": "Grok (chatbot)"
+        },
+        {
+          "label": "Qwen",
+          "title": "Qwen"
+        },
+        {
+          "label": "Ernie",
+          "title": "Ernie Bot"
+        }
+      ]
+    },
+    {
+      "pinId": 1977,
+      "kind": "logo",
+      "labels": [
+        {
+          "label": "AfD",
+          "title": "Alternative for Germany"
+        },
+        {
+          "label": "CDU/CSU",
+          "title": "CDU/CSU"
+        },
+        {
+          "label": "SPD",
+          "title": "Social Democratic Party of Germany"
+        },
+        {
+          "label": "Greens",
+          "title": "Alliance 90/The Greens"
+        },
+        {
+          "label": "The Left",
+          "title": "The Left (Germany)"
+        },
+        {
+          "label": "FDP",
+          "title": "Free Democratic Party (Germany)"
+        },
+        {
+          "label": "BSW",
+          "title": "Sahra Wagenknecht Alliance"
+        }
+      ]
+    },
+    {
+      "pinId": 1979,
+      "kind": "logo",
+      "labels": [
+        {
+          "label": "Liberal Party",
+          "title": "Liberal Party of Canada"
+        },
+        {
+          "label": "Conservative Party",
+          "title": "Conservative Party of Canada"
+        },
+        {
+          "label": "New Democratic Party",
+          "title": "New Democratic Party"
+        }
+      ]
+    },
+    {
+      "pinId": 20769,
+      "kind": "logo",
+      "labels": [
+        {
+          "label": "National Party",
+          "title": "New Zealand National Party"
+        },
+        {
+          "label": "Labour Party",
+          "title": "New Zealand Labour Party"
+        },
+        {
+          "label": "Green Party",
+          "title": "Green Party of Aotearoa New Zealand"
+        },
+        {
+          "label": "ACT New Zealand",
+          "title": "ACT New Zealand"
+        },
+        {
+          "label": "New Zealand First Party",
+          "title": "New Zealand First"
+        },
+        {
+          "label": "Te Pāti Māori",
+          "title": "Te Pāti Māori"
+        }
+      ]
+    },
+    {
+      "pinId": 2357,
+      "kind": "logo",
+      "labels": [
+        {
+          "label": "Morena",
+          "title": "Morena (political party)"
+        },
+        {
+          "label": "PAN",
+          "title": "National Action Party (Mexico)"
+        },
+        {
+          "label": "PRI",
+          "title": "Institutional Revolutionary Party"
+        },
+        {
+          "label": "MC",
+          "title": "Citizens' Movement (Mexico)"
+        },
+        {
+          "label": "PT",
+          "title": "Labor Party (Mexico)"
+        },
+        {
+          "label": "PVEM",
+          "title": "Ecologist Green Party of Mexico"
+        }
+      ]
+    },
+    {
+      "pinId": 21237,
+      "kind": "logo",
+      "labels": [
+        {
+          "label": "Liberal–National",
+          "title": "Liberal Party of Australia"
+        },
+        {
+          "label": "Labor",
+          "title": "Australian Labor Party"
+        },
+        {
+          "label": "One Nation",
+          "title": "Pauline Hanson's One Nation"
+        },
+        {
+          "label": "Greens",
+          "title": "Australian Greens"
+        }
+      ]
+    },
+    {
+      "pinId": 20116,
+      "kind": "logo",
+      "labels": [
+        {
+          "label": "Goldman Sachs",
+          "title": "Goldman Sachs"
+        },
+        {
+          "label": "Bank of America",
+          "title": "Bank of America"
+        },
+        {
+          "label": "Citigroup",
+          "title": "Citigroup"
+        },
+        {
+          "label": "JPMorgan Chase",
+          "title": "JPMorgan Chase"
+        },
+        {
+          "label": "Morgan Stanley",
+          "title": "Morgan Stanley"
+        }
+      ]
+    },
+    {
+      "pinId": 1949,
+      "kind": "cover",
+      "labels": [
+        {
+          "label": "The Odyssey",
+          "title": "The Odyssey (film)"
+        },
+        {
+          "label": "Dune: Part Three",
+          "title": "Dune: Part Three"
+        },
+        {
+          "label": "Project Hail Mary",
+          "title": "Project Hail Mary (film)"
+        },
+        {
+          "label": "Disclosure Day",
+          "title": "Disclosure Day"
+        }
+      ]
+    },
+    {
+      "pinId": 1964,
+      "kind": "cover",
+      "labels": [
+        {
+          "label": "Spider-Man: Brand New Day",
+          "title": "Spider-Man: Brand New Day"
+        },
+        {
+          "label": "Avengers: Doomsday",
+          "title": "Avengers: Doomsday"
+        },
+        {
+          "label": "Wicked: For Good",
+          "title": "Wicked: For Good"
+        },
+        {
+          "label": "Wuthering Heights",
+          "title": "Wuthering Heights (2026 film)"
+        },
+        {
+          "label": "Michael",
+          "title": "Michael (2026 film)"
+        },
+        {
+          "label": "Star Wars: The Mandalorian and Grogu",
+          "title": "The Mandalorian and Grogu"
+        },
+        {
+          "label": "The Odyssey",
+          "title": "The Odyssey (film)"
+        },
+        {
+          "label": "The Hunger Games: Sunrise on the Reaping",
+          "title": "The Hunger Games: Sunrise on the Reaping"
+        }
+      ]
+    },
+    {
+      "pinId": 1961,
+      "kind": "cover",
+      "labels": [
+        {
+          "label": "GTA VI",
+          "title": "Grand Theft Auto VI"
+        },
+        {
+          "label": "Resident Evil Requiem",
+          "title": "Resident Evil Requiem"
+        },
+        {
+          "label": "Control Resonant",
+          "title": "Control Resonant"
+        },
+        {
+          "label": "Phantom Blade Zero",
+          "title": "Phantom Blade Zero"
+        }
+      ]
+    }
+  ],
+  "lima": [
+    {
+      "pinId": 5173,
+      "kind": "person",
+      "labels": [
+        {
+          "label": "Samuel Marcos Daza Taype",
+          "imageSource": "https://elperuano.pe/fotografia/thumbnail/2026/09/10/000393326M.jpg",
+          "authorUrl": "https://elperuano.pe/noticia/304403-samuel-daza-taype-vamos-a-implementar-mil-unidades-tacticas-en-lima",
+          "authorName": "El Peruano (candidate interview)"
+        },
+        {
+          "label": "Edgardo Renán De Pomar Vizcarra",
+          "imageSource": "https://elperuano.pe/fotografia/thumbnail/2026/09/18/000394103M.jpg",
+          "authorUrl": "https://elperuano.pe/noticia/304979-edgardo-de-pomar-propongo-uso-de-armas-de-fuego-para-el-serenazgo-metropolitano",
+          "authorName": "El Peruano (candidate interview)"
+        },
+        {
+          "label": "Rubén Daniel Bonilla Espinoza",
+          "imageSource": "https://elperuano.pe/fotografia/thumbnail/2026/09/25/000394766M.jpg",
+          "authorUrl": "https://elperuano.pe/noticia/305464-ruben-bonilla-espinoza-necesitamos-ejecutar-con-urgencia-el-plan-vigila-lima",
+          "authorName": "El Peruano (candidate interview)"
+        },
+        {
+          "label": "Santiago Rosendo Abarca León",
+          "imageSource": "https://elperuano.pe/fotografia/thumbnail/2026/09/22/000394416M.jpg",
+          "authorUrl": "https://elperuano.pe/noticia/305215-santiago-abarca-el-gran-proyecto-es-hacer-el-malecon-del-rio-rimac",
+          "authorName": "El Peruano (candidate interview)"
+        },
+        {
+          "label": "Luis Alberto Huette Tolentino",
+          "imageSource": "https://elperuano.pe/fotografia/thumbnail/2026/09/20/000394259M.jpg",
+          "authorUrl": "https://elperuano.pe/noticia/305095-luis-huette-impulsaremos-el-tren-subterraneo-de-ancon-a-punta-hermosa",
+          "authorName": "El Peruano (candidate interview)"
+        },
+        {
+          "label": "Francis James Allison Oyague",
+          "kind": "person",
+          "imageSource": "https://upload.wikimedia.org/wikipedia/commons/c/ce/Francis_Allison.jpg",
+          "authorName": "Wikimedia Commons, Francis_Allison.jpg",
+          "authorUrl": "https://es.wikipedia.org/wiki/Francis_Allison",
+          "title": "Francis James Allison Oyague"
+        },
+        {
+          "label": "Ricardo Pablo Belmont Cassinelli",
+          "kind": "person",
+          "imageSource": "https://upload.wikimedia.org/wikipedia/commons/6/61/Ricardo_Belmont.png",
+          "authorName": "Wikimedia Commons, Ricardo_Belmont.png",
+          "authorUrl": "https://es.wikipedia.org/wiki/Ricardo_Belmont",
+          "title": "Ricardo Pablo Belmont Cassinelli"
+        }
+      ]
+    }
+  ],
+  "infobox": [
+    {
+      "pinId": 1989,
+      "kind": "logo",
+      "labels": [
+        {
+          "label": "Grok",
+          "title": "Grok (xAI)",
+          "imageSource": "https://upload.wikimedia.org/wikipedia/commons/f/f7/Grok-feb-2025-logo.svg",
+          "authorName": "Wikipedia, Grok (chatbot) (infobox image)",
+          "authorUrl": "https://en.wikipedia.org/wiki/Grok_%28chatbot%29"
+        },
+        {
+          "label": "Kimi",
+          "title": "Kimi (Moonshot AI)",
+          "imageSource": "https://upload.wikimedia.org/wikipedia/en/8/87/Kimi-logo-2025.png",
+          "authorName": "Wikipedia, Kimi (AI) (infobox image)",
+          "authorUrl": "https://en.wikipedia.org/wiki/Kimi_%28AI%29"
+        },
+        {
+          "label": "Muse",
+          "title": "Muse (Meta)",
+          "imageSource": "https://upload.wikimedia.org/wikipedia/commons/8/88/Muse_icon.svg",
+          "authorName": "Wikipedia, Muse (language model) (infobox image)",
+          "authorUrl": "https://en.wikipedia.org/wiki/Muse_%28language_model%29"
+        }
+      ]
+    },
+    {
+      "pinId": 1990,
+      "kind": "logo",
+      "labels": [
+        {
+          "label": "Grok",
+          "title": "Grok (xAI)",
+          "imageSource": "https://upload.wikimedia.org/wikipedia/commons/f/f7/Grok-feb-2025-logo.svg",
+          "authorName": "Wikipedia, Grok (chatbot) (infobox image)",
+          "authorUrl": "https://en.wikipedia.org/wiki/Grok_%28chatbot%29"
+        },
+        {
+          "label": "Kimi",
+          "title": "Kimi (Moonshot AI)",
+          "imageSource": "https://upload.wikimedia.org/wikipedia/en/8/87/Kimi-logo-2025.png",
+          "authorName": "Wikipedia, Kimi (AI) (infobox image)",
+          "authorUrl": "https://en.wikipedia.org/wiki/Kimi_%28AI%29"
+        },
+        {
+          "label": "Muse",
+          "title": "Muse (Meta)",
+          "imageSource": "https://upload.wikimedia.org/wikipedia/commons/8/88/Muse_icon.svg",
+          "authorName": "Wikipedia, Muse (language model) (infobox image)",
+          "authorUrl": "https://en.wikipedia.org/wiki/Muse_%28language_model%29"
+        }
+      ]
+    },
+    {
+      "pinId": 20769,
+      "kind": "logo",
+      "labels": [
+        {
+          "label": "National Party",
+          "title": "National Party",
+          "imageSource": "https://upload.wikimedia.org/wikipedia/en/0/0a/New_Zealand_National_Party_logo.png",
+          "authorName": "Wikipedia, New Zealand National Party (infobox image)",
+          "authorUrl": "https://en.wikipedia.org/wiki/New_Zealand_National_Party"
+        },
+        {
+          "label": "Green Party",
+          "title": "Green Party",
+          "imageSource": "https://upload.wikimedia.org/wikipedia/commons/d/d3/Green_Party_of_Aotearoa_New_Zealand_logo.svg",
+          "authorName": "Wikipedia, Green Party of Aotearoa New Zealand (infobox image)",
+          "authorUrl": "https://en.wikipedia.org/wiki/Green_Party_of_Aotearoa_New_Zealand"
+        },
+        {
+          "label": "ACT New Zealand",
+          "title": "ACT New Zealand",
+          "imageSource": "https://upload.wikimedia.org/wikipedia/commons/0/01/Logo_of_the_ACT_New_Zealand.svg",
+          "authorName": "Wikipedia, ACT New Zealand (infobox image)",
+          "authorUrl": "https://en.wikipedia.org/wiki/ACT_New_Zealand"
+        },
+        {
+          "label": "Te Pāti Māori",
+          "title": "Te Pāti Māori",
+          "imageSource": "https://upload.wikimedia.org/wikipedia/en/e/e8/Te_P%C4%81ti_M%C4%81ori_logo.svg",
+          "authorName": "Wikipedia, Te Pāti Māori (infobox image)",
+          "authorUrl": "https://en.wikipedia.org/wiki/Te_P%C4%81ti_M%C4%81ori"
+        }
+      ]
+    },
+    {
+      "pinId": 2357,
+      "kind": "logo",
+      "labels": [
+        {
+          "label": "Morena",
+          "title": "Morena",
+          "imageSource": "https://upload.wikimedia.org/wikipedia/commons/3/38/Morena_Party_%28Mexico%29.svg",
+          "authorName": "Wikipedia, Morena (political party) (infobox image)",
+          "authorUrl": "https://en.wikipedia.org/wiki/Morena_%28political_party%29"
+        },
+        {
+          "label": "PT",
+          "title": "Labor Party (PT)",
+          "imageSource": "https://upload.wikimedia.org/wikipedia/commons/e/e7/Worker%27s_Party_logo_%28Mexico%29.svg",
+          "authorName": "Wikipedia, Labor Party (Mexico) (infobox image)",
+          "authorUrl": "https://en.wikipedia.org/wiki/Labor_Party_%28Mexico%29"
+        }
+      ]
+    },
+    {
+      "pinId": 20116,
+      "kind": "logo",
+      "labels": [
+        {
+          "label": "JPMorgan Chase",
+          "title": "JPMorgan Chase",
+          "imageSource": "https://upload.wikimedia.org/wikipedia/commons/c/c9/Logo_of_JPMorganChase_2024.svg",
+          "authorName": "Wikipedia, JPMorgan Chase (infobox image)",
+          "authorUrl": "https://en.wikipedia.org/wiki/JPMorgan_Chase"
+        },
+        {
+          "label": "Morgan Stanley",
+          "title": "Morgan Stanley",
+          "imageSource": "https://upload.wikimedia.org/wikipedia/commons/e/ec/Morgan_Stanley_Logo_2024.svg",
+          "authorName": "Wikipedia, Morgan Stanley (infobox image)",
+          "authorUrl": "https://en.wikipedia.org/wiki/Morgan_Stanley"
+        }
+      ]
+    },
+    {
+      "pinId": 1979,
+      "kind": "logo",
+      "labels": [
+        {
+          "label": "Liberal Party",
+          "title": "Liberal Party of Canada",
+          "imageSource": "https://upload.wikimedia.org/wikipedia/en/8/89/Liberal_Party_of_Canada_Logo_2014.svg",
+          "authorName": "Wikipedia, Liberal Party of Canada (infobox image)",
+          "authorUrl": "https://en.wikipedia.org/wiki/Liberal_Party_of_Canada"
+        },
+        {
+          "label": "Conservative Party",
+          "title": "Conservative Party of Canada",
+          "imageSource": "https://upload.wikimedia.org/wikipedia/commons/2/2d/Logo_of_the_Conservative_Party_of_Canada_%282023%E2%80%93present%29.svg",
+          "authorName": "Wikipedia, Conservative Party of Canada (infobox image)",
+          "authorUrl": "https://en.wikipedia.org/wiki/Conservative_Party_of_Canada"
+        }
+      ]
+    },
+    {
+      "pinId": 1962,
+      "kind": "cover",
+      "labels": [
+        {
+          "label": "Lux",
+          "title": "Lux — Rosalía",
+          "imageSource": "https://upload.wikimedia.org/wikipedia/en/a/a1/Rosal%C3%ADa_%E2%80%93_Lux_%28album_cover%29.png",
+          "authorName": "Wikipedia, Lux (Rosalía album) (infobox image)",
+          "authorUrl": "https://en.wikipedia.org/wiki/Lux_%28Rosal%C3%ADa_album%29"
+        }
+      ]
+    },
+    {
+      "pinId": 1965,
+      "kind": "person",
+      "labels": [
+        {
+          "label": "Drake",
+          "title": "Drake",
+          "imageSource": "https://upload.wikimedia.org/wikipedia/commons/1/15/Drake_at_The_Carter_Effect_2017_%2836818935200%29_%28cropped%29.jpg",
+          "authorName": "Wikipedia, Drake (musician) (infobox image)",
+          "authorUrl": "https://en.wikipedia.org/wiki/Drake_%28musician%29"
+        }
+      ]
+    },
+    {
+      "pinId": 1949,
+      "kind": "cover",
+      "labels": [
+        {
+          "label": "The Odyssey",
+          "title": "The Odyssey",
+          "imageSource": "https://upload.wikimedia.org/wikipedia/en/9/90/The_Odyssey_%282026_film%29_poster.jpg",
+          "authorName": "Wikipedia, The Odyssey (2026 film) (infobox image)",
+          "authorUrl": "https://en.wikipedia.org/wiki/The_Odyssey_%282026_film%29"
+        },
+        {
+          "label": "You Can See Everything",
+          "title": "You Can See Everything",
+          "imageSource": "https://upload.wikimedia.org/wikipedia/en/9/9d/You_Can_See_Everything_poster.jpeg",
+          "authorName": "Wikipedia, You Can See Everything (infobox image)",
+          "authorUrl": "https://en.wikipedia.org/wiki/You_Can_See_Everything"
+        },
+        {
+          "label": "Dune: Part Three",
+          "title": "Dune: Part Three",
+          "imageSource": "https://upload.wikimedia.org/wikipedia/en/7/7b/Dune_Part_Three_poster.jpg",
+          "authorName": "Wikipedia, Dune: Part Three (infobox image)",
+          "authorUrl": "https://en.wikipedia.org/wiki/Dune%3A_Part_Three"
+        },
+        {
+          "label": "The Black Ball",
+          "title": "The Black Ball",
+          "imageSource": "https://upload.wikimedia.org/wikipedia/en/1/15/La_Bola_Negra_Teaser.jpg",
+          "authorName": "Wikipedia, La bola negra (infobox image)",
+          "authorUrl": "https://en.wikipedia.org/wiki/La_bola_negra"
+        },
+        {
+          "label": "Wild Horse Nine",
+          "title": "Wild Horse Nine",
+          "imageSource": "https://upload.wikimedia.org/wikipedia/en/4/44/Wild_Horse_Nine_poster.jpeg",
+          "authorName": "Wikipedia, Wild Horse Nine (infobox image)",
+          "authorUrl": "https://en.wikipedia.org/wiki/Wild_Horse_Nine"
+        },
+        {
+          "label": "The Invite",
+          "title": "The Invite",
+          "imageSource": "https://upload.wikimedia.org/wikipedia/en/f/f9/The_Invite_poster.jpg",
+          "authorName": "Wikipedia, The Invite (infobox image)",
+          "authorUrl": "https://en.wikipedia.org/wiki/The_Invite"
+        },
+        {
+          "label": "Digger",
+          "title": "Digger",
+          "imageSource": "https://upload.wikimedia.org/wikipedia/en/7/7b/Digger_%282026_film%29_poster.jpg",
+          "authorName": "Wikipedia, Digger (2026 film) (infobox image)",
+          "authorUrl": "https://en.wikipedia.org/wiki/Digger_%282026_film%29"
+        },
+        {
+          "label": "Project Hail Mary",
+          "title": "Project Hail Mary",
+          "imageSource": "https://upload.wikimedia.org/wikipedia/en/3/3b/Project_Hail_Mary_poster.jpg",
+          "authorName": "Wikipedia, Project Hail Mary (film) (infobox image)",
+          "authorUrl": "https://en.wikipedia.org/wiki/Project_Hail_Mary_%28film%29"
+        },
+        {
+          "label": "Disclosure Day",
+          "title": "Disclosure Day",
+          "imageSource": "https://upload.wikimedia.org/wikipedia/en/c/c3/Disclosure_Day_poster.jpg",
+          "authorName": "Wikipedia, Disclosure Day (infobox image)",
+          "authorUrl": "https://en.wikipedia.org/wiki/Disclosure_Day"
+        },
+        {
+          "label": "Fjord",
+          "title": "Fjord",
+          "imageSource": "https://upload.wikimedia.org/wikipedia/en/f/f2/Fjord_%282026%29_Theatrical_Release_Poster.jpg",
+          "authorName": "Wikipedia, Fjord (film) (infobox image)",
+          "authorUrl": "https://en.wikipedia.org/wiki/Fjord_%28film%29"
+        }
+      ]
+    },
+    {
+      "pinId": 1964,
+      "kind": "cover",
+      "labels": [
+        {
+          "label": "The Odyssey",
+          "title": "The Odyssey",
+          "imageSource": "https://upload.wikimedia.org/wikipedia/en/9/90/The_Odyssey_%282026_film%29_poster.jpg",
+          "authorName": "Wikipedia, The Odyssey (2026 film) (infobox image)",
+          "authorUrl": "https://en.wikipedia.org/wiki/The_Odyssey_%282026_film%29"
+        },
+        {
+          "label": "Spider-Man: Brand New Day",
+          "title": "Spider-Man: Brand New Day",
+          "imageSource": "https://upload.wikimedia.org/wikipedia/en/9/9a/Spider-Man_Brand_New_Day_poster.jpg",
+          "authorName": "Wikipedia, Spider-Man: Brand New Day (infobox image)",
+          "authorUrl": "https://en.wikipedia.org/wiki/Spider-Man%3A_Brand_New_Day"
+        },
+        {
+          "label": "Avengers: Doomsday",
+          "title": "Avengers: Doomsday",
+          "imageSource": "https://upload.wikimedia.org/wikipedia/en/e/ee/Avengers_Doomsday_poster.jpg",
+          "authorName": "Wikipedia, Avengers: Doomsday (infobox image)",
+          "authorUrl": "https://en.wikipedia.org/wiki/Avengers%3A_Doomsday"
+        },
+        {
+          "label": "Wicked: For Good",
+          "title": "Wicked: For Good",
+          "imageSource": "https://upload.wikimedia.org/wikipedia/en/b/bf/Wicked_For_Good_poster.jpg",
+          "authorName": "Wikipedia, Wicked: For Good (infobox image)",
+          "authorUrl": "https://en.wikipedia.org/wiki/Wicked%3A_For_Good"
+        },
+        {
+          "label": "Wuthering Heights",
+          "title": "Wuthering Heights",
+          "imageSource": "https://upload.wikimedia.org/wikipedia/en/f/f9/Wuthering_Heights_%282026_film%29_poster.png",
+          "authorName": "Wikipedia, Wuthering Heights (2026 film) (infobox image)",
+          "authorUrl": "https://en.wikipedia.org/wiki/Wuthering_Heights_%282026_film%29"
+        },
+        {
+          "label": "Michael",
+          "title": "Michael",
+          "imageSource": "https://upload.wikimedia.org/wikipedia/en/3/37/Michael_%282026_film_poster%29.png",
+          "authorName": "Wikipedia, Michael (2026 film) (infobox image)",
+          "authorUrl": "https://en.wikipedia.org/wiki/Michael_%282026_film%29"
+        },
+        {
+          "label": "Star Wars: The Mandalorian and Grogu",
+          "title": "Star Wars: The Mandalorian and Grogu",
+          "imageSource": "https://upload.wikimedia.org/wikipedia/en/4/4c/The_Mandalorian_and_Grogu_poster.jpg",
+          "authorName": "Wikipedia, The Mandalorian and Grogu (infobox image)",
+          "authorUrl": "https://en.wikipedia.org/wiki/The_Mandalorian_and_Grogu"
+        },
+        {
+          "label": "The Hunger Games: Sunrise on the Reaping",
+          "title": "The Hunger Games: Sunrise on the Reaping",
+          "imageSource": "https://upload.wikimedia.org/wikipedia/en/d/da/The_Hunger_Games_-_Sunrise_on_the_Reaping_poster.jpg",
+          "authorName": "Wikipedia, The Hunger Games: Sunrise on the Reaping (infobox image)",
+          "authorUrl": "https://en.wikipedia.org/wiki/The_Hunger_Games%3A_Sunrise_on_the_Reaping"
+        }
+      ]
+    },
+    {
+      "pinId": 1961,
+      "kind": "cover",
+      "labels": [
+        {
+          "label": "GTA VI",
+          "title": "Grand Theft Auto VI",
+          "imageSource": "https://upload.wikimedia.org/wikipedia/en/4/46/Grand_Theft_Auto_VI.png",
+          "authorName": "Wikipedia, Grand Theft Auto VI (infobox image)",
+          "authorUrl": "https://en.wikipedia.org/wiki/Grand_Theft_Auto_VI"
+        },
+        {
+          "label": "The Legend of Zelda: Ocarina of Time",
+          "title": "The Legend of Zelda: Ocarina of Time",
+          "imageSource": "https://upload.wikimedia.org/wikipedia/en/5/57/The_Legend_of_Zelda_Ocarina_of_Time.jpg",
+          "authorName": "Wikipedia, The Legend of Zelda: Ocarina of Time (infobox image)",
+          "authorUrl": "https://en.wikipedia.org/wiki/The_Legend_of_Zelda%3A_Ocarina_of_Time"
+        },
+        {
+          "label": "Resident Evil Requiem",
+          "title": "Resident Evil Requiem",
+          "imageSource": "https://upload.wikimedia.org/wikipedia/en/1/15/Resident_Evil_Requiem_Cover_Art.jpg",
+          "authorName": "Wikipedia, Resident Evil Requiem (infobox image)",
+          "authorUrl": "https://en.wikipedia.org/wiki/Resident_Evil_Requiem"
+        },
+        {
+          "label": "Control Resonant",
+          "title": "Control Resonant",
+          "imageSource": "https://upload.wikimedia.org/wikipedia/en/a/a1/Control_Resonant_cover_art.png",
+          "authorName": "Wikipedia, Control Resonant (infobox image)",
+          "authorUrl": "https://en.wikipedia.org/wiki/Control_Resonant"
+        },
+        {
+          "label": "Phantom Blade Zero",
+          "title": "Phantom Blade Zero",
+          "imageSource": "https://upload.wikimedia.org/wikipedia/en/4/41/Phantom_Blade_Zero_cover_art.jpg",
+          "authorName": "Wikipedia, Phantom Blade Zero (infobox image)",
+          "authorUrl": "https://en.wikipedia.org/wiki/Phantom_Blade_Zero"
+        }
+      ]
+    }
+  ],
+  "leagues": {
+    "1954": [
+      "football/nfl"
+    ],
+    "1955": [
+      "basketball/nba"
+    ],
+    "1956": [
+      "hockey/nhl"
+    ],
+    "1957": [
+      "soccer/UEFA.CHAMPIONS",
+      "soccer/eng.1",
+      "soccer/esp.1",
+      "soccer/ita.1",
+      "soccer/ger.1",
+      "soccer/fra.1"
+    ],
+    "19332": [
+      "soccer/eng.1"
+    ],
+    "20639": [
+      "soccer/usa.1"
+    ]
+  },
+  "extra": {
+    "1956": {
+      "Montreal Canadiens": "Montréal Canadiens"
+    },
+    "1957": {
+      "Atletico": "Atlético Madrid",
+      "PSG": "Paris Saint-Germain",
+      "Inter Milan": "Inter Milan"
+    },
+    "20639": {
+      "Vancouver Whitecaps FC": "Vancouver Whitecaps FC"
+    }
+  },
+  "alias": {
+    "vancouver whitecaps fc": "vancouver whitecaps",
+    "montreal canadiens": "montréal canadiens",
+    "montréal canadiens": "montreal canadiens",
+    "atletico": "atlético madrid",
+    "psg": "paris saint-germain",
+    "atletico madrid": "atlético madrid",
+    "los angeles r": "los angeles rams",
+    "los angeles l": "los angeles lakers",
+    "inter milan": "internazionale",
+    "bayern munich": "bayern munich",
+    "man city": "manchester city",
+    "manchester united": "manchester united"
+  },
+  "ids": [
+    1950,
+    1969,
+    1976,
+    1951,
+    21161,
+    21430,
+    20722,
+    5173,
+    19425,
+    1974,
+    1965
+  ],
+  "people": [
+    1950,
+    1969,
+    1976,
+    1951,
+    21161,
+    21430,
+    20722,
+    5173,
+    19425,
+    1974,
+    1965,
+    1959,
+    21236
+  ],
+  "skipLogo": [
+    1950,
+    1969,
+    1976,
+    1951,
+    21161,
+    21430,
+    20722,
+    5173,
+    19425,
+    1974,
+    1965,
+    1959,
+    21236,
+    1975,
+    1978,
+    4858,
+    1954,
+    1955,
+    1956,
+    1957,
+    19332,
+    20639,
+    21047,
+    1993,
+    2076
+  ]
+}

@@ -1,9 +1,9 @@
 'use strict';
 (()=>{
   const section=document.querySelector('[data-series]');
-  if(!section)return;
+
   const t=window.cpLabel||((s)=>s);
-  const button=section.querySelector('button'),status=section.querySelector('[role=status]');
+
   const lang=document.documentElement.lang||'en';
   const fmt=new Intl.NumberFormat(lang,{maximumSignificantDigits:7});
   const add=(parent,name,text='')=>{
@@ -64,18 +64,29 @@
       }catch{}
     }
   }
-  button.onclick=async()=>{
-    button.disabled=true;
-    status.textContent=t('Loading…');
-    try{
-      const res=await fetch('/api/pins/'+section.dataset.series+'/series',{mode:'same-origin'});
-      if(!res.ok||res.status===204)throw Error();
-      const pending=document.createDocumentFragment();
-      for(const s of await res.json())chart(pending,s);
-      if(!pending.childElementCount)throw Error();
-      section.append(pending);status.textContent='';button.remove();
-    }catch{
-      status.textContent=t('Data unavailable.');button.disabled=false;button.textContent=t('Try again');
-    }
-  };
+  function bind(host,path,stock){
+    const button=host.querySelector('button'),status=host.querySelector('[role=status]');
+    button.onclick=async()=>{
+      button.disabled=true;
+      status.textContent=t('Loading…');
+      try{
+        const res=await fetch(path,{mode:'same-origin'});
+        if(!res.ok||res.status===204)throw Error();
+        const pending=document.createDocumentFragment();
+        const data=await res.json();
+        if(stock){
+          const points=data.closes.map(p=>({day:p.day,value:p.close})).sort((a,b)=>a.day.localeCompare(b.day));
+          chart(pending,{label:stock+' · '+fmt.format(data.price),points});
+        }else for(const s of data)chart(pending,s);
+        if(!pending.childElementCount)throw Error();
+        host.append(pending);status.textContent='';button.remove();
+      }catch{
+        status.textContent=t('Data unavailable.');button.disabled=false;button.textContent=t('Try again');
+      }
+    };
+  }
+  if(section)bind(section,'/api/pins/'+section.dataset.series+'/series');
+  for(const row of document.querySelectorAll('[data-price]')){
+    bind(row.querySelector('[data-prices]'),'/api/stocks/'+encodeURIComponent(row.dataset.price),row.dataset.price);
+  }
 })();

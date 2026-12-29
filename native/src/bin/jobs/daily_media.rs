@@ -205,6 +205,7 @@ async fn steam(db: &mut Client, days: i32) -> Result<Value> {
         i64::MAX,
         Some(days),
         false,
+        0,
     )
     .await?;
     let mut attached = vec![];

@@ -3,7 +3,7 @@ use axum::{extract::Request, middleware::Next};
 
 /// Localize a return path once. Reject URL normalization that would turn a
 /// path into an authority, and routes that could immediately sign someone out.
-fn landing(raw: &str, lang: Option<&str>) -> String {
+pub(crate) fn landing(raw: &str, lang: Option<&str>) -> String {
     let fallback = || lang.map(|s| format!("/{s}")).unwrap_or_else(|| "/".into());
     if raw.len() > 1600
         || !raw.starts_with('/')

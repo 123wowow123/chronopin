@@ -10,6 +10,8 @@ mod dedupe;
 mod listings;
 #[path = "../../media/remote.rs"]
 mod remote;
+#[path = "entertainment/steam.rs"]
+mod steam;
 fn app_id(raw: &str) -> Option<i32> {
     let u = Url::parse(raw).ok()?;
     if u.domain() != Some("store.steampowered.com") || !matches!(u.scheme(), "http" | "https") {
@@ -56,7 +58,7 @@ fn info(data: &Value) -> Value {
     } else {
         None
     };
-    json!({"type":data["type"],"name":data["name"],"comingSoon":data["release_date"]["coming_soon"]==true,"demo":data["demos"][0]["appid"],"price":price,"platforms":platforms,"maturityRating":esrb,"descriptors":labels})
+    json!({"releaseYear":steam::year(data),"type":data["type"],"name":data["name"],"comingSoon":data["release_date"]["coming_soon"]==true,"demo":data["demos"][0]["appid"],"price":price,"platforms":platforms,"maturityRating":esrb,"descriptors":labels})
 }
 async fn lookup(cache: &mut Value, id: i32) -> Result<Value> {
     let key = id.to_string();
@@ -141,7 +143,7 @@ pub(crate) async fn apply_players(db: &mut Client, plan: &Value) -> Result<usize
 }
 const GAMES: &str = r#"SELECT p.id,p.title,
  ARRAY(SELECT m.url FROM "Merchant" m WHERE m."pinId"=p.id AND m.url ILIKE '%store.steampowered.com/%'),
- ARRAY(SELECT u FROM (SELECT p."sourceUrl" AS u UNION ALL SELECT r.url FROM "PinReference" r WHERE r."pinId"=p.id) x WHERE u ILIKE '%store.steampowered.com/%')
+ ARRAY(SELECT u FROM (SELECT p."sourceUrl" AS u UNION ALL SELECT r.url FROM "PinReference" r WHERE r."pinId"=p.id) x WHERE u ILIKE '%store.steampowered.com/%'),p."productName",extract(year FROM p."utcStartDateTime")::int
  FROM "Pin" p WHERE p."utcDeletedDateTime" IS NULL AND (cardinality($1::int[])=0 OR p.id=ANY($1))
  AND EXISTS(SELECT 1 FROM "PinBaseCache" c WHERE c.id=p.id AND 'Gaming'=ANY(c.categories))
  AND (NOT $2 OR NOT EXISTS(SELECT 1 FROM "PinSteamApp" a WHERE a."pinId"=p.id))
@@ -185,6 +187,7 @@ fn options(cmd: &str, args: &[String]) -> Result<Flags> {
         let mut bools = vec!["apply", "all", "dry-run"];
         let mut keys = vec!["cache", "limit", "dir", "file", "out", "ids"];
         match cmd {
+            "merchants:steam" | "games:info" => keys.push("pause"),
             "media:dedupe" => keys.push("distance"),
             "media:top-up" => {
                 bools.push("min");
@@ -261,9 +264,17 @@ pub(super) async fn run(db: &mut Client, cmd: &str, args: &[String]) -> Result<(
     if !cache.is_object() {
         return Err("Invalid cache file".into());
     }
-    let plan = plan(db, cmd, &mut cache, &ids, limit, None, apply).await?;
+    let pause = f
+        .get("pause")
+        .map(|s| s.parse::<u64>())
+        .transpose()?
+        .unwrap_or(1000);
+    if pause > 60000 {
+        return Err("pause exceeds 60000 milliseconds".into());
+    }
+    let plan = plan(db, cmd, &mut cache, &ids, limit, None, apply, pause).await?;
     if let Some(file) = f.get("plan").or_else(|| f.get("out")) {
-        write(file, &plan)?
+        write(file, if players { &plan } else { &plan["posts"] })?
     }
     if let Some(file) = f.get("cache")
         && !Path::new(file).exists()
@@ -299,10 +310,12 @@ pub(crate) async fn plan(
     limit: i64,
     days: Option<i32>,
     apply: bool,
+    pause: u64,
 ) -> Result<Value> {
     let players = cmd == "players:backfill";
     let mut pins = vec![];
     let mut review = vec![];
+    let mut posts = vec![];
     let mut checked = 0;
     let mut failed = vec![];
     for r in db.query(GAMES, &[&ids, &players, &limit, &days]).await? {
@@ -319,7 +332,20 @@ pub(crate) async fn plan(
         if own && cmd == "merchants:steam" {
             continue;
         }
-        let app_ids = if own { merchants } else { ids(3) };
+        let mut app_ids = if own { merchants } else { ids(3) };
+        let product: Option<&str> = r.get(4);
+        let year: Option<i32> = r.get(5);
+        if !players && app_ids.is_empty() {
+            match steam::search(cache, &title, product, year, pause).await {
+                Ok(Some(id)) => {
+                    app_ids.insert(id);
+                }
+                Ok(None) => {}
+                Err(e) => {
+                    review.push(json!({"pinId":pin,"title":title,"why":e.to_string()}));
+                }
+            }
+        }
         if app_ids.is_empty() {
             continue;
         }
@@ -341,7 +367,12 @@ pub(crate) async fn plan(
             };
             let name = d["name"].as_str().unwrap_or_default();
             let kind = d["type"].as_str().unwrap_or_default();
-            let named = names(&title, name);
+            let named =
+                names(&title, name) || (!players && product.is_some_and(|s| names(s, name)));
+            if !players && !own && !steam::fits(&d, year) {
+                review.push(json!({"pinId":pin,"appId":id,"title":title,"why":"Steam release year mismatch"}));
+                continue;
+            }
             if !matches!(kind, "game" | "demo") || !named {
                 review.push(json!({"pinId":pin,"title":title,"appId":id,"why":format!("{kind} {name} needs review")}));
                 if !own || !matches!(kind, "game" | "demo") {
@@ -366,6 +397,16 @@ pub(crate) async fn plan(
                 apps.push(json!({"appId":demo,"kind":"demo","name":format!("{name} demo")}));
             }
             let url = format!("https://store.steampowered.com/app/{id}/");
+            if cmd == "merchants:steam" {
+                let mut merchant = json!({"label":"Steam","url":url});
+                if let Some(price) = d["price"].as_f64().filter(|n| *n >= 0.) {
+                    merchant["price"] = json!(price)
+                }
+                posts.push(json!({"pinId":pin,"merchants":[merchant]}));
+            } else if cmd == "games:info" && d["platforms"].is_array() {
+                let board = d["maturityRating"].as_str().map(|_| "ESRB");
+                posts.push(json!({"pinId":pin,"body":{"source":"steam","sourceUrl":url,"platforms":d["platforms"],"maturityRating":d["maturityRating"],"maturityBoard":board,"descriptors":d["descriptors"],"ratings":[]}}));
+            }
             if cmd == "merchants:steam" && apply {
                 let price = d["price"].as_f64().filter(|n| *n >= 0.);
                 db.execute(r#"INSERT INTO "Merchant" ("pinId",label,url,price) SELECT $1,'Steam',$2,$3::float8 WHERE NOT EXISTS(SELECT 1 FROM "Merchant" WHERE "pinId"=$1 AND url ILIKE 'https://store.steampowered.com/%')"#,&[&pin,&url,&price]).await?;
@@ -386,6 +427,8 @@ pub(crate) async fn plan(
     }
     Ok(if days.is_some() {
         json!({"pins":pins,"review":review,"failed":failed,"checked":checked})
+    } else if !players {
+        json!({"pins":pins,"review":review,"posts":posts})
     } else {
         json!({"pins":pins,"review":review})
     })

@@ -1,9 +1,9 @@
 use super::*;
 use crate::db_error;
 
-pub(super) async fn defaults(app: &App, id: i32, p: &mut Params) -> Result<()> {
+pub(super) async fn defaults(app: &App, id: i32, p: &mut Params) -> Result<bool> {
     let db = app.pool.get().await.map_err(db_error)?;
-    let row=db.query_opt(r#"SELECT "localePreference"::text,"defaultFilterSpanPreference"::text FROM "User" WHERE id=$1 AND "utcDeletedDateTime" IS NULL"#,&[&id]).await.map_err(db_error)?;
+    let row=db.query_opt(r#"SELECT "localePreference"::text,"defaultFilterSpanPreference"::text,coalesce("showCardStockPrices",true) FROM "User" WHERE id=$1 AND "utcDeletedDateTime" IS NULL"#,&[&id]).await.map_err(db_error)?;
     if let Some(row) = row {
         if let Some(locale) = row.get::<_, Option<String>>(0) {
             p.entry("lang".into()).or_insert(locale);
@@ -20,8 +20,9 @@ pub(super) async fn defaults(app: &App, id: i32, p: &mut Params) -> Result<()> {
         {
             p.entry("created_within".into()).or_insert(span);
         }
+        return Ok(row.get(2));
     }
-    Ok(())
+    Ok(true)
 }
 
 pub(super) async fn settings(
@@ -45,14 +46,28 @@ pub(super) async fn settings(
           WHERE u.id=$1 AND u."utcDeletedDateTime" IS NULL) p"#,&[&id]).await.map_err(db_error)?.ok_or(MISSING)?;
         ("Preferences", preferences(id, &row.get::<_, Value>(0)))
     };
+    let (title, alerts) = if uri.path() == "/profile/notifications" {
+        ("Notifications", notification_controls())
+    } else {
+        (title, "")
+    };
     let html = format!(
-        r#"<section class="prose account"><nav><a href="/profile">My profile</a><a href="/profile/preferences">Preferences</a><a href="/profile/following">Following</a><a href="/profile/blocked">Blocked</a><a href="/profile/password">Password</a><a href="/profile/search-alerts">Search alerts</a></nav><h1>{title}</h1><noscript>Enable JavaScript to save changes.</noscript>{body}</section>"#
+        r#"<section class="prose account"><nav><a href="/profile">My profile</a><a href="/profile/preferences">Preferences</a><a href="/profile/notifications">Notifications</a><a href="/profile/following">Following</a><a href="/profile/blocked">Blocked</a><a href="/profile/password">Password</a><a href="/profile/search-alerts">Search alerts</a></nav><h1>{title}</h1><noscript>Enable JavaScript to save changes.</noscript>{alerts}{body}</section>"#
     );
     Ok((
         [(header::CACHE_CONTROL, "private, no-store")],
         doc(title, "", &html),
     )
         .into_response())
+}
+
+pub(super) fn notification_controls() -> &'static str {
+    r#"<div data-alert-settings><div data-push hidden></div>
+    <h2>Your tickers</h2><ul data-ticker-list></ul>
+    <form data-ticker-form method="post"><label>Add my ticker<input name="tickers" required maxlength="240" placeholder="MSFT, AAPL" autocomplete="off"></label>
+    <button disabled>Add</button><span role="status"></span></form>
+    <h2>Price and odds alerts</h2><div data-move-list=""></div><h2>Preferences</h2></div>
+    <script defer src="/assets/alerts.js"></script>"#
 }
 
 fn password(id: i32) -> String {
