@@ -9,7 +9,7 @@ mod directory;
 #[path = "profiles.rs"]
 mod profiles;
 #[path = "profile_shared.rs"]
-mod shared;
+pub(crate) mod shared;
 #[path = "sweep.rs"]
 mod sweep;
 #[path = "person_wiki.rs"]

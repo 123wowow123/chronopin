@@ -1,5 +1,11 @@
 #[path = "imports/editorial.rs"]
 mod editorial;
+#[path = "imports/panels.rs"]
+mod panels;
+#[path = "imports/photos.rs"]
+mod photos;
+#[path = "imports/products.rs"]
+mod products;
 use super::*;
 use std::collections::BTreeSet;
 use tokio_postgres::Transaction;
@@ -53,6 +59,17 @@ fn validate_blurb(v: &Value) -> Result<Value> {
     Ok(
         json!({"pinId":id(&v["pinId"])?,"blurb":blurb,"sourceUrl":v["sourceUrl"],"ratingScore":r["score"],"ratingMax":r["max"],"ratingSource":r["source"].as_str().map(str::trim),"ratingUrl":r["url"]}),
     )
+}
+async fn save_blurb(tx: &Transaction<'_>, v: &Value) -> Result<u64> {
+    Ok(tx.execute(r#"INSERT INTO "ProductBlurb" AS old
+    ("pinId",blurb,"sourceUrl","ratingScore","ratingMax","ratingSource","ratingUrl")
+    SELECT "pinId",blurb,"sourceUrl","ratingScore","ratingMax","ratingSource","ratingUrl"
+    FROM jsonb_populate_record(NULL::"ProductBlurb",$1)
+    ON CONFLICT ("pinId") DO UPDATE SET blurb=excluded.blurb,"sourceUrl"=excluded."sourceUrl",
+    "ratingScore"=excluded."ratingScore","ratingMax"=excluded."ratingMax",
+    "ratingSource"=excluded."ratingSource","ratingUrl"=excluded."ratingUrl","updatedAt"=now()
+    WHERE (old.blurb,old."sourceUrl",old."ratingScore",old."ratingMax",old."ratingSource",old."ratingUrl")
+    IS DISTINCT FROM (excluded.blurb,excluded."sourceUrl",excluded."ratingScore",excluded."ratingMax",excluded."ratingSource",excluded."ratingUrl")"#,&[v]).await?)
 }
 fn cars(dir: &Path) -> Result<Value> {
     let checked = read(&dir.join("chk.json"))?;
@@ -114,6 +131,15 @@ async fn locked(tx: &Transaction<'_>, pin: i32) -> Result<()> {
     Ok(())
 }
 async fn import(tx: &Transaction<'_>, cmd: &str, f: &Flags) -> Result<u64> {
+    if matches!(
+        cmd,
+        "products:batch" | "products:pictures-load" | "products:review-replay"
+    ) {
+        return products::run(tx, cmd, f).await;
+    }
+    if cmd == "models:personality" {
+        return panels::run(tx, f).await;
+    }
     if cmd.starts_with("jobs:") {
         return editorial::edit(tx, cmd, f).await;
     }
@@ -170,7 +196,7 @@ async fn import(tx: &Transaction<'_>, cmd: &str, f: &Flags) -> Result<u64> {
             "products:blurbs" => {
                 let v = validate_blurb(row)?;
                 locked(tx, id(&v["pinId"])?).await?;
-                count+=tx.execute(r#"INSERT INTO "ProductBlurb" ("pinId",blurb,"sourceUrl","ratingScore","ratingMax","ratingSource","ratingUrl") SELECT "pinId",blurb,"sourceUrl","ratingScore","ratingMax","ratingSource","ratingUrl" FROM jsonb_populate_record(NULL::"ProductBlurb",$1) ON CONFLICT ("pinId") DO UPDATE SET blurb=excluded.blurb,"sourceUrl"=excluded."sourceUrl","ratingScore"=excluded."ratingScore","ratingMax"=excluded."ratingMax","ratingSource"=excluded."ratingSource","ratingUrl"=excluded."ratingUrl","updatedAt"=now()"#,&[&v]).await?;
+                count += save_blurb(tx, &v).await?;
             }
             "hardware:perf" => {
                 let value = shared::check("performance", row, &Value::Null)?;
@@ -222,8 +248,20 @@ async fn import(tx: &Transaction<'_>, cmd: &str, f: &Flags) -> Result<u64> {
 pub(super) async fn run(db: &mut Client, cmd: &str, args: &[String]) -> Result<()> {
     let f = parse(
         args,
-        &["apply", "dry-run"],
-        &["file", "pin", "dir", "limit", "only", "out", "ids"],
+        &["apply", "dry-run", "local-ids"],
+        &[
+            "file",
+            "pin",
+            "dir",
+            "limit",
+            "only",
+            "out",
+            "ids",
+            "batch",
+            "user-id",
+            "input",
+            "public-url",
+        ],
     )?;
     if cmd == "products:review-audit" {
         let data = editorial::audit(db).await?;
@@ -249,6 +287,9 @@ pub(super) async fn run(db: &mut Client, cmd: &str, args: &[String]) -> Result<(
     let apply = f.contains_key("apply") && !f.contains_key("dry-run");
     if apply && env::var("CHRONOPIN_ENV").as_deref() == Ok("production") {
         return Err("These local imports target development databases".into());
+    }
+    if matches!(cmd, "markets:outcome-photos" | "products:picture-upload") {
+        return photos::run(db, cmd, &f, apply).await;
     }
     let tx = db.transaction().await?;
     let count = import(&tx, cmd, &f).await?;

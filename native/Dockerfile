@@ -15,6 +15,13 @@ COPY --from=builder /work/target/release/chronopin /usr/local/bin/
 COPY --from=builder /work/target/release/jobs /usr/local/bin/
 COPY scripts/db/schema/ scripts/db/schema/
 COPY scripts/industry/*.json scripts/industry/
+COPY scripts/products/blurbs.json scripts/products/carPerf.json scripts/products/taste.json scripts/products/
+COPY scripts/restaurants/diningRubric.json scripts/restaurants/mediaBackfill.json scripts/restaurants/menuItemReviews.json scripts/restaurants/
+COPY scripts/music/*.json scripts/music/
+COPY scripts/music/stats/*.json scripts/music/stats/
+COPY docs/okf/ docs/okf/
+COPY docs/restaurant-china-guides.json docs/datacenter-stats-research-2026-10-21.json docs/
+COPY scripts/backup/aphelion.json scripts/backup/equinox.json scripts/backup/perihelion.json scripts/backup/religiousDays.json scripts/backup/solstice.json scripts/backup/
 COPY public/ public/
 COPY scripts/people/data/*.json scripts/people/data/
 COPY src/server/data/*.json src/server/data/

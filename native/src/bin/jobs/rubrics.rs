@@ -100,7 +100,7 @@ async fn citation(
     }
     Ok(())
 }
-async fn store(tx: &Transaction<'_>, table: &str, id: i32, data: Value) -> Result<bool> {
+pub(super) async fn store(tx: &Transaction<'_>, table: &str, id: i32, data: Value) -> Result<bool> {
     let columns = data
         .as_object()
         .ok_or("Empty rubric")?

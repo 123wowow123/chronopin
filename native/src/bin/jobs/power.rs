@@ -8,10 +8,16 @@ use std::{
     sync::LazyLock,
 };
 use tokio_postgres::Transaction;
+#[path = "power/epoch.rs"]
+mod epoch;
+#[path = "power/facilities.rs"]
+mod facilities;
 #[path = "power/shapes.rs"]
 mod shapes;
 #[path = "power/titles.rs"]
 mod titles;
+#[path = "power/wiki.rs"]
+mod wiki;
 fn txt<'a>(v: &'a V, key: &str) -> &'a str {
     v[key].as_str().unwrap_or("").trim()
 }
@@ -53,6 +59,11 @@ fn options(cmd: &str, args: &[String]) -> Result<Flags> {
             bools.push("restore");
         }
         "power:site-shapes" => keys.push("dir"),
+        "power:wikis" => keys.push("file"),
+        "power:epoch" => keys.extend(["dir", "map", "as-of", "author"]),
+        "power:campuses" | "power:backfill" | "power:seed" => {
+            keys.extend(["dir", "file", "as-of", "author"])
+        }
         "power:cooling" | "construction:apply" => {
             if rest.first().is_some_and(|a| !a.starts_with('-')) {
                 rest.insert(0, "--file".into())
@@ -61,6 +72,9 @@ fn options(cmd: &str, args: &[String]) -> Result<Flags> {
         }
         "construction:titles" | "power:titles" | "power:normalize" | "power:export" => {}
         _ => return Err(format!("Unknown command {cmd}").into()),
+    }
+    if cmd == "power:seed" {
+        keys.retain(|k| *k != "ids");
     }
     let flags = parse(&rest, &bools, &keys)?;
     if flags.contains_key("apply") && (flags.contains_key("dry") || flags.contains_key("dry-run")) {
@@ -74,13 +88,16 @@ fn options(cmd: &str, args: &[String]) -> Result<Flags> {
     }
     Ok(flags)
 }
-const EXPORT: &str = r#"SELECT jsonb_strip_nulls(jsonb_build_object('id',p.id,'title',p.title,'sourceUrl',p."sourceUrl",'power',to_jsonb(w)-'pinId','datacenter',to_jsonb(d)-'pinId','site-shape',to_jsonb(s)-'pinId','perf',to_jsonb(f)-'pinId','project',to_jsonb(b)-'pinId'))
+const EXPORT: &str = r#"SELECT jsonb_strip_nulls(jsonb_build_object('id',p.id,'title',p.title,'sourceUrl',p."sourceUrl",'power',to_jsonb(w)-'pinId','energy',(SELECT to_jsonb(e)-'pinId' FROM "PinEnergy" e WHERE e."pinId"=p.id),'datacenter',to_jsonb(d)-'pinId','site-shape',to_jsonb(s)-'pinId','perf',to_jsonb(f)-'pinId','project',to_jsonb(b)-'pinId'))
  FROM "Pin" p LEFT JOIN "PinPower" w ON w."pinId"=p.id LEFT JOIN "PinDatacenter" d ON d."pinId"=p.id LEFT JOIN "PinSiteShape" s ON s."pinId"=p.id LEFT JOIN "PinPerf" f ON f."pinId"=p.id LEFT JOIN "PinProject" b ON b."pinId"=p.id
  WHERE p."utcDeletedDateTime" IS NULL AND (cardinality($1::int[])=0 OR p.id=ANY($1)) AND coalesce(w."pinId",d."pinId",s."pinId",b."pinId") IS NOT NULL ORDER BY p.id"#;
 pub(super) async fn run(db: &mut Client, root: &Path, cmd: &str, args: &[String]) -> Result<()> {
     let flags = options(cmd, args)?;
     let selected = ids(flags.get("ids"))?;
     let apply = flags.contains_key("apply");
+    if apply {
+        development()?;
+    }
     let tx = db.transaction().await?;
     let data = execute(&tx, root, cmd, &flags, &selected, apply).await?;
     if let Some(out) = flags.get("out") {
@@ -89,6 +106,10 @@ pub(super) async fn run(db: &mut Client, root: &Path, cmd: &str, args: &[String]
             .write(true)
             .open(out)?;
         serde_json::to_writer_pretty(file, &data)?;
+    } else if !apply {
+        for record in &data {
+            println!("{}", record);
+        }
     }
     if apply {
         tx.commit().await?;
@@ -116,14 +137,27 @@ async fn execute(
     selected: &[i32],
     apply: bool,
 ) -> Result<Vec<V>> {
-    let dir = f.get("dir").map(PathBuf::from).unwrap_or_else(|| {
-        root.join(if cmd == "power:plant-shapes" {
-            ".scrape/plant-shapes"
-        } else {
-            ".scrape/datacenter-stats-2026-10-21"
+    let dir = f
+        .get("dir")
+        .map(PathBuf::from)
+        .or_else(|| {
+            (cmd == "power:epoch")
+                .then(|| env::var_os("EPOCH_DIR").map(PathBuf::from))
+                .flatten()
         })
-    });
+        .unwrap_or_else(|| {
+            root.join(if cmd == "power:plant-shapes" {
+                ".scrape/plant-shapes"
+            } else {
+                ".scrape/datacenter-stats-2026-10-21"
+            })
+        });
     match cmd {
+        "power:campuses" | "power:backfill" | "power:seed" => {
+            facilities::run(tx, root, &dir, cmd, f, selected, apply).await
+        }
+        "power:wikis" => wiki::run(tx, root, f, selected, apply).await,
+        "power:epoch" => epoch::run(tx, &dir, f, selected, apply).await,
         "power:plant-shapes" | "power:site-shapes" => {
             shapes::run(tx, &dir, cmd, f, selected, apply).await
         }
@@ -177,7 +211,7 @@ fn load_sites(dir: &Path) -> Result<(Vec<V>, Vec<V>)> {
     ))
 }
 async fn pins(tx: &Transaction<'_>, selected: &[i32], located: bool) -> Result<Vec<V>> {
-    Ok(tx.query(r#"SELECT jsonb_build_object('id',p.id,'title',p.title,'sourceUrl',p."sourceUrl",'note',d.note,'lat',ST_Y(p.location::geometry),'lon',ST_X(p.location::geometry),'description',p.description,'summary',p."longFormSummary",'datacenter',to_jsonb(d),'power',to_jsonb(w))
+    Ok(tx.query(r#"SELECT jsonb_build_object('id',p.id,'title',p.title,'sourceUrl',p."sourceUrl",'note',d.note,'lat',ST_Y(p.location::geometry),'lon',ST_X(p.location::geometry),'description',p.description,'summary',p."longFormSummary",'datacenter',to_jsonb(d),'power',to_jsonb(w),'gwh',(SELECT gwh FROM "PinEnergy" WHERE "pinId"=p.id))
  FROM "Pin" p LEFT JOIN "PinDatacenter" d ON d."pinId"=p.id LEFT JOIN "PinPower" w ON w."pinId"=p.id
  WHERE p."utcDeletedDateTime" IS NULL AND (cardinality($1::int[])=0 OR p.id=ANY($1)) AND
  ((d."pinId" IS NOT NULL AND (NOT $2 OR p.location IS NOT NULL)) OR (NOT $2 AND (p.title ~* '(data ?cent(er|re)|AI campus|hyperscale)' OR EXISTS(SELECT FROM "PinTag" WHERE "pinId"=p.id AND lower(name::text) IN ('data centers','ai data centers','data center'))))) ORDER BY p.id"#,&[&selected,&located]).await?.iter().map(|r|r.get(0)).collect())
@@ -185,3 +219,14 @@ async fn pins(tx: &Transaction<'_>, selected: &[i32], located: bool) -> Result<V
 #[cfg(test)]
 #[path = "power/fixtures.rs"]
 mod fixtures;
+fn as_of(f: &Flags) -> Result<NaiveDate> {
+    Ok(f.get("as-of")
+        .map(String::as_str)
+        .unwrap_or("2026-10-31")
+        .parse()?)
+}
+fn author(f: &Flags) -> Result<Option<i32>> {
+    f.get("author")
+        .map(|n| ident(&json!(n.parse::<i32>()?)))
+        .transpose()
+}

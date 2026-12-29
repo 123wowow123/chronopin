@@ -79,7 +79,7 @@ pub(crate) fn url(v: &V) -> Result<V> {
     }
     Ok(v)
 }
-fn reviews(v: &V, old: &V, critic: bool) -> Result<V> {
+pub(crate) fn reviews(v: &V, old: &V, critic: bool) -> Result<V> {
     let mut rows = Vec::new();
     let mut seen = HashSet::new();
     let list = v.as_array().ok_or(BAD)?;

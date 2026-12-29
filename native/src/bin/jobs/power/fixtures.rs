@@ -31,6 +31,9 @@ async fn power_sql_cycle() -> Result<()> {
         "PinReference",
         "Company",
         "User",
+        "Source",
+        "PinSource",
+        "SourceWiki",
     ] {
         tx.batch_execute(&format!(
             r#"CREATE TEMP TABLE "{name}" (LIKE public."{name}" INCLUDING ALL) ON COMMIT DROP"#
@@ -69,6 +72,66 @@ async fn power_sql_cycle() -> Result<()> {
     );
     assert_eq!(number(&data[3]["power"]["megawatts"]), Some(40.));
     assert_eq!(pins(&tx, &[], true).await?.len(), 1);
+    tx.batch_execute(r#"INSERT INTO "User"("userName","firstName","lastName") VALUES ('@TechDesk','Tech','Desk');"#).await?;
+    let dir = env::temp_dir().join(format!(
+        "power-test-{}-{}",
+        std::process::id(),
+        chrono::Utc::now().timestamp_micros()
+    ));
+    fs::create_dir(&dir)?;
+    struct Cleanup(PathBuf);
+    impl Drop for Cleanup {
+        fn drop(&mut self) {
+            let _ = fs::remove_dir_all(&self.0);
+        }
+    }
+    let _cleanup = Cleanup(dir.clone());
+    fs::write(
+        dir.join("data_centers.csv"),
+        "Name,Owner,Address,Current power (MW),Current H100 equivalents,Current total capital cost (2025 USD billions)\nTest Facility,Operator,\"Austin, TX\",100,9000,2.5\n",
+    )?;
+    fs::write(
+        dir.join("data_center_timelines.csv"),
+        "Data center,Date,IT power (MW),Construction status\nTest Facility,2026-01-01,50,Groundbreaking\nTest Facility,2026-08-01,100,Open\n",
+    )?;
+    fs::write(dir.join("epoch_map_unwrapped.json"),json!({"dataCenters":[{"id":"Test Facility","lngLat":[-97.5,30.2],"shapes":{"features":[{"properties":{"type":"building"},"geometry":{"type":"Polygon","coordinates":[[[-97.5,30.2],[-97.6,30.2],[-97.5,30.3],[-97.5,30.2]]]}}]}}]}).to_string())?;
+    let flags = Flags::from([("dir".into(), dir.to_string_lossy().into_owned())]);
+    let created = execute(&tx, root, "power:epoch", &flags, &[], true).await?;
+    assert_eq!(created.len(), 2);
+    let campus = ident(&created[0]["id"])?;
+    assert!(
+        execute(&tx, root, "power:epoch", &flags, &[], true)
+            .await?
+            .is_empty()
+    );
+    assert_eq!(
+        execute(&tx, root, "power:site-shapes", &flags, &[], true)
+            .await?
+            .len(),
+        1
+    );
+    let saved = execute(&tx, root, "power:export", &f, &[campus], false).await?;
+    assert_eq!(
+        number(&saved[0]["datacenter"]["waterGallonsPerDay"]),
+        Some(119828.)
+    );
+    assert_eq!(saved[0]["site-shape"]["source"], "Epoch AI");
+    let path = dir.join("facilities.json");
+    fs::write(&path,json!({"facilities":[{"pinId":3,"sourceUrl":"https://example.invalid/c","title":"Mica","timelineDate":"2026-01-03","datacenter":{"generators":30},"backingWikis":[{"title":"Mica","summary":"Site plans include thirty active generators.","tags":["power"],"url":"https://example.invalid/c"}]}]}).to_string())?;
+    let flags = Flags::from([("file".into(), path.to_string_lossy().into_owned())]);
+    for cmd in ["power:backfill", "power:wikis"] {
+        assert_eq!(
+            execute(&tx, root, cmd, &flags, &[3], true).await?.len(),
+            1,
+            "{cmd}"
+        );
+        assert!(
+            execute(&tx, root, cmd, &flags, &[3], true)
+                .await?
+                .is_empty(),
+            "{cmd}"
+        );
+    }
     tx.rollback().await?;
     Ok(())
 }

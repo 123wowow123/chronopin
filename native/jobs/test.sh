@@ -671,4 +671,32 @@ test "$(psql "$DATABASE_URL" -Atc 'SELECT count(*) FROM "PersonTrade" WHERE "fil
 test "$(psql "$DATABASE_URL" -Atc "SELECT count(*) FROM pg_database WHERE datname ~ '^cp_(in|old)_'")" = 0
 SCRIPT
 . native/jobs/test-music.sh
+. native/jobs/test-people.sh
+# Offline diagnostics compare a saved public response with this isolated job.
+sql <<'SQL'
+INSERT INTO "JobRun" (id,"jobId",slot,trigger,status,tasks,"utcStartedDateTime","utcFinishedDateTime")
+ VALUES (99401,'news','outlook-fixture','manual','ok','["stockOutlook"]','2026-10-19T12:00Z','2026-10-19T12:30Z');
+INSERT INTO "StockOutlook" (side,symbol,"weekOf",rationale,"utcGeneratedDateTime") VALUES
+ ('bullish','AAA','2026-10-19','a','2026-10-19T12:10Z'),('bearish','BBB','2026-10-19','b','2026-10-19T12:10Z')
+ ON CONFLICT (side) DO UPDATE SET symbol=excluded.symbol,"weekOf"=excluded."weekOf",rationale=excluded.rationale,"utcGeneratedDateTime"=excluded."utcGeneratedDateTime";
+INSERT INTO "StockWeekForecast" (symbol,"weekOf","predictedPct","latestPredictedPct",reason,"utcGeneratedDateTime")
+ VALUES ('AAA','2026-10-19',1,2,'a','2026-10-19T12:20Z'),('BBB','2026-10-19',-1,NULL,'b','2026-10-19T12:20Z');
+SQL
+before=$(sql -c 'SELECT coalesce(sum(count),0) FROM "AdImpression"')
+cli <<'SCRIPT'
+cd /fixtures
+export CHRONOPIN_OFFLINE=1
+echo '{"Z-series":["thinking"],"Anything":["GPT"]}' > diagnostics-rules.json
+"$RUN" company:hub-draft 'Model Test' diagnostics-rules.json | grep 'Z-series'
+"$RUN" ads:audit-relevance | grep 'pinsChecked'
+cat >outlook.json <<'JSON'
+{"picks":[
+ {"side":"bullish","symbol":"AAA","weekOf":"2026-10-19","rationale":"a","generatedAt":"2026-10-19T12:10:00Z","week":{"predicted":1,"latestPredicted":2,"updatedAt":"2026-10-19T12:20:00Z"}},
+ {"side":"bearish","symbol":"BBB","weekOf":"2026-10-19","rationale":"b","generatedAt":"2026-10-19T12:10:00Z","week":{"predicted":-1,"updatedAt":"2026-10-19T12:20:00Z"}}]}
+JSON
+"$RUN" jobs:check-outlook 99401 outlook.json | grep 'AAA'
+sed 's/12:20:00/12:45:00/g' outlook.json >stale-outlook.json
+if "$RUN" jobs:check-outlook 99401 stale-outlook.json; then exit 1; fi
+SCRIPT
+[ "$before" = "$(sql -c 'SELECT coalesce(sum(count),0) FROM "AdImpression"')" ]
 echo 'Rust job integration checks passed'

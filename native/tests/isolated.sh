@@ -12,6 +12,10 @@ case "${PROFILE:-release}" in
 esac
 build() {
   docker run --rm --network "$1" -v "$PWD/native:/app:ro" -v "$volume:/build" \
+    -v "$PWD/scripts/music:/scripts/music:ro" -v "$PWD/scripts/people/data:/scripts/people/data:ro" \
+    -v "$PWD/scripts/restaurants:/scripts/restaurants:ro" -v "$PWD/src/server/data:/src/server/data:ro" \
+    -v "$PWD/docs/restaurant-china-guides.json:/docs/restaurant-china-guides.json:ro" \
+    -v "$PWD/docs/datacenter-stats-research-2026-10-21.json:/docs/datacenter-stats-research-2026-10-21.json:ro" \
     -w /app -e CARGO_TARGET_DIR="$target" -e CARGO_PROFILE_DEV_DEBUG=0 -e PROFILE_FLAGS="$flags" -e CARGO_HOME=/build/cargo \
     -e DATABASE_URL -e SESSION_SECRET rust:1.101-alpine sh -ec "$2"
 }

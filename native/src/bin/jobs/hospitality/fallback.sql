@@ -1,0 +1,10 @@
+CREATE TEMP TABLE "Pin" (id integer PRIMARY KEY,"utcStartDateTime" timestamptz,"allDay" boolean,"utcDeletedDateTime" timestamptz,"utcCreatedDateTime" timestamptz DEFAULT '2026-10-16Z',score integer DEFAULT 100,location geography); CREATE TEMP TABLE "PinTag" ("pinId" integer,name citext);
+INSERT INTO "Pin" (id,"utcStartDateTime","allDay") VALUES (1,'2026-11-01Z',true),(2,'2026-11-01T06:30Z',false),(3,'2026-11-02Z',true),(4,'2026-11-02T18:00Z',false),(5,'2026-11-03Z',true),(6,'2026-11-03T18:00Z',false),(7,'2026-11-04Z',true),(8,'2026-11-04T18:00Z',false),(9,'2026-11-05Z',true),(10,'2026-11-05T18:00Z',false); INSERT INTO "PinTag" VALUES (1,'Restaurant'),(3,'Restaurant Special'),(5,'Top Restaurants'),(7,'Restaurant Opening'),(9,'Restaurants'); UPDATE "Pin" SET score=20 WHERE id=4; UPDATE "Pin" SET "utcDeletedDateTime"=now() WHERE id=6; UPDATE "Pin" SET "utcCreatedDateTime"='2026-10-01Z' WHERE id=8; UPDATE "Pin" SET location=ST_GeogFromText('POINT(0 0)') WHERE id=9; UPDATE "Pin" SET location=ST_GeogFromText('POINT(10 10)') WHERE id=10;
+ALTER TABLE "Pin" ADD COLUMN "userId" int, ADD COLUMN "companyId" int, ADD COLUMN "dateConfidence" text;
+CREATE TEMP VIEW "PinTagView" AS SELECT * FROM "PinTag";
+CREATE TEMP VIEW "PinConfidence" AS SELECT id AS "pinId",score FROM "Pin";
+CREATE TEMP TABLE "UserBlock" ("blockerId" int,"blockedId" int);
+CREATE TEMP TABLE "CompanyBlock" ("userId" int,"companyId" int);
+CREATE TEMP TABLE "CompanyHub" ("pinId" int);
+CREATE TEMP TABLE "PinUpdate" ("pinId" int,"utcCreatedDateTime" timestamptz);
+CREATE TEMP TABLE "User" (id int,"locationLatitude" float,"locationLongitude" float);

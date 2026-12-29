@@ -24,6 +24,10 @@ fn items<'a>(v: &'a Value, k: &str) -> &'a [Value] {
 #[path = "../../pages/restaurant_admin/validate.rs"]
 mod validate;
 
+pub(super) fn profile(p: &Value, special: bool, region: Option<&str>) -> Result<()> {
+    validate::profile(p, special, region)
+}
+
 fn endpoint(base: &str, operation: &str, f: &Flags) -> super::Result<(Url, Method, Option<Value>)> {
     let origin = Url::parse(base)?;
     if !origin.username().is_empty() || origin.password().is_some() {
@@ -167,7 +171,7 @@ pub(super) async fn specials(
             .remove("regionSlug");
         let region = region.as_ref().and_then(Value::as_str);
         let name = field(v, "pinSourceUrl");
-        validate::profile(v, true, region).map_err(|_| format!("Invalid special venue {name}"))?;
+        profile(v, true, region).map_err(|_| format!("Invalid special venue {name}"))?;
         if !f.contains_key("dry-run") {
             added+=tx.execute(r#"INSERT INTO "RestaurantSpecialVenue" ("sourceKey","regionSlug",profile,enabled) VALUES($1,$2,$3,true) ON CONFLICT ("sourceKey") DO NOTHING"#,&[&source_key(name),&region,&*v]).await?;
         }

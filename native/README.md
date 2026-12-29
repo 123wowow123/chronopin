@@ -19,13 +19,7 @@ docker compose -f native/compose.yaml down
 
 The site listens at http://127.0.0.1:3080 while running. A fresh volume starts with the schema and migration data. Supply your own local fixture files for populated views. See [jobs](jobs/README.md) for import scopes. The archive omits backups and user data. The health endpoint checks database connectivity. The web service runs as UID 65532 and only its loopback port is published.
 
-To export just the Rust build and shared SQL and JSON inputs from a checkout, run the following after committing your changes.
-
-```sh
-git archive --format=tar.gz --output=.scrape/chronopin-native.tar.gz HEAD \
-  native Docker/postgis scripts/db/schema 'src/server/data/*.json' \
-  'scripts/industry/*.json' 'scripts/people/data/*.json' public Makefile README.md LICENSE
-```
+On the Rust-only branch, run `make archive` after committing your changes. This writes `.scrape/chronopin-native.tar.gz` from Git, including the service, CLI, migrations, job inputs, public calendar tables and site assets. It excludes database snapshots, private runtime configuration and build artifacts.
 
 For a direct Linux or macOS build, use the locked Rust dependencies. Set DATABASE_URL to a trusted local database, CHRONOPIN_ROOT to the extracted root, SESSION_SECRET to a random value of at least 32 bytes and SITE_URL to the browser origin. Use REDIS_URL for shared anonymous caching and FAISS_URL for the optional existing semantic search service. Without FAISS the search uses PostgreSQL. The browser may load external map tiles and images. Saving a location without a name can send rounded coordinates to Nominatim.
 

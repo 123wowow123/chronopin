@@ -1,4 +1,6 @@
 use super::*;
+#[path = "providers.rs"]
+mod providers;
 use regex::Regex;
 static ORIGINS: LazyLock<BTreeMap<String, (String, String, f64)>> =
     LazyLock::new(|| serde_json::from_str(include_str!("origins.json")).unwrap());
@@ -212,6 +214,9 @@ pub(super) fn build(mut rows: BTreeMap<String, Value>, dir: &Path, f: &Flags) ->
     }
     if f.contains_key("enrich") {
         enrich(&mut rows, dir)?
+    }
+    if let Some(file) = f.get("providers") {
+        providers::load(&mut rows, Path::new(file))?;
     }
     if let Some(file) = f.get("patch") {
         let updates = read(Path::new(file))?;
