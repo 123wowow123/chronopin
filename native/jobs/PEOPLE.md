@@ -60,10 +60,10 @@ See [the disposable fixtures](test-people.sh) for complete inputs, including a n
 The jobs command accepts one or more disclosure sources. Use a disposable database, enable CHRONOPIN_OFFLINE=1 and provide saved responses during development. All examples below preview local rows. Omit the dry-run flag only when reviewed records should be saved.
 
 ~~~sh
-jobs people:trades --house --year 2026 --fixtures saved-reports --dry-run
-jobs people:trades --executive --fixtures saved-reports --dry-run
-jobs people:trades --senate --fixtures saved-reports --dry-run
-jobs people:trades --senate-file browser-export.json --dry-run
+native/target/release/jobs people:trades --house --year 2026 --fixtures saved-reports --dry-run
+native/target/release/jobs people:trades --executive --fixtures saved-reports --dry-run
+native/target/release/jobs people:trades --senate --fixtures saved-reports --dry-run
+native/target/release/jobs people:trades --senate-file browser-export.json --dry-run
 ~~~
 
 - The House importer reads the Clerk's annual index from YYYYFD.xml or YYYYFD.zip. Transaction reports are DocID.txt in layout order, or DocID.pdf. Names must resolve to one representative in the filing state.

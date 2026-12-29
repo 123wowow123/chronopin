@@ -7,11 +7,11 @@ The Rust jobs executable serves the [89 daily tools](../src/bin/jobs/daily/tool_
 Run the following commands from the application root with the jobs executable on PATH. A dry run reads the database and returns unclaimed slots. Preparation creates a run record and private instruction files for a manual session.
 
 ~~~sh
-jobs jobs:tick --dry-run
-jobs jobs:tick --dry-run --at 2026-12-29T14:30:00Z
-jobs jobs:run --job news --prepare --out /path/to/private-directory
-jobs jobs:mcp --run 123
-jobs jobs:run --finish 123 --report /path/to/report.md
+native/target/release/jobs jobs:tick --dry-run
+native/target/release/jobs jobs:tick --dry-run --at 2026-12-29T14:30:00Z
+native/target/release/jobs jobs:run --job news --prepare --out /path/to/private-directory
+native/target/release/jobs jobs:mcp --run 123
+native/target/release/jobs jobs:run --finish 123 --report /path/to/report.md
 ~~~
 
 The schedule is disabled by default. To run it, enable the selected jobs in site administration and invoke jobs:tick once per minute with an external scheduler. Local date and weekday restrictions follow the configured time zone. The catch-up interval is two hours for daily work and 24 hours for weekly and monthly work. Duplicate slots and overlapping jobs are blocked in PostgreSQL. A dry run with a simulated date never opens a job.
