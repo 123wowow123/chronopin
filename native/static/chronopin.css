@@ -97,3 +97,33 @@ footer{padding:20px;display:flex;gap:16px;flex-wrap:wrap;justify-content:center;
 .chat article p{white-space:pre-wrap;overflow-wrap:anywhere;max-height:24rem;overflow:auto}
 .chat time,.chat article button{font-size:.85rem;color:var(--muted)}
 .chat textarea{display:block;width:100%;font:inherit;padding:.8rem;color:var(--ink);background:var(--field);border:1px solid var(--line);border-radius:.5rem}
+.workspace{max-width:1220px;margin:24px auto;padding:0 clamp(14px,3vw,36px)}
+.workspace nav{gap:8px 18px;margin:20px 0}
+.workspace nav [aria-current]{color:var(--ink);text-decoration:underline;text-underline-offset:5px}
+.workspace h2{margin-top:32px}
+.workspace input:not([type=checkbox]),.workspace select,.workspace textarea,.account textarea{border:1px solid var(--line);padding:8px 12px;border-radius:8px;color:var(--ink);background:var(--field);font:inherit;width:100%}
+.workspace button{background:var(--link);color:var(--page);font-weight:600;padding:9px 16px;border-radius:8px}
+.workspace button:disabled{opacity:.5}
+.filters{display:flex;gap:12px;align-items:end;flex-wrap:wrap}.filters label{display:grid;gap:4px}.filters a{padding:10px}
+.setting-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(310px,100%),1fr));gap:16px}
+.setting-grid form{padding:16px;border-radius:14px;background:var(--panel);border:1px solid var(--line)}
+.setting-grid legend{font-weight:650;font-size:18px}.setting-grid fieldset{border:0;padding:0;min-width:0}
+.setting-grid label{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:8px 0}
+.setting-grid input{max-width:62%}.setting-grid button{margin-top:10px}.setting-grid p{margin:6px 0}
+.scrolltable{overflow:auto;max-width:100%;margin-block:18px;border-radius:12px;border:1px solid var(--line)}
+.scrolltable table{border-collapse:collapse;text-align:left;width:100%;font-size:14px;font-variant-numeric:tabular-nums;background:var(--panel)}
+.scrolltable th{text-transform:capitalize;color:var(--muted);background:var(--raised)}
+.scrolltable td,.scrolltable th{padding:10px 14px;border-bottom:1px solid var(--line);min-width:72px;max-width:380px;vertical-align:top;overflow-wrap:normal}
+.scrolltable td{overflow-wrap:anywhere}.scrolltable tr:hover{background:var(--raised)}
+.notice{display:block;padding:16px;margin:12px 0}.account textarea{display:block}.account form+form{border-top:1px solid var(--line);padding-top:10px}
+.guide-links{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(192px,1fr));margin:22px 0}.guide-links a{background:var(--panel);padding:12px;border-radius:10px}.guide-links small{display:block;color:var(--muted)}
+.menu select{background:var(--field);color:var(--ink);width:100%;padding:6px}html[dir=rtl] .menu nav{right:auto;left:0}html[dir=rtl] .menu{margin-left:0;margin-right:auto}
+.account details{margin:16px 0;border:1px solid var(--line);border-radius:10px;padding:12px}.account summary{font-weight:600}.account fieldset{border:1px solid var(--line);padding:12px;margin-top:12px;min-width:0}.account button[type=button]{background:var(--raised);color:var(--ink)}
+.discussion{margin:24px 0}.discussion section{margin:22px 0}
+.discussion article{margin:12px 0;padding:16px}
+.discussion label{display:block}.discussion summary{margin:10px 0}
+.discussion form{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:12px 0}
+.discussion input,.discussion textarea,.discussion select,.chat input[type=file]{font:inherit;background:var(--field);color:var(--ink);border:1px solid var(--line);border-radius:7px;padding:8px;max-width:100%}
+.discussion textarea{display:block;width:100%}.discussion form label:has(textarea){width:100%}
+.discussion button,.chat button{font-weight:600;padding:6px 10px;border:1px solid var(--line);border-radius:7px}
+.discussion img,.chat img{display:block;width:auto;max-width:100%;max-height:460px;margin:8px 0}

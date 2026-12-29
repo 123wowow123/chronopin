@@ -84,8 +84,13 @@ async fn insert(tx: &Transaction<'_>, name: &str, rows: &[Value]) -> Result<()> 
         return Err(format!("No usable fields for {name}").into());
     }
     let list = names.join(",");
+    let filter = if name == "PinPerson" {
+        r#"WHERE EXISTS(SELECT 1 FROM "Pin" p WHERE p.id=r."pinId")"#
+    } else {
+        ""
+    };
     let sql = format!(
-        "INSERT INTO {table} ({list}) SELECT {list} FROM jsonb_populate_recordset(NULL::{table}, $1) ON CONFLICT DO NOTHING"
+        "INSERT INTO {table} ({list}) OVERRIDING SYSTEM VALUE SELECT {list} FROM jsonb_populate_recordset(NULL::{table}, $1) r {filter} ON CONFLICT DO NOTHING"
     );
     let mut inserted = 0;
     // A company can reference a parent appearing later in the same file.
@@ -135,14 +140,42 @@ fn pin(row: &mut Value) -> Result<()> {
     Ok(())
 }
 
-async fn public(tx: &Transaction<'_>, dir: &Path) -> Result<()> {
+const FLAT: &[(&str, &str)] = &[
+    ("Comments", "Comment"),
+    ("CommentReactions", "CommentReaction"),
+    ("Follows", "Follow"),
+    ("CompanyFollows", "CompanyFollow"),
+    ("UserBlocks", "UserBlock"),
+    ("ThreadWatches", "ThreadWatch"),
+    ("PinNotInterested", "PinNotInterested"),
+    ("CompanyBlocks", "CompanyBlock"),
+    ("PinDuplicates", "PinDuplicate"),
+    ("AiFeedback", "AiFeedback"),
+    ("PinUpdates", "PinUpdate"),
+    ("Tags", "PinTag"),
+    ("FlightPaths", "PinFlightPath"),
+    ("Places", "PinPlace"),
+    ("Series", "PinSeries"),
+    ("EventInfo", "PinEventInfo"),
+    ("Candidates", "PinCandidate"),
+    ("Competitors", "PinCompetitor"),
+    ("PinSentiments", "PinSentiment"),
+    ("ProductPictures", "ProductPicture"),
+    ("CompanyExecutives", "CompanyExecutive"),
+];
+
+async fn public(tx: &Transaction<'_>, dir: &Path, private: bool) -> Result<()> {
     if tx.query_one(r#"SELECT EXISTS(SELECT FROM "Pin") OR EXISTS(SELECT FROM "User") OR EXISTS(SELECT FROM "Company")"#,&[]).await?.get::<_,bool>(0){
         return Err("Public seeds require empty User, Pin and Company tables".into());
     }
-    let users = read(&dir.join("seedUsersPublic.json"))?;
-    tx.execute(r#"INSERT INTO "User"(id,"userName","firstName","lastName","pictureUrl",role,"utcCreatedDateTime")
+    if private && dir.join("seedUsers.json").exists() {
+        insert(tx, "User", &read(&dir.join("seedUsers.json"))?).await?;
+    } else {
+        let users = read(&dir.join("seedUsersPublic.json"))?;
+        tx.execute(r#"INSERT INTO "User"(id,"userName","firstName","lastName","pictureUrl",role,"utcCreatedDateTime")
         SELECT id,"userName","firstName","lastName","pictureUrl",coalesce(role,'user'),coalesce("utcCreatedDateTime",now())
         FROM jsonb_populate_recordset(NULL::"User",$1)"#,&[&Value::Array(users)]).await?;
+    }
     tx.batch_execute(r#"SELECT setval(pg_get_serial_sequence('"User"','id'),max(id)) FROM "User" HAVING count(*)>0;
         INSERT INTO "MediumType"(type) SELECT v FROM unnest(ARRAY['image','twitter','youtube']) v WHERE NOT EXISTS (SELECT FROM "MediumType" WHERE type=v)"#).await?;
     insert(tx, "Company", &read(&dir.join("seedCompanies.json"))?).await?;
@@ -182,29 +215,7 @@ async fn public(tx: &Transaction<'_>, dir: &Path) -> Result<()> {
     for (table, rows) in related {
         insert(tx, table, &rows).await?;
     }
-    for (file, table) in [
-        ("Comments", "Comment"),
-        ("CommentReactions", "CommentReaction"),
-        ("Follows", "Follow"),
-        ("CompanyFollows", "CompanyFollow"),
-        ("UserBlocks", "UserBlock"),
-        ("ThreadWatches", "ThreadWatch"),
-        ("PinNotInterested", "PinNotInterested"),
-        ("CompanyBlocks", "CompanyBlock"),
-        ("PinDuplicates", "PinDuplicate"),
-        ("AiFeedback", "AiFeedback"),
-        ("PinUpdates", "PinUpdate"),
-        ("Tags", "PinTag"),
-        ("FlightPaths", "PinFlightPath"),
-        ("Places", "PinPlace"),
-        ("Series", "PinSeries"),
-        ("EventInfo", "PinEventInfo"),
-        ("Candidates", "PinCandidate"),
-        ("Competitors", "PinCompetitor"),
-        ("PinSentiments", "PinSentiment"),
-        ("ProductPictures", "ProductPicture"),
-        ("CompanyExecutives", "CompanyExecutive"),
-    ] {
+    for &(file, table) in FLAT {
         let path = dir.join(format!("seed{file}.json"));
         if path.exists() {
             insert(tx, table, &read(&path)?).await?;
@@ -217,13 +228,11 @@ async fn public(tx: &Transaction<'_>, dir: &Path) -> Result<()> {
 
 async fn translations(tx: &Transaction<'_>, dir: &Path, save: bool) -> Result<()> {
     if save {
-        // Require a fresh folder so stale parts can never be mixed with a new snapshot.
-        fs::create_dir(dir)?;
         let mut last = (0i32, String::new());
         let mut part = 1;
         loop {
-            let rows=tx.query(r#"SELECT to_jsonb(t) - 'shapes' FROM "PinTranslation" t WHERE ("pinId",locale)>($1,$2) ORDER BY "pinId",locale LIMIT 20000"#,&[&last.0,&last.1]).await?;
-            if rows.is_empty() {
+            let rows=tx.query(r#"SELECT to_jsonb(t) - 'shapes' FROM "PinTranslation" t WHERE "pinId" IN (SELECT id FROM kept_pin) AND ("pinId",locale)>($1,$2) ORDER BY "pinId",locale LIMIT 20000"#,&[&last.0,&last.1]).await?;
+            if rows.is_empty() && part > 1 {
                 break;
             }
             let path = dir.join(format!("seedTranslations.{part:03}.json.gz"));
@@ -246,6 +255,9 @@ async fn translations(tx: &Transaction<'_>, dir: &Path, save: bool) -> Result<()
             out.write_all(b"]")?;
             out.finish()?.flush()?;
             println!("Part {part}: {} translations", rows.len());
+            if rows.len() < 20000 {
+                break;
+            }
             part += 1;
         }
     } else {
@@ -294,13 +306,53 @@ pub(super) async fn run(db: &mut Client, root: &Path, args: &[String], save: boo
         .isolation_level(tokio_postgres::IsolationLevel::RepeatableRead)
         .start()
         .await?;
-    match (save, flags.get("only").map(String::as_str)) {
-        (false, Some("public")) => public(&tx, &dir).await?,
-        (false, Some("calendar")) => calendar(&tx, &dir).await?,
-        (_, Some("translations")) => translations(&tx, &dir, save).await?,
-        _ => return Err("Choose an explicit supported --only scope, see jobs --help".into()),
+    let scope = flags.get("only").map(String::as_str).unwrap_or("all");
+    if save {
+        if !flags.contains_key("dir") {
+            return Err("Pass --dir with a fresh private backup directory".into());
+        }
+        export::save(&tx, &dir, scope).await?;
+        if scope == "all" {
+            for file in [
+                "aphelion.json",
+                "solstice.json",
+                "perihelion.json",
+                "equinox.json",
+                "religiousDays.json",
+            ] {
+                fs::copy(root.join("scripts/backup").join(file), dir.join(file))?;
+            }
+        }
+    } else {
+        if dir.join(".incomplete").exists() {
+            return Err("Cannot import an incomplete backup".into());
+        }
+        match scope {
+            "calendar" => calendar(&tx, &dir).await?,
+            "public" => public(&tx, &dir, false).await?,
+            "translations" => translations(&tx, &dir, false).await?,
+            "people" | "stocks" | "sources" | "private" => groups(&tx, &dir, scope, true).await?,
+            "all" => {
+                calendar(&tx, &dir).await?;
+                public(&tx, &dir, true).await?;
+                for name in ["private", "sources", "stocks", "people"] {
+                    groups(&tx, &dir, name, false).await?;
+                }
+                if fs::read_dir(&dir)?.flatten().any(|f| {
+                    f.file_name()
+                        .to_string_lossy()
+                        .starts_with("seedTranslations.")
+                }) {
+                    translations(&tx, &dir, false).await?;
+                }
+            }
+            _ => return Err("Unsupported --only scope".into()),
+        }
     }
     tx.commit().await?;
+    if save {
+        fs::remove_file(dir.join(".incomplete"))?;
+    }
     Ok(())
 }
 
@@ -330,4 +382,117 @@ mod tests {
                 .any(|d| d.1.to_string() == "2026-11-26")
         );
     }
+}
+
+#[path = "seed_export.rs"]
+mod export;
+
+type Group = (
+    &'static str,
+    &'static str,
+    &'static [(&'static str, &'static str)],
+);
+const GROUPS: &[Group] = &[
+    (
+        "sources",
+        "Sources",
+        &[
+            ("sources", "Source"),
+            ("wikis", "SourceWiki"),
+            ("pinSources", "PinSource"),
+            ("lintFindings", "OkfLintFinding"),
+            ("lintScans", "OkfLintScan"),
+        ],
+    ),
+    (
+        "stocks",
+        "Stocks",
+        &[
+            ("relations", "CompanyRelation"),
+            ("tickers", "PinTicker"),
+            ("prices", "PinTickerPrice"),
+        ],
+    ),
+    (
+        "people",
+        "People",
+        &[
+            ("people", "Person"),
+            ("earnings", "PersonEarning"),
+            ("contributions", "PersonContribution"),
+            ("properties", "PersonProperty"),
+            ("trips", "PersonTrip"),
+            ("matters", "PersonMatter"),
+            ("phases", "PersonPhase"),
+            ("notes", "PersonResearchNote"),
+            ("pins", "PinPerson"),
+            ("holdings", "PersonHoldings"),
+        ],
+    ),
+    (
+        "private",
+        "Listings",
+        &[("listings", "Listing"), ("ratings", "ListingRating")],
+    ),
+    (
+        "private",
+        "Messages",
+        &[
+            ("conversations", "Conversation"),
+            ("members", "ConversationMember"),
+            ("messages", "Message"),
+            ("reports", "MessageReport"),
+        ],
+    ),
+];
+
+async fn groups(tx: &Transaction<'_>, dir: &Path, scope: &str, required: bool) -> Result<()> {
+    let mut seen = false;
+    for &(group, file, tables) in GROUPS {
+        let path = dir.join(format!("seed{file}.json"));
+        if scope != group || !path.exists() {
+            continue;
+        }
+        seen = true;
+        let mut object: BTreeMap<String, Vec<Value>> =
+            serde_json::from_reader(BufReader::new(fs::File::open(path)?))?;
+        for &(key, name) in tables {
+            let Some(mut rows) = object.remove(key) else {
+                continue;
+            };
+            if name == "Source" {
+                let text = dir.join("seedSourceTexts.json.gz");
+                if text.exists() {
+                    let mut texts = std::collections::HashMap::new();
+                    for mut entry in read(&text)? {
+                        texts.insert(
+                            entry["id"].as_i64().ok_or("Missing source ID")?,
+                            entry["text"].take(),
+                        );
+                    }
+                    for row in &mut rows {
+                        row["text"] = texts
+                            .remove(&row["id"].as_i64().ok_or("Missing source ID")?)
+                            .unwrap_or_default();
+                    }
+                }
+            }
+            if name == "SourceWiki" || name == "Message" {
+                rows.sort_by_key(|r| r["id"].as_i64());
+            }
+            insert(tx, name, &rows).await?;
+        }
+    }
+    if seen && scope == "people" {
+        for row in tx
+            .query(r#"SELECT id FROM "Person" ORDER BY id"#, &[])
+            .await?
+        {
+            people::rebuild(tx, row.get(0)).await?;
+        }
+    }
+    if required && !seen {
+        return Err(format!("No {scope} seed file found").into());
+    }
+    Ok(())
 }

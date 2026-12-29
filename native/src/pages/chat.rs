@@ -12,6 +12,27 @@ fn preview(m: &Value) -> String {
         esc(body)
     }
 }
+fn attachments(msg: &Value) -> String {
+    if msg["unsent"] == true {
+        return String::new();
+    }
+    let mut out = String::new();
+    for image in items(msg, "images")
+        .iter()
+        .filter_map(Value::as_str)
+        .filter(|n| n.starts_with("message/") && !n.contains("..") && !n.contains('\\'))
+        .take(10)
+    {
+        if let Some(src) = image_url(&json!({"thumbName":image})) {
+            let src = esc(&src);
+            let _ = write!(
+                out,
+                r#"<a href="{src}" rel="noreferrer" target="_blank"><img src="{src}" alt="Message attachment" loading="lazy"></a>"#
+            );
+        }
+    }
+    out
+}
 pub(super) async fn page(
     State(app): State<App>,
     headers: HeaderMap,
@@ -60,6 +81,12 @@ pub(super) async fn page(
                 }
                 html.push_str(&format!("<p>{}</p>", preview(msg)));
                 if msg["unsent"] == false {
+                    html.push_str(&attachments(msg));
+                    let _ = write!(
+                        html,
+                        r#"<button data-action="Reply" data-id="{}">Reply</button>"#,
+                        msg["id"]
+                    );
                     let action = if mine { "Unsend" } else { "Report" };
                     html.push_str(&format!(
                         r#"<button data-action="{action}" data-id="{}">{action}</button>"#,
@@ -68,7 +95,7 @@ pub(super) async fn page(
                 }
                 html.push_str("</article>");
             }
-            html.push_str(r#"<form method="post" id="compose"><label>New message<textarea rows="3" maxlength="4000" required></textarea></label><button>Send</button></form><output role="status"></output></div><script src="/assets/chat.js" defer></script>"#);
+            html.push_str(r#"<form method="post" id="compose"><div hidden id="reply-preview"><span></span><button type="button">Cancel reply</button></div><label>New message<textarea rows="3" maxlength="4000"></textarea></label><label>Attach up to 10 photos<input type="file" accept="image/*" multiple></label><button type="submit">Send</button></form><output role="status"></output></div><script src="/assets/chat.js" defer></script>"#);
         }
     } else {
         html.push_str(r#"<form action="/messages"><label>Find a person<input type="search" required name="q" maxlength="80" placeholder="@handle"></label><button>Search</button></form>"#);
@@ -119,4 +146,17 @@ fn private_content() {
         preview(&json!({"body":"secret","unsent":true})),
         "Message removed"
     );
+}
+
+#[test]
+fn private_attachments() {
+    let mut msg = json!({"images":["message/42-good.jpg","https://outside.invalid/tracking","message/../bad.jpg"]});
+    let html = attachments(&msg);
+    assert!(
+        html.contains("42-good.jpg")
+            && !html.contains("outside.invalid")
+            && !html.contains("bad.jpg")
+    );
+    msg["unsent"] = true.into();
+    assert!(attachments(&msg).is_empty());
 }

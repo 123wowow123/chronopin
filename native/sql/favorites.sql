@@ -4,6 +4,10 @@ WITH "picked" ("id") AS MATERIALIZED (
       FROM "Pin" AS "p"
       WHERE ("p"."utcStartDateTime", "p"."id") {op} ($2::timestamptz, $3::integer)
         AND "p"."utcDeletedDateTime" IS NULL
+        AND ($1::integer=0 OR (
+            NOT EXISTS (SELECT FROM "UserBlock" b WHERE (b."blockerId",b."blockedId") IN (($1,p."userId"),(p."userId",$1)))
+            AND NOT EXISTS (SELECT FROM "CompanyBlock" b WHERE b."userId"=$1 AND b."companyId"=p."companyId")
+        ))
         AND "p"."id" IN (SELECT "Favorites"."pinId" FROM "Favorite" AS "Favorites"
        WHERE "Favorites"."utcDeletedDateTime" IS NULL AND "Favorites"."userId" = $1
        UNION

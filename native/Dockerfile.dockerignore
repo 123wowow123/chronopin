@@ -8,3 +8,4 @@
 !native/tests/**
 !scripts/db/schema/**
 !src/server/data/*.json
+!scripts/industry/*.json

@@ -4,6 +4,10 @@ WITH "picked" ("id") AS MATERIALIZED (
       FROM "Pin" AS "p"
       WHERE ("p"."utcStartDateTime", "p"."id") {op} ($2::timestamptz, $3::integer)
         AND "p"."utcDeletedDateTime" IS NULL
+        AND ($1::integer=0 OR (
+            NOT EXISTS (SELECT FROM "UserBlock" b WHERE (b."blockerId",b."blockedId") IN (($1,p."userId"),(p."userId",$1)))
+            AND NOT EXISTS (SELECT FROM "CompanyBlock" b WHERE b."userId"=$1 AND b."companyId"=p."companyId")
+        ))
         AND ($4::timestamptz IS NULL OR ("p"."utcCreatedDateTime" >= $4 OR EXISTS (SELECT 1 FROM "PinUpdate" AS "pu" WHERE "pu"."pinId" = "p"."id" AND "pu"."utcCreatedDateTime" >= $4)))
         AND ("p"."id" = $10 OR (($6::integer IS NULL OR COALESCE((SELECT "pcs"."score" FROM "PinConfidence" AS "pcs" WHERE "pcs"."pinId" = "p"."id"), $6) >= $6 OR EXISTS (SELECT 1 FROM "PinTagView" AS "pt" WHERE "pt"."pinId" = "p"."id" AND ("pt"."name" = 'Predicted'::citext OR ("p"."dateConfidence" = 'estimated' AND "pt"."name" = 'Prediction Market'::citext)))) OR NOT EXISTS (
     SELECT 1 FROM "Pin" AS "dayPin"

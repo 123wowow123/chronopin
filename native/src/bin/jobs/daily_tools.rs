@@ -1,0 +1,294 @@
+use super::*;
+use tokio_postgres::types::ToSql;
+#[path = "signals.rs"]
+mod sql;
+
+pub(super) fn tools(full: bool) -> Vec<Value> {
+    let mut out = Vec::new();
+    let mut add = |name: &str, description: &str, fields: &str| {
+        let mut props = json!({});
+        let mut required = Vec::new();
+        for field in fields.split_whitespace() {
+            let key = field.trim_end_matches('!');
+            if key != field {
+                required.push(key);
+            }
+            let kind = match key {
+                "pinId" | "days" | "limit" | "offset" | "windowDays" | "skipDays" | "below" => {
+                    "integer"
+                }
+                "failed" => "boolean",
+                _ => "string",
+            };
+            props[key] = json!({"type":kind});
+        }
+        out.push(json!({"name":name,"description":description,"inputSchema":{"type":"object","properties":props,"required":required,"additionalProperties":false}}));
+    };
+    add(
+        "industry_forecast_status",
+        "Stored forecast panels and latest reference dates.",
+        "",
+    );
+    add(
+        "refresh_btos",
+        "Read Census BTOS national AI survey estimates and update local history.",
+        "",
+    );
+    add(
+        "refresh_ramp_tokens",
+        "Read Ramp and refresh the three local token panels.",
+        "",
+    );
+    add(
+        "refresh_ornn_gpu_prices",
+        "Merge Ornn daily prices into local GPU rental history.",
+        "",
+    );
+    add(
+        "category_coverage",
+        "How many live, future, next-quarter and next-year pins each category has.",
+        "",
+    );
+    add(
+        "trending_categories",
+        "Category opens compared with the preceding window.",
+        "days",
+    );
+    add("most_viewed_pins", "Most opened live pins.", "days limit");
+    add(
+        "recent_comments",
+        "Recent reader comments on live pins.",
+        "days limit",
+    );
+    add(
+        "pins_this_week",
+        "Live pins on this week's calendar.",
+        "limit",
+    );
+    add(
+        "pins_changed_since_last_run",
+        "New or revised pins since this job last completed.",
+        "limit",
+    );
+    add(
+        "soft_dated_soon",
+        "Upcoming pins with estimated or uncertain dates.",
+        "days limit",
+    );
+    add(
+        "low_confidence_pins",
+        "Low-scoring pins not already queued for revision.",
+        "below skipDays limit",
+    );
+    add(
+        "tagged_pins",
+        "Count and recent pins matching the tag.",
+        "tag! limit",
+    );
+    add(
+        "find_pins",
+        "Match all whole title words or an exact source URL, optionally near a date.",
+        "text sourceUrl around windowDays",
+    );
+    add(
+        "get_pin",
+        "Read a live pin with references, tags, media and author.",
+        "pinId!",
+    );
+    add(
+        "read_okf",
+        "Open a Markdown page inside docs/okf, optionally by section match.",
+        "path! search offset",
+    );
+    add(
+        "revisit_queue",
+        "Oldest open revisit marks on live pins.",
+        "limit",
+    );
+    add(
+        "mark_revisit",
+        "Mark one pin to check again with a concrete reason.",
+        "pinId! reason!",
+    );
+    add(
+        "resolve_revisit",
+        "Resolve the open mark after checking a pin.",
+        "pinId! resolution!",
+    );
+    add(
+        "record_learning",
+        "Store a lesson for future job prompts.",
+        "topic! text!",
+    );
+    if full {
+        add("begin_job", "Open one remaining job.", "jobId!");
+        add(
+            "finish_job",
+            "Close the current job with a report.",
+            "report! failed",
+        );
+    }
+    out.push(json!({"name":"save_industry_forecast","description":"Save one local forecast. Supply all prior editions and a verbatim source quotation for projections. Points are {x,value}.","inputSchema":{
+     "type":"object","required":["slug","industry","title","tags","sources"],"additionalProperties":false,
+     "properties":{"slug":{"type":"string"},"industry":{"type":"string"},"title":{"type":"string"},"tags":{"type":"array","items":{"type":"string"}},"prefix":{"type":"string"},"suffix":{"type":"string"},"projection":{"type":["object","null"]},"earlier":{"type":"array","items":{"type":"object"}},"sources":{"type":"array","items":{"type":"object"}},"note":{"type":"string"}}
+    }}));
+    out
+}
+pub(super) fn string<'a>(v: &'a Value, key: &str) -> Result<&'a str> {
+    v[key]
+        .as_str()
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .ok_or_else(|| format!("Missing {key}").into())
+}
+fn pin_id(input: &Value) -> Result<i32> {
+    input["pinId"]
+        .as_i64()
+        .and_then(|n| i32::try_from(n).ok())
+        .filter(|&n| n > 0)
+        .ok_or_else(|| "Invalid pinId".into())
+}
+fn page(root: &Path, v: &Value) -> Result<Value> {
+    let path = string(v, "path")?;
+    let folder = root.join("docs/okf").canonicalize()?;
+    let file = folder
+        .join(path.trim_start_matches("docs/okf/"))
+        .canonicalize()?;
+    if !file.starts_with(&folder) || !file.extension().is_some_and(|s| s == "md") {
+        return Err("Only Markdown files under docs/okf are available".into());
+    }
+    let text = fs::read_to_string(file)?;
+    if let Some(search) = v["search"].as_str() {
+        let mut sections = vec![String::new()];
+        for line in text.lines() {
+            if ["# ", "## ", "### "].iter().any(|p| line.starts_with(p)) {
+                sections.push(String::new());
+            }
+            let section = sections.last_mut().unwrap();
+            section.push_str(line);
+            section.push('\n');
+        }
+        let q = search.to_lowercase();
+        sections.retain(|s| s.to_lowercase().contains(&q));
+        return Ok(
+            json!({"path":path,"matchingSections":sections.len(),"text":cut(&sections.join("\n"),30000)}),
+        );
+    }
+    let offset = v["offset"].as_u64().unwrap_or(0).min(10_000_000) as usize;
+    Ok(
+        json!({"path":path,"offset":offset,"length":text.chars().count(),"text":text.chars().skip(offset).take(30000).collect::<String>()}),
+    )
+}
+async fn rows(db: &Client, sql: &str, params: &[&(dyn ToSql + Sync)]) -> Result<Value> {
+    let sql = format!("SELECT row_to_json(r) FROM ({sql}) r");
+    Ok(Value::Array(
+        db.query(&sql, params)
+            .await?
+            .iter()
+            .map(|r| r.get(0))
+            .collect(),
+    ))
+}
+
+pub(super) async fn call(
+    db: &mut Client,
+    root: &Path,
+    id: i32,
+    tool: &str,
+    v: &Value,
+) -> Result<Value> {
+    let run=db.query_opt(r#"SELECT coalesce((SELECT max("utcFinishedDateTime") FROM "JobRun" j WHERE j."jobId"=r."jobId" AND j.status='ok'),now()-interval '24 hours') FROM "JobRun" r WHERE r.id=$1 AND r.status='running'"#,&[&id]).await?.ok_or("No open job run")?;
+    let since: chrono::DateTime<chrono::Utc> = run.get(0);
+    let num = |key: &str, default: i64, max: i64| v[key].as_i64().unwrap_or(default).clamp(1, max);
+    let limit = |n| num("limit", n, 200);
+    let days = |n| num("days", n, 3650) as i32;
+    match tool{
+        "read_okf"=>page(root,v),
+        "save_industry_forecast"=>{
+         let tx=db.transaction().await?;
+         crate::industry::save(&tx,v,None,false).await?;
+         tx.commit().await?;
+         Ok(json!({"slug":v["slug"],"production":false}))
+        }
+        "industry_forecast_status"=>rows(db,r#"SELECT slug,title,tags,"checkedAt"::date AS "checkedAt",jsonb_path_query_array(live,'$[*].fredId') AS live,
+ snapshot#>>'{0,points,-1,x}' AS "snapshotThrough",projection,jsonb_path_query_array(earlier,'$[*].label') AS earlier,
+ (SELECT jsonb_agg(jsonb_build_object('url',s->'url','date',s->'date')) FROM jsonb_array_elements(sources) s) AS sources FROM "IndustryForecast" ORDER BY slug"#,&[]).await,
+        "refresh_btos"=>crate::industry::btos(db,None,false).await,
+        "refresh_ramp_tokens"|"refresh_ornn_gpu_prices"=>crate::industry::refresh(db,tool=="refresh_ornn_gpu_prices",None,false).await,
+        "category_coverage"=>{
+            let mut cats=rows(db,sql::CATEGORY_COVERAGE0,&[]).await?;
+            let cats=cats.as_array_mut().unwrap();
+            for name in sql::CATEGORIES{
+                if !cats.iter().any(|r|r["name"].as_str().is_some_and(|n|n.eq_ignore_ascii_case(name))){
+                    cats.push(json!({"name":name,"total":0,"future":0,"next90":0,"next365":0}));
+                }
+            }
+            cats.sort_by_key(|r|(r["next365"].as_i64(),r["future"].as_i64(),r["total"].as_i64()));
+            let totals=rows(db,sql::CATEGORY_COVERAGE1,&[]).await?;
+            Ok(json!({"categories":cats,"livePins":totals[0]["live"],"futurePins":totals[0]["ahead"]}))
+        }
+        "trending_categories"=>rows(db,sql::TRENDING_CATEGORIES0,&[&days(7)]).await,
+        "most_viewed_pins"=>rows(db,sql::MOST_VIEWED_PINS0,&[&days(7),&limit(30)]).await,
+        "recent_comments"=>rows(db,sql::RECENT_COMMENTS0,&[&days(14),&limit(200)]).await,
+        "pins_this_week"=>rows(db,sql::PINS_THIS_WEEK0,&[&limit(60)]).await,
+        "soft_dated_soon"=>rows(db,sql::SOFT_DATED_SOON0,&[&days(30),&limit(30)]).await,
+        "pins_changed_since_last_run"=>rows(db,sql::PINS_CHANGED_SINCE0,&[&since,&limit(50)]).await,
+        "tagged_pins"=>{
+            let tag=string(v,"tag")?;
+            let counts=rows(db,sql::TAGGED_PINS0,&[&tag]).await?;
+            let pins=rows(db,sql::TAGGED_PINS1,&[&tag,&limit(40).min(100)]).await?;
+            Ok(json!({"tag":tag,"total":counts[0]["total"],"future":counts[0]["future"],"pins":pins}))
+        }
+        "revisit_queue"=>rows(db,r#"SELECT r."pinId",p.title,r.reason,r."utcCreatedDateTime" AS marked,p."sourceUrl",p."utcStartDateTime",p."dateConfidence",u."userName" AS author
+            FROM "PinRevisit" r JOIN "Pin" p ON p.id=r."pinId" LEFT JOIN "User" u ON u.id=p."userId"
+            WHERE r."utcResolvedDateTime" IS NULL AND p."utcDeletedDateTime" IS NULL ORDER BY r."utcCreatedDateTime" LIMIT $1"#,&[&limit(50)]).await,
+        "low_confidence_pins"=>rows(db,r#"SELECT p.id,p.title,p."utcStartDateTime",p."dateConfidence",p."sourceUrl",pc.score AS confidence,u."userName" AS author
+            FROM "Pin" p JOIN "PinConfidence" pc ON pc."pinId"=p.id LEFT JOIN "User" u ON u.id=p."userId"
+            WHERE p."utcDeletedDateTime" IS NULL AND pc.score<$1::int AND coalesce(p."utcUpdatedDateTime",p."utcCreatedDateTime")<now()-make_interval(days=>$2)
+            AND NOT EXISTS(SELECT FROM "PinRevisit" r WHERE r."pinId"=p.id AND r."utcResolvedDateTime" IS NULL)
+            ORDER BY pc.score,p."utcUpdatedDateTime",p.id LIMIT $3"#,&[&(num("below",70,100) as i32),&(v["skipDays"].as_i64().unwrap_or(25).clamp(0,3650) as i32),&limit(30)]).await,
+        "get_pin"=>Ok(db.query_opt(r#"SELECT to_jsonb(p) - 'location' || jsonb_build_object(
+            'latitude',ST_Y(p.location::geometry),'longitude',ST_X(p.location::geometry),
+            'author',u."userName",'references',ARRAY(SELECT to_jsonb(r) FROM "PinReference" r WHERE r."pinId"=p.id),
+            'media',ARRAY(SELECT to_jsonb(m) FROM "Medium" m JOIN "PinMedium" pm ON pm."mediumId"=m.id WHERE pm."pinId"=p.id AND pm."utcDeletedDateTime" IS NULL),
+            'tags',ARRAY(SELECT name FROM "PinTag" WHERE "pinId"=p.id AND kind<>'category'),
+            'categories',ARRAY(SELECT name FROM "PinTag" WHERE "pinId"=p.id AND kind='category'))
+            FROM "Pin" p LEFT JOIN "User" u ON u.id=p."userId" WHERE p.id=$1 AND p."utcDeletedDateTime" IS NULL"#,&[&pin_id(v)?]).await?.map(|r|r.get(0)).unwrap_or_default()),
+        "find_pins"=>{
+            let words=v["text"].as_str().unwrap_or("").split(|c:char|!c.is_alphanumeric()).filter(|s|!s.is_empty()).map(|s|format!(r"\m{s}\M")).collect::<Vec<_>>();
+            let url=v["sourceUrl"].as_str();
+            let at=v["around"].as_str();
+            rows(db,r#"SELECT p.id,p.title,p."utcStartDateTime",p."sourceUrl",p."parentId",u."userName" AS author,
+                ARRAY(SELECT name FROM "PinTag" WHERE "pinId"=p.id AND kind='category') AS categories
+                FROM "Pin" p LEFT JOIN "User" u ON u.id=p."userId" WHERE p."utcDeletedDateTime" IS NULL
+                AND (p."sourceUrl"=$1 OR (SELECT bool_and(p.title ~* w) FROM unnest($2::text[]) w))
+                AND ($3::text IS NULL OR abs(extract(epoch FROM p."utcStartDateTime"-$3::text::timestamptz))<=86400*$4::integer)
+                ORDER BY p."utcStartDateTime" DESC LIMIT 15"#,&[&url,&words,&at,&(num("windowDays",30,3650) as i32)]).await
+        }
+        "record_learning"=>{
+            let learning=json!([{"at":stamp(),"topic":cut(string(v,"topic")?,120),"text":cut(string(v,"text")?,2000)}]);
+            let n=db.execute(r#"UPDATE "JobRun" SET learnings=learnings||$2::jsonb WHERE id=$1 AND status='running'"#,&[&id,&learning]).await?;
+            Ok(json!({"recorded":n==1}))
+        }
+        "mark_revisit"|"resolve_revisit"=>{
+            let pin=pin_id(v)?;
+            let mark=tool=="mark_revisit";
+            let detail=if mark{cut(string(v,"reason")?,1000)}else{cut(string(v,"resolution")?,2000)};
+            let tx=db.transaction().await?;
+            let result=if mark{
+                let key:i32=tx.query_one(r#"INSERT INTO "PinRevisit" ("pinId",reason,"jobRunId") VALUES($1,$2,$3)
+                   ON CONFLICT ("pinId") WHERE "utcResolvedDateTime" IS NULL DO UPDATE SET reason=left("PinRevisit".reason||E'\n'||excluded.reason,1000) RETURNING id"#,&[&pin,&detail,&id]).await?.get(0);
+                json!({"marked":key})
+            }else{
+                let n=tx.execute(r#"UPDATE "PinRevisit" SET resolution=$2,"utcResolvedDateTime"=now(),"jobRunId"=$3 WHERE "pinId"=$1 AND "utcResolvedDateTime" IS NULL"#,&[&pin,&detail,&id]).await?;
+                if n==0{return Ok(json!({"resolved":false}));}
+                json!({"resolved":true})
+            };
+            let action=json!([{"tool":tool,"at":stamp(),"pinId":pin,"detail":detail}]);
+            if tx.execute(r#"UPDATE "JobRun" SET actions=actions||$2::jsonb WHERE id=$1 AND status='running'"#,&[&id,&action]).await?!=1{return Err("Job already closed".into());}
+            tx.commit().await?;
+            Ok(result)
+        }
+        _=>Err(format!("Unknown tool {tool}").into())
+    }
+}

@@ -12,8 +12,13 @@ mod admin;
 mod admin_reads;
 mod api;
 mod auth;
+mod author;
+mod extra;
 mod home_cache;
+mod listings;
+mod media;
 mod messages;
+mod notifications;
 mod pages;
 mod preferences;
 mod search_alerts;
@@ -59,7 +64,12 @@ fn router() -> Router<App> {
         .route("/health", get(health))
         .merge(timeline::routes())
         .merge(auth::routes())
+        .merge(author::routes())
+        .merge(extra::routes())
+        .merge(notifications::routes())
         .merge(messages::routes())
+        .merge(media::routes())
+        .merge(listings::routes())
         .merge(preferences::routes())
         .merge(search_alerts::routes())
         .merge(api::routes())

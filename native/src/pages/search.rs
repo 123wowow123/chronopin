@@ -352,6 +352,13 @@ async fn matches(
 ) -> Result<Vec<(i32, f64)>> {
     let mut filter = Filter::default();
     let mut clause = filter.predicate(q(params), tz)?;
+    if viewer > 0 {
+        let a = filter.bind(viewer);
+        clause += &format!(
+            r#" AND NOT EXISTS (SELECT FROM "UserBlock" WHERE ("blockerId","blockedId") IN (({a},p."userId"),(p."userId",{a})))
+            AND NOT EXISTS(SELECT 1 FROM "CompanyBlock" cb WHERE cb."userId"={a} AND cb."companyId"=p."companyId")"#
+        );
+    }
     if params.get("f").is_some_and(|s| s == "watch") {
         if viewer == 0 {
             return Ok(vec![]);
@@ -438,7 +445,7 @@ pub async fn filtered_ids(
         .map(|(id, _)| id)
         .collect())
 }
-pub(super) async fn cards(
+pub(crate) async fn cards(
     app: &App,
     ids: &[i32],
     viewer: i32,
@@ -456,7 +463,7 @@ pub(super) async fn cards(
     let mut pins = timeline::fold(db.query(&stmt, &[&viewer, &ids]).await.map_err(db_error)?);
     let order: HashMap<i32, usize> = ids.iter().enumerate().map(|(i, &id)| (id, i)).collect();
     pins.sort_by_key(|p| order.get(&(id(p) as i32)).copied().unwrap_or(usize::MAX));
-    timeline::translate(&db, &mut pins, ids, lang).await?;
+    timeline::translate(&db, &mut pins, ids, locale::current().or(lang)).await?;
     Ok(pins)
 }
 
@@ -556,10 +563,15 @@ pub(super) async fn listing(
 ) -> Result<Html<String>> {
     let (pins, links) = results(app, p, tz, viewer, extra, 25).await?;
     let mut body = format!(r#"<div class="results"><h1>{}</h1>"#, esc(title));
+    if path.starts_with("/company/") {
+        let links = guides::product_links(app, title).await?;
+        let _ = write!(body, "<nav>{links}</nav>");
+    }
     if path == "/search" {
         let _ = write!(
             body,
-            r#"<nav><a href="/search?q={}&amp;sort=relevance">Relevance</a><a href="/search?q={}&amp;sort=date">Date</a><a href="/search-guide">Search guide</a></nav>"#,
+            r#"<nav><a href="/search?q={}&amp;sort=relevance">Relevance</a><a href="/search?q={}&amp;sort=date">Date</a><a href="/search-guide">Search guide</a><a href="/profile/search-alerts?q={}">Save alert</a></nav>"#,
+            component(q(p)),
             component(q(p)),
             component(q(p))
         );

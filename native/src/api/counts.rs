@@ -1,6 +1,6 @@
 use super::*;
 
-pub(super) async fn confidence(app: &App) -> Result<Option<i32>> {
+pub(crate) async fn confidence(app: &App) -> Result<Option<i32>> {
     let rows = rows(
         app,
         r#"SELECT "value" FROM "AppSetting" WHERE "key"='timelineConfidence'"#,

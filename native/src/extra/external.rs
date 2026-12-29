@@ -1,0 +1,128 @@
+// Only fixed provider hosts are reachable through this client. Provider URLs
+// are assembled here on the server, never taken from an arbitrary pin URL.
+use super::*;
+use std::{
+    sync::{Arc, LazyLock, Mutex},
+    time::{Duration, Instant},
+};
+use tokio::sync::Semaphore;
+const HOSTS: &[&str] = &[
+    "api.nasdaq.com",
+    "fred.stlouisfed.org",
+    "api.steampowered.com",
+    "store.steampowered.com",
+    "api.polymarket.us",
+    "gateway.polymarket.us",
+    "gamma-api.polymarket.com",
+    "clob.polymarket.com",
+    "api.elections.kalshi.com",
+    "api.open-meteo.com",
+    "archive-api.open-meteo.com",
+    "geocoding-api.open-meteo.com",
+    "itunes.apple.com",
+    "api.deezer.com",
+    "nominatim.openstreetmap.org",
+    "photon.komoot.io",
+    "api.wikimedia.org",
+    "www.wikidata.org",
+    "api.eia.gov",
+];
+const MAX_BYTES: usize = 5_000_000;
+static CLIENT: LazyLock<reqwest::Client> = LazyLock::new(|| {
+    reqwest::Client::builder()
+        .https_only(true)
+        .redirect(reqwest::redirect::Policy::none())
+        .timeout(Duration::from_secs(5))
+        .connect_timeout(Duration::from_secs(2))
+        .user_agent("ChronoPin/1.0 (+https://chronopin.com; tech@chronopin.com)")
+        .build()
+        .expect("HTTPS client")
+});
+static SLOTS: Semaphore = Semaphore::const_new(24);
+type Cache = HashMap<String, (Instant, Arc<str>)>;
+static CACHE: LazyLock<Mutex<Cache>> = LazyLock::new(|| Mutex::new(HashMap::new()));
+fn allowed(url: &url::Url) -> bool {
+    url.scheme() == "https"
+        && url.username().is_empty()
+        && url.password().is_none()
+        && url.port().is_none()
+        && url.host_str().is_some_and(|h| HOSTS.contains(&h))
+}
+pub(super) async fn text(raw: &str, ttl: u64) -> Option<Arc<str>> {
+    let url = url::Url::parse(raw).ok()?;
+    if !allowed(&url) {
+        return None;
+    }
+    let now = Instant::now();
+    if let Some(hit) = CACHE.lock().ok()?.get(raw).filter(|row| row.0 > now) {
+        return Some(hit.1.clone());
+    }
+    if cfg!(test) || std::env::var("CHRONOPIN_OFFLINE").as_deref() == Ok("1") {
+        return None;
+    }
+    let _slot = tokio::time::timeout(Duration::from_secs(2), SLOTS.acquire())
+        .await
+        .ok()?
+        .ok()?;
+    let mut req = CLIENT.get(url.clone());
+    if url.host_str() == Some("api.nasdaq.com") {
+        req=req.header(header::USER_AGENT,"Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0 Safari/537.36").header(header::ACCEPT,"application/json, text/plain, */*");
+    }
+    let mut response = req.send().await.ok()?.error_for_status().ok()?;
+    if !response.status().is_success()
+        || response
+            .content_length()
+            .is_some_and(|n| n > MAX_BYTES as u64)
+    {
+        return None;
+    }
+    let mut body = Vec::new();
+    while let Some(chunk) = response.chunk().await.ok()? {
+        if chunk.len() + body.len() > MAX_BYTES {
+            return None;
+        }
+        body.extend_from_slice(&chunk)
+    }
+    let text: Arc<str> = String::from_utf8(body).ok()?.into();
+    if ttl > 0 {
+        let mut cache = CACHE.lock().ok()?;
+        cache.retain(|_, r| r.0 > now);
+        if cache.len() >= 512
+            || cache.values().map(|r| r.1.len()).sum::<usize>() + text.len() > 48_000_000
+        {
+            cache.clear()
+        }
+        cache.insert(
+            raw.to_owned(),
+            (now + Duration::from_secs(ttl), text.clone()),
+        );
+    }
+    Some(text)
+}
+pub(super) async fn json(raw: &str, ttl: u64) -> Option<V> {
+    serde_json::from_str(&text(raw, ttl).await?).ok()
+}
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[tokio::test]
+    async fn restrict_hosts_and_use_cached_mock() {
+        for u in [
+            "http://api.nasdaq.com/test",
+            "https://api.nasdaq.com.evil.test/",
+            "https://api.nasdaq.com@localhost/",
+            "https://api.nasdaq.com:1234/",
+        ] {
+            assert!(!allowed(&url::Url::parse(u).unwrap()))
+        }
+        let u = "https://api.nasdaq.com/api/mock";
+        CACHE.lock().unwrap().insert(
+            u.into(),
+            (
+                Instant::now() + Duration::from_secs(30),
+                r#"{"price":19}"#.into(),
+            ),
+        );
+        assert_eq!(json(u, 300).await.unwrap()["price"], 19);
+    }
+}

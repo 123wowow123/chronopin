@@ -1,0 +1,251 @@
+use super::*;
+use crate::{
+    api::public::{COMMENTS, PHOTOS, REVIEWS},
+    db_error,
+};
+use std::sync::LazyLock;
+
+// Reuse the API's hidden-content and viewer projections. One round trip
+// fetches all sections, including whether the viewer may moderate replies.
+static SQL: LazyLock<String> = LazyLock::new(|| {
+    let comments = COMMENTS.replace("$2", "NULLIF($2,0)").replace("$3", "10");
+    let reviews = REVIEWS.replace("$3", "''");
+    format!(
+        r#"SELECT
+        (SELECT json_agg(c) FROM ({comments}) c),
+        (SELECT json_agg(p) FROM ({PHOTOS}) p),
+        (SELECT json_agg(r) FROM ({reviews}) r),
+        EXISTS(SELECT FROM "User" WHERE id=$2 AND role='admin' AND "utcDeletedDateTime" IS NULL)"#
+    )
+});
+
+fn controls(endpoint: &str, item: &Value, photo: bool, viewer: i32, admin: bool) -> String {
+    let mut out = String::new();
+    let mine = item["userId"] == viewer;
+    if let Some(counts) = item["reactions"].as_object() {
+        for (key, n) in counts {
+            let _ = write!(
+                out,
+                "<small>{} {} </small>",
+                esc(key),
+                n.as_i64().unwrap_or_default()
+            );
+        }
+    }
+    if viewer == 0 {
+        return out;
+    }
+    if item["hidden"] != true {
+        let _ = write!(
+            out,
+            r#"<form action="{endpoint}/reaction" method="post" data-method="PUT" data-request="reaction"><label>Reaction<select name="reaction"><option value="">None</option>"#
+        );
+        for reaction in ["like", "love", "haha", "wow", "sad", "angry"] {
+            let selected = if item["myReaction"] == reaction {
+                " selected"
+            } else {
+                ""
+            };
+            let _ = write!(out, "<option{selected}>{reaction}</option>");
+        }
+        out.push_str(
+            r#"</select></label><button disabled>Apply</button><span role="status"></span></form>"#,
+        );
+    }
+    if mine || admin {
+        let label = if photo { "photo" } else { "comment" };
+        let _ = write!(
+            out,
+            r#"<form method="post" action="{endpoint}" data-method="DELETE" data-request="remove"><button disabled>Delete {label}</button><span role="status"></span></form>"#
+        );
+    } else if item["flagged"] != true {
+        let (suffix, reasons) = if photo {
+            ("flag", "wrong inappropriate spam private other")
+        } else {
+            ("report", "spam harassment misleading other")
+        };
+        let _ = write!(
+            out,
+            r#"<details><summary>Report</summary><form method="post" action="{endpoint}/{suffix}" data-request="report"><label>Reason<select name="reason">"#
+        );
+        for reason in reasons.split_whitespace() {
+            let _ = write!(out, "<option>{reason}</option>");
+        }
+        out.push_str(r#"</select></label><button disabled>Submit report</button><span role="status"></span></form></details>"#);
+    }
+    out
+}
+
+fn comments(pin: i32, viewer: i32, admin: bool, rows: &Value) -> String {
+    let mut html = String::from(r#"<section id="comments"><h2>Comments</h2>"#);
+    if viewer > 0 {
+        let _ = write!(
+            html,
+            r#"<form action="/api/pins/{pin}/comment" method="post" data-request="comment"><label>Add a comment<textarea required name="text" rows="3"></textarea></label><button disabled>Post comment</button><span role="status"></span></form>"#
+        );
+    } else {
+        html.push_str(r#"<p><a href="/login">Sign in</a> to comment or add a review.</p>"#);
+    }
+    for c in rows.as_array().into_iter().flatten() {
+        let n = id(c);
+        let _ = write!(
+            html,
+            r#"<article id="comment-{n}"><strong>{}</strong> <time>{}</time>"#,
+            esc(field(c, "userName")),
+            esc(field(c, "utcCreatedDateTime")
+                .split('T')
+                .next()
+                .unwrap_or(""))
+        );
+        if let Some(parent) = c["parentCommentId"].as_i64() {
+            let _ = write!(html, r##" <a href="#comment-{parent}">Parent comment</a>"##);
+        }
+        if c["hidden"] == true {
+            html.push_str("<p>Comment hidden.</p>");
+        } else {
+            let _ = write!(html, "<p>{}</p>", esc(field(c, "text")));
+            if viewer > 0 {
+                let _ = write!(
+                    html,
+                    r#"<details><summary>Reply</summary><form method="post" action="/api/pins/{pin}/comment" data-request="comment">
+                    <input type="hidden" name="parentCommentId" value="{n}"><label>Reply<textarea name="text" rows="2" required></textarea></label><button disabled>Post reply</button><span role="status"></span></form></details>"#
+                );
+            }
+        }
+        html.push_str(&controls(
+            &format!("/api/pins/{pin}/comment/{n}"),
+            c,
+            false,
+            viewer,
+            admin,
+        ));
+        html.push_str("</article>");
+    }
+    html.push_str("</section>");
+    html
+}
+
+fn gallery(pin: i32, viewer: i32, admin: bool, rows: &Value) -> String {
+    let mut html = String::from(r#"<section id="photos"><h2>Reader photos</h2>"#);
+    if viewer > 0 {
+        let _ = write!(
+            html,
+            r#"<details><summary>Add a photo</summary><form method="post" action="/api/pins/{pin}/photos" data-request="photo">
+            <label>Photo<input type="file" name="file" required accept="image/*"></label>
+            <label>Caption<input type="text" name="caption" maxlength="200"></label>
+            <label>Stars<input type="number" name="stars" min="1" max="5"></label>
+            <button disabled>Upload</button><span role="status"></span></form></details>"#
+        );
+    } else if rows.is_null() {
+        return String::new();
+    }
+    for p in rows.as_array().into_iter().flatten() {
+        if p["hidden"] == true && p["mine"] != true {
+            continue;
+        }
+        let Some(url) = image_url(&json!({"thumbName":p["blobName"]})) else {
+            continue;
+        };
+        let caption = esc(field(p, "caption"));
+        let _ = write!(
+            html,
+            r#"<article><img loading="lazy" src="{}" alt="{caption}"><strong>{}</strong><p>{caption}</p>"#,
+            esc(&url),
+            esc(field(p, "userName"))
+        );
+        if p["hidden"] == true {
+            html.push_str("<small>Hidden from other readers</small>");
+        }
+        html.push_str(&controls(
+            &format!("/api/pins/{pin}/photos/{}", id(p)),
+            p,
+            true,
+            viewer,
+            admin,
+        ));
+        html.push_str("</article>");
+    }
+    html.push_str("</section>");
+    html
+}
+
+fn reviews(pin: i32, viewer: i32, rows: &Value) -> String {
+    if rows.is_null() && viewer == 0 {
+        return String::new();
+    }
+    let mut html = String::from(r#"<section id="reviews"><h2>Reviews</h2>"#);
+    let mut own = &Value::Null;
+    for review in rows.as_array().into_iter().flatten() {
+        if review["mine"] == true {
+            own = review;
+        }
+        let _ = write!(
+            html,
+            "<article><strong>{} · {}/5</strong><p>{}</p></article>",
+            esc(field(review, "userName")),
+            review["stars"].as_i64().unwrap_or_default(),
+            esc(field(review, "comment"))
+        );
+    }
+    if viewer > 0 {
+        let _ = write!(
+            html,
+            r#"<details><summary>Review this pin</summary><form method="post" action="/api/pins/{pin}/reviews" data-request="review" data-method="PUT">
+            <label>Stars<input required name="stars" type="number" min="1" max="5" value="{}"></label>
+            <label>Your review<textarea name="comment" rows="3">{}</textarea></label><button disabled>Save review</button><span role="status"></span></form>"#,
+            own["stars"]
+                .as_u64()
+                .map(|s| s.to_string())
+                .unwrap_or_default(),
+            esc(field(own, "comment"))
+        );
+        if !own.is_null() {
+            let _ = write!(
+                html,
+                r#"<form method="post" action="/api/pins/{pin}/reviews" data-request="remove" data-method="DELETE"><button disabled>Delete review</button><span role="status"></span></form>"#
+            );
+        }
+        html.push_str("</details>");
+    }
+    html.push_str("</section>");
+    html
+}
+pub(super) async fn load(app: &App, pin: i32, viewer: i32) -> Result<(bool, String)> {
+    let db = app.pool.get().await.map_err(db_error)?;
+    let stmt = db.prepare_cached(SQL.as_str()).await.map_err(db_error)?;
+    let row = db
+        .query_one(&stmt, &[&pin, &viewer])
+        .await
+        .map_err(db_error)?;
+    let data = |i: usize| row.get::<_, Option<Value>>(i).unwrap_or_default();
+    let admin = row.get::<_, bool>(3);
+    let mut html = String::from(r#"<div class="discussion">"#);
+    html.push_str(&comments(pin, viewer, admin, &data(0)));
+    html.push_str(&reviews(pin, viewer, &data(2)));
+    html.push_str(&gallery(pin, viewer, admin, &data(1)));
+    if viewer > 0 {
+        html.push_str(r#"<script defer src="/assets/forms.js"></script>"#);
+    }
+    html.push_str("</div>");
+    Ok((admin, html))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn moderation_and_escaping() {
+        let data = json!([{"id":3,"text":"<script>bad</script>","userId":6},{"id":4,"text":"secret","hidden":true,"userId":12}]);
+        let html = comments(4, 7, false, &data);
+        assert!(
+            !html.contains("secret")
+                && !html.contains("<script>")
+                && !html.contains("Delete comment")
+        );
+        assert!(html.contains("Post reply"));
+        assert!(comments(4, 7, true, &data).contains("Delete comment"));
+        assert!(!comments(4, 0, false, &data).contains("<form"));
+        let photo = json!([{"blobName":"hidden.jpg","hidden":true,"mine":false}]);
+        assert!(!gallery(4, 7, false, &photo).contains("hidden.jpg"));
+    }
+}

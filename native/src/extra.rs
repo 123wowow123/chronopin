@@ -1,0 +1,102 @@
+use crate::{App, auth, db_error, social::actor};
+use axum::{
+    Json, Router,
+    extract::{Path, Query, State},
+    http::{HeaderMap, StatusCode as S, header},
+    response::{IntoResponse, Response},
+    routing::get,
+};
+use chrono::{DateTime, NaiveDate, SecondsFormat, Utc};
+use serde_json::{Value as V, json};
+use std::collections::{HashMap, HashSet};
+use tokio_postgres::types::ToSql;
+type Result<T> = std::result::Result<T, S>;
+type Params = HashMap<String, String>;
+const BAD: S = S::BAD_REQUEST;
+const MISSING: S = S::NOT_FOUND;
+const PRIVATE: [(&str, &str); 1] = [("cache-control", "private, no-store")];
+const PUBLIC: [(&str, &str); 1] = [("cache-control", "public, max-age=300")];
+fn private(v: V) -> Response {
+    (PRIVATE, Json(v)).into_response()
+}
+fn public(v: V) -> Response {
+    (PUBLIC, Json(v)).into_response()
+}
+fn integer(p: &Params, key: &str, default: i32, max: i32) -> i32 {
+    p.get(key)
+        .and_then(|s| s.parse().ok())
+        .filter(|&v| v != 0)
+        .unwrap_or(default)
+        .clamp(1, max)
+}
+fn timestamp(v: &mut V, field: &str) {
+    if let Some(t) = v[field]
+        .as_str()
+        .and_then(|s| DateTime::parse_from_rfc3339(s).ok())
+    {
+        v[field] = t
+            .to_utc()
+            .to_rfc3339_opts(SecondsFormat::Millis, true)
+            .into()
+    }
+}
+async fn rows(app: &App, sql: &str, args: &[&(dyn ToSql + Sync)]) -> Result<Vec<V>> {
+    let db = app.pool.get().await.map_err(db_error)?;
+    let query = format!("SELECT row_to_json(r) FROM ({sql}) r");
+    let stmt = db.prepare_cached(&query).await.map_err(db_error)?;
+    db.query(&stmt, args)
+        .await
+        .map_err(db_error)?
+        .into_iter()
+        .map(|row| row.try_get(0).map_err(db_error))
+        .collect()
+}
+mod external;
+mod suggestions;
+mod weather;
+mod music;
+mod forecasts;
+mod alerts;
+mod holdings;
+mod live;
+mod markets;
+mod people;
+mod pins;
+mod stocks;
+mod wiki;
+pub fn routes() -> Router<App> {
+    Router::new()
+        .merge(wiki::routes())
+        .merge(suggestions::routes())
+        .merge(weather::routes())
+        .merge(music::routes())
+        .merge(alerts::routes())
+        .merge(live::routes())
+        .merge(forecasts::routes())
+        .merge(stocks::routes())
+        .merge(people::routes())
+        .merge(pins::routes())
+        .route("/api/trades/recent", get(recent))
+        .route("/api/people/{id}/holdings", get(holdings::get))
+        .route("/api/pins/{id}/trend", get(markets::trend))
+        .route("/api/jinsei", get(board))
+}
+async fn recent(State(app): State<App>, Query(q): Query<Params>) -> Result<Response> {
+    let days = integer(&q, "days", 3, 84);
+    let mut notes = rows(&app, include_str!("extra/recent.sql"), &[&days]).await?;
+    for n in &mut notes {
+        timestamp(n, "utcCreatedDateTime")
+    }
+    Ok(Json(json!({"notifications":notes})).into_response())
+}
+async fn board(State(app): State<App>) -> Result<Response> {
+    let leaders = rows(
+        &app,
+        r#"SELECT u."userName",s.score FROM "JinseiScore" s LEFT JOIN "User" u ON u.id=s."userId"
+ WHERE s.day=(now() AT TIME ZONE 'UTC')::date AND u."utcDeletedDateTime" IS NULL
+ ORDER BY s.score DESC,s."achievedAt",s.player LIMIT 3"#,
+        &[],
+    )
+    .await?;
+    Ok(private(json!({"leaders":leaders})))
+}

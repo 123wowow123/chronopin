@@ -361,6 +361,723 @@ async fn account_and_watch_cycle() {
             .status(),
         204
     );
+    let seed = chrono::Utc::now().timestamp_millis();
+    let handle = format!("@fixture{seed}");
+    let email = format!("fixture{seed}@example.invalid");
+    let user = json!({"role":"admin","emailVerified":true,"id":991002,"firstName":"A","lastName":"B","userName":handle,"email":email,"password":"fixture-only","birthday":"2004-02-29","phone":"+1 456 789 0123"});
+    let signup = client
+        .post(format!("{base}/api/users"))
+        .json(&user)
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(signup.status(), 200);
+    let new_token = signup.json::<Value>().await.unwrap()["token"]
+        .as_str()
+        .unwrap()
+        .to_string();
+    let profile = |method: Method, path: &str| {
+        client
+            .request(method, format!("{base}{path}"))
+            .bearer_auth(&new_token)
+    };
+    let current = profile(Method::GET, "/api/users/me")
+        .send()
+        .await
+        .unwrap()
+        .json::<Value>()
+        .await
+        .unwrap();
+    assert_eq!(current["role"], "user");
+    assert!(current["emailVerifiedDateTime"].is_null());
+    assert_ne!(current["id"], 991002);
+    assert_eq!(
+        profile(Method::GET, "/api/users")
+            .send()
+            .await
+            .unwrap()
+            .status(),
+        403
+    );
+    assert_eq!(
+        profile(Method::POST, "/api/admin/users")
+            .json(&user)
+            .send()
+            .await
+            .unwrap()
+            .status(),
+        403
+    );
+    let handle_free = client
+        .post(format!("{base}/api/users/handle/check"))
+        .json(&json!({"handle":handle}))
+        .send()
+        .await
+        .unwrap()
+        .json::<Value>()
+        .await
+        .unwrap();
+    assert_eq!(handle_free["available"], false);
+    let modified = format!("changed{seed}@example.invalid");
+    let updated = profile(Method::PATCH, "/api/users/me")
+        .json(&json!({"email":modified,"role":"admin","about":"  Hello ","phone":null}))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(updated.status(), 200);
+    let secret = std::env::var("SESSION_SECRET").unwrap();
+    let now = chrono::Utc::now().timestamp();
+    let browser = Client::builder()
+        .redirect(reqwest::redirect::Policy::none())
+        .build()
+        .unwrap();
+    for (address, purpose, expiry, result) in [
+        (&email, "verify-email", now + 180, "invalid"),
+        (&modified, "wrong", now + 180, "invalid"),
+        (&modified, "verify-email", now - 100, "expired"),
+        (&modified, "verify-email", now + 180, "ok"),
+    ] {
+        let payload = json!({"purpose":purpose,"iat":now-200,"exp":expiry,"id":current["id"],"email":address});
+        let signed = jsonwebtoken::encode(
+            &jsonwebtoken::Header::default(),
+            &payload,
+            &jsonwebtoken::EncodingKey::from_secret(secret.as_bytes()),
+        )
+        .unwrap();
+        let res = browser
+            .get(format!("{base}/auth/verify-email?token={signed}"))
+            .send()
+            .await
+            .unwrap();
+        assert_eq!(res.status(), 302);
+        assert_eq!(
+            res.headers()["location"],
+            format!("{base}/verify-email?status={result}")
+        );
+    }
+    let current = profile(Method::GET, "/api/users/me")
+        .send()
+        .await
+        .unwrap()
+        .json::<Value>()
+        .await
+        .unwrap();
+    assert_eq!(current["role"], "user");
+    assert!(!current["emailVerifiedDateTime"].is_null());
+    assert_eq!(current["about"], "Hello");
+    assert!(current["phone"].is_null());
+    let birth = "/api/users/me/birth";
+    for (t, status) in [("27:35", 422), ("08:15", 200)] {
+        assert_eq!(
+            profile(Method::PUT, birth)
+                .json(
+                    &json!({"time":t,"place":{"latitude":35.67,"longitude":139.65,"name":"Tokyo"}})
+                )
+                .send()
+                .await
+                .unwrap()
+                .status(),
+            status
+        );
+    }
+    assert_eq!(
+        profile(Method::GET, birth)
+            .send()
+            .await
+            .unwrap()
+            .json::<Value>()
+            .await
+            .unwrap()["timeZone"],
+        "Asia/Tokyo"
+    );
+    assert!(
+        request(Method::GET, birth)
+            .send()
+            .await
+            .unwrap()
+            .json::<Value>()
+            .await
+            .unwrap()["time"]
+            .is_null()
+    );
+    assert_eq!(
+        profile(Method::PUT, birth)
+            .json(&json!({}))
+            .send()
+            .await
+            .unwrap()
+            .status(),
+        200
+    );
+    for path in [
+        "/api/notifications",
+        "/api/notifications?type=trade",
+        "/notifications",
+        "/profile",
+        "/signup",
+    ] {
+        let res = profile(Method::GET, path).send().await.unwrap();
+        assert_eq!(res.status(), 200, "{path}");
+    }
+    let source = format!("https://example.invalid/fixture-{seed}");
+    let new_pin = json!({"id":991001,"userId":991001,"title":"New release","sourceUrl":source,"utcStartDateTime":"2027-01-12T10:00:00Z","description":"Original","tags":["AI","Example"],"ratings":[{"score":4,"scoreMax":5,"source":"example","url":"https://example.invalid/score"}]});
+    let res = profile(Method::POST, "/api/pins")
+        .json(&new_pin)
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(res.status(), 201, "post");
+    let pin = res.json::<Value>().await.unwrap();
+    let pid = pin["id"].as_i64().unwrap();
+    assert_ne!(pid, 991001);
+    let path = format!("/api/pins/{pid}");
+    assert_eq!(
+        request(Method::POST, "/api/pins")
+            .json(&new_pin)
+            .send()
+            .await
+            .unwrap()
+            .status(),
+        409
+    );
+    for m in [Method::DELETE, Method::PUT] {
+        assert_eq!(
+            request(m, &path)
+                .json(&json!({"title":"intruder"}))
+                .send()
+                .await
+                .unwrap()
+                .status(),
+            403
+        );
+    }
+    assert_eq!(
+        profile(Method::PATCH, &path)
+            .json(
+                &json!({"title":"Rollback","references":[{"url":"javascript:bad","confidence":3}]})
+            )
+            .send()
+            .await
+            .unwrap()
+            .status(),
+        400
+    );
+    let get_pin = || request(Method::GET, &path);
+    assert_eq!(
+        get_pin()
+            .send()
+            .await
+            .unwrap()
+            .json::<Value>()
+            .await
+            .unwrap()["title"],
+        "New release"
+    );
+    let edited = profile(Method::PUT, &path)
+        .json(&json!({"title":"Edited release","userId":991001}))
+        .send()
+        .await
+        .unwrap()
+        .json::<Value>()
+        .await
+        .unwrap();
+    assert_eq!(edited["description"], "Original");
+    let refs = json!({"references":[{"url":"https://example.invalid/news","confidence":80,"addedByUserId":991002}]});
+    for status in [201, 200] {
+        assert_eq!(
+            request(Method::POST, &format!("{path}/references"))
+                .json(&refs)
+                .send()
+                .await
+                .unwrap()
+                .status(),
+            status
+        );
+    }
+    let attribution = db
+        .query_one(
+            r#"SELECT "addedByUserId" FROM "PinReference" WHERE "pinId"=$1"#,
+            &[&(pid as i32)],
+        )
+        .await
+        .unwrap();
+    assert_eq!(attribution.get::<_, i32>(0), 991001);
+    assert_eq!(
+        profile(Method::DELETE, &path)
+            .send()
+            .await
+            .unwrap()
+            .status(),
+        204
+    );
+    assert_eq!(get_pin().send().await.unwrap().status(), 404);
+    db.execute(r#"INSERT INTO "Person" (id,name,slug) VALUES (991001,'Test Person','test-person') ON CONFLICT DO NOTHING"#,&[]).await.unwrap();
+    for endpoint in ["/api/people/991001/trade-watch", "/api/people/trade-watch"] {
+        for (method, expected) in [
+            (Method::POST, 201),
+            (Method::POST, 200),
+            (Method::GET, 200),
+            (Method::DELETE, 200),
+        ] {
+            assert_eq!(
+                profile(method, endpoint).send().await.unwrap().status(),
+                expected,
+                "{endpoint}"
+            );
+        }
+    }
+    let marketplace = "/api/listings";
+    let mut job = json!({"kind":"job","title":"Test job","description":"Test description","price":50,"location":{"latitude":33.222,"longitude":-117.23,"name":"Testville"},"details":{"jobCategory":"it","jobType":"partTime","payType":"hourly","locationType":"remote","ignoreMe":"x"}});
+    let owner = current["id"].as_i64().unwrap();
+    let posted = profile(Method::POST, marketplace)
+        .json(&job)
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(posted.status(), 201, "marketplace");
+    let listing = posted.json::<Value>().await.unwrap()["listing"].clone();
+    let listing_id = listing["id"].as_i64().unwrap();
+    assert_eq!(listing["seller"]["id"], owner);
+    assert_eq!(listing["location"]["latitude"], 33.22);
+    assert!(listing["details"].get("ignoreMe").is_none());
+    let path = format!("{marketplace}/{listing_id}");
+    for verb in [Method::PUT, Method::PATCH, Method::DELETE] {
+        assert_eq!(
+            request(verb, &path)
+                .json(&json!({"status":"sold"}))
+                .send()
+                .await
+                .unwrap()
+                .status(),
+            404
+        );
+    }
+    job["price"] = json!(60);
+    assert_eq!(
+        profile(Method::PUT, &path)
+            .json(&job)
+            .send()
+            .await
+            .unwrap()
+            .status(),
+        200
+    );
+    let map = profile(Method::GET, "/api/listings/map")
+        .send()
+        .await
+        .unwrap()
+        .json::<Value>()
+        .await
+        .unwrap();
+    assert!(
+        map["listings"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|v| v["id"] == listing_id)
+    );
+    let rating = json!({"userId":owner,"stars":4,"tags":["communication"],"body":"Good"});
+    assert_eq!(
+        request(Method::POST, &format!("{path}/ratings"))
+            .json(&rating)
+            .send()
+            .await
+            .unwrap()
+            .status(),
+        403
+    );
+    for n in 0..7 {
+        let req = if n % 2 == 0 {
+            request(Method::POST, &format!("/api/messages/{owner}"))
+        } else {
+            profile(Method::POST, "/api/messages/991001")
+        };
+        let body = if n == 0 {
+            json!({"listingId":listing_id,"body":"Available?"})
+        } else {
+            json!({"body":"turn"})
+        };
+        assert_eq!(req.json(&body).send().await.unwrap().status(), 201);
+    }
+    assert_eq!(
+        request(Method::POST, &format!("{path}/ratings"))
+            .json(&rating)
+            .send()
+            .await
+            .unwrap()
+            .status(),
+        201
+    );
+    let my_list = profile(Method::GET, marketplace)
+        .send()
+        .await
+        .unwrap()
+        .json::<Value>()
+        .await
+        .unwrap();
+    assert_eq!(my_list["ratings"][0]["stars"], 4);
+    assert_eq!(
+        profile(Method::PATCH, &path)
+            .json(&json!({"status":"sold"}))
+            .send()
+            .await
+            .unwrap()
+            .status(),
+        200
+    );
+    assert_eq!(
+        profile(Method::DELETE, &path)
+            .send()
+            .await
+            .unwrap()
+            .status(),
+        204
+    );
+    assert_eq!(
+        request(Method::GET, &path).send().await.unwrap().status(),
+        404
+    );
+    for (name, mut input) in [
+        (
+            "aircraft-performance",
+            json!({"range": 3.5, "capacity": 3.5, "efficiency": 3.5, "speed": 3.5, "runway": 3.5, "comfort": 3.5}),
+        ),
+        (
+            "car-performance",
+            json!({"range": 3.5, "charging": 3.5, "acceleration": 3.5, "assistance": 3.5, "space": 3.5, "value": 3.5, "kidsFriendly": 3.5}),
+        ),
+        (
+            "gas-car-performance",
+            json!({"power": 3.5, "acceleration": 3.5, "economy": 3.5, "handling": 3.5, "space": 3.5, "value": 3.5, "kidsFriendly": 3.5}),
+        ),
+        (
+            "game-performance",
+            json!({"gameplay": 3.5, "story": 3.5, "visuals": 3.5, "audio": 3.5, "content": 3.5, "polish": 3.5, "acclaim": 3.5}),
+        ),
+        (
+            "video-performance",
+            json!({"resolution": 3.5, "duration": 3.5, "audio": 3.5, "control": 3.5, "speed": 3.5, "realism": 3.5}),
+        ),
+        (
+            "llm-performance",
+            json!({"reasoning": 3.5, "coding": 3.5, "context": 3.5, "price": 3.5, "speed": 3.5, "modalities": 3.5}),
+        ),
+        (
+            "dining",
+            json!({"food": 3.5, "service": 3.5, "ambience": 3.5, "value": 3.5, "acclaim": 3.5}),
+        ),
+        (
+            "hotel",
+            json!({"rooms": 3.5, "service": 3.5, "location": 3.5, "cleanliness": 3.5, "value": 3.5, "acclaim": 3.5}),
+        ),
+        (
+            "taste",
+            json!({"aroma": 3.5, "bitterness": 3.5, "sweetness": 3.5, "astringency": 3.5, "umami": 3.5, "pungent": 3.5, "coolness": 3.5}),
+        ),
+        (
+            "critic-reviews",
+            json!({"reviews": [{"url": "https://example.org/review"}]}),
+        ),
+    ] {
+        let endpoint = format!("/api/pins/991001/{name}");
+        input["source"] = json!("hand");
+        assert_eq!(
+            other(Method::PUT, &endpoint)
+                .json(&input)
+                .send()
+                .await
+                .unwrap()
+                .status(),
+            403,
+            "{name}"
+        );
+        let res = request(Method::PUT, &endpoint)
+            .json(&input)
+            .send()
+            .await
+            .unwrap();
+        assert_eq!(res.status(), 200, "{name}");
+        assert_eq!(
+            res.json::<Value>().await.unwrap()["source"],
+            "hand",
+            "{name}"
+        );
+        input["source"] = json!("session");
+        assert_eq!(
+            request(Method::PUT, &endpoint)
+                .json(&input)
+                .send()
+                .await
+                .unwrap()
+                .status(),
+            409,
+            "{name}"
+        );
+        assert_eq!(
+            request(Method::DELETE, &endpoint)
+                .send()
+                .await
+                .unwrap()
+                .status(),
+            204,
+            "{name}"
+        );
+        assert_eq!(
+            request(Method::GET, &endpoint)
+                .send()
+                .await
+                .unwrap()
+                .status(),
+            204,
+            "{name}"
+        );
+    }
+    for (kind, input) in [
+        ("project", json!({"units":100,"affordableUnits":40})),
+        ("power", json!({"megawatts":5,"kind":"generation"})),
+        ("dam", json!({"state":"ca","damType":"gravity"})),
+        ("energy", json!({"gwh":10.5})),
+        (
+            "model-training",
+            json!({"hardwarePinId":991002,"trainingDays":23}),
+        ),
+        ("datacenter", json!({"chips":1000})),
+        ("purpose", json!({"problem":"Test"})),
+    ] {
+        let endpoint = format!("/api/pins/991001/{kind}");
+        assert_eq!(
+            request(Method::PUT, &endpoint)
+                .json(&input)
+                .send()
+                .await
+                .unwrap()
+                .status(),
+            200,
+            "{kind}"
+        );
+        assert_eq!(
+            request(Method::GET, &endpoint)
+                .send()
+                .await
+                .unwrap()
+                .status(),
+            200,
+            "{kind}"
+        );
+        assert_eq!(
+            request(Method::DELETE, &endpoint)
+                .send()
+                .await
+                .unwrap()
+                .status(),
+            204,
+            "{kind}"
+        );
+    }
+    let mut png = std::io::Cursor::new(Vec::new());
+    image::DynamicImage::new_rgba8(8, 8)
+        .write_to(&mut png, image::ImageFormat::Png)
+        .unwrap();
+    let form = |name: &'static str| {
+        reqwest::multipart::Form::new().part(
+            name,
+            reqwest::multipart::Part::bytes(png.get_ref().clone())
+                .file_name("test.png")
+                .mime_str("image/png")
+                .unwrap(),
+        )
+    };
+    let reviews = "/api/pins/991001/reviews";
+    let upload = request(Method::PUT, reviews)
+        .multipart(
+            form("photos")
+                .text("stars", "5")
+                .text("comment", "Test photo"),
+        )
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(upload.status(), 200);
+    let first = upload.json::<Value>().await.unwrap();
+    let photo = first["review"]["photos"][0]["id"].as_i64().unwrap();
+    assert!(first["review"]["mine"].as_bool().unwrap());
+    assert_eq!(
+        other(Method::PUT, reviews)
+            .json(&json!({"stars":1,"removePhotoIds":[photo]}))
+            .send()
+            .await
+            .unwrap()
+            .status(),
+        400
+    );
+    let check = request(Method::GET, reviews)
+        .send()
+        .await
+        .unwrap()
+        .json::<Value>()
+        .await
+        .unwrap();
+    assert_eq!(check["summary"], first["summary"]);
+    assert_eq!(check["reviews"][0]["photos"][0]["id"], photo);
+    let edit = request(Method::PUT, reviews)
+        .json(&json!({"stars":4,"removePhotoIds":[photo]}))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(edit.status(), 200);
+    assert_eq!(
+        edit.json::<Value>().await.unwrap()["review"]["photos"],
+        json!([])
+    );
+    assert_eq!(
+        request(Method::DELETE, reviews)
+            .send()
+            .await
+            .unwrap()
+            .status(),
+        204
+    );
+    assert_eq!(
+        request(Method::DELETE, reviews)
+            .send()
+            .await
+            .unwrap()
+            .status(),
+        404
+    );
+    let picture = "/api/users/me/picture";
+    let avatar = request(Method::PUT, picture)
+        .multipart(form("picture"))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(avatar.status(), 200);
+    assert!(
+        avatar.json::<Value>().await.unwrap()["pictureUrl"]
+            .as_str()
+            .unwrap()
+            .starts_with("avatar/")
+    );
+    assert_eq!(
+        request(Method::DELETE, picture)
+            .send()
+            .await
+            .unwrap()
+            .status(),
+        204
+    );
+    for endpoint in ["/api/messages/media", "/api/listings/media"] {
+        assert_eq!(
+            request(Method::POST, endpoint)
+                .multipart(form("file"))
+                .send()
+                .await
+                .unwrap()
+                .status(),
+            201,
+            "{endpoint}"
+        );
+    }
+    let photos = "/api/pins/991001/photos";
+    let photo = request(Method::POST, photos)
+        .multipart(form("file").text("stars", "5"))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(photo.status(), 201);
+    let path = format!(
+        "{photos}/{}",
+        photo.json::<Value>().await.unwrap()["id"].as_i64().unwrap()
+    );
+    assert_eq!(
+        other(Method::PUT, &format!("{path}/reaction"))
+            .json(&json!({"reaction":"like"}))
+            .send()
+            .await
+            .unwrap()
+            .status(),
+        200
+    );
+    assert_eq!(
+        other(Method::POST, &format!("{path}/flag"))
+            .json(&json!({"reason":"spam"}))
+            .send()
+            .await
+            .unwrap()
+            .status(),
+        201
+    );
+    assert_eq!(
+        other(Method::DELETE, &path).send().await.unwrap().status(),
+        404
+    );
+    assert_eq!(
+        request(Method::DELETE, &path)
+            .send()
+            .await
+            .unwrap()
+            .status(),
+        204
+    );
+    let post = "/api/pins/991001/comment";
+    let create = other(Method::POST, post)
+        .json(&json!({"text":"Comments test"}))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(create.status(), 201);
+    let cid = create.json::<Value>().await.unwrap()["id"]
+        .as_i64()
+        .unwrap();
+    let root = format!("{post}/{cid}");
+    let mut parent = cid;
+    for code in [201, 201, 400] {
+        let reply = request(Method::POST, post)
+            .json(&json!({"text":"Reply","parentCommentId":parent}))
+            .send()
+            .await
+            .unwrap();
+        assert_eq!(reply.status(), code);
+        if code == 201 {
+            parent = reply.json::<Value>().await.unwrap()["id"].as_i64().unwrap()
+        }
+    }
+    let reaction = request(Method::PUT, &format!("{root}/reaction"))
+        .json(&json!({"reaction":"wow"}))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(reaction.status(), 200);
+    assert_eq!(
+        reaction.json::<Value>().await.unwrap()["reactions"]["wow"],
+        1
+    );
+    assert_eq!(
+        request(Method::DELETE, &root)
+            .send()
+            .await
+            .unwrap()
+            .status(),
+        403
+    );
+    assert_eq!(
+        request(Method::POST, &format!("{root}/report"))
+            .json(&json!({"reason":"spam"}))
+            .send()
+            .await
+            .unwrap()
+            .status(),
+        201
+    );
+    let dismiss = format!("/api/admin/comment-reports/{cid}");
+    assert_eq!(
+        request(Method::DELETE, &dismiss)
+            .send()
+            .await
+            .unwrap()
+            .status(),
+        403
+    );
     let prefs = "/api/users/991002/preferences";
     for (theme, expected) in [("bad", 400), ("dark", 200)] {
         let response = request(Method::PUT, prefs)
@@ -431,6 +1148,86 @@ async fn account_and_watch_cycle() {
     db.execute(r#"UPDATE "User" SET role='admin' WHERE id=991001"#, &[])
         .await
         .unwrap();
+    let result = request(Method::DELETE, &dismiss).send().await.unwrap();
+    assert_eq!(result.status(), 200);
+    assert_eq!(result.json::<Value>().await.unwrap()["dismissed"], 1);
+    assert_eq!(
+        request(Method::DELETE, &root)
+            .send()
+            .await
+            .unwrap()
+            .status(),
+        204
+    );
+    let admin_users = json!({"users":[{"userName":format!("@second{seed}"),"email":format!("second{seed}@example.invalid"),"firstName":"One","lastName":"Two"},{}]});
+    let res = request(Method::POST, "/api/admin/users")
+        .json(&admin_users)
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(res.status(), 207);
+    let rows = res.json::<Value>().await.unwrap();
+    let created = &rows["results"][0];
+    assert_eq!(created["password"].as_str().unwrap().len(), 20);
+    assert!(rows["results"][1]["error"].is_string());
+    let users = request(Method::GET, "/api/users")
+        .send()
+        .await
+        .unwrap()
+        .json::<Value>()
+        .await
+        .unwrap();
+    assert!(
+        users
+            .as_array()
+            .unwrap()
+            .iter()
+            .all(|u| u.get("password").is_none() && u.get("salt").is_none())
+    );
+    assert_eq!(
+        request(Method::DELETE, &format!("/api/users/{}", created["id"]))
+            .send()
+            .await
+            .unwrap()
+            .status(),
+        204
+    );
+    for name in [
+        "users",
+        "pins",
+        "search",
+        "views",
+        "bots",
+        "landing",
+        "clicks",
+        "ads",
+        "sponsored",
+        "comments",
+        "listings",
+        "digest",
+        "jobs",
+        "jobs/lint",
+        "settings/translations",
+        "settings",
+    ] {
+        let path = format!("/admin/{name}");
+        assert_eq!(
+            profile(Method::GET, &path)
+                .send()
+                .await
+                .unwrap()
+                .status()
+                .as_u16()
+                / 100,
+            4,
+            "{name} private"
+        );
+        assert_eq!(
+            request(Method::GET, &path).send().await.unwrap().status(),
+            200,
+            "{name}"
+        );
+    }
     for (suffix, expected) in reads {
         let path = format!("/api/admin/{suffix}");
         assert_eq!(

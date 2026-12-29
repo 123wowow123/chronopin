@@ -19,8 +19,8 @@ pub(super) fn routes() -> Router<App> {
         .route("/forecasts/{slug}",get(forecast))
         .route("/on-this-day",get(|headers:HeaderMap|async move{Redirect::temporary(&format!("/on-this-day/{}",Utc::now().with_timezone(&zone(&headers)).format("%m-%d")))}))
         .route("/on-this-day/{day}",get(history))
-        .route("/login",get(||async{doc("Sign in","",r#"<section class="prose"><h1>Welcome back</h1><form id="login" method="post" action="/auth/local"><label>Email<input type="email" name="email" autocomplete="email" required></label><label>Password<input type="password" name="password" autocomplete="current-password" required></label><button>Sign in</button><p role="alert"></p></form></section>"#)}))
-        .route("/profile",get(profile));
+        .route("/login",get(||async{doc("Sign in","",r#"<section class="prose"><h1>Welcome back</h1><p><a href="/signup">Create an account</a></p><form id="login" method="post" action="/auth/local"><label>Email<input type="email" name="email" autocomplete="email" required></label><label>Password<input type="password" name="password" autocomplete="current-password" required></label><button>Sign in</button><p role="alert"></p></form></section>"#)}))
+        ;
     for (path, title, content) in [
         ("/about", "About", include_str!("../../static/about.html")),
         (
@@ -82,11 +82,6 @@ pub(super) fn routes() -> Router<App> {
             r#"EXISTS(SELECT 1 FROM "PinTag" x WHERE x."pinId"=p.id AND x.name IN ('Predicted','Prediction Market'))"#,
         ),
         (
-            "/restaurants",
-            "Restaurants",
-            r#"EXISTS(SELECT 1 FROM "PinTag" x WHERE x."pinId"=p.id AND x.name IN ('Restaurant','Restaurants','Top Restaurants'))"#,
-        ),
-        (
             "/music",
             "Music",
             r#"EXISTS(SELECT 1 FROM "PinTag" x WHERE x."pinId"=p.id AND x.name IN ('Music','Concert'))"#,
@@ -95,11 +90,6 @@ pub(super) fn routes() -> Router<App> {
             "/travel",
             "Travel",
             r#"EXISTS(SELECT 1 FROM "PinTag" x WHERE x."pinId"=p.id AND x.name IN ('Travel','Tourism'))"#,
-        ),
-        (
-            "/activities",
-            "Activities",
-            r#"EXISTS(SELECT 1 FROM "PinTag" x WHERE x."pinId"=p.id AND x.name IN ('Seasonal','Activity','Activities'))"#,
         ),
     ] {
         routes =
@@ -126,18 +116,6 @@ pub(super) fn routes() -> Router<App> {
     }
     routes
 }
-async fn profile(State(app): State<App>, headers: HeaderMap) -> Result<Response> {
-    let id = crate::auth::viewer(&app, &headers).await?;
-    if id <= 0 {
-        return Ok(Redirect::temporary("/login").into_response());
-    }
-    let db = app.pool.get().await.map_err(db_error)?;
-    let row=db.query_opt(r#"SELECT "userName"::text,about::text FROM "User" WHERE id=$1 AND "utcDeletedDateTime" IS NULL"#,&[&id]).await.map_err(db_error)?.ok_or(MISSING)?;
-    let user = esc(row.get::<_, Option<&str>>(0).unwrap_or_default());
-    let about = esc(row.get::<_, Option<&str>>(1).unwrap_or_default());
-    Ok(([(header::CACHE_CONTROL,"private, no-store")],doc("Profile","",&format!(r#"<section class="prose"><h1>{user}</h1><p>{about}</p><nav><a href="/messages">Messages</a><a href="/profile/preferences">Preferences</a><a href="/profile/following">Following</a><a href="/profile/blocked">Blocked</a><a href="/profile/password">Change password</a><a href="/search?f=watch">Watched pins</a><a href="/logout">Sign out</a></nav></section>"#))).into_response())
-}
-
 // Keep only short summaries on the home page. Fetch images for the twelve
 // selected pins after ranking so the thumbnail join cannot inflate counts.
 pub(super) async fn sidebar(app: &App) -> Result<String> {

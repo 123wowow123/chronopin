@@ -91,7 +91,7 @@ fn count(v: &Value) -> usize {
     }
 }
 
-fn features(items: &mut Value, budget: usize, credits: bool) {
+pub(crate) fn features(items: &mut Value, budget: usize, credits: bool) {
     let Some(list) = items.as_array_mut() else {
         return;
     };

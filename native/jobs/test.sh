@@ -32,6 +32,7 @@ done
 sql(){ docker exec -i "$db" psql -v ON_ERROR_STOP=1 -U postgres -d test -At "$@"; }
 cli(){
     docker run --rm -i --network "$name" -v "$binary" \
+      -v "$PWD/scripts/industry:/repo/scripts/industry:ro" \
       -v "$PWD/scripts/db/schema:/repo/scripts/db/schema:ro" \
       -v "$PWD/src/server/data:/repo/src/server/data:ro" \
       -v "$name:/fixtures" -w /repo -e "DATABASE_URL=postgres://postgres@$db/test" \
@@ -138,4 +139,166 @@ cli <<'SCRIPT'
 "$RUN" create:data --only translations --dir /fixtures/saved
 SCRIPT
 [ "$(sql -c 'SELECT title FROM "PinTranslation"')" = Ancien ]
+sql <<'SQL'
+INSERT INTO "User"(id,"userName","firstName","lastName",email) VALUES (19,'test19','Ex','Two','e2e-19@example.com'),(20,'partner','Ex','Three','example@invalid.test');
+INSERT INTO "Conversation"(id,"userLowId","userHighId") VALUES(1,17,20),(2,17,19);
+INSERT INTO "Message"(id,"conversationId","senderId",body) VALUES (1,1,17,'keep me'),(2,2,17,'discard');
+INSERT INTO "Source"(id,"urlKey",url,kind,text) VALUES (27,'example.test','https://example.test','web','offline body');
+INSERT INTO "PinSource"("pinId","sourceId",role) VALUES(31,27,'source');
+SQL
+cli <<'SCRIPT'
+mkdir -p /fixtures/scripts/backup
+for f in aphelion solstice equinox perihelion religiousDays; do cp /fixtures/"$f.json" /fixtures/scripts/backup/; done
+CHRONOPIN_ROOT=/fixtures "$RUN" backup:data --dir /fixtures/snapshot
+if "$RUN" backup:data --dir /fixtures/snapshot; then exit 1;fi
+if grep -q 'password' /fixtures/snapshot/seedUsersPublic.json; then exit 1;fi
+"$RUN" db:reset >/dev/null
+"$RUN" db:refresh --dir /fixtures/snapshot
+"$RUN" db:check-pin-cache
+SCRIPT
+[ "$(sql -c 'SELECT count(*) FROM "User"')" = 2 ]
+[ "$(sql -c 'SELECT body FROM "Message"')" = 'keep me' ]
+[ "$(sql -c 'SELECT text FROM "Source" WHERE id=27')" = 'offline body' ]
+[ "$(sql -c 'SELECT title FROM "PinTranslation"')" = Ancien ]
+cli <<'SCRIPT'
+mkdir -p /fixtures/docs/okf
+echo '# Fixture' > /fixtures/docs/okf/fixture.md
+"$RUN" jobs:run --all --jobs news --prepare --out /fixtures
+test -s /fixtures/job-full.mcp.json
+CHRONOPIN_ROOT=/fixtures "$RUN" jobs:mcp --all --jobs news >/fixtures/replies <<'RPC'
+{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"begin_job","arguments":{"jobId":"news"}}}
+{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"record_learning","arguments":{"topic":"fixture","text":"local only"}}}
+{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"mark_revisit","arguments":{"pinId":31,"reason":"check date"}}}
+{"jsonrpc":"2.0","id":4,"method":"tools/call","params":{"name":"revisit_queue","arguments":{}}}
+{"jsonrpc":"2.0","id":5,"method":"tools/call","params":{"name":"resolve_revisit","arguments":{"pinId":31,"resolution":"verified"}}}
+{"jsonrpc":"2.0","id":6,"method":"tools/call","params":{"name":"read_okf","arguments":{"path":"fixture.md","search":"fixture"}}}
+{"jsonrpc":"2.0","id":7,"method":"tools/call","params":{"name":"category_coverage","arguments":{}}}
+{"jsonrpc":"2.0","id":8,"method":"tools/call","params":{"name":"trending_categories","arguments":{}}}
+{"jsonrpc":"2.0","id":9,"method":"tools/call","params":{"name":"most_viewed_pins","arguments":{}}}
+{"jsonrpc":"2.0","id":10,"method":"tools/call","params":{"name":"recent_comments","arguments":{}}}
+{"jsonrpc":"2.0","id":11,"method":"tools/call","params":{"name":"pins_this_week","arguments":{}}}
+{"jsonrpc":"2.0","id":12,"method":"tools/call","params":{"name":"pins_changed_since_last_run","arguments":{}}}
+{"jsonrpc":"2.0","id":13,"method":"tools/call","params":{"name":"soft_dated_soon","arguments":{}}}
+{"jsonrpc":"2.0","id":14,"method":"tools/call","params":{"name":"low_confidence_pins","arguments":{}}}
+{"jsonrpc":"2.0","id":15,"method":"tools/call","params":{"name":"tagged_pins","arguments":{"tag":"Demo"}}}
+{"jsonrpc":"2.0","id":16,"method":"tools/call","params":{"name":"find_pins","arguments":{"text":"Old"}}}
+{"jsonrpc":"2.0","id":17,"method":"tools/call","params":{"name":"get_pin","arguments":{"pinId":31}}}
+{"jsonrpc":"2.0","id":19,"method":"tools/call","params":{"name":"industry_forecast_status","arguments":{}}}
+{"jsonrpc":"2.0","id":18,"method":"tools/call","params":{"name":"finish_job","arguments":{"report":"test completed"}}}
+RPC
+if grep '"isError":true' /fixtures/replies; then exit 1;fi
+test "$(wc -l </fixtures/replies)" -eq 19
+"$RUN" jobs:run --job monthly --prepare --out /fixtures
+test -s /fixtures/job-2.md
+if "$RUN" jobs:run --job weekly --prepare --out /fixtures; then exit 1;fi
+echo '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"find_pins","arguments":{"text":"Old"}}}' | "$RUN" jobs:mcp --follow | grep Old
+"$RUN" jobs:run --finish 2
+if "$RUN" jobs:run --finish 2; then exit 1;fi
+SCRIPT
+[ "$(sql -c "SELECT count(*) FROM \"JobRun\" WHERE status='ok'")" = 2 ]
+[ "$(sql -c 'SELECT jsonb_array_length(actions) FROM "JobRun" WHERE id=1')" = 2 ]
+sql <<'SQL'
+INSERT INTO "Person"(id,name,slug,"wikiUrl") VALUES(55555,'Demo','demo','https://example.org/demo');
+SQL
+cli <<'SCRIPT'
+"$RUN" people:link-pins --dry-run | grep '1 pin links found'
+"$RUN" people:link-pins | grep '1 pin links made'
+"$RUN" people:link-pins | grep '0 pin links made'
+echo '[{"id":55555,"name":"Demo","note":"Some records were blocked"}]' >/fixtures/notes.json
+"$RUN" people:notes /fixtures/notes.json --topic legal --date 2026-03-01
+echo '[{"name":"Demo","contribution":{"kind":"law","reference":"Demo 1","title":"Demo law","sourceUrl":"https://example.org/law","impact":{"scores":{"growth":1},"confidence":"low","evidenceUrl":"https://example.org/study"}}}]' >/fixtures/contributions.json
+"$RUN" people:add-assessed /fixtures/contributions.json | grep '1 entries saved'
+echo '[{"name":"Demo","contribution":{"reference":"Demo 1"},"impact":{"scores":{"growth":2},"confidence":"high","evidenceUrl":"https://example.org/other"}}]' >/fixtures/assess.json
+"$RUN" people:assess /fixtures/assess.json | grep '1 entries saved'
+"$RUN" people:wiki --id 55555 --out /fixtures/wiki
+grep 'Demo law' /fixtures/wiki/people/demo.md
+echo '[{"filingId":"one","sourceUrl":"https://example.org/disclosure.pdf","filedDate":"2026-10-02","rows":[{"type":"purchase","desc":"Test company","date":"2026-09-22","amount":"$1,001 - $15,000"}]}]' >/fixtures/filings.json
+"$RUN" people:oge-transcribed --file /fixtures/filings.json --person Demo | grep '1 inserted'
+"$RUN" people:oge-transcribed --file /fixtures/filings.json --person Demo | grep '0 inserted'
+SCRIPT
+[ "$(sql -c 'SELECT coverage FROM "PersonResearchNote" WHERE "personId"=55555')" = partial ]
+[ "$(sql -c 'SELECT "impactConfidence" FROM "PersonContribution" WHERE "personId"=55555')" = high ]
+[ "$(sql -c 'SELECT count(*) FROM "PersonSource" WHERE "personId"=55555')" = 3 ]
+[ "$(sql -c 'SELECT "amountHigh" FROM "PersonTrade" WHERE "personId"=55555')" = 15000 ]
+cli <<'SCRIPT'
+echo '[{"name":"A New Researcher","role":"other","religion":"unsupported","wikiUrl":"https://example.org/profile","earnings":[{"label":"Salary","year":2020,"amount":9999,"sourceUrl":"https://example.org/income"}],"trips":[{"destination":"Rome","startDate":"2019-01-01"}]}]' >/fixtures/apply.json
+"$RUN" people:apply /fixtures/apply.json --dry-run | grep '1 profiles checked'
+"$RUN" people:apply /fixtures/apply.json
+"$RUN" people:apply /fixtures/apply.json
+echo '[{"id":55555,"name":"Demo","educationLevel":2.6,"educationSourceUrl":"https://example.org/degree","earnings":[{"year":2022,"amount":100,"sourceUrl":"https://example.org/return"}]}]' >/fixtures/gaps.json
+"$RUN" people:gap /fixtures/gaps.json
+"$RUN" people:gap /fixtures/gaps.json
+echo '[{"id":55555,"name":"Demo","mattersChecked":true,"matters":[{"sourceUrl":"https://example.org/filing","title":"Test entry","status":"dismissed"}],"axes":{"standing":{"score":2,"confidence":"medium","evidenceUrl":"https://example.org/standing"}}}]' >/fixtures/radar.json
+"$RUN" people:radar /fixtures/radar.json
+"$RUN" people:radar /fixtures/radar.json
+SCRIPT
+[ "$(sql -c "SELECT count(*) FROM \"Person\" WHERE slug='a-new-researcher' AND religion IS NULL")" = 1 ]
+[ "$(sql -c 'SELECT count(*) FROM "PersonEarning" WHERE "personId"=55555')" = 1 ]
+[ "$(sql -c 'SELECT count(*) FROM "PersonMatter" WHERE "personId"=55555')" = 1 ]
+[ "$(sql -c 'SELECT count(*) FROM "PersonPhase" WHERE "personId"=55555')" = 1 ]
+sql <<'SQL'
+UPDATE "Medium" SET "thumbName"='demo.png' WHERE id=52;
+SQL
+cli <<'SCRIPT'
+cd /fixtures
+export CHRONOPIN_OFFLINE=1
+mkdir thumb
+echo 'iVBORw0KGgoAAAANSUhEUgAAAAMAAAACCAIAAAASFvFNAAAAEElEQVR4nGNwSeuAIAY4CwBGNActzpGmHAAAAABJRU5ErkJggg==' | base64 -d >thumb/demo.png
+"$RUN" thumbs:pull --dry-run --dir thumb | grep "Would create s/demo.png"
+"$RUN" thumbs:small --dir thumb | grep '1 made'
+"$RUN" thumbs:small --dir thumb | grep '1 present'
+"$RUN" thumbs:cards --dir thumb --pin-ids 31 | grep '1 made'
+"$RUN" thumbs:cards --dir thumb --pin-ids 31 | grep '1 present'
+test -s thumb/s/demo.png
+test -s thumb/card/v1/demo.png
+"$RUN" images:prepared --dir thumb --prefix root --dry-run | grep '3 missing'
+test ! -d thumb/r
+"$RUN" images:prepared --dir thumb | grep '3 made and verified'
+"$RUN" images:prepared --dir thumb | grep '0 made and verified'
+test -s thumb/r/v1/240/demo.png.webp
+mv thumb/demo.png ./demo.png
+"$RUN" images:prepared --dir thumb | grep '3 orphaned'
+test -s thumb/r/v1/240/demo.png.webp
+"$RUN" images:prepared --dir thumb --prune | grep '3 deleted'
+test ! -e thumb/r/v1/240/demo.png.webp
+test -s thumb/card/v1/demo.png
+SCRIPT
+cli <<'SCRIPT'
+export CHRONOPIN_OFFLINE=1
+"$RUN" industry:forecasts --dry-run
+"$RUN" industry:forecasts
+"$RUN" industry:forecasts
+cd /fixtures
+echo '{"B300":{"data":[{"timestamp":"2026-12-01","index_value":3},{"timestamp":"2026-12-02","index_value":4}]}}' >gpu.json
+"$RUN" industry:ornn --file gpu.json
+echo '{"B300":{"data":[{"timestamp":"2026-12-02","index_value":5},{"timestamp":"2026-12-03","index_value":6}]}}' >gpu.json
+"$RUN" industry:ornn --file gpu.json | grep '"days":3'
+echo '{"B300":{"data":[{"timestamp":"2026-12-03","index_value":10000}]}}' >gpu.json
+if "$RUN" industry:ornn --file gpu.json;then exit 1;fi
+{
+echo '{"tokenVolumes":['
+for metric in token_volume token_spend;do
+  for day in 06 13;do
+    for maker in openai google anthropic;do
+      echo "{\"period_end\":\"2026-12-$day\",\"metric_key\":\"$metric\",\"model_maker\":\"$maker\",\"metric_value\":3},"
+    done
+  done
+done
+echo '{}],"tokenPrices":['
+for maker in openai blend anthropic;do
+  for day in 06 13;do
+    echo "{\"usage_date\":\"2026-12-$day\",\"token_type\":\"all_tokens\",\"series_key\":\"$maker\",\"price_per_million\":0.77},"
+  done
+done
+echo '{}]}'
+} >ramp.json
+"$RUN" industry:ramp --file ramp.json | grep '"weeks":2'
+SCRIPT
+sql <<'SQL'
+DO $$
+BEGIN
+IF (SELECT snapshot#>>'{0,points,2,value}' FROM "IndustryForecast" WHERE slug='ornn-gpu-rental-price')::numeric IS DISTINCT FROM 6 THEN RAISE EXCEPTION 'Corrupt GPU history';END IF;
+IF (SELECT snapshot#>>'{0,points,0,value}' FROM "IndustryForecast" WHERE slug='ramp-token-volume')::numeric IS DISTINCT FROM 9 THEN RAISE EXCEPTION 'Wrong token total';END IF;
+END $$;
+SQL
 echo 'Rust job integration checks passed'

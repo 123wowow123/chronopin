@@ -46,7 +46,7 @@ pub(super) async fn settings(
         ("Preferences", preferences(id, &row.get::<_, Value>(0)))
     };
     let html = format!(
-        r#"<section class="prose account"><nav><a href="/profile">My profile</a><a href="/profile/preferences">Preferences</a><a href="/profile/following">Following</a><a href="/profile/blocked">Blocked</a><a href="/profile/password">Password</a></nav><h1>{title}</h1><noscript>Enable JavaScript to save changes.</noscript>{body}</section>"#
+        r#"<section class="prose account"><nav><a href="/profile">My profile</a><a href="/profile/preferences">Preferences</a><a href="/profile/following">Following</a><a href="/profile/blocked">Blocked</a><a href="/profile/password">Password</a><a href="/profile/search-alerts">Search alerts</a></nav><h1>{title}</h1><noscript>Enable JavaScript to save changes.</noscript>{body}</section>"#
     );
     Ok((
         [(header::CACHE_CONTROL, "private, no-store")],

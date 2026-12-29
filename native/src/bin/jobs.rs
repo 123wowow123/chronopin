@@ -27,6 +27,21 @@ mod models;
 #[path = "jobs/seeds.rs"]
 mod seeds;
 
+#[path = "jobs/daily.rs"]
+mod daily;
+
+#[path = "jobs/people.rs"]
+mod people;
+
+#[path = "jobs/media.rs"]
+mod media;
+
+#[path = "jobs/tags.rs"]
+mod tags;
+
+#[path = "jobs/industry.rs"]
+mod industry;
+
 type Result<T> = std::result::Result<T, Box<dyn std::error::Error>>;
 type Flags = BTreeMap<String, String>;
 
@@ -35,13 +50,29 @@ const USAGE: &str = r#"jobs <command> [options]
   db:reset                            Recreate the development schema
   db:check-pin-cache [--rebuild|--fix]
   db:check-estimated-location         Exercise the trigger in a rolled-back transaction
-  create:data --only public|calendar|translations [--dir PATH]
-  backup:data --only translations --dir NEW_DIRECTORY
+  create:data [--only public|calendar|translations|sources|stocks|people|private] [--dir PATH]
+  db:refresh | init:shebang [--dir PATH]
+  backup:data [--only public|translations|sources|stocks|people|private] --dir NEW_DIRECTORY
   backup:tables [--dir PATH] [--only A,B] [--restore]
   references:list [--below 2] [--batch 0 --of 1] [--out PATH]
   references:reasoning:list [--batch 0 --of 1] [--out PATH]
   references:reasoning:apply --file PATH | --items JSON
   references:apply --id ID [--time-zone IANA] --file PATH | --refs JSON
+  people:apply | people:gap FILE... [--dry-run]
+  people:radar FILE... [--skip-hosts A,B] [--dry-run]
+  people:link-pins [--dry-run]
+  people:notes FILE... [--topic legal] [--date YYYY-MM-DD] [--coverage partial] [--dry-run]
+  people:assess | people:add-assessed FILE... [--dry-run]
+  people:oge-transcribed [--person NAME] [--file PATH] [--dry-run]
+  people:wiki [--all|--id ID] [--out DIR] [--dry-run]
+  thumbs:pull [--restaurants] [--dir LOCAL_DIR] [--dry-run]
+  thumbs:small [--dir LOCAL_DIR] [--dry-run]
+  thumbs:cards [--pin-ids A,B] [--dir LOCAL_DIR] [--dry-run]
+  images:prepared [--prefix root|FOLDER] [--limit N] [--dir LOCAL_DIR] [--dry-run] [--prune]
+  industry:forecasts [--dir PATH] [--dry-run]
+  industry:btos [--file National.xlsx] [--dry-run]
+  industry:ramp | industry:ornn [--file JSON_PATH] [--dry-run]
+  tags:sync [--pin ID]... [--dry-run]
   threads:models [--apply]
   wiki:mark-unusable --dir PATH [--dry-run]
   create:search | search:refresh [--pinfile PATH] [--dry-run]
@@ -50,6 +81,9 @@ const USAGE: &str = r#"jobs <command> [options]
   e2e:product-pin
   e2e:admin EMAIL | e2e:verify-link EMAIL
   e2e:setting get KEY | e2e:setting put KEY JSON
+  jobs:run (--job ID | --all [--jobs A,B]) [--prepare --out PATH | --driver auto|api|session]
+  jobs:run --finish ID [--report PATH]
+  jobs:mcp (--run ID | --follow | --all [--jobs A,B])
   jobs:export <id>                    Emit actions and sentiment rows as JSON
 Set DATABASE_URL explicitly. Set CHRONOPIN_ROOT to the checkout containing scripts/ and src/."#;
 
@@ -108,6 +142,9 @@ async fn run() -> Result<()> {
     let root = env::var_os("CHRONOPIN_ROOT")
         .map(PathBuf::from)
         .unwrap_or(env::current_dir()?);
+    if command == "images:prepared" {
+        return media::prepare(args).await;
+    }
     let url = env::var("DATABASE_URL").map_err(|_| "Set DATABASE_URL to the intended database")?;
     let (mut db, connection) = tokio_postgres::connect(&url, NoTls).await?;
     tokio::spawn(async move {
@@ -133,6 +170,28 @@ async fn run() -> Result<()> {
             development()?;
             checks::locations(&mut db).await?
         }
+        "db:refresh" | "init:shebang" => {
+            development()?;
+            let flags = parse(args, &[], &["dir"])?;
+            migration::run(&mut db, &root, false).await?;
+            seeds::run(&mut db, &root, args, false).await?;
+            if command == "init:shebang" {
+                let path = flags
+                    .get("dir")
+                    .map(PathBuf::from)
+                    .unwrap_or_else(|| root.join("scripts/backup"));
+                maintenance::index(
+                    &db,
+                    &root,
+                    "search:refresh",
+                    &[
+                        "--pinfile".into(),
+                        path.join("seedPins.json").to_string_lossy().into_owned(),
+                    ],
+                )
+                .await?;
+            }
+        }
         "create:data" | "backup:data" => {
             development()?;
             seeds::run(&mut db, &root, args, command == "backup:data").await?;
@@ -142,6 +201,20 @@ async fn run() -> Result<()> {
         "references:reasoning:list" => references::list(&db, args, true).await?,
         "references:reasoning:apply" => references::explain(&mut db, args).await?,
         "references:apply" => references::apply(&mut db, args).await?,
+        "thumbs:pull" | "thumbs:small" | "thumbs:cards" => media::run(&db, command, args).await?,
+        "industry:btos" | "industry:forecasts" | "industry:ramp" | "industry:ornn" => {
+            industry::run(&mut db, &root, command, args).await?
+        }
+        "tags:sync" => tags::sync(&mut db,args).await?,
+        "people:apply"
+        | "people:gap"
+        | "people:radar"
+        | "people:link-pins"
+        | "people:notes"
+        | "people:assess"
+        | "people:add-assessed"
+        | "people:wiki"
+        | "people:oge-transcribed" => people::run(&mut db, &root, command, args).await?,
         "threads:models" => models::run(&mut db, args).await?,
         "wiki:mark-unusable" => maintenance::unusable(&mut db, args).await?,
         "e2e:setting" | "e2e:product-pin" | "e2e:admin" | "e2e:verify-link" => {
@@ -150,6 +223,8 @@ async fn run() -> Result<()> {
         "clean:e2e" => maintenance::cleanup(&mut db, args).await?,
         "create:search" | "search:refresh" | "delete:search:pins" | "search:index:db"
         | "search:refresh:db" => maintenance::index(&db, &root, command, args).await?,
+        "jobs:run" => daily::run(&mut db, &root, args).await?,
+        "jobs:mcp" => daily::mcp(&mut db, &root, args).await?,
         "jobs:export" if args.len() == 1 => checks::export(&db, args[0].parse()?).await?,
         _ => return Err(format!("Invalid command or arguments\n{USAGE}").into()),
     }

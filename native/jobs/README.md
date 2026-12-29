@@ -24,16 +24,29 @@ The following commands run as arguments to the jobs executable. Never run develo
 
 ## Curated development data
 
-These commands require an explicit scope and are disabled in production. Imports default to `scripts/backup`. In a container, mount the input directory and pass its path with `--dir`. Use trusted data in a freshly migrated disposable database. Inserts run with normal triggers and constraints. A database error rolls back data changes, although PostgreSQL sequences may still advance.
+These commands are disabled in production. Imports default to `scripts/backup`. In a container, mount the input directory and pass its path with `--dir`. Use trusted data in a freshly migrated disposable database. Inserts run with normal triggers and constraints. A database error rolls back data changes, although PostgreSQL sequences may still advance.
 
 | Command | Behavior |
 | --- | --- |
+| `create:data [--dir PATH]` | Imports the calendar and core datasets, preferring seedUsers.json when present, followed by available private, source, stock, person and translation files in one transaction. |
+| `db:refresh [--dir PATH]` | Migrates first, then performs the full import. An existing populated database fails the emptiness check. |
+| `init:shebang [--dir PATH]` | Runs db:refresh and then **resets and repopulates FAISS** from seedPins.json. A failed index update leaves the database import committed. |
 | `create:data --only calendar [--dir PATH]` | Adds US federal holiday markers for 1986–2100, excluding substitute dates, plus the five astronomy and religious marker JSON files. Matches existing rows by title and instant. Holiday names use fixed English labels. |
 | `create:data --only public [--dir PATH]` | Requires empty User, Company and Pin tables. Loads seedUsersPublic.json using a public field allowlist without passwords, seedCompanies.json and seedPins.json. Handles nested media, merchants, ratings, references, likes and favorites. Loads available comments, reactions, follows, blocks, watches, disinterest, duplicate pairs, AI feedback, updates, tags, paths, places, series, event details, candidates, competitors, sentiments, product pictures and executives. Rebuilds pin caches. |
 | `create:data --only translations [--dir PATH]` | Imports contiguous seedTranslations.001.json.gz parts, or the older single compressed or plain JSON file. Existing translations win on conflict. |
-| `backup:data --only translations --dir NEW_DIRECTORY` | Exports a repeatable-read snapshot of all PinTranslation rows in gzip JSON arrays of up to 20,000 rows. Choose a new output folder. A failed export may leave incomplete files. |
+| `backup:data --only translations --dir NEW_DIRECTORY` | Exports a repeatable-read snapshot of PinTranslation rows for retained pins in gzip JSON arrays of up to 20,000 rows. Choose a new output folder. A failed export may leave incomplete files. |
+| `create:data --only sources\|stocks\|people\|private [--dir PATH]` | Loads one group into an existing database. Sources includes optional gzip text, source wikis and lint history. Stocks covers relations, tickers and their price snapshots. People includes earnings, properties, matters, phases, notes, links and holdings. Private loads listings and messages against existing accounts. |
+| `backup:data [--only public\|sources\|stocks\|people\|private] --dir NEW_DIRECTORY` | Creates a private directory and a repeatable-read export. Without --only it includes all scopes, seedUsers.json, translations and calendar files from scripts/backup. Private alone exports listings and messages. A .incomplete marker prevents imports of failed exports. |
 
-The public loader expects matching IDs in all input files. It reads one JSON file at a time and holds nested pin data in memory. Supply seedTags.json for category metadata. It never creates default admin passwords, contacts external services or imports private users, chats or listings. Sources, stocks and person profiles are outside this loader. Use `backup:tables` for full private snapshots. Only the translations scope supports curated export. Integration tests use small fixtures, so compatibility with every version and the entire checked-in dataset remains unverified.
+Treat **all exports as sensitive**. Full exports include credentials, private information and conversation contents. Public exports omit account credentials but include social activity and editorial metadata. Never publish the directory. Exports exclude e2e accounts and associated data. Public user imports never create default passwords. Supply seedTags.json for category metadata. Inserts preserve conflicting rows. The people import recompiles derived wikis from stored facts and sources. Input files are parsed in memory, so allow space for the largest JSON file or source text archive. A full synthetic export and import and a 200-pin sample from the repository have passed. Compatibility with the entire checked-in dataset remains unverified.
+
+## Daily jobs
+
+- `jobs:run --job news --prepare --out PATH` opens a manual JobRun and writes its instructions and MCP configuration. Use a fresh output path. The config launches this binary and inherits DATABASE_URL from the MCP host. It contains no credential. For one prepared run use `jobs:run --finish ID [--report PATH]` to close it.
+- `jobs:run --all [--jobs midnight,news] --prepare --out PATH` prepares one prompt and config. The session calls begin_job and finish_job for each selected job. The configured order wins. The CLI checks for another open run, and closes runs older than three hours as failed on the next claim.
+- `jobs:mcp --run ID` serves one open job over newline-delimited JSON-RPC. Use `--follow` to follow the latest open run, or `--all [--jobs A,B]` to control a batch. Local clients have database privileges through these tools, so use only with trusted clients.
+- `jobs:run --job ID [--driver auto|api|session]` or `jobs:run --all [--jobs A,B] [--driver auto|api|session]` initiates real external model calls. Those may incur charges and send job prompts, documents and tool results to the provider. The API driver uses ANTHROPIC_API_KEY, JOBS_MODEL and the original cost estimate with JOBS_MAX_USD (default 20, checked between turns). The session driver uses CLAUDE_CODE_BIN or the native claude command and the current login. Auto tries a configured key first. Tests avoid all external model calls.
+- The current tool set covers category coverage and trends, viewed pins, recent comments, this week's pins, changes since the last run, soft dates, low confidence, tag and title lookup, individual pin data, OKF document lookup, revisit marks and learning records. Full sessions add begin_job and finish_job. The implementation serializes calls. Specialized research tools, authenticated pin creation and edits, post-run publishing and automatic scheduling remain separate work. Drivers have offline unit tests only.
 
 ## Search
 
@@ -48,6 +61,26 @@ Set FAISS_URL to the intended service base. The CLI adds /faiss. Every search op
 | `search:refresh:db` | Clears and repopulates from live rows. |
 
 Index changes are not transactional. Retry a failed refresh with the appropriate upsert command. FAISS remains a separate service.
+
+## People
+
+- `people:apply FILE... [--dry-run]` validates JSON arrays of profiles and replaces the supplied child collections in one transaction. Omitted collections stay in place. An explicit empty collection clears it. Existing impact assessments survive matching contribution refreshes. The dry run validates rows without checking database constraints.
+- `people:gap FILE... [--dry-run]` fills missing education and appends sourced earnings for matching IDs and names. `people:radar FILE... [--skip-hosts A,B] [--dry-run]` adds checked matters and fills missing phase axes. Both rebuild the profile locally. Dry runs count matched profiles. These importers omit notifications and external enrichment.
+- `people:link-pins [--dry-run]` matches exact person names to tags on live pins, ignoring case. The preview includes existing links.
+- `people:notes FILE... [--topic legal] [--date YYYY-MM-DD] [--coverage partial] [--dry-run]` reads JSON arrays of research notes. It matches id and name, normalizes whitespace, detects weak coverage, and upserts one note per person and topic.
+- `people:add-assessed FILE... [--dry-run]` adds hand-researched contributions with HTTPS sources and impact evidence. `people:assess FILE... [--dry-run]` updates existing ones by person name or wiki URL and contribution reference or title. Both skip ambiguous matches and unusable evidence. Changed profiles are recompiled in the same transaction.
+- `people:wiki [--id ID | --all] [--dry-run] [--out PATH]` compiles missing or selected profiles and can export a Markdown bundle. It retains dates for existing citations. It uses stored phases, without generating missing overview scores. Its Markdown layout differs from the original. Fetching and writing third-party source articles is outside this workflow.
+- `people:oge-transcribed [--person NAME] [--file PATH] [--dry-run]` loads an array of transcribed executive disclosure reports. Defaults to the original local transcription file and person name. The loader keeps identical filings and refuses shorter replacements. No watcher notifications or remote uploads are made.
+
+## Thumbnails and prepared images
+
+Use `--dir DIRECTORY` for an existing, trusted local folder containing original thumbnails. Without it the jobs use the existing Azure `thumb` container from `AZURE_STORAGE_CONNECTION_STRING`, or the R2 bucket under `thumb/` with the same environment variables as the web process. Set `CHRONOPIN_OFFLINE=1` to require local files and prohibit downloads. All uploads are read back and verified against storage. Public CDN delivery is untested.
+
+- `thumbs:pull [--restaurants] [--dry-run]` copies missing originals, small copies and avatars from public Azure into Azurite or the local directory. Restaurant mode restricts the pin set and excludes avatars. A dry run checks the destination only.
+- `thumbs:small [--dry-run]` makes missing 160×108 JPEGs in `s/`. `thumbs:cards [--pin-ids A,B] [--dry-run]` creates missing 960×600 JPEGs in `card/v1/`. Both honor EXIF orientation and flatten onto white. Portrait cards use the label detector. Landscape crops are centered. The cards query checks live pins and links because Medium has no deletion timestamp.
+- `images:prepared [--prefix root,restaurant-dishes/city] [--limit N] [--concurrency 1] [--prune] [--dry-run]` writes missing or stale WebP sizes at 240, 640 and 1280 pixels wide without enlargement. It needs no database. Defaults to root and all supported restaurant and landing folders. It reports orphans and deletes them only with `--prune`. The limit applies separately to originals and removals. Choose 1–4 concurrent operations.
+
+Encodings differ from Sharp. WebP output is lossless. AVIF input is unsupported and reported as a failure. Image limits are 32 MiB, 16,000 pixels per side and 40 megapixels. These jobs expect preconfigured storage. They do not provision containers or fetch credentials from Azure CLI.
 
 ## Model release threads
 
@@ -81,4 +114,4 @@ JOBS_BINARY=/absolute/path/to/linux/jobs sh native/jobs/test.sh
 
 The integration script also accepts a Cargo volume containing target/release/jobs through CARGO_VOLUME (default cp-native-build). It creates a private network, scratch data volume and tmpfs PostgreSQL instance, then removes them. It ignores the caller's database URL and never contacts a live search service. Tests cover migration replay, model thread selection and idempotence, cache repair, reference edits, wiki safeguards, fixture cleanup, job export, index dry runs and backup restoration of numeric, BC date, spatial, generated and serial fields.
 
-These 24 commands are a subset of the original tooling. The remaining curated import and export workflows, deployment scripts, daily job orchestration and MCP tools, translation and scraping pipelines, media processing and most topic-specific importers remain outside this binary. A complete database snapshot has a different format from curated seeds.
+See the [command inventory](INVENTORY.md) for the exact migration scope. Deployment and many topic-specific research pipelines still have no jobs equivalent.

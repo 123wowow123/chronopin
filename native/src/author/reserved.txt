@@ -1,0 +1,22 @@
+Not seen
+Local
+Power generation
+Power usage
+Power storage
+100+ MW
+500+ MW
+1+ GW
+1+ TWh a year
+10+ TWh a year
+Cost $1B+
+Cost $10B+
+Thread
+New
+Updated
+Predicted
+Confirmed
+Scheduled
+Estimated
+Delayed
+Unverified
+Cancelled

@@ -1,0 +1,358 @@
+{
+  "item": [
+    {
+      "name": "category",
+      "type": "select",
+      "options": [
+        "tools",
+        "furniture",
+        "household",
+        "garden",
+        "appliances",
+        "videoGames",
+        "books",
+        "moviesMusic",
+        "bags",
+        "womensClothing",
+        "mensClothing",
+        "jewelry",
+        "health",
+        "pets",
+        "baby",
+        "toys",
+        "electronics",
+        "phones",
+        "bicycles",
+        "crafts",
+        "sports",
+        "autoParts",
+        "instruments",
+        "antiques",
+        "misc"
+      ],
+      "required": true
+    },
+    {
+      "name": "condition",
+      "type": "select",
+      "options": [
+        "new",
+        "likeNew",
+        "good",
+        "fair"
+      ],
+      "required": true
+    },
+    {
+      "name": "brand",
+      "type": "text",
+      "max": 80
+    },
+    {
+      "name": "color",
+      "type": "text",
+      "max": 40
+    }
+  ],
+  "vehicle": [
+    {
+      "name": "vin",
+      "type": "text",
+      "max": 17,
+      "pattern": "vin"
+    },
+    {
+      "name": "vehicleType",
+      "type": "select",
+      "options": [
+        "car",
+        "motorcycle",
+        "powersport",
+        "rv",
+        "trailer",
+        "boat",
+        "commercial",
+        "other"
+      ],
+      "required": true
+    },
+    {
+      "name": "year",
+      "type": "number",
+      "min": 1900,
+      "max": "next",
+      "required": true
+    },
+    {
+      "name": "make",
+      "type": "text",
+      "max": 40,
+      "required": true
+    },
+    {
+      "name": "model",
+      "type": "text",
+      "max": 60,
+      "required": true
+    },
+    {
+      "name": "mileage",
+      "type": "number",
+      "min": 0,
+      "max": 2000000
+    },
+    {
+      "name": "bodyStyle",
+      "type": "select",
+      "options": [
+        "coupe",
+        "truck",
+        "sedan",
+        "hatchback",
+        "suv",
+        "convertible",
+        "wagon",
+        "minivan",
+        "small",
+        "other"
+      ]
+    },
+    {
+      "name": "exteriorColor",
+      "type": "select",
+      "options": [
+        "black",
+        "white",
+        "gray",
+        "silver",
+        "red",
+        "blue",
+        "green",
+        "brown",
+        "beige",
+        "gold",
+        "orange",
+        "yellow",
+        "purple",
+        "other"
+      ]
+    },
+    {
+      "name": "interiorColor",
+      "type": "select",
+      "options": [
+        "black",
+        "white",
+        "gray",
+        "silver",
+        "red",
+        "blue",
+        "green",
+        "brown",
+        "beige",
+        "gold",
+        "orange",
+        "yellow",
+        "purple",
+        "other"
+      ]
+    },
+    {
+      "name": "vehicleCondition",
+      "type": "select",
+      "options": [
+        "excellent",
+        "veryGood",
+        "good",
+        "fair",
+        "poor"
+      ]
+    },
+    {
+      "name": "fuelType",
+      "type": "select",
+      "options": [
+        "gasoline",
+        "diesel",
+        "electric",
+        "hybrid",
+        "pluginHybrid",
+        "flex",
+        "other"
+      ]
+    },
+    {
+      "name": "transmission",
+      "type": "select",
+      "options": [
+        "automatic",
+        "manual"
+      ]
+    },
+    {
+      "name": "cleanTitle",
+      "type": "bool"
+    }
+  ],
+  "home": [
+    {
+      "name": "offer",
+      "type": "select",
+      "options": [
+        "rent",
+        "sale"
+      ],
+      "required": true
+    },
+    {
+      "name": "propertyType",
+      "type": "select",
+      "options": [
+        "apartment",
+        "condo",
+        "house",
+        "townhouse",
+        "room"
+      ],
+      "required": true
+    },
+    {
+      "name": "bedrooms",
+      "type": "number",
+      "min": 0,
+      "max": 50,
+      "required": true
+    },
+    {
+      "name": "bathrooms",
+      "type": "number",
+      "min": 0,
+      "max": 50,
+      "step": 0.5,
+      "required": true
+    },
+    {
+      "name": "squareFeet",
+      "type": "number",
+      "min": 1,
+      "max": 1000000
+    },
+    {
+      "name": "laundry",
+      "type": "select",
+      "options": [
+        "inUnit",
+        "inBuilding",
+        "available",
+        "none"
+      ]
+    },
+    {
+      "name": "parking",
+      "type": "select",
+      "options": [
+        "garage",
+        "street",
+        "offStreet",
+        "available",
+        "none"
+      ]
+    },
+    {
+      "name": "airConditioning",
+      "type": "select",
+      "options": [
+        "central",
+        "available",
+        "none"
+      ]
+    },
+    {
+      "name": "heating",
+      "type": "select",
+      "options": [
+        "central",
+        "electric",
+        "gas",
+        "radiator",
+        "available",
+        "none"
+      ]
+    }
+  ],
+  "job": [
+    {
+      "name": "jobCategory",
+      "type": "select",
+      "options": [
+        "admin",
+        "beauty",
+        "construction",
+        "customerService",
+        "education",
+        "finance",
+        "food",
+        "healthcare",
+        "hospitality",
+        "it",
+        "maintenance",
+        "manufacturing",
+        "retail",
+        "sales",
+        "transportation",
+        "other"
+      ],
+      "required": true
+    },
+    {
+      "name": "jobType",
+      "type": "select",
+      "options": [
+        "fullTime",
+        "partTime",
+        "contract",
+        "internship"
+      ],
+      "required": true
+    },
+    {
+      "name": "payType",
+      "type": "select",
+      "options": [
+        "hourly",
+        "weekly",
+        "monthly",
+        "yearly"
+      ],
+      "required": true
+    },
+    {
+      "name": "maxPay",
+      "type": "number",
+      "min": 0,
+      "max": 10000000
+    },
+    {
+      "name": "locationType",
+      "type": "select",
+      "options": [
+        "onSite",
+        "remote",
+        "hybrid"
+      ],
+      "required": true
+    },
+    {
+      "name": "benefits",
+      "type": "multi",
+      "options": [
+        "medical",
+        "dental",
+        "vision",
+        "retirement",
+        "overtime",
+        "tips"
+      ]
+    }
+  ]
+}

@@ -41,7 +41,7 @@ pub(super) const PARENTS: &str = r#"WITH RECURSIVE "up" AS (
        ) SELECT "id", "name", "logoUrl", "wikiUrl" FROM "up" ORDER BY "depth""#;
 pub(super) const EXECUTIVES: &str = r#"SELECT "name", "title", "salary", "totalCompensation", "bonus", "stockAwards", "optionAwards", "incentivePay", "pensionChange", "otherCompensation", "currency", "fiscalYear", "sourceUrl", "estimated", "estimateNote", "payHistory"
        FROM "CompanyExecutive" WHERE "companyId" = $1 ORDER BY "rank", "id""#;
-pub(super) const REVIEWS: &str = r#"SELECT "r"."id", "r"."pinId", "r"."userId", "u"."userName", "u"."pictureUrl", "r"."stars", "r"."comment",
+pub(crate) const REVIEWS: &str = r#"SELECT "r"."id", "r"."pinId", "r"."userId", "u"."userName", "u"."pictureUrl", "r"."stars", "r"."comment",
          COALESCE((SELECT jsonb_agg(jsonb_build_object('id', p."id", 'blobName', p."blobName", 'width', p."width", 'height', p."height", 'caption', p."caption", 'hidden', p."status" = 'hidden') ORDER BY p."id")
            FROM "PinPhoto" p WHERE p."reviewId" = "r"."id" AND p."utcDeletedDateTime" IS NULL
              AND (p."status" = 'visible' OR "r"."userId" = $2)), '[]'::jsonb) AS "photos",
@@ -51,7 +51,7 @@ pub(super) const REVIEWS: &str = r#"SELECT "r"."id", "r"."pinId", "r"."userId", 
         WHERE "r"."pinId" = $1 AND "r"."menuItem" = $3 AND "r"."utcDeletedDateTime" IS NULL
         ORDER BY ("r"."userId" = $2) DESC, "r"."utcUpdatedDateTime" DESC
         LIMIT 100"#;
-pub(super) const PHOTOS: &str = r#"SELECT "p"."id", "p"."pinId", "p"."blobName", "p"."width", "p"."height", "p"."caption", "p"."stars", "p"."tags",
+pub(crate) const PHOTOS: &str = r#"SELECT "p"."id", "p"."pinId", "p"."blobName", "p"."width", "p"."height", "p"."caption", "p"."stars", "p"."tags",
          "p"."utcCreatedDateTime", "p"."userId", "u"."userName",
          ("p"."userId" = $2) AS "mine",
          EXISTS (SELECT 1 FROM "PinPhotoFlag" "f" WHERE "f"."photoId" = "p"."id" AND "f"."userId" = $2) AS "flagged",
@@ -67,7 +67,7 @@ pub(super) const PHOTOS: &str = r#"SELECT "p"."id", "p"."pinId", "p"."blobName",
           AND ("p"."status" = 'visible' OR "p"."userId" = $2)
         ORDER BY "p"."utcCreatedDateTime" DESC, "p"."id" DESC
         LIMIT 100"#;
-pub(super) const COMMENTS: &str = r#"SELECT "Comment"."id", "Comment"."userId", "Comment"."pinId", "Comment"."parentCommentId",
+pub(crate) const COMMENTS: &str = r#"SELECT "Comment"."id", "Comment"."userId", "Comment"."pinId", "Comment"."parentCommentId",
            "Comment"."utcCreatedDateTime", "Comment"."utcUpdatedDateTime",
            COALESCE("open"."n", 0) >= $3 AS "hidden",
            CASE WHEN COALESCE("open"."n", 0) >= $3 THEN '' ELSE "Comment"."text" END AS "text",

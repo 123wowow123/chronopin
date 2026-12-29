@@ -21,13 +21,17 @@ use subtle::ConstantTimeEq;
 type Result<T> = std::result::Result<T, StatusCode>;
 const OFF: StatusCode = StatusCode::SERVICE_UNAVAILABLE;
 const PRIVATE: (&str, &str) = ("cache-control", "private, no-store");
+mod account;
+pub(crate) mod birth;
 pub fn routes() -> Router<App> {
     Router::new()
+        .merge(account::routes())
         .route("/auth/local", post(login))
         .route(
             "/api/users/{id}/password",
             axum::routing::put(change_password),
         )
+        .route("/api/users/me/birth", get(birth::read).put(birth::write))
         .route("/api/users/me", get(me))
         .route("/logout", get(logout).post(logout))
 }
@@ -138,15 +142,18 @@ fn check_password(raw: &str, stored: &str, salt: &str) -> bool {
 type Limits = HashMap<String, (Instant, u32)>;
 static LIMITS: LazyLock<Mutex<Limits>> = LazyLock::new(|| Mutex::new(HashMap::new()));
 fn allow(key: String, max: u32) -> Result<()> {
+    limit(key, max, 900)
+}
+pub(crate) fn limit(key: String, max: u32, window: u64) -> Result<()> {
     let mut limits = LIMITS.lock().map_err(|_| OFF)?;
     if limits.len() >= 10000 {
-        limits.retain(|_, (t, _)| t.elapsed().as_secs() < 900);
+        limits.retain(|_, (t, _)| t.elapsed().as_secs() < 3600);
     }
     if limits.len() >= 10000 {
         return Err(StatusCode::TOO_MANY_REQUESTS);
     }
     let slot = limits.entry(key).or_insert((Instant::now(), 0));
-    if slot.0.elapsed().as_secs() >= 900 {
+    if slot.0.elapsed().as_secs() >= window {
         *slot = (Instant::now(), 0)
     }
     if slot.1 >= max {
@@ -316,7 +323,17 @@ async fn me(State(app): State<App>, headers: HeaderMap) -> Result<Response> {
         let db = app.pool.get().await.map_err(db_error)?;
         let row=db.query_opt(r#"SELECT row_to_json(profile) FROM (SELECT id,"userName","firstName","lastName",birthday,phone,about,email,role,provider,"pictureUrl","defaultFilterSpanPreference","themePreference","localePreference","showCardStockPrices","remindBeforeStart","locationLatitude","locationLongitude","locationName","locationFromDevice","emailVerifiedDateTime" FROM "User" WHERE id=$1 AND "utcDeletedDateTime" IS NULL) profile"#,&[&id]).await.map_err(db_error)?;
         if let Some(r) = row {
-            body = r.get(0)
+            body = r.get(0);
+            let flags = db
+                .query_one(include_str!("../sql/access.sql"), &[&id])
+                .await
+                .map_err(db_error)?;
+            if flags.get::<_, bool>(0) {
+                body["adFree"] = json!(true);
+            }
+            if body["role"] == "admin" || flags.get::<_, bool>(1) {
+                body["premium"] = json!(true);
+            }
         }
     }
     Ok(([PRIVATE], Json(body)).into_response())

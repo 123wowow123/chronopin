@@ -1,5 +1,15 @@
 'use strict';
 const root = document.documentElement;
+const localeSelect=document.querySelector('#locale');
+const pagePrefix=location.pathname.split('/')[1]===root.lang?'/'+root.lang:'';
+const pagePath=path=>pagePrefix+path;
+localeSelect?.addEventListener('change',()=>{
+  const url=new URL(location.href);
+  const page=url.pathname.slice(pagePrefix.length)||'/';
+  url.pathname=(localeSelect.value==='en'?'':'/'+localeSelect.value)+page;
+  url.searchParams.delete('lang');
+  location.assign(url);
+});
 const resolveTheme=theme=>theme==='system'?(matchMedia('(prefers-color-scheme: light)').matches?'light':'dark'):theme;
 try { root.dataset.theme = resolveTheme(localStorage.getItem('chronopin-theme') || 'dark'); } catch {}
 document.querySelector('#theme')?.addEventListener('click', () => {
@@ -56,7 +66,7 @@ if (timeline && 'IntersectionObserver' in window) {
     const oldHref = link.href;
     try {
       const url = new URL(oldHref);
-      url.pathname = '/timeline-fragment';
+      url.pathname = pagePath('/timeline-fragment');
       const response = await fetch(url);
       if (!response.ok) throw Error(response.status);
       const fragment = document.createElement('template');
@@ -105,7 +115,7 @@ document.getElementById('login')?.addEventListener('submit',async ev=>{
   error.textContent='';
   try {
     const res=await fetch('/auth/local',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(Object.fromEntries(new FormData(form)))});
-    if(res.ok) location.assign('/profile');
+    if(res.ok) location.assign(pagePath('/profile'));
     else error.textContent=res.status===429?'Try again later.':'Unable to sign in. Check the email and password.';
   } catch {error.textContent='Unable to connect. Please try again.';}
   finally {form.querySelector('button').disabled=false;}
@@ -121,7 +131,7 @@ document.addEventListener('click', async e=>{
       method:wasOn?'DELETE':'POST',
       headers:{'content-type':'application/json'},body:'{}'
     });
-    if(res.status===401){ location.assign('/login'); return; }
+    if(res.status===401){ location.assign(pagePath('/login')); return; }
     if(!res.ok) throw Error(res.status);
     button.setAttribute('aria-pressed',String(!wasOn));
     if(button.dataset.toggle.endsWith('/like')){
@@ -163,7 +173,7 @@ for(const form of document.querySelectorAll('form[data-settings]')){
     status.textContent='Saving…';
     try{
       const res=await fetch(form.action,{method:'PUT',mode:'same-origin',headers:{'content-type':'application/json'},body:JSON.stringify(body)});
-      if(res.status===401){location.assign('/login');return;}
+      if(res.status===401){location.assign(pagePath('/login'));return;}
       if(!res.ok){
         const error=await res.json().catch(()=>({}));
         status.textContent=error.message||(res.status===429?'Please wait before trying again.':mode==='password'&&res.status===403?'Check your current password.':'Unable to save changes.');
@@ -196,7 +206,7 @@ document.addEventListener('click',async event=>{
   status.textContent='Saving…';
   try{
     const response=await fetch(action.dataset.relation,{method,mode:'same-origin'});
-    if(response.status===401){location.assign('/login');return;}
+    if(response.status===401){location.assign(pagePath('/login'));return;}
     if(!response.ok){
       const body=await response.json().catch(()=>({}));
       status.textContent=body.message||'Could not update this account.';

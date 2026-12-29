@@ -1,0 +1,6432 @@
+{
+ "kauai": [
+  "Kauai",
+  "Hawaii",
+  "United States"
+ ],
+ "koloa-hi": [
+  "Koloa",
+  "Hawaii",
+  "US"
+ ],
+ "haleiwa": [
+  "Haleiwa",
+  "Hawaii",
+  "United States"
+ ],
+ "honolulu": [
+  "Honolulu",
+  "Hawaii",
+  "United States"
+ ],
+ "wailea": [
+  "Wailea",
+  "Hawaii",
+  "United States"
+ ],
+ "maui": [
+  "Maui",
+  "Hawaii",
+  "United States"
+ ],
+ "kona": [
+  "Kona",
+  "Hawaii",
+  "United States"
+ ],
+ "waimea-hi": [
+  "Waimea",
+  "Hawaii",
+  "United States"
+ ],
+ "homer-ak": [
+  "Homer",
+  "Alaska",
+  "US"
+ ],
+ "talkeetna": [
+  "Talkeetna",
+  "Alaska",
+  "US"
+ ],
+ "anchorage": [
+  "Anchorage",
+  "Alaska",
+  "United States"
+ ],
+ "sitka": [
+  "Sitka",
+  "Alaska",
+  "United States"
+ ],
+ "ketchikan": [
+  "Ketchikan",
+  "Alaska",
+  "United States"
+ ],
+ "tofino": [
+  "Tofino",
+  "British Columbia",
+  "Canada"
+ ],
+ "ucluelet": [
+  "Ucluelet",
+  "British Columbia",
+  "Canada"
+ ],
+ "courtenay": [
+  "Courtenay",
+  "British Columbia",
+  "Canada"
+ ],
+ "bandon": [
+  "Bandon",
+  "Oregon",
+  "United States"
+ ],
+ "trinidad-ca": [
+  "Trinidad",
+  "California",
+  "United States"
+ ],
+ "yachats": [
+  "Yachats",
+  "Oregon",
+  "United States"
+ ],
+ "depoe-bay": [
+  "Depoe Bay",
+  "Oregon",
+  "United States"
+ ],
+ "mendocino": [
+  "Mendocino",
+  "California",
+  "United States"
+ ],
+ "elk-ca": [
+  "Elk",
+  "California",
+  "United States"
+ ],
+ "salt-spring-island": [
+  "Salt Spring Island",
+  "British Columbia",
+  "Canada"
+ ],
+ "port-angeles": [
+  "Port Angeles",
+  "Washington",
+  "United States"
+ ],
+ "victoria": [
+  "Victoria",
+  "British Columbia",
+  "Canada"
+ ],
+ "corvallis": [
+  "Corvallis",
+  "Oregon",
+  "United States"
+ ],
+ "mcminnville": [
+  "McMinnville",
+  "Oregon",
+  "United States"
+ ],
+ "vancouver": [
+  "Vancouver",
+  "British Columbia",
+  "Canada"
+ ],
+ "dayton-or": [
+  "Dayton",
+  "Oregon",
+  "US"
+ ],
+ "bodega-bay": [
+  "Bodega Bay",
+  "California",
+  "United States"
+ ],
+ "san-juan-islands": [
+  "San Juan Islands",
+  "Washington",
+  "United States"
+ ],
+ "dundee-or": [
+  "Dundee",
+  "Oregon",
+  "United States"
+ ],
+ "guerneville": [
+  "Guerneville",
+  "California",
+  "United States"
+ ],
+ "newberg": [
+  "Newberg",
+  "Oregon",
+  "United States"
+ ],
+ "whistler": [
+  "Whistler",
+  "British Columbia",
+  "Canada"
+ ],
+ "occidental-ca": [
+  "Occidental",
+  "California",
+  "United States"
+ ],
+ "olympia": [
+  "Olympia",
+  "Washington",
+  "United States"
+ ],
+ "healdsburg": [
+  "Healdsburg",
+  "California",
+  "United States"
+ ],
+ "sebastopol": [
+  "Sebastopol",
+  "California",
+  "United States"
+ ],
+ "ashland-or": [
+  "Ashland",
+  "Oregon",
+  "United States"
+ ],
+ "coupeville": [
+  "Coupeville",
+  "Washington",
+  "US"
+ ],
+ "portland": [
+  "Portland",
+  "Oregon",
+  "United States"
+ ],
+ "anacortes": [
+  "Anacortes",
+  "Washington",
+  "United States"
+ ],
+ "gig-harbor": [
+  "Gig Harbor",
+  "Washington",
+  "United States"
+ ],
+ "calistoga": [
+  "Calistoga",
+  "California",
+  "United States"
+ ],
+ "san-anselmo": [
+  "San Anselmo",
+  "California",
+  "United States"
+ ],
+ "mill-valley": [
+  "Mill Valley",
+  "California",
+  "United States"
+ ],
+ "larkspur": [
+  "Larkspur",
+  "California",
+  "United States"
+ ],
+ "novato": [
+  "Novato",
+  "California",
+  "United States"
+ ],
+ "san-rafael": [
+  "San Rafael",
+  "California",
+  "United States"
+ ],
+ "glen-ellen": [
+  "Glen Ellen",
+  "California",
+  "United States"
+ ],
+ "bainbridge-island": [
+  "Bainbridge Island",
+  "Washington",
+  "United States"
+ ],
+ "bow-wa": [
+  "Bow",
+  "Washington",
+  "US"
+ ],
+ "pacifica": [
+  "Pacifica",
+  "California",
+  "United States"
+ ],
+ "sausalito": [
+  "Sausalito",
+  "California",
+  "United States"
+ ],
+ "bellingham": [
+  "Bellingham",
+  "Washington",
+  "United States"
+ ],
+ "st-helena": [
+  "St. Helena",
+  "California",
+  "United States"
+ ],
+ "sonoma": [
+  "Sonoma",
+  "California",
+  "United States"
+ ],
+ "tiburon": [
+  "Tiburon",
+  "California",
+  "United States"
+ ],
+ "lynden": [
+  "Lynden",
+  "Washington",
+  "US"
+ ],
+ "tacoma": [
+  "Tacoma",
+  "Washington",
+  "United States"
+ ],
+ "half-moon-bay": [
+  "Half Moon Bay",
+  "California",
+  "United States"
+ ],
+ "san-francisco": [
+  "San Francisco",
+  "California",
+  "United States"
+ ],
+ "redding": [
+  "Redding",
+  "California",
+  "United States"
+ ],
+ "edmonds-wa": [
+  "Edmonds",
+  "Washington",
+  "US"
+ ],
+ "yountville": [
+  "Yountville",
+  "California",
+  "United States"
+ ],
+ "burlingame": [
+  "Burlingame",
+  "California",
+  "United States"
+ ],
+ "seattle": [
+  "Seattle",
+  "Washington",
+  "United States"
+ ],
+ "san-mateo": [
+  "San Mateo",
+  "California",
+  "United States"
+ ],
+ "napa": [
+  "Napa",
+  "California",
+  "United States"
+ ],
+ "berkeley": [
+  "Berkeley",
+  "California",
+  "United States"
+ ],
+ "dunsmuir": [
+  "Dunsmuir",
+  "California",
+  "US"
+ ],
+ "oakland": [
+  "Oakland",
+  "California",
+  "United States"
+ ],
+ "woodside-ca": [
+  "Woodside",
+  "California",
+  "United States"
+ ],
+ "redwood-city": [
+  "Redwood City",
+  "California",
+  "United States"
+ ],
+ "portola-valley": [
+  "Portola Valley",
+  "California",
+  "United States"
+ ],
+ "kirkland": [
+  "Kirkland",
+  "Washington",
+  "United States"
+ ],
+ "menlo-park": [
+  "Menlo Park",
+  "California",
+  "United States"
+ ],
+ "woodinville": [
+  "Woodinville",
+  "Washington",
+  "United States"
+ ],
+ "redmond-wa": [
+  "Redmond",
+  "Washington",
+  "United States"
+ ],
+ "los-altos": [
+  "Los Altos",
+  "California",
+  "United States"
+ ],
+ "walnut-creek": [
+  "Walnut Creek",
+  "California",
+  "United States"
+ ],
+ "sunnyvale": [
+  "Sunnyvale",
+  "California",
+  "United States"
+ ],
+ "santa-cruz": [
+  "Santa Cruz",
+  "California",
+  "United States"
+ ],
+ "saratoga-ca": [
+  "Saratoga",
+  "California",
+  "United States"
+ ],
+ "danville-ca": [
+  "Danville",
+  "California",
+  "United States"
+ ],
+ "fremont-ca": [
+  "Fremont",
+  "California",
+  "United States"
+ ],
+ "winters-ca": [
+  "Winters",
+  "California",
+  "United States"
+ ],
+ "los-gatos": [
+  "Los Gatos",
+  "California",
+  "United States"
+ ],
+ "capitola": [
+  "Capitola",
+  "California",
+  "United States"
+ ],
+ "campbell-ca": [
+  "Campbell",
+  "California",
+  "United States"
+ ],
+ "carmel": [
+  "Carmel-by-the-Sea",
+  "California",
+  "United States"
+ ],
+ "pacific-grove": [
+  "Pacific Grove",
+  "California",
+  "United States"
+ ],
+ "aptos": [
+  "Aptos",
+  "California",
+  "United States"
+ ],
+ "monterey": [
+  "Monterey",
+  "California",
+  "United States"
+ ],
+ "san-jose": [
+  "San Jose",
+  "California",
+  "United States"
+ ],
+ "chico": [
+  "Chico",
+  "California",
+  "United States"
+ ],
+ "big-sur": [
+  "Big Sur",
+  "California",
+  "United States"
+ ],
+ "moss-landing": [
+  "Moss Landing",
+  "California",
+  "United States"
+ ],
+ "livermore": [
+  "Livermore",
+  "California",
+  "United States"
+ ],
+ "sisters-or": [
+  "Sisters",
+  "Oregon",
+  "US"
+ ],
+ "hood-river": [
+  "Hood River",
+  "Oregon",
+  "United States"
+ ],
+ "sacramento": [
+  "Sacramento",
+  "California",
+  "United States"
+ ],
+ "bend": [
+  "Bend",
+  "Oregon",
+  "United States"
+ ],
+ "roseville-ca": [
+  "Roseville",
+  "California",
+  "United States"
+ ],
+ "folsom": [
+  "Folsom",
+  "California",
+  "United States"
+ ],
+ "cambria": [
+  "Cambria",
+  "California",
+  "United States"
+ ],
+ "grass-valley": [
+  "Grass Valley",
+  "California",
+  "United States"
+ ],
+ "nevada-city": [
+  "Nevada City",
+  "California",
+  "United States"
+ ],
+ "placerville": [
+  "Placerville",
+  "California",
+  "United States"
+ ],
+ "paso-robles": [
+  "Paso Robles",
+  "California",
+  "United States"
+ ],
+ "atascadero": [
+  "Atascadero",
+  "California",
+  "United States"
+ ],
+ "leavenworth": [
+  "Leavenworth",
+  "Washington",
+  "United States"
+ ],
+ "san-luis-obispo": [
+  "San Luis Obispo",
+  "California",
+  "United States"
+ ],
+ "pismo-beach": [
+  "Pismo Beach",
+  "California",
+  "United States"
+ ],
+ "arroyo-grande": [
+  "Arroyo Grande",
+  "California",
+  "United States"
+ ],
+ "yakima": [
+  "Yakima",
+  "Washington",
+  "United States"
+ ],
+ "murphys-ca": [
+  "Murphys",
+  "California",
+  "United States"
+ ],
+ "orcutt": [
+  "Orcutt",
+  "California",
+  "United States"
+ ],
+ "santa-maria": [
+  "Santa Maria",
+  "California",
+  "United States"
+ ],
+ "sonora-ca": [
+  "Sonora",
+  "California",
+  "US"
+ ],
+ "kamloops": [
+  "Kamloops",
+  "British Columbia",
+  "Canada"
+ ],
+ "wenatchee": [
+  "Wenatchee",
+  "Washington",
+  "United States"
+ ],
+ "los-alamos": [
+  "Los Alamos",
+  "California",
+  "United States"
+ ],
+ "tahoe-city": [
+  "Tahoe City",
+  "California",
+  "United States"
+ ],
+ "solvang": [
+  "Solvang",
+  "California",
+  "United States"
+ ],
+ "los-olivos": [
+  "Los Olivos",
+  "California",
+  "United States"
+ ],
+ "santa-ynez": [
+  "Santa Ynez",
+  "California",
+  "United States"
+ ],
+ "lake-tahoe": [
+  "Lake Tahoe",
+  "California",
+  "United States"
+ ],
+ "chelan": [
+  "Chelan",
+  "Washington",
+  "United States"
+ ],
+ "south-lake-tahoe": [
+  "South Lake Tahoe",
+  "California",
+  "United States"
+ ],
+ "reno": [
+  "Reno",
+  "Nevada",
+  "United States"
+ ],
+ "santa-barbara": [
+  "Santa Barbara",
+  "California",
+  "United States"
+ ],
+ "oakhurst-ca": [
+  "Oakhurst",
+  "California",
+  "United States"
+ ],
+ "oliver-bc": [
+  "Oliver",
+  "British Columbia",
+  "Canada"
+ ],
+ "kelowna": [
+  "Kelowna",
+  "British Columbia",
+  "Canada"
+ ],
+ "ojai": [
+  "Ojai",
+  "California",
+  "United States"
+ ],
+ "ventura": [
+  "Ventura",
+  "California",
+  "United States"
+ ],
+ "mammoth-lakes": [
+  "Mammoth Lakes",
+  "California",
+  "United States"
+ ],
+ "malibu": [
+  "Malibu",
+  "California",
+  "United States"
+ ],
+ "calabasas": [
+  "Calabasas",
+  "California",
+  "United States"
+ ],
+ "encino": [
+  "Encino",
+  "California",
+  "United States"
+ ],
+ "santa-monica": [
+  "Santa Monica",
+  "California",
+  "United States"
+ ],
+ "manhattan-beach": [
+  "Manhattan Beach",
+  "California",
+  "United States"
+ ],
+ "beverly-hills": [
+  "Beverly Hills",
+  "California",
+  "United States"
+ ],
+ "culver-city": [
+  "Culver City",
+  "California",
+  "United States"
+ ],
+ "redondo-beach": [
+  "Redondo Beach",
+  "California",
+  "United States"
+ ],
+ "west-hollywood": [
+  "West Hollywood",
+  "California",
+  "United States"
+ ],
+ "walla-walla": [
+  "Walla Walla",
+  "Washington",
+  "United States"
+ ],
+ "los-angeles": [
+  "Los Angeles",
+  "California",
+  "United States"
+ ],
+ "long-beach": [
+  "Long Beach",
+  "California",
+  "United States"
+ ],
+ "pasadena": [
+  "Pasadena",
+  "California",
+  "United States"
+ ],
+ "alhambra": [
+  "Alhambra",
+  "California",
+  "United States"
+ ],
+ "jasper": [
+  "Jasper",
+  "Alberta",
+  "Canada"
+ ],
+ "newport-beach": [
+  "Newport Beach",
+  "California",
+  "United States"
+ ],
+ "fullerton": [
+  "Fullerton",
+  "California",
+  "United States"
+ ],
+ "costa-mesa": [
+  "Costa Mesa",
+  "California",
+  "United States"
+ ],
+ "corona-del-mar": [
+  "Corona del Mar",
+  "California",
+  "United States"
+ ],
+ "laguna-beach": [
+  "Laguna Beach",
+  "California",
+  "United States"
+ ],
+ "dana-point": [
+  "Dana Point",
+  "California",
+  "United States"
+ ],
+ "san-juan-capistrano": [
+  "San Juan Capistrano",
+  "California",
+  "United States"
+ ],
+ "san-clemente": [
+  "San Clemente",
+  "California",
+  "United States"
+ ],
+ "spokane": [
+  "Spokane",
+  "Washington",
+  "United States"
+ ],
+ "oceanside": [
+  "Oceanside",
+  "California",
+  "United States"
+ ],
+ "riverside": [
+  "Riverside",
+  "California",
+  "United States"
+ ],
+ "carlsbad": [
+  "Carlsbad",
+  "California",
+  "United States"
+ ],
+ "encinitas": [
+  "Encinitas",
+  "California",
+  "United States"
+ ],
+ "enterprise-or": [
+  "Enterprise",
+  "Oregon",
+  "US"
+ ],
+ "la-jolla": [
+  "La Jolla",
+  "California",
+  "United States"
+ ],
+ "solana-beach": [
+  "Solana Beach",
+  "California",
+  "United States"
+ ],
+ "del-mar": [
+  "Del Mar",
+  "California",
+  "United States"
+ ],
+ "rancho-santa-fe": [
+  "Rancho Santa Fe",
+  "California",
+  "US"
+ ],
+ "coronado": [
+  "Coronado",
+  "California",
+  "United States"
+ ],
+ "san-diego": [
+  "San Diego",
+  "California",
+  "United States"
+ ],
+ "lewiston-id": [
+  "Lewiston",
+  "Idaho",
+  "US"
+ ],
+ "moscow-id": [
+  "Moscow",
+  "Idaho",
+  "United States"
+ ],
+ "big-bear-lake": [
+  "Big Bear Lake",
+  "California",
+  "United States"
+ ],
+ "idyllwild": [
+  "Idyllwild",
+  "California",
+  "United States"
+ ],
+ "julian-ca": [
+  "Julian",
+  "California",
+  "United States"
+ ],
+ "valle-de-guadalupe": [
+  "Valle de Guadalupe",
+  "Baja California",
+  "Mexico"
+ ],
+ "palm-springs": [
+  "Palm Springs",
+  "California",
+  "United States"
+ ],
+ "rancho-mirage": [
+  "Rancho Mirage",
+  "California",
+  "United States"
+ ],
+ "palm-desert": [
+  "Palm Desert",
+  "California",
+  "United States"
+ ],
+ "joshua-tree": [
+  "Joshua Tree",
+  "California",
+  "United States"
+ ],
+ "la-quinta": [
+  "La Quinta",
+  "California",
+  "United States"
+ ],
+ "boise": [
+  "Boise",
+  "Idaho",
+  "United States"
+ ],
+ "wallace-id": [
+  "Wallace",
+  "Idaho",
+  "US"
+ ],
+ "banff": [
+  "Banff",
+  "Alberta",
+  "Canada"
+ ],
+ "canmore": [
+  "Canmore",
+  "Alberta",
+  "Canada"
+ ],
+ "las-vegas": [
+  "Las Vegas",
+  "Nevada",
+  "United States"
+ ],
+ "fernie": [
+  "Fernie",
+  "British Columbia",
+  "Canada"
+ ],
+ "ketchum": [
+  "Ketchum",
+  "Idaho",
+  "United States"
+ ],
+ "sun-valley": [
+  "Sun Valley",
+  "Idaho",
+  "United States"
+ ],
+ "whitefish": [
+  "Whitefish",
+  "Montana",
+  "United States"
+ ],
+ "kalispell": [
+  "Kalispell",
+  "Montana",
+  "United States"
+ ],
+ "hailey-id": [
+  "Hailey",
+  "Idaho",
+  "US"
+ ],
+ "calgary": [
+  "Calgary",
+  "Alberta",
+  "Canada"
+ ],
+ "missoula": [
+  "Missoula",
+  "Montana",
+  "United States"
+ ],
+ "st-george-ut": [
+  "St. George",
+  "Utah",
+  "United States"
+ ],
+ "edmonton": [
+  "Edmonton",
+  "Alberta",
+  "Canada"
+ ],
+ "springdale": [
+  "Springdale",
+  "Utah",
+  "United States"
+ ],
+ "kanab": [
+  "Kanab",
+  "Utah",
+  "US"
+ ],
+ "prescott": [
+  "Prescott",
+  "Arizona",
+  "United States"
+ ],
+ "jerome-az": [
+  "Jerome",
+  "Arizona",
+  "US"
+ ],
+ "phoenix": [
+  "Phoenix",
+  "Arizona",
+  "United States"
+ ],
+ "ogden": [
+  "Ogden",
+  "Utah",
+  "United States"
+ ],
+ "scottsdale": [
+  "Scottsdale",
+  "Arizona",
+  "United States"
+ ],
+ "salt-lake-city": [
+  "Salt Lake City",
+  "Utah",
+  "United States"
+ ],
+ "gilbert-az": [
+  "Gilbert",
+  "Arizona",
+  "United States"
+ ],
+ "sedona": [
+  "Sedona",
+  "Arizona",
+  "United States"
+ ],
+ "flagstaff": [
+  "Flagstaff",
+  "Arizona",
+  "United States"
+ ],
+ "park-city": [
+  "Park City",
+  "Utah",
+  "United States"
+ ],
+ "torrey-ut": [
+  "Torrey",
+  "Utah",
+  "US"
+ ],
+ "big-sky": [
+  "Big Sky",
+  "Montana",
+  "United States"
+ ],
+ "tubac": [
+  "Tubac",
+  "Arizona",
+  "United States"
+ ],
+ "bozeman": [
+  "Bozeman",
+  "Montana",
+  "United States"
+ ],
+ "oro-valley": [
+  "Oro Valley",
+  "Arizona",
+  "United States"
+ ],
+ "tucson": [
+  "Tucson",
+  "Arizona",
+  "United States"
+ ],
+ "jackson-hole": [
+  "Jackson Hole",
+  "Wyoming",
+  "United States"
+ ],
+ "cabo-san-lucas": [
+  "Cabo San Lucas",
+  "Baja California Sur",
+  "Mexico"
+ ],
+ "cody-wy": [
+  "Cody",
+  "Wyoming",
+  "United States"
+ ],
+ "grand-junction": [
+  "Grand Junction",
+  "Colorado",
+  "United States"
+ ],
+ "durango": [
+  "Durango",
+  "Colorado",
+  "United States"
+ ],
+ "montrose-co": [
+  "Montrose",
+  "Colorado",
+  "United States"
+ ],
+ "telluride": [
+  "Telluride",
+  "Colorado",
+  "United States"
+ ],
+ "ouray": [
+  "Ouray",
+  "Colorado",
+  "United States"
+ ],
+ "crested-butte": [
+  "Crested Butte",
+  "Colorado",
+  "United States"
+ ],
+ "sheridan-wy": [
+  "Sheridan",
+  "Wyoming",
+  "US"
+ ],
+ "steamboat-springs": [
+  "Steamboat Springs",
+  "Colorado",
+  "United States"
+ ],
+ "aspen": [
+  "Aspen",
+  "Colorado",
+  "United States"
+ ],
+ "saskatoon": [
+  "Saskatoon",
+  "Saskatchewan",
+  "Canada"
+ ],
+ "albuquerque": [
+  "Albuquerque",
+  "New Mexico",
+  "United States"
+ ],
+ "el-paso": [
+  "El Paso",
+  "Texas",
+  "United States"
+ ],
+ "vail": [
+  "Vail",
+  "Colorado",
+  "United States"
+ ],
+ "buena-vista-co": [
+  "Buena Vista",
+  "Colorado",
+  "United States"
+ ],
+ "frisco-co": [
+  "Frisco",
+  "Colorado",
+  "United States"
+ ],
+ "silverthorne": [
+  "Silverthorne",
+  "Colorado",
+  "United States"
+ ],
+ "breckenridge": [
+  "Breckenridge",
+  "Colorado",
+  "United States"
+ ],
+ "santa-fe": [
+  "Santa Fe",
+  "New Mexico",
+  "United States"
+ ],
+ "tabernash": [
+  "Tabernash",
+  "Colorado",
+  "United States"
+ ],
+ "ruidoso": [
+  "Ruidoso",
+  "New Mexico",
+  "United States"
+ ],
+ "laramie": [
+  "Laramie",
+  "Wyoming",
+  "United States"
+ ],
+ "taos": [
+  "Taos",
+  "New Mexico",
+  "United States"
+ ],
+ "idaho-springs": [
+  "Idaho Springs",
+  "Colorado",
+  "United States"
+ ],
+ "nederland-co": [
+  "Nederland",
+  "Colorado",
+  "United States"
+ ],
+ "sayulita": [
+  "Sayulita",
+  "Nayarit",
+  "Mexico"
+ ],
+ "boulder": [
+  "Boulder",
+  "Colorado",
+  "United States"
+ ],
+ "puerto-vallarta": [
+  "Puerto Vallarta",
+  "Jalisco",
+  "Mexico"
+ ],
+ "golden-co": [
+  "Golden",
+  "Colorado",
+  "United States"
+ ],
+ "morrison-co": [
+  "Morrison",
+  "Colorado",
+  "United States"
+ ],
+ "fort-collins": [
+  "Fort Collins",
+  "Colorado",
+  "United States"
+ ],
+ "denver": [
+  "Denver",
+  "Colorado",
+  "United States"
+ ],
+ "manitou-springs": [
+  "Manitou Springs",
+  "Colorado",
+  "US"
+ ],
+ "colorado-springs": [
+  "Colorado Springs",
+  "Colorado",
+  "United States"
+ ],
+ "marfa": [
+  "Marfa",
+  "Texas",
+  "United States"
+ ],
+ "alpine-tx": [
+  "Alpine",
+  "Texas",
+  "United States"
+ ],
+ "custer-sd": [
+  "Custer",
+  "South Dakota",
+  "United States"
+ ],
+ "guadalajara": [
+  "Guadalajara",
+  "Jalisco",
+  "Mexico"
+ ],
+ "rapid-city": [
+  "Rapid City",
+  "South Dakota",
+  "United States"
+ ],
+ "lubbock": [
+  "Lubbock",
+  "Texas",
+  "United States"
+ ],
+ "amarillo": [
+  "Amarillo",
+  "Texas",
+  "United States"
+ ],
+ "bismarck": [
+  "Bismarck",
+  "North Dakota",
+  "United States"
+ ],
+ "san-miguel-de-allende": [
+  "San Miguel de Allende",
+  "Guanajuato",
+  "Mexico"
+ ],
+ "monterrey": [
+  "Monterrey",
+  "Nuevo León",
+  "Mexico"
+ ],
+ "buffalo-gap": [
+  "Buffalo Gap",
+  "Texas",
+  "United States"
+ ],
+ "taxco": [
+  "Taxco",
+  "Guerrero",
+  "Mexico"
+ ],
+ "mexico-city": [
+  "Mexico City",
+  "Mexico City",
+  "Mexico"
+ ],
+ "comfort-tx": [
+  "Comfort",
+  "Texas",
+  "US"
+ ],
+ "wichita-falls": [
+  "Wichita Falls",
+  "Texas",
+  "United States"
+ ],
+ "san-antonio": [
+  "San Antonio",
+  "Texas",
+  "United States"
+ ],
+ "gruene": [
+  "New Braunfels",
+  "Texas",
+  "United States"
+ ],
+ "dripping-springs": [
+  "Dripping Springs",
+  "Texas",
+  "United States"
+ ],
+ "san-marcos-tx": [
+  "San Marcos",
+  "Texas",
+  "United States"
+ ],
+ "cedar-park": [
+  "Cedar Park",
+  "Texas",
+  "United States"
+ ],
+ "granbury": [
+  "Granbury",
+  "Texas",
+  "United States"
+ ],
+ "austin": [
+  "Austin",
+  "Texas",
+  "United States"
+ ],
+ "georgetown-tx": [
+  "Georgetown",
+  "Texas",
+  "United States"
+ ],
+ "lockhart-tx": [
+  "Lockhart",
+  "Texas",
+  "United States"
+ ],
+ "oklahoma-city": [
+  "Oklahoma City",
+  "Oklahoma",
+  "United States"
+ ],
+ "norman-ok": [
+  "Norman",
+  "Oklahoma",
+  "United States"
+ ],
+ "taylor-tx": [
+  "Taylor",
+  "Texas",
+  "United States"
+ ],
+ "corpus-christi": [
+  "Corpus Christi",
+  "Texas",
+  "United States"
+ ],
+ "fort-worth": [
+  "Fort Worth",
+  "Texas",
+  "United States"
+ ],
+ "wichita": [
+  "Wichita",
+  "Kansas",
+  "United States"
+ ],
+ "waco": [
+  "Waco",
+  "Texas",
+  "United States"
+ ],
+ "winnipeg": [
+  "Winnipeg",
+  "Manitoba",
+  "Canada"
+ ],
+ "southlake": [
+  "Southlake",
+  "Texas",
+  "United States"
+ ],
+ "grapevine": [
+  "Grapevine",
+  "Texas",
+  "United States"
+ ],
+ "port-aransas": [
+  "Port Aransas",
+  "Texas",
+  "United States"
+ ],
+ "dallas": [
+  "Dallas",
+  "Texas",
+  "United States"
+ ],
+ "fargo": [
+  "Fargo",
+  "North Dakota",
+  "United States"
+ ],
+ "sioux-falls": [
+  "Sioux Falls",
+  "South Dakota",
+  "United States"
+ ],
+ "oaxaca": [
+  "Oaxaca",
+  "Oaxaca",
+  "Mexico"
+ ],
+ "lincoln-ne": [
+  "Lincoln",
+  "Nebraska",
+  "United States"
+ ],
+ "round-top": [
+  "Round Top",
+  "Texas",
+  "United States"
+ ],
+ "mckinney": [
+  "McKinney",
+  "Texas",
+  "United States"
+ ],
+ "brenham-tx": [
+  "Brenham",
+  "Texas",
+  "US"
+ ],
+ "college-station": [
+  "College Station",
+  "Texas",
+  "United States"
+ ],
+ "omaha": [
+  "Omaha",
+  "Nebraska",
+  "United States"
+ ],
+ "houston": [
+  "Houston",
+  "Texas",
+  "United States"
+ ],
+ "lawrence-ks": [
+  "Lawrence",
+  "Kansas",
+  "US"
+ ],
+ "galveston": [
+  "Galveston",
+  "Texas",
+  "United States"
+ ],
+ "olathe": [
+  "Olathe",
+  "Kansas",
+  "United States"
+ ],
+ "kansas-city": [
+  "Kansas City",
+  "Missouri",
+  "United States"
+ ],
+ "bentonville": [
+  "Bentonville",
+  "Arkansas",
+  "United States"
+ ],
+ "fayetteville": [
+  "Fayetteville",
+  "Arkansas",
+  "United States"
+ ],
+ "ames": [
+  "Ames",
+  "Iowa",
+  "United States"
+ ],
+ "des-moines": [
+  "Des Moines",
+  "Iowa",
+  "United States"
+ ],
+ "wayzata": [
+  "Wayzata",
+  "Minnesota",
+  "United States"
+ ],
+ "minneapolis": [
+  "Minneapolis",
+  "Minnesota",
+  "United States"
+ ],
+ "branson": [
+  "Branson",
+  "Missouri",
+  "United States"
+ ],
+ "hot-springs-ar": [
+  "Hot Springs",
+  "Arkansas",
+  "United States"
+ ],
+ "stillwater-mn": [
+  "Stillwater",
+  "Minnesota",
+  "United States"
+ ],
+ "conway-ar": [
+  "Conway",
+  "Arkansas",
+  "United States"
+ ],
+ "little-rock": [
+  "Little Rock",
+  "Arkansas",
+  "United States"
+ ],
+ "monroe-la": [
+  "Monroe",
+  "Louisiana",
+  "United States"
+ ],
+ "lafayette-la": [
+  "Lafayette",
+  "Louisiana",
+  "United States"
+ ],
+ "ely-mn": [
+  "Ely",
+  "Minnesota",
+  "US"
+ ],
+ "decorah": [
+  "Decorah",
+  "Iowa",
+  "United States"
+ ],
+ "cedar-rapids": [
+  "Cedar Rapids",
+  "Iowa",
+  "United States"
+ ],
+ "winona-mn": [
+  "Winona",
+  "Minnesota",
+  "US"
+ ],
+ "hermann-mo": [
+  "Hermann",
+  "Missouri",
+  "United States"
+ ],
+ "la-crosse": [
+  "La Crosse",
+  "Wisconsin",
+  "United States"
+ ],
+ "baton-rouge": [
+  "Baton Rouge",
+  "Louisiana",
+  "United States"
+ ],
+ "vicksburg": [
+  "Vicksburg",
+  "Mississippi",
+  "United States"
+ ],
+ "bayfield-wi": [
+  "Bayfield",
+  "Wisconsin",
+  "United States"
+ ],
+ "antigua-guatemala": [
+  "Antigua Guatemala",
+  "Guatemala",
+  "Guatemala"
+ ],
+ "dubuque": [
+  "Dubuque",
+  "Iowa",
+  "United States"
+ ],
+ "clarksdale": [
+  "Clarksdale",
+  "Mississippi",
+  "United States"
+ ],
+ "galena-il": [
+  "Galena",
+  "Illinois",
+  "United States"
+ ],
+ "st-louis": [
+  "St. Louis",
+  "Missouri",
+  "United States"
+ ],
+ "jackson-ms": [
+  "Jackson",
+  "Mississippi",
+  "United States"
+ ],
+ "new-orleans": [
+  "New Orleans",
+  "Louisiana",
+  "United States"
+ ],
+ "memphis": [
+  "Memphis",
+  "Tennessee",
+  "United States"
+ ],
+ "abita-springs": [
+  "Abita Springs",
+  "Louisiana",
+  "US"
+ ],
+ "peoria": [
+  "Peoria",
+  "Illinois",
+  "United States"
+ ],
+ "madison": [
+  "Madison",
+  "Wisconsin",
+  "United States"
+ ],
+ "biloxi": [
+  "Biloxi",
+  "Mississippi",
+  "United States"
+ ],
+ "lake-geneva": [
+  "Lake Geneva",
+  "Wisconsin",
+  "United States"
+ ],
+ "st-charles-il": [
+  "St. Charles",
+  "Illinois",
+  "United States"
+ ],
+ "champaign": [
+  "Champaign",
+  "Illinois",
+  "United States"
+ ],
+ "joliet": [
+  "Joliet",
+  "Illinois",
+  "United States"
+ ],
+ "glen-ellyn": [
+  "Glen Ellyn",
+  "Illinois",
+  "United States"
+ ],
+ "mobile": [
+  "Mobile",
+  "Alabama",
+  "United States"
+ ],
+ "wauwatosa": [
+  "Wauwatosa",
+  "Wisconsin",
+  "United States"
+ ],
+ "hinsdale": [
+  "Hinsdale",
+  "Illinois",
+  "United States"
+ ],
+ "spanish-fort": [
+  "Spanish Fort",
+  "Alabama",
+  "United States"
+ ],
+ "milwaukee": [
+  "Milwaukee",
+  "Wisconsin",
+  "United States"
+ ],
+ "fairhope": [
+  "Fairhope",
+  "Alabama",
+  "United States"
+ ],
+ "la-grange-il": [
+  "La Grange",
+  "Illinois",
+  "United States"
+ ],
+ "lake-forest-il": [
+  "Lake Forest",
+  "Illinois",
+  "United States"
+ ],
+ "oak-park-il": [
+  "Oak Park",
+  "Illinois",
+  "United States"
+ ],
+ "glencoe-il": [
+  "Glencoe",
+  "Illinois",
+  "United States"
+ ],
+ "gulf-shores": [
+  "Gulf Shores",
+  "Alabama",
+  "United States"
+ ],
+ "evanston": [
+  "Evanston",
+  "Illinois",
+  "United States"
+ ],
+ "chicago": [
+  "Chicago",
+  "Illinois",
+  "United States"
+ ],
+ "orange-beach": [
+  "Orange Beach",
+  "Alabama",
+  "United States"
+ ],
+ "tuscaloosa": [
+  "Tuscaloosa",
+  "Alabama",
+  "United States"
+ ],
+ "tulum": [
+  "Tulum",
+  "Quintana Roo",
+  "Mexico"
+ ],
+ "marquette": [
+  "Marquette",
+  "Michigan",
+  "United States"
+ ],
+ "fish-creek-wi": [
+  "Fish Creek",
+  "Wisconsin",
+  "US"
+ ],
+ "pensacola": [
+  "Pensacola",
+  "Florida",
+  "United States"
+ ],
+ "door-county": [
+  "Door County",
+  "Wisconsin",
+  "United States"
+ ],
+ "baileys-harbor": [
+  "Baileys Harbor",
+  "Wisconsin",
+  "United States"
+ ],
+ "sister-bay": [
+  "Sister Bay",
+  "Wisconsin",
+  "US"
+ ],
+ "playa-del-carmen": [
+  "Playa del Carmen",
+  "Quintana Roo",
+  "Mexico"
+ ],
+ "cozumel": [
+  "Cozumel",
+  "Quintana Roo",
+  "Mexico"
+ ],
+ "franklin-tn": [
+  "Franklin",
+  "Tennessee",
+  "United States"
+ ],
+ "cancun": [
+  "Cancún",
+  "Quintana Roo",
+  "Mexico"
+ ],
+ "birmingham": [
+  "Birmingham",
+  "Alabama",
+  "United States"
+ ],
+ "vestavia-hills": [
+  "Vestavia Hills",
+  "Alabama",
+  "United States"
+ ],
+ "homewood-al": [
+  "Homewood",
+  "Alabama",
+  "United States"
+ ],
+ "nashville": [
+  "Nashville",
+  "Tennessee",
+  "United States"
+ ],
+ "fort-walton-beach": [
+  "Fort Walton Beach",
+  "Florida",
+  "United States"
+ ],
+ "huntsville": [
+  "Huntsville",
+  "Alabama",
+  "United States"
+ ],
+ "bloomington-in": [
+  "Bloomington, IN",
+  "Indiana",
+  "United States"
+ ],
+ "destin": [
+  "Destin",
+  "Florida",
+  "United States"
+ ],
+ "montgomery": [
+  "Montgomery",
+  "Alabama",
+  "United States"
+ ],
+ "south-haven": [
+  "South Haven",
+  "Michigan",
+  "United States"
+ ],
+ "frankfort-mi": [
+  "Frankfort",
+  "Michigan",
+  "United States"
+ ],
+ "saugatuck": [
+  "Saugatuck",
+  "Michigan",
+  "United States"
+ ],
+ "indianapolis": [
+  "Indianapolis",
+  "Indiana",
+  "United States"
+ ],
+ "seaside-fl": [
+  "Seaside",
+  "Florida",
+  "United States"
+ ],
+ "holland-mi": [
+  "Holland",
+  "Michigan",
+  "United States"
+ ],
+ "alys-beach": [
+  "Alys Beach",
+  "Florida",
+  "United States"
+ ],
+ "rosemary-beach": [
+  "Rosemary Beach",
+  "Florida",
+  "United States"
+ ],
+ "sewanee": [
+  "Sewanee",
+  "Tennessee",
+  "US"
+ ],
+ "new-albany-in": [
+  "New Albany",
+  "Indiana",
+  "United States"
+ ],
+ "louisville": [
+  "Louisville",
+  "Kentucky",
+  "United States"
+ ],
+ "suttons-bay": [
+  "Suttons Bay",
+  "Michigan",
+  "United States"
+ ],
+ "traverse-city": [
+  "Traverse City",
+  "Michigan",
+  "United States"
+ ],
+ "bardstown": [
+  "Bardstown",
+  "Kentucky",
+  "United States"
+ ],
+ "chattanooga": [
+  "Chattanooga",
+  "Tennessee",
+  "United States"
+ ],
+ "harbor-springs": [
+  "Harbor Springs",
+  "Michigan",
+  "US"
+ ],
+ "apalachicola": [
+  "Apalachicola",
+  "Florida",
+  "United States"
+ ],
+ "petoskey": [
+  "Petoskey",
+  "Michigan",
+  "US"
+ ],
+ "midway-ky": [
+  "Midway",
+  "Kentucky",
+  "US"
+ ],
+ "la-fortuna": [
+  "La Fortuna",
+  "Costa Rica",
+  "Costa Rica"
+ ],
+ "mackinac-island": [
+  "Mackinac Island",
+  "Michigan",
+  "United States"
+ ],
+ "covington-ky": [
+  "Covington",
+  "Kentucky",
+  "United States"
+ ],
+ "cincinnati": [
+  "Cincinnati",
+  "Ohio",
+  "United States"
+ ],
+ "lexington": [
+  "Lexington",
+  "Kentucky",
+  "United States"
+ ],
+ "smyrna-ga": [
+  "Smyrna",
+  "Georgia",
+  "United States"
+ ],
+ "canton-ga": [
+  "Canton",
+  "Georgia",
+  "United States"
+ ],
+ "atlanta": [
+  "Atlanta",
+  "Georgia",
+  "United States"
+ ],
+ "roswell-ga": [
+  "Roswell",
+  "Georgia",
+  "United States"
+ ],
+ "milton-ga": [
+  "Milton",
+  "Georgia",
+  "United States"
+ ],
+ "dunwoody": [
+  "Dunwoody",
+  "Georgia",
+  "United States"
+ ],
+ "berea-ky": [
+  "Berea",
+  "Kentucky",
+  "US"
+ ],
+ "san-jose-cr": [
+  "San José, CR",
+  "Costa Rica",
+  "Costa Rica"
+ ],
+ "dahlonega": [
+  "Dahlonega",
+  "Georgia",
+  "US"
+ ],
+ "thomasville-ga": [
+  "Thomasville",
+  "Georgia",
+  "United States"
+ ],
+ "knoxville": [
+  "Knoxville",
+  "Tennessee",
+  "United States"
+ ],
+ "yellow-springs": [
+  "Yellow Springs",
+  "Ohio",
+  "United States"
+ ],
+ "walland-tn": [
+  "Walland",
+  "Tennessee",
+  "US"
+ ],
+ "ann-arbor": [
+  "Ann Arbor",
+  "Michigan",
+  "United States"
+ ],
+ "macon": [
+  "Macon",
+  "Georgia",
+  "United States"
+ ],
+ "pigeon-forge": [
+  "Pigeon Forge",
+  "Tennessee",
+  "United States"
+ ],
+ "gatlinburg": [
+  "Gatlinburg",
+  "Tennessee",
+  "United States"
+ ],
+ "northville": [
+  "Northville",
+  "Michigan",
+  "United States"
+ ],
+ "athens-ga": [
+  "Athens, GA",
+  "Georgia",
+  "United States"
+ ],
+ "valdosta": [
+  "Valdosta",
+  "Georgia",
+  "United States"
+ ],
+ "highlands-nc": [
+  "Highlands",
+  "North Carolina",
+  "United States"
+ ],
+ "cashiers-nc": [
+  "Cashiers",
+  "North Carolina",
+  "US"
+ ],
+ "detroit": [
+  "Detroit",
+  "Michigan",
+  "United States"
+ ],
+ "columbus": [
+  "Columbus",
+  "Ohio",
+  "United States"
+ ],
+ "put-in-bay": [
+  "Put-in-Bay",
+  "Ohio",
+  "US"
+ ],
+ "clearwater": [
+  "Clearwater",
+  "Florida",
+  "United States"
+ ],
+ "dunedin-fl": [
+  "Dunedin",
+  "Florida",
+  "United States"
+ ],
+ "st-pete-beach": [
+  "St. Pete Beach",
+  "Florida",
+  "United States"
+ ],
+ "anna-maria-island": [
+  "Anna Maria Island",
+  "Florida",
+  "United States"
+ ],
+ "longboat-key": [
+  "Longboat Key",
+  "Florida",
+  "United States"
+ ],
+ "st-petersburg": [
+  "St. Petersburg",
+  "Florida",
+  "United States"
+ ],
+ "crystal-river": [
+  "Crystal River",
+  "Florida",
+  "United States"
+ ],
+ "asheville": [
+  "Asheville",
+  "North Carolina",
+  "United States"
+ ],
+ "sarasota": [
+  "Sarasota",
+  "Florida",
+  "United States"
+ ],
+ "granville-oh": [
+  "Granville",
+  "Ohio",
+  "United States"
+ ],
+ "hendersonville-nc": [
+  "Hendersonville",
+  "North Carolina",
+  "United States"
+ ],
+ "tampa": [
+  "Tampa",
+  "Florida",
+  "United States"
+ ],
+ "venice-fl": [
+  "Venice",
+  "Florida",
+  "United States"
+ ],
+ "boquete": [
+  "Boquete",
+  "Panama",
+  "Panama"
+ ],
+ "greenville": [
+  "Greenville",
+  "South Carolina",
+  "United States"
+ ],
+ "johnson-city": [
+  "Johnson City",
+  "Tennessee",
+  "United States"
+ ],
+ "gainesville-fl": [
+  "Gainesville",
+  "Florida",
+  "United States"
+ ],
+ "oberlin": [
+  "Oberlin",
+  "Ohio",
+  "US"
+ ],
+ "captiva": [
+  "Captiva",
+  "Florida",
+  "United States"
+ ],
+ "plant-city": [
+  "Plant City",
+  "Florida",
+  "United States"
+ ],
+ "ocala": [
+  "Ocala",
+  "Florida",
+  "United States"
+ ],
+ "sanibel": [
+  "Sanibel",
+  "Florida",
+  "United States"
+ ],
+ "north-ridgeville": [
+  "North Ridgeville",
+  "Ohio",
+  "United States"
+ ],
+ "lakeland": [
+  "Lakeland",
+  "Florida",
+  "United States"
+ ],
+ "banner-elk": [
+  "Banner Elk",
+  "North Carolina",
+  "United States"
+ ],
+ "estero": [
+  "Estero",
+  "Florida",
+  "United States"
+ ],
+ "naples-fl": [
+  "Naples, FL",
+  "Florida",
+  "United States"
+ ],
+ "key-west": [
+  "Key West",
+  "Florida",
+  "United States"
+ ],
+ "winter-haven": [
+  "Winter Haven",
+  "Florida",
+  "United States"
+ ],
+ "goderich": [
+  "Goderich",
+  "Ontario",
+  "Canada"
+ ],
+ "marco-island": [
+  "Marco Island",
+  "Florida",
+  "United States"
+ ],
+ "cleveland": [
+  "Cleveland",
+  "Ohio",
+  "United States"
+ ],
+ "blowing-rock": [
+  "Blowing Rock",
+  "North Carolina",
+  "United States"
+ ],
+ "jacksonville": [
+  "Jacksonville",
+  "Florida",
+  "United States"
+ ],
+ "mount-dora": [
+  "Mount Dora",
+  "Florida",
+  "United States"
+ ],
+ "cleveland-heights": [
+  "Cleveland Heights",
+  "Ohio",
+  "United States"
+ ],
+ "akron": [
+  "Akron",
+  "Ohio",
+  "United States"
+ ],
+ "west-jefferson-nc": [
+  "West Jefferson",
+  "North Carolina",
+  "US"
+ ],
+ "fernandina-beach": [
+  "Fernandina Beach",
+  "Florida",
+  "United States"
+ ],
+ "amelia-island": [
+  "Amelia Island",
+  "Florida",
+  "United States"
+ ],
+ "jekyll-island": [
+  "Jekyll Island",
+  "Georgia",
+  "United States"
+ ],
+ "chagrin-falls": [
+  "Chagrin Falls",
+  "Ohio",
+  "United States"
+ ],
+ "st-simons-island": [
+  "St. Simons Island",
+  "Georgia",
+  "United States"
+ ],
+ "george-town-ky": [
+  "George Town",
+  "Grand Cayman",
+  "Cayman Islands"
+ ],
+ "ponte-vedra-beach": [
+  "Ponte Vedra Beach",
+  "Florida",
+  "US"
+ ],
+ "orlando": [
+  "Orlando",
+  "Florida",
+  "United States"
+ ],
+ "sea-island": [
+  "Sea Island",
+  "Georgia",
+  "United States"
+ ],
+ "st-augustine": [
+  "St. Augustine",
+  "Florida",
+  "United States"
+ ],
+ "sanford-fl": [
+  "Sanford",
+  "Florida",
+  "United States"
+ ],
+ "grand-cayman": [
+  "Grand Cayman",
+  "Cayman Islands",
+  "Cayman Islands"
+ ],
+ "savannah": [
+  "Savannah",
+  "Georgia",
+  "United States"
+ ],
+ "columbia-sc": [
+  "Columbia, SC",
+  "South Carolina",
+  "United States"
+ ],
+ "daytona-beach": [
+  "Daytona Beach",
+  "Florida",
+  "United States"
+ ],
+ "stratford-on": [
+  "Stratford",
+  "Ontario",
+  "Canada"
+ ],
+ "new-smyrna-beach": [
+  "New Smyrna Beach",
+  "Florida",
+  "United States"
+ ],
+ "palmetto-bluff": [
+  "Palmetto Bluff",
+  "South Carolina",
+  "US"
+ ],
+ "bluffton-sc": [
+  "Bluffton",
+  "South Carolina",
+  "United States"
+ ],
+ "davidson-nc": [
+  "Davidson",
+  "North Carolina",
+  "United States"
+ ],
+ "tybee-island": [
+  "Tybee Island",
+  "Georgia",
+  "United States"
+ ],
+ "charlotte": [
+  "Charlotte",
+  "North Carolina",
+  "United States"
+ ],
+ "titusville-fl": [
+  "Titusville",
+  "Florida",
+  "United States"
+ ],
+ "hilton-head": [
+  "Hilton Head",
+  "South Carolina",
+  "United States"
+ ],
+ "matthews-nc": [
+  "Matthews",
+  "North Carolina",
+  "United States"
+ ],
+ "beaufort-sc": [
+  "Beaufort",
+  "South Carolina",
+  "United States"
+ ],
+ "islamorada": [
+  "Islamorada",
+  "Florida",
+  "United States"
+ ],
+ "cocoa-beach": [
+  "Cocoa Beach",
+  "Florida",
+  "United States"
+ ],
+ "camden-sc": [
+  "Camden",
+  "South Carolina",
+  "United States"
+ ],
+ "waterloo-on": [
+  "Waterloo",
+  "Ontario",
+  "Canada"
+ ],
+ "elora": [
+  "Elora",
+  "Ontario",
+  "Canada"
+ ],
+ "coral-gables": [
+  "Coral Gables",
+  "Florida",
+  "United States"
+ ],
+ "stuart-fl": [
+  "Stuart",
+  "Florida",
+  "United States"
+ ],
+ "winston-salem": [
+  "Winston-Salem",
+  "North Carolina",
+  "United States"
+ ],
+ "coconut-grove": [
+  "Coconut Grove",
+  "Florida",
+  "United States"
+ ],
+ "collingwood-on": [
+  "Collingwood",
+  "Ontario",
+  "Canada"
+ ],
+ "miami": [
+  "Miami",
+  "Florida",
+  "United States"
+ ],
+ "sewickley": [
+  "Sewickley",
+  "Pennsylvania",
+  "United States"
+ ],
+ "key-biscayne": [
+  "Key Biscayne",
+  "Florida",
+  "United States"
+ ],
+ "aventura": [
+  "Aventura",
+  "Florida",
+  "United States"
+ ],
+ "fort-lauderdale": [
+  "Fort Lauderdale",
+  "Florida",
+  "United States"
+ ],
+ "surfside-fl": [
+  "Surfside",
+  "Florida",
+  "United States"
+ ],
+ "hollywood-fl": [
+  "Hollywood",
+  "Florida",
+  "United States"
+ ],
+ "jupiter-fl": [
+  "Jupiter",
+  "Florida",
+  "United States"
+ ],
+ "pompano-beach": [
+  "Pompano Beach",
+  "Florida",
+  "United States"
+ ],
+ "deerfield-beach": [
+  "Deerfield Beach",
+  "Florida",
+  "United States"
+ ],
+ "delray-beach": [
+  "Delray Beach",
+  "Florida",
+  "United States"
+ ],
+ "kiawah-island": [
+  "Kiawah Island",
+  "South Carolina",
+  "US"
+ ],
+ "boynton-beach": [
+  "Boynton Beach",
+  "Florida",
+  "United States"
+ ],
+ "palm-beach": [
+  "Palm Beach",
+  "Florida",
+  "United States"
+ ],
+ "pittsburgh": [
+  "Pittsburgh",
+  "Pennsylvania",
+  "United States"
+ ],
+ "morgantown": [
+  "Morgantown",
+  "West Virginia",
+  "United States"
+ ],
+ "roanoke": [
+  "Roanoke",
+  "Virginia",
+  "United States"
+ ],
+ "folly-beach": [
+  "Folly Beach",
+  "South Carolina",
+  "United States"
+ ],
+ "charleston": [
+  "Charleston",
+  "South Carolina",
+  "United States"
+ ],
+ "hamilton": [
+  "Hamilton",
+  "Ontario",
+  "Canada"
+ ],
+ "sullivans-island": [
+  "Sullivan's Island",
+  "South Carolina",
+  "United States"
+ ],
+ "mount-pleasant-sc": [
+  "Mount Pleasant",
+  "South Carolina",
+  "United States"
+ ],
+ "greensboro": [
+  "Greensboro",
+  "North Carolina",
+  "United States"
+ ],
+ "panama-city": [
+  "Panama City",
+  "Panama",
+  "Panama"
+ ],
+ "pinehurst": [
+  "Pinehurst",
+  "North Carolina",
+  "United States"
+ ],
+ "southern-pines": [
+  "Southern Pines",
+  "North Carolina",
+  "United States"
+ ],
+ "toronto": [
+  "Toronto",
+  "Ontario",
+  "Canada"
+ ],
+ "pawleys-island": [
+  "Pawleys Island",
+  "South Carolina",
+  "United States"
+ ],
+ "pittsboro": [
+  "Pittsboro",
+  "North Carolina",
+  "United States"
+ ],
+ "niagara-falls": [
+  "Niagara Falls",
+  "Ontario",
+  "Canada"
+ ],
+ "niagara-on-the-lake": [
+  "Niagara-on-the-Lake",
+  "Ontario",
+  "Canada"
+ ],
+ "staunton-va": [
+  "Staunton",
+  "Virginia",
+  "United States"
+ ],
+ "chapel-hill": [
+  "Chapel Hill",
+  "North Carolina",
+  "United States"
+ ],
+ "murrells-inlet": [
+  "Murrells Inlet",
+  "South Carolina",
+  "United States"
+ ],
+ "durham": [
+  "Durham",
+  "North Carolina",
+  "United States"
+ ],
+ "myrtle-beach": [
+  "Myrtle Beach",
+  "South Carolina",
+  "United States"
+ ],
+ "buffalo": [
+  "Buffalo",
+  "New York",
+  "United States"
+ ],
+ "harrisonburg": [
+  "Harrisonburg",
+  "Virginia",
+  "US"
+ ],
+ "cary-nc": [
+  "Cary",
+  "North Carolina",
+  "United States"
+ ],
+ "raleigh": [
+  "Raleigh",
+  "North Carolina",
+  "United States"
+ ],
+ "charlottesville": [
+  "Charlottesville",
+  "Virginia",
+  "United States"
+ ],
+ "quito": [
+  "Quito",
+  "Ecuador",
+  "Ecuador"
+ ],
+ "farmville-va": [
+  "Farmville",
+  "Virginia",
+  "US"
+ ],
+ "berkeley-springs": [
+  "Berkeley Springs",
+  "West Virginia",
+  "US"
+ ],
+ "washington-va": [
+  "Washington",
+  "Virginia",
+  "United States"
+ ],
+ "wilmington": [
+  "Wilmington",
+  "North Carolina",
+  "United States"
+ ],
+ "wilson-nc": [
+  "Wilson",
+  "North Carolina",
+  "US"
+ ],
+ "state-college": [
+  "State College",
+  "Pennsylvania",
+  "United States"
+ ],
+ "shepherdstown": [
+  "Shepherdstown",
+  "West Virginia",
+  "United States"
+ ],
+ "warrenton-va": [
+  "Warrenton",
+  "Virginia",
+  "United States"
+ ],
+ "middleburg-va": [
+  "Middleburg",
+  "Virginia",
+  "United States"
+ ],
+ "rochester-ny": [
+  "Rochester, NY",
+  "New York",
+  "United States"
+ ],
+ "leesburg-va": [
+  "Leesburg",
+  "Virginia",
+  "United States"
+ ],
+ "lovettsville-va": [
+  "Lovettsville",
+  "Virginia",
+  "US"
+ ],
+ "fredericksburg-va": [
+  "Fredericksburg, VA",
+  "Virginia",
+  "United States"
+ ],
+ "richmond": [
+  "Richmond",
+  "Virginia",
+  "United States"
+ ],
+ "frederick-md": [
+  "Frederick",
+  "Maryland",
+  "United States"
+ ],
+ "reston": [
+  "Reston",
+  "Virginia",
+  "United States"
+ ],
+ "nassau": [
+  "Nassau",
+  "The Bahamas",
+  "The Bahamas"
+ ],
+ "occoquan": [
+  "Occoquan",
+  "Virginia",
+  "United States"
+ ],
+ "gettysburg": [
+  "Gettysburg",
+  "Pennsylvania",
+  "United States"
+ ],
+ "carlisle-pa": [
+  "Carlisle",
+  "Pennsylvania",
+  "United States"
+ ],
+ "falls-church": [
+  "Falls Church",
+  "Virginia",
+  "United States"
+ ],
+ "rockville": [
+  "Rockville",
+  "Maryland",
+  "United States"
+ ],
+ "picton-on": [
+  "Picton",
+  "Ontario",
+  "Canada"
+ ],
+ "chevy-chase": [
+  "Chevy Chase",
+  "Maryland",
+  "United States"
+ ],
+ "alexandria-va": [
+  "Alexandria",
+  "Virginia",
+  "United States"
+ ],
+ "lima": [
+  "Lima",
+  "Peru",
+  "Peru"
+ ],
+ "washington-dc": [
+  "Washington, DC",
+  "District of Columbia",
+  "United States"
+ ],
+ "silver-spring": [
+  "Silver Spring",
+  "Maryland",
+  "United States"
+ ],
+ "geneva-ny": [
+  "Geneva",
+  "New York",
+  "United States"
+ ],
+ "harrisburg": [
+  "Harrisburg",
+  "Pennsylvania",
+  "United States"
+ ],
+ "columbia-md": [
+  "Columbia",
+  "Maryland",
+  "United States"
+ ],
+ "williamsburg": [
+  "Williamsburg",
+  "Virginia",
+  "United States"
+ ],
+ "beaufort-nc": [
+  "Beaufort",
+  "North Carolina",
+  "United States"
+ ],
+ "hershey": [
+  "Hershey",
+  "Pennsylvania",
+  "United States"
+ ],
+ "leonardtown": [
+  "Leonardtown",
+  "Maryland",
+  "US"
+ ],
+ "smithfield-va": [
+  "Smithfield",
+  "Virginia",
+  "United States"
+ ],
+ "baltimore": [
+  "Baltimore",
+  "Maryland",
+  "United States"
+ ],
+ "towson": [
+  "Towson",
+  "Maryland",
+  "United States"
+ ],
+ "suffolk-va": [
+  "Suffolk",
+  "Virginia",
+  "United States"
+ ],
+ "yorktown-va": [
+  "Yorktown",
+  "Virginia",
+  "United States"
+ ],
+ "ithaca": [
+  "Ithaca",
+  "New York",
+  "United States"
+ ],
+ "annapolis": [
+  "Annapolis",
+  "Maryland",
+  "United States"
+ ],
+ "newport-news": [
+  "Newport News",
+  "Virginia",
+  "United States"
+ ],
+ "kingston-on": [
+  "Kingston",
+  "Ontario",
+  "Canada"
+ ],
+ "skaneateles": [
+  "Skaneateles",
+  "New York",
+  "United States"
+ ],
+ "irvington-va": [
+  "Irvington",
+  "Virginia",
+  "United States"
+ ],
+ "lancaster-pa": [
+  "Lancaster, PA",
+  "Pennsylvania",
+  "United States"
+ ],
+ "norfolk": [
+  "Norfolk",
+  "Virginia",
+  "United States"
+ ],
+ "syracuse": [
+  "Syracuse",
+  "New York",
+  "United States"
+ ],
+ "havre-de-grace": [
+  "Havre de Grace",
+  "Maryland",
+  "United States"
+ ],
+ "virginia-beach": [
+  "Virginia Beach",
+  "Virginia",
+  "United States"
+ ],
+ "ocracoke": [
+  "Ocracoke",
+  "North Carolina",
+  "US"
+ ],
+ "reading-pa": [
+  "Reading",
+  "Pennsylvania",
+  "United States"
+ ],
+ "duck-nc": [
+  "Duck",
+  "North Carolina",
+  "United States"
+ ],
+ "kennett-square": [
+  "Kennett Square",
+  "Pennsylvania",
+  "United States"
+ ],
+ "kitty-hawk": [
+  "Kitty Hawk",
+  "North Carolina",
+  "United States"
+ ],
+ "ottawa": [
+  "Ottawa",
+  "Ontario",
+  "Canada"
+ ],
+ "outer-banks": [
+  "Outer Banks",
+  "North Carolina",
+  "United States"
+ ],
+ "west-chester-pa": [
+  "West Chester",
+  "Pennsylvania",
+  "United States"
+ ],
+ "chadds-ford": [
+  "Chadds Ford",
+  "Pennsylvania",
+  "United States"
+ ],
+ "medellin": [
+  "Medellín",
+  "Colombia",
+  "Colombia"
+ ],
+ "phoenixville": [
+  "Phoenixville",
+  "Pennsylvania",
+  "United States"
+ ],
+ "allentown": [
+  "Allentown",
+  "Pennsylvania",
+  "United States"
+ ],
+ "cartagena": [
+  "Cartagena",
+  "Colombia",
+  "Colombia"
+ ],
+ "quakertown": [
+  "Quakertown",
+  "Pennsylvania",
+  "US"
+ ],
+ "wayne-pa": [
+  "Wayne",
+  "Pennsylvania",
+  "United States"
+ ],
+ "chincoteague": [
+  "Chincoteague",
+  "Virginia",
+  "United States"
+ ],
+ "bethlehem-pa": [
+  "Bethlehem",
+  "Pennsylvania",
+  "United States"
+ ],
+ "ardmore-pa": [
+  "Ardmore",
+  "Pennsylvania",
+  "United States"
+ ],
+ "skytop-pa": [
+  "Skytop",
+  "Pennsylvania",
+  "US"
+ ],
+ "easton-pa": [
+  "Easton",
+  "Pennsylvania",
+  "United States"
+ ],
+ "philadelphia": [
+  "Philadelphia",
+  "Pennsylvania",
+  "United States"
+ ],
+ "rehoboth-beach": [
+  "Rehoboth Beach",
+  "Delaware",
+  "United States"
+ ],
+ "collingswood": [
+  "Collingswood",
+  "New Jersey",
+  "United States"
+ ],
+ "bethany-beach": [
+  "Bethany Beach",
+  "Delaware",
+  "United States"
+ ],
+ "fenwick-island": [
+  "Fenwick Island",
+  "Delaware",
+  "United States"
+ ],
+ "haddonfield": [
+  "Haddonfield",
+  "New Jersey",
+  "United States"
+ ],
+ "cooperstown": [
+  "Cooperstown",
+  "New York",
+  "US"
+ ],
+ "cape-may": [
+  "Cape May",
+  "New Jersey",
+  "United States"
+ ],
+ "princeton": [
+  "Princeton",
+  "New Jersey",
+  "United States"
+ ],
+ "ocean-city-nj": [
+  "Ocean City",
+  "New Jersey",
+  "United States"
+ ],
+ "bernardsville": [
+  "Bernardsville",
+  "New Jersey",
+  "United States"
+ ],
+ "atlantic-city": [
+  "Atlantic City",
+  "New Jersey",
+  "United States"
+ ],
+ "new-brunswick": [
+  "New Brunswick",
+  "New Jersey",
+  "United States"
+ ],
+ "summit-nj": [
+  "Summit",
+  "New Jersey",
+  "United States"
+ ],
+ "phoenicia": [
+  "Phoenicia",
+  "New York",
+  "United States"
+ ],
+ "montclair": [
+  "Montclair",
+  "New Jersey",
+  "United States"
+ ],
+ "new-paltz": [
+  "New Paltz",
+  "New York",
+  "US"
+ ],
+ "ridgewood-nj": [
+  "Ridgewood",
+  "New Jersey",
+  "United States"
+ ],
+ "bogota": [
+  "Bogotá",
+  "Colombia",
+  "Colombia"
+ ],
+ "red-bank": [
+  "Red Bank",
+  "New Jersey",
+  "United States"
+ ],
+ "jersey-city": [
+  "Jersey City",
+  "New Jersey",
+  "United States"
+ ],
+ "asbury-park": [
+  "Asbury Park",
+  "New Jersey",
+  "United States"
+ ],
+ "new-york": [
+  "New York",
+  "New York",
+  "United States"
+ ],
+ "newburgh": [
+  "Newburgh",
+  "New York",
+  "United States"
+ ],
+ "edgewater-nj": [
+  "Edgewater",
+  "New Jersey",
+  "United States"
+ ],
+ "beacon-ny": [
+  "Beacon",
+  "New York",
+  "United States"
+ ],
+ "cold-spring-ny": [
+  "Cold Spring",
+  "New York",
+  "United States"
+ ],
+ "saugerties": [
+  "Saugerties",
+  "New York",
+  "United States"
+ ],
+ "rhinebeck": [
+  "Rhinebeck",
+  "New York",
+  "United States"
+ ],
+ "tarrytown": [
+  "Tarrytown",
+  "New York",
+  "United States"
+ ],
+ "bronxville": [
+  "Bronxville",
+  "New York",
+  "United States"
+ ],
+ "hudson": [
+  "Hudson",
+  "New York",
+  "United States"
+ ],
+ "saratoga-springs": [
+  "Saratoga Springs",
+  "New York",
+  "United States"
+ ],
+ "albany": [
+  "Albany",
+  "New York",
+  "United States"
+ ],
+ "larchmont": [
+  "Larchmont",
+  "New York",
+  "United States"
+ ],
+ "lake-george": [
+  "Lake George",
+  "New York",
+  "United States"
+ ],
+ "port-washington": [
+  "Port Washington",
+  "New York",
+  "United States"
+ ],
+ "millbrook-ny": [
+  "Millbrook",
+  "New York",
+  "US"
+ ],
+ "garden-city-ny": [
+  "Garden City",
+  "New York",
+  "United States"
+ ],
+ "greenwich-ct": [
+  "Greenwich",
+  "Connecticut",
+  "United States"
+ ],
+ "montreal": [
+  "Montréal",
+  "Quebec",
+  "Canada"
+ ],
+ "stamford": [
+  "Stamford",
+  "Connecticut",
+  "United States"
+ ],
+ "new-canaan": [
+  "New Canaan",
+  "Connecticut",
+  "United States"
+ ],
+ "huntington-ny": [
+  "Huntington",
+  "New York",
+  "United States"
+ ],
+ "berkshires": [
+  "Berkshires",
+  "Massachusetts",
+  "United States"
+ ],
+ "great-barrington": [
+  "Great Barrington",
+  "Massachusetts",
+  "United States"
+ ],
+ "westport-ct": [
+  "Westport",
+  "Connecticut",
+  "United States"
+ ],
+ "fairfield-ct": [
+  "Fairfield",
+  "Connecticut",
+  "United States"
+ ],
+ "bay-shore": [
+  "Bay Shore",
+  "New York",
+  "United States"
+ ],
+ "burlington": [
+  "Burlington",
+  "Vermont",
+  "United States"
+ ],
+ "bennington-vt": [
+  "Bennington",
+  "Vermont",
+  "United States"
+ ],
+ "litchfield": [
+  "Litchfield",
+  "Connecticut",
+  "US"
+ ],
+ "dorset-vt": [
+  "Dorset",
+  "Vermont",
+  "US"
+ ],
+ "rutland-vt": [
+  "Rutland",
+  "Vermont",
+  "United States"
+ ],
+ "new-haven": [
+  "New Haven",
+  "Connecticut",
+  "United States"
+ ],
+ "waitsfield-vt": [
+  "Waitsfield",
+  "Vermont",
+  "US"
+ ],
+ "killington": [
+  "Killington",
+  "Vermont",
+  "United States"
+ ],
+ "west-hartford": [
+  "West Hartford",
+  "Connecticut",
+  "United States"
+ ],
+ "stowe": [
+  "Stowe",
+  "Vermont",
+  "United States"
+ ],
+ "guilford-ct": [
+  "Guilford",
+  "Connecticut",
+  "United States"
+ ],
+ "hartford": [
+  "Hartford",
+  "Connecticut",
+  "United States"
+ ],
+ "riverhead": [
+  "Riverhead",
+  "New York",
+  "United States"
+ ],
+ "middletown-ct": [
+  "Middletown",
+  "Connecticut",
+  "United States"
+ ],
+ "northampton": [
+  "Northampton",
+  "Massachusetts",
+  "United States"
+ ],
+ "montpelier": [
+  "Montpelier",
+  "Vermont",
+  "United States"
+ ],
+ "brattleboro": [
+  "Brattleboro",
+  "Vermont",
+  "United States"
+ ],
+ "trois-rivieres": [
+  "Trois-Rivières",
+  "Quebec",
+  "Canada"
+ ],
+ "woodstock-vt": [
+  "Woodstock, VT",
+  "Vermont",
+  "United States"
+ ],
+ "southampton": [
+  "Southampton",
+  "New York",
+  "United States"
+ ],
+ "old-saybrook": [
+  "Old Saybrook",
+  "Connecticut",
+  "United States"
+ ],
+ "water-mill": [
+  "Water Mill",
+  "New York",
+  "United States"
+ ],
+ "shelter-island": [
+  "Shelter Island",
+  "New York",
+  "United States"
+ ],
+ "bridgehampton": [
+  "Bridgehampton",
+  "New York",
+  "United States"
+ ],
+ "hanover": [
+  "Hanover, NH",
+  "New Hampshire",
+  "United States"
+ ],
+ "hanover-nh": [
+  "Hanover",
+  "New Hampshire",
+  "United States"
+ ],
+ "sacred-valley": [
+  "Sacred Valley",
+  "Peru",
+  "Peru"
+ ],
+ "east-hampton": [
+  "East Hampton",
+  "New York",
+  "United States"
+ ],
+ "turks-and-caicos": [
+  "Turks and Caicos",
+  "Turks and Caicos Islands",
+  "Turks and Caicos Islands"
+ ],
+ "cusco": [
+  "Cusco",
+  "Peru",
+  "Peru"
+ ],
+ "mystic": [
+  "Mystic",
+  "Connecticut",
+  "United States"
+ ],
+ "montauk": [
+  "Montauk",
+  "New York",
+  "United States"
+ ],
+ "stonington": [
+  "Stonington",
+  "Connecticut",
+  "US"
+ ],
+ "watch-hill": [
+  "Watch Hill",
+  "Rhode Island",
+  "United States"
+ ],
+ "littleton-nh": [
+  "Littleton",
+  "New Hampshire",
+  "US"
+ ],
+ "valparaiso-cl": [
+  "Valparaíso",
+  "Valparaíso",
+  "Chile"
+ ],
+ "block-island": [
+  "Block Island",
+  "Rhode Island",
+  "United States"
+ ],
+ "concord-nh": [
+  "Concord",
+  "New Hampshire",
+  "United States"
+ ],
+ "arequipa": [
+  "Arequipa",
+  "Arequipa",
+  "Peru"
+ ],
+ "south-kingstown": [
+  "South Kingstown",
+  "Rhode Island",
+  "United States"
+ ],
+ "meredith-nh": [
+  "Meredith",
+  "New Hampshire",
+  "US"
+ ],
+ "nashua": [
+  "Nashua",
+  "New Hampshire",
+  "United States"
+ ],
+ "narragansett": [
+  "Narragansett",
+  "Rhode Island",
+  "United States"
+ ],
+ "providence": [
+  "Providence",
+  "Rhode Island",
+  "United States"
+ ],
+ "newport": [
+  "Newport",
+  "Rhode Island",
+  "United States"
+ ],
+ "lowell-ma": [
+  "Lowell",
+  "Massachusetts",
+  "United States"
+ ],
+ "quebec-city": [
+  "Québec City",
+  "Quebec",
+  "Canada"
+ ],
+ "north-conway": [
+  "North Conway",
+  "New Hampshire",
+  "United States"
+ ],
+ "brookline-ma": [
+  "Brookline",
+  "Massachusetts",
+  "United States"
+ ],
+ "cambridge-ma": [
+  "Cambridge",
+  "Massachusetts",
+  "United States"
+ ],
+ "somerville-ma": [
+  "Somerville",
+  "Massachusetts",
+  "United States"
+ ],
+ "boston": [
+  "Boston",
+  "Massachusetts",
+  "United States"
+ ],
+ "swampscott": [
+  "Swampscott",
+  "Massachusetts",
+  "United States"
+ ],
+ "salem-ma": [
+  "Salem",
+  "Massachusetts",
+  "United States"
+ ],
+ "newburyport": [
+  "Newburyport",
+  "Massachusetts",
+  "United States"
+ ],
+ "marblehead": [
+  "Marblehead",
+  "Massachusetts",
+  "United States"
+ ],
+ "cohasset": [
+  "Cohasset",
+  "Massachusetts",
+  "United States"
+ ],
+ "portsmouth-nh": [
+  "Portsmouth, NH",
+  "New Hampshire",
+  "United States"
+ ],
+ "kittery": [
+  "Kittery",
+  "Maine",
+  "United States"
+ ],
+ "scituate": [
+  "Scituate",
+  "Massachusetts",
+  "United States"
+ ],
+ "santiago": [
+  "Santiago",
+  "Chile",
+  "Chile"
+ ],
+ "plymouth-ma": [
+  "Plymouth",
+  "Massachusetts",
+  "United States"
+ ],
+ "gloucester": [
+  "Gloucester",
+  "Massachusetts",
+  "United States"
+ ],
+ "falmouth-ma": [
+  "Falmouth",
+  "Massachusetts",
+  "United States"
+ ],
+ "marthas-vineyard": [
+  "Martha's Vineyard",
+  "Massachusetts",
+  "United States"
+ ],
+ "vineyard-haven": [
+  "Vineyard Haven",
+  "Massachusetts",
+  "United States"
+ ],
+ "ogunquit": [
+  "Ogunquit",
+  "Maine",
+  "US"
+ ],
+ "oak-bluffs": [
+  "Oak Bluffs",
+  "Massachusetts",
+  "United States"
+ ],
+ "edgartown": [
+  "Edgartown",
+  "Massachusetts",
+  "United States"
+ ],
+ "sandwich-ma": [
+  "Sandwich",
+  "Massachusetts",
+  "United States"
+ ],
+ "kennebunkport": [
+  "Kennebunkport",
+  "Maine",
+  "United States"
+ ],
+ "cape-cod": [
+  "Cape Cod",
+  "Massachusetts",
+  "United States"
+ ],
+ "portland-me": [
+  "Portland, ME",
+  "Maine",
+  "United States"
+ ],
+ "provincetown": [
+  "Provincetown",
+  "Massachusetts",
+  "United States"
+ ],
+ "nantucket": [
+  "Nantucket",
+  "Massachusetts",
+  "United States"
+ ],
+ "aruba": [
+  "Aruba",
+  "Aruba",
+  "Aruba"
+ ],
+ "wellfleet": [
+  "Wellfleet",
+  "Massachusetts",
+  "United States"
+ ],
+ "chatham-ma": [
+  "Chatham",
+  "Massachusetts",
+  "United States"
+ ],
+ "augusta-me": [
+  "Augusta",
+  "Maine",
+  "United States"
+ ],
+ "boothbay-harbor": [
+  "Boothbay Harbor",
+  "Maine",
+  "United States"
+ ],
+ "damariscotta": [
+  "Damariscotta",
+  "Maine",
+  "United States"
+ ],
+ "rockland-me": [
+  "Rockland",
+  "Maine",
+  "United States"
+ ],
+ "rockport-me": [
+  "Rockport",
+  "Maine",
+  "US"
+ ],
+ "camden-me": [
+  "Camden, ME",
+  "Maine",
+  "United States"
+ ],
+ "curacao": [
+  "Curaçao",
+  "Curaçao",
+  "Curaçao"
+ ],
+ "mendoza": [
+  "Mendoza",
+  "Argentina",
+  "Argentina"
+ ],
+ "blue-hill-me": [
+  "Blue Hill",
+  "Maine",
+  "US"
+ ],
+ "punta-cana": [
+  "Punta Cana",
+  "Dominican Republic",
+  "Dominican Republic"
+ ],
+ "ushuaia": [
+  "Ushuaia",
+  "Tierra del Fuego",
+  "Argentina"
+ ],
+ "bar-harbor": [
+  "Bar Harbor",
+  "Maine",
+  "United States"
+ ],
+ "fredericton": [
+  "Fredericton",
+  "New Brunswick",
+  "Canada"
+ ],
+ "san-juan": [
+  "San Juan",
+  "Puerto Rico",
+  "United States"
+ ],
+ "st-john-nb": [
+  "Saint John",
+  "New Brunswick",
+  "Canada"
+ ],
+ "st-thomas": [
+  "St. Thomas",
+  "U.S. Virgin Islands",
+  "United States"
+ ],
+ "moncton": [
+  "Moncton",
+  "New Brunswick",
+  "Canada"
+ ],
+ "st-croix": [
+  "St. Croix",
+  "U.S. Virgin Islands",
+  "United States"
+ ],
+ "st-john": [
+  "St. John",
+  "U.S. Virgin Islands",
+  "United States"
+ ],
+ "lunenburg": [
+  "Lunenburg",
+  "Nova Scotia",
+  "Canada"
+ ],
+ "halifax": [
+  "Halifax",
+  "Nova Scotia",
+  "Canada"
+ ],
+ "charlottetown": [
+  "Charlottetown",
+  "Prince Edward Island",
+  "Canada"
+ ],
+ "anguilla": [
+  "Anguilla",
+  "Anguilla",
+  "Anguilla"
+ ],
+ "st-martin": [
+  "St. Martin",
+  "Saint Martin",
+  "Saint Martin"
+ ],
+ "st-barts": [
+  "St. Barts",
+  "Saint Barthélemy",
+  "Saint Barthélemy"
+ ],
+ "soufriere": [
+  "Soufrière",
+  "Soufrière",
+  "Saint Lucia"
+ ],
+ "bridgetown": [
+  "Bridgetown",
+  "Saint James",
+  "Barbados"
+ ],
+ "barbados": [
+  "Barbados",
+  "Barbados",
+  "Barbados"
+ ],
+ "buenos-aires": [
+  "Buenos Aires",
+  "Argentina",
+  "Argentina"
+ ],
+ "montevideo": [
+  "Montevideo",
+  "Uruguay",
+  "Uruguay"
+ ],
+ "punta-del-este": [
+  "Punta del Este",
+  "Uruguay",
+  "Uruguay"
+ ],
+ "st-johns": [
+  "St. John's",
+  "Newfoundland and Labrador",
+  "Canada"
+ ],
+ "gramado": [
+  "Gramado",
+  "Brazil",
+  "Brazil"
+ ],
+ "florianopolis": [
+  "Florianópolis",
+  "Brazil",
+  "Brazil"
+ ],
+ "sao-paulo": [
+  "São Paulo",
+  "Brazil",
+  "Brazil"
+ ],
+ "rio-de-janeiro": [
+  "Rio de Janeiro",
+  "Brazil",
+  "Brazil"
+ ],
+ "reykjavik": [
+  "Reykjavík",
+  "Iceland",
+  "Iceland"
+ ],
+ "akureyri": [
+  "Akureyri",
+  "Iceland",
+  "Iceland"
+ ],
+ "funchal": [
+  "Funchal",
+  "Portugal",
+  "Portugal"
+ ],
+ "tenerife": [
+  "Tenerife",
+  "Spain",
+  "Spain"
+ ],
+ "clifden": [
+  "Clifden",
+  "County Galway",
+  "Ireland"
+ ],
+ "ballynahinch": [
+  "Ballynahinch",
+  "County Galway",
+  "Ireland"
+ ],
+ "kenmare": [
+  "Kenmare",
+  "Ireland",
+  "Ireland"
+ ],
+ "westport-ie": [
+  "Westport",
+  "Ireland",
+  "Ireland"
+ ],
+ "cascais": [
+  "Cascais",
+  "Portugal",
+  "Portugal"
+ ],
+ "sintra": [
+  "Sintra",
+  "Portugal",
+  "Portugal"
+ ],
+ "ennistymon": [
+  "Ennistymon",
+  "County Clare",
+  "Ireland"
+ ],
+ "cong": [
+  "Cong",
+  "County Mayo",
+  "Ireland"
+ ],
+ "obidos": [
+  "Óbidos",
+  "Portugal",
+  "Portugal"
+ ],
+ "lisbon": [
+  "Lisbon",
+  "Portugal",
+  "Portugal"
+ ],
+ "galway": [
+  "Galway",
+  "Ireland",
+  "Ireland"
+ ],
+ "newmarket-on-fergus": [
+  "Newmarket-on-Fergus",
+  "County Clare",
+  "Ireland"
+ ],
+ "o-grove": [
+  "O Grove",
+  "Galicia",
+  "Spain"
+ ],
+ "cambados": [
+  "Cambados",
+  "Galicia",
+  "Spain"
+ ],
+ "adare": [
+  "Adare",
+  "Ireland",
+  "Ireland"
+ ],
+ "comporta": [
+  "Comporta",
+  "Portugal",
+  "Portugal"
+ ],
+ "porto": [
+  "Porto",
+  "Portugal",
+  "Portugal"
+ ],
+ "kinsale": [
+  "Kinsale",
+  "Ireland",
+  "Ireland"
+ ],
+ "cork": [
+  "Cork",
+  "Ireland",
+  "Ireland"
+ ],
+ "coimbra": [
+  "Coimbra",
+  "Portugal",
+  "Portugal"
+ ],
+ "porches-pt": [
+  "Porches",
+  "Portugal",
+  "Portugal"
+ ],
+ "albufeira": [
+  "Albufeira",
+  "Portugal",
+  "Portugal"
+ ],
+ "midleton": [
+  "Midleton",
+  "Ireland",
+  "Ireland"
+ ],
+ "marrakech": [
+  "Marrakech",
+  "Morocco",
+  "Morocco"
+ ],
+ "viseu": [
+  "Viseu",
+  "Viseu",
+  "Portugal"
+ ],
+ "algarve": [
+  "Algarve",
+  "Portugal",
+  "Portugal"
+ ],
+ "cashel": [
+  "Cashel",
+  "County Tipperary",
+  "Ireland"
+ ],
+ "tavira": [
+  "Tavira",
+  "Algarve",
+  "Portugal"
+ ],
+ "casablanca": [
+  "Casablanca",
+  "Morocco",
+  "Morocco"
+ ],
+ "ballyfin": [
+  "Ballyfin",
+  "County Laois",
+  "Ireland"
+ ],
+ "waterford": [
+  "Waterford",
+  "Ireland",
+  "Ireland"
+ ],
+ "dunvegan": [
+  "Dunvegan",
+  "Isle of Skye",
+  "United Kingdom"
+ ],
+ "wexford": [
+  "Wexford",
+  "County Wexford",
+  "Ireland"
+ ],
+ "stornoway": [
+  "Stornoway",
+  "Outer Hebrides",
+  "United Kingdom"
+ ],
+ "dublin": [
+  "Dublin",
+  "Ireland",
+  "Ireland"
+ ],
+ "portree": [
+  "Portree",
+  "United Kingdom",
+  "United Kingdom"
+ ],
+ "carlingford": [
+  "Carlingford",
+  "County Louth",
+  "Ireland"
+ ],
+ "howth": [
+  "Howth",
+  "Ireland",
+  "Ireland"
+ ],
+ "seville": [
+  "Seville",
+  "Spain",
+  "Spain"
+ ],
+ "belfast": [
+  "Belfast",
+  "United Kingdom",
+  "United Kingdom"
+ ],
+ "st-ives-uk": [
+  "St Ives",
+  "United Kingdom",
+  "United Kingdom"
+ ],
+ "oban": [
+  "Oban",
+  "United Kingdom",
+  "United Kingdom"
+ ],
+ "st-davids": [
+  "St Davids",
+  "United Kingdom",
+  "United Kingdom"
+ ],
+ "arriondas": [
+  "Arriondas",
+  "Asturias",
+  "Spain"
+ ],
+ "ronda": [
+  "Ronda",
+  "Spain",
+  "Spain"
+ ],
+ "ullapool": [
+  "Ullapool",
+  "United Kingdom",
+  "United Kingdom"
+ ],
+ "fort-william": [
+  "Fort William",
+  "United Kingdom",
+  "United Kingdom"
+ ],
+ "newquay": [
+  "Newquay",
+  "Cornwall",
+  "United Kingdom"
+ ],
+ "cornwall": [
+  "Cornwall",
+  "United Kingdom",
+  "United Kingdom"
+ ],
+ "st-merryn": [
+  "St Merryn",
+  "Cornwall",
+  "United Kingdom"
+ ],
+ "padstow": [
+  "Padstow",
+  "United Kingdom",
+  "United Kingdom"
+ ],
+ "rock-uk": [
+  "Rock",
+  "Cornwall",
+  "United Kingdom"
+ ],
+ "marbella": [
+  "Marbella",
+  "Spain",
+  "Spain"
+ ],
+ "cordoba": [
+  "Córdoba",
+  "Spain",
+  "Spain"
+ ],
+ "narberth": [
+  "Narberth",
+  "United Kingdom",
+  "United Kingdom"
+ ],
+ "malaga": [
+  "Málaga",
+  "Spain",
+  "Spain"
+ ],
+ "glasgow": [
+  "Glasgow",
+  "United Kingdom",
+  "United Kingdom"
+ ],
+ "inverness": [
+  "Inverness",
+  "United Kingdom",
+  "United Kingdom"
+ ],
+ "segovia": [
+  "Segovia",
+  "Spain",
+  "Spain"
+ ],
+ "beaumaris": [
+  "Beaumaris",
+  "Wales",
+  "United Kingdom"
+ ],
+ "dornoch": [
+  "Dornoch",
+  "United Kingdom",
+  "United Kingdom"
+ ],
+ "toledo": [
+  "Toledo",
+  "Spain",
+  "Spain"
+ ],
+ "roscoff": [
+  "Roscoff",
+  "Brittany",
+  "France"
+ ],
+ "crieff": [
+  "Crieff",
+  "Perthshire",
+  "United Kingdom"
+ ],
+ "llandudno": [
+  "Llandudno",
+  "United Kingdom",
+  "United Kingdom"
+ ],
+ "santander": [
+  "Santander",
+  "Cantabria",
+  "Spain"
+ ],
+ "salcombe": [
+  "Salcombe",
+  "United Kingdom",
+  "United Kingdom"
+ ],
+ "auchterarder": [
+  "Auchterarder",
+  "Perthshire",
+  "United Kingdom"
+ ],
+ "pitlochry": [
+  "Pitlochry",
+  "United Kingdom",
+  "United Kingdom"
+ ],
+ "madrid": [
+  "Madrid",
+  "Spain",
+  "Spain"
+ ],
+ "totnes": [
+  "Totnes",
+  "United Kingdom",
+  "United Kingdom"
+ ],
+ "granada": [
+  "Granada",
+  "Spain",
+  "Spain"
+ ],
+ "dunkeld": [
+  "Dunkeld",
+  "Scotland",
+  "United Kingdom"
+ ],
+ "dartmouth-uk": [
+  "Dartmouth",
+  "United Kingdom",
+  "United Kingdom"
+ ],
+ "brixham": [
+  "Brixham",
+  "United Kingdom",
+  "United Kingdom"
+ ],
+ "braemar": [
+  "Braemar",
+  "Scotland",
+  "United Kingdom"
+ ],
+ "brecon": [
+  "Brecon",
+  "Wales",
+  "United Kingdom"
+ ],
+ "edinburgh": [
+  "Edinburgh",
+  "United Kingdom",
+  "United Kingdom"
+ ],
+ "cardiff": [
+  "Cardiff",
+  "United Kingdom",
+  "United Kingdom"
+ ],
+ "peebles": [
+  "Peebles",
+  "Scottish Borders",
+  "United Kingdom"
+ ],
+ "keswick": [
+  "Keswick",
+  "United Kingdom",
+  "United Kingdom"
+ ],
+ "ballater": [
+  "Ballater",
+  "United Kingdom",
+  "United Kingdom"
+ ],
+ "grasmere": [
+  "Grasmere",
+  "United Kingdom",
+  "United Kingdom"
+ ],
+ "abergavenny": [
+  "Abergavenny",
+  "United Kingdom",
+  "United Kingdom"
+ ],
+ "liverpool": [
+  "Liverpool",
+  "United Kingdom",
+  "United Kingdom"
+ ],
+ "ambleside": [
+  "Ambleside",
+  "United Kingdom",
+  "United Kingdom"
+ ],
+ "kirkwall": [
+  "Kirkwall",
+  "United Kingdom",
+  "United Kingdom"
+ ],
+ "cartmel": [
+  "Cartmel",
+  "United Kingdom",
+  "United Kingdom"
+ ],
+ "bilbao": [
+  "Bilbao",
+  "Spain",
+  "Spain"
+ ],
+ "chester": [
+  "Chester",
+  "United Kingdom",
+  "United Kingdom"
+ ],
+ "haro-es": [
+  "Haro",
+  "La Rioja",
+  "Spain"
+ ],
+ "ludlow": [
+  "Ludlow",
+  "Shropshire",
+  "United Kingdom"
+ ],
+ "larrabetzu": [
+  "Larrabetzu",
+  "Basque Country",
+  "Spain"
+ ],
+ "st-andrews": [
+  "St Andrews",
+  "United Kingdom",
+  "United Kingdom"
+ ],
+ "bridport": [
+  "Bridport",
+  "Dorset",
+  "United Kingdom"
+ ],
+ "north-berwick": [
+  "North Berwick",
+  "East Lothian",
+  "United Kingdom"
+ ],
+ "anstruther": [
+  "Anstruther",
+  "United Kingdom",
+  "United Kingdom"
+ ],
+ "bristol": [
+  "Bristol",
+  "United Kingdom",
+  "United Kingdom"
+ ],
+ "daroca-de-rioja": [
+  "Daroca de Rioja",
+  "La Rioja",
+  "Spain"
+ ],
+ "st-peter-port": [
+  "St Peter Port",
+  "Guernsey",
+  "Guernsey"
+ ],
+ "sherborne": [
+  "Sherborne",
+  "Dorset",
+  "United Kingdom"
+ ],
+ "langho": [
+  "Langho",
+  "Lancashire",
+  "United Kingdom"
+ ],
+ "logrono": [
+  "Logroño",
+  "Spain",
+  "Spain"
+ ],
+ "bath": [
+  "Bath",
+  "United Kingdom",
+  "United Kingdom"
+ ],
+ "frome": [
+  "Frome",
+  "Somerset",
+  "United Kingdom"
+ ],
+ "bradford-on-avon": [
+  "Bradford on Avon",
+  "Wiltshire",
+  "United Kingdom"
+ ],
+ "manchester": [
+  "Manchester",
+  "United Kingdom",
+  "United Kingdom"
+ ],
+ "getaria": [
+  "Getaria",
+  "Basque Country",
+  "Spain"
+ ],
+ "stroud-uk": [
+  "Stroud",
+  "Gloucestershire",
+  "United Kingdom"
+ ],
+ "st-helier": [
+  "St Helier",
+  "United Kingdom",
+  "United Kingdom"
+ ],
+ "hexham": [
+  "Hexham",
+  "Northumberland",
+  "United Kingdom"
+ ],
+ "malmesbury": [
+  "Malmesbury",
+  "United Kingdom",
+  "United Kingdom"
+ ],
+ "lasarte-oria": [
+  "Lasarte-Oria",
+  "Basque Country",
+  "Spain"
+ ],
+ "berwick-upon-tweed": [
+  "Berwick-upon-Tweed",
+  "Northumberland",
+  "United Kingdom"
+ ],
+ "san-sebastian": [
+  "San Sebastián",
+  "Spain",
+  "Spain"
+ ],
+ "buxton-uk": [
+  "Buxton",
+  "Derbyshire",
+  "United Kingdom"
+ ],
+ "broadway-uk": [
+  "Broadway",
+  "United Kingdom",
+  "United Kingdom"
+ ],
+ "bibury": [
+  "Bibury",
+  "Gloucestershire",
+  "United Kingdom"
+ ],
+ "ilkley": [
+  "Ilkley",
+  "England",
+  "United Kingdom"
+ ],
+ "cotswolds": [
+  "Cotswolds",
+  "United Kingdom",
+  "United Kingdom"
+ ],
+ "salisbury": [
+  "Salisbury",
+  "United Kingdom",
+  "United Kingdom"
+ ],
+ "hondarribia": [
+  "Hondarribia",
+  "Spain",
+  "Spain"
+ ],
+ "bamburgh": [
+  "Bamburgh",
+  "Northumberland",
+  "United Kingdom"
+ ],
+ "new-milton": [
+  "New Milton",
+  "Hampshire",
+  "United Kingdom"
+ ],
+ "guethary": [
+  "Guéthary",
+  "Nouvelle-Aquitaine",
+  "France"
+ ],
+ "biarritz": [
+  "Biarritz",
+  "France",
+  "France"
+ ],
+ "nantes": [
+  "Nantes",
+  "France",
+  "France"
+ ],
+ "harrogate": [
+  "Harrogate",
+  "United Kingdom",
+  "United Kingdom"
+ ],
+ "lymington": [
+  "Lymington",
+  "United Kingdom",
+  "United Kingdom"
+ ],
+ "woodstock-uk": [
+  "Woodstock",
+  "United Kingdom",
+  "United Kingdom"
+ ],
+ "winchester-uk": [
+  "Winchester",
+  "United Kingdom",
+  "United Kingdom"
+ ],
+ "oxford": [
+  "Oxford",
+  "United Kingdom",
+  "United Kingdom"
+ ],
+ "arcachon": [
+  "Arcachon",
+  "France",
+  "France"
+ ],
+ "york": [
+  "York",
+  "United Kingdom",
+  "United Kingdom"
+ ],
+ "henley-on-thames": [
+  "Henley-on-Thames",
+  "United Kingdom",
+  "United Kingdom"
+ ],
+ "chichester": [
+  "Chichester",
+  "United Kingdom",
+  "United Kingdom"
+ ],
+ "marlow": [
+  "Marlow",
+  "United Kingdom",
+  "United Kingdom"
+ ],
+ "bray-uk": [
+  "Bray",
+  "United Kingdom",
+  "United Kingdom"
+ ],
+ "bordeaux": [
+  "Bordeaux",
+  "France",
+  "France"
+ ],
+ "beverley": [
+  "Beverley",
+  "East Yorkshire",
+  "United Kingdom"
+ ],
+ "arundel": [
+  "Arundel",
+  "United Kingdom",
+  "United Kingdom"
+ ],
+ "alicante": [
+  "Alicante",
+  "Spain",
+  "Spain"
+ ],
+ "valencia": [
+  "Valencia",
+  "Spain",
+  "Spain"
+ ],
+ "london": [
+  "London",
+  "United Kingdom",
+  "United Kingdom"
+ ],
+ "lewes-uk": [
+  "Lewes",
+  "United Kingdom",
+  "United Kingdom"
+ ],
+ "deauville": [
+  "Deauville",
+  "France",
+  "France"
+ ],
+ "denia": [
+  "Dénia",
+  "Spain",
+  "Spain"
+ ],
+ "cambridge": [
+  "Cambridge",
+  "United Kingdom",
+  "United Kingdom"
+ ],
+ "etretat": [
+  "Étretat",
+  "France",
+  "France"
+ ],
+ "tunbridge-wells": [
+  "Royal Tunbridge Wells",
+  "England",
+  "United Kingdom"
+ ],
+ "rye-uk": [
+  "Rye",
+  "United Kingdom",
+  "United Kingdom"
+ ],
+ "lavenham": [
+  "Lavenham",
+  "Suffolk",
+  "United Kingdom"
+ ],
+ "wells-next-the-sea": [
+  "Wells-next-the-Sea",
+  "United Kingdom",
+  "United Kingdom"
+ ],
+ "canterbury": [
+  "Canterbury",
+  "United Kingdom",
+  "United Kingdom"
+ ],
+ "rouen": [
+  "Rouen",
+  "France",
+  "France"
+ ],
+ "sarlat": [
+  "Sarlat-la-Canéda",
+  "France",
+  "France"
+ ],
+ "margate": [
+  "Margate",
+  "Kent",
+  "United Kingdom"
+ ],
+ "ibiza": [
+  "Ibiza",
+  "Spain",
+  "Spain"
+ ],
+ "toulouse": [
+  "Toulouse",
+  "France",
+  "France"
+ ],
+ "formentera": [
+  "Formentera",
+  "Spain",
+  "Spain"
+ ],
+ "aldeburgh": [
+  "Aldeburgh",
+  "United Kingdom",
+  "United Kingdom"
+ ],
+ "barcelona": [
+  "Barcelona",
+  "Spain",
+  "Spain"
+ ],
+ "paris": [
+  "Paris",
+  "France",
+  "France"
+ ],
+ "carcassonne": [
+  "Carcassonne",
+  "France",
+  "France"
+ ],
+ "palma": [
+  "Palma de Mallorca",
+  "Spain",
+  "Spain"
+ ],
+ "fontjoncouse": [
+  "Fontjoncouse",
+  "Occitanie",
+  "France"
+ ],
+ "girona": [
+  "Girona",
+  "Spain",
+  "Spain"
+ ],
+ "laguiole": [
+  "Laguiole",
+  "Occitanie",
+  "France"
+ ],
+ "lille": [
+  "Lille",
+  "France",
+  "France"
+ ],
+ "collioure": [
+  "Collioure",
+  "Occitanie",
+  "France"
+ ],
+ "bruges": [
+  "Bruges",
+  "Belgium",
+  "Belgium"
+ ],
+ "knokke-heist": [
+  "Knokke-Heist",
+  "West Flanders",
+  "Belgium"
+ ],
+ "cadaques": [
+  "Cadaqués",
+  "Spain",
+  "Spain"
+ ],
+ "ghent": [
+  "Ghent",
+  "Belgium",
+  "Belgium"
+ ],
+ "montpellier": [
+  "Montpellier",
+  "France",
+  "France"
+ ],
+ "tinqueux": [
+  "Tinqueux",
+  "Grand Est",
+  "France"
+ ],
+ "reims": [
+  "Reims",
+  "France",
+  "France"
+ ],
+ "the-hague": [
+  "The Hague",
+  "Netherlands",
+  "Netherlands"
+ ],
+ "brussels": [
+  "Brussels",
+  "Belgium",
+  "Belgium"
+ ],
+ "delft": [
+  "Delft",
+  "Netherlands",
+  "Netherlands"
+ ],
+ "antwerp": [
+  "Antwerp",
+  "Belgium",
+  "Belgium"
+ ],
+ "uzes": [
+  "Uzès",
+  "Occitanie",
+  "France"
+ ],
+ "rotterdam": [
+  "Rotterdam",
+  "Netherlands",
+  "Netherlands"
+ ],
+ "arles": [
+  "Arles",
+  "France",
+  "France"
+ ],
+ "gouda": [
+  "Gouda",
+  "South Holland",
+  "Netherlands"
+ ],
+ "les-baux-de-provence": [
+  "Les Baux-de-Provence",
+  "France",
+  "France"
+ ],
+ "avignon": [
+  "Avignon",
+  "France",
+  "France"
+ ],
+ "saint-remy-de-provence": [
+  "Saint-Rémy-de-Provence",
+  "France",
+  "France"
+ ],
+ "lyon": [
+  "Lyon",
+  "France",
+  "France"
+ ],
+ "valence-fr": [
+  "Valence",
+  "France",
+  "France"
+ ],
+ "amsterdam": [
+  "Amsterdam",
+  "Netherlands",
+  "Netherlands"
+ ],
+ "utrecht": [
+  "Utrecht",
+  "Netherlands",
+  "Netherlands"
+ ],
+ "gordes": [
+  "Gordes",
+  "Provence-Alpes-Côte d'Azur",
+  "France"
+ ],
+ "bergen": [
+  "Bergen",
+  "Norway",
+  "Norway"
+ ],
+ "marseille": [
+  "Marseille",
+  "France",
+  "France"
+ ],
+ "waalre": [
+  "Waalre",
+  "North Brabant",
+  "Netherlands"
+ ],
+ "cassis": [
+  "Cassis",
+  "France",
+  "France"
+ ],
+ "stavanger": [
+  "Stavanger",
+  "Norway",
+  "Norway"
+ ],
+ "blokzijl": [
+  "Blokzijl",
+  "Overijssel",
+  "Netherlands"
+ ],
+ "annecy": [
+  "Annecy",
+  "France",
+  "France"
+ ],
+ "geneva": [
+  "Geneva",
+  "Switzerland",
+  "Switzerland"
+ ],
+ "nancy": [
+  "Nancy",
+  "Grand Est",
+  "France"
+ ],
+ "crissier": [
+  "Crissier",
+  "Vaud",
+  "Switzerland"
+ ],
+ "saint-tropez": [
+  "Saint-Tropez",
+  "France",
+  "France"
+ ],
+ "dusseldorf": [
+  "Düsseldorf",
+  "Germany",
+  "Germany"
+ ],
+ "chamonix": [
+  "Chamonix",
+  "France",
+  "France"
+ ],
+ "grasse": [
+  "Grasse",
+  "France",
+  "France"
+ ],
+ "cologne": [
+  "Cologne",
+  "Germany",
+  "Germany"
+ ],
+ "bernkastel-kues": [
+  "Bernkastel-Kues",
+  "Rhineland-Palatinate",
+  "Germany"
+ ],
+ "verbier": [
+  "Verbier",
+  "Switzerland",
+  "Switzerland"
+ ],
+ "nice": [
+  "Nice",
+  "France",
+  "France"
+ ],
+ "gstaad": [
+  "Gstaad",
+  "Switzerland",
+  "Switzerland"
+ ],
+ "villefranche-sur-mer": [
+  "Villefranche-sur-Mer",
+  "France",
+  "France"
+ ],
+ "beaulieu-sur-mer": [
+  "Beaulieu-sur-Mer",
+  "France",
+  "France"
+ ],
+ "eze": [
+  "Èze",
+  "France",
+  "France"
+ ],
+ "monaco": [
+  "Monaco",
+  "Monaco",
+  "Monaco"
+ ],
+ "illhaeusern": [
+  "Illhaeusern",
+  "Grand Est",
+  "France"
+ ],
+ "bern": [
+  "Bern",
+  "Switzerland",
+  "Switzerland"
+ ],
+ "basel": [
+  "Basel",
+  "Switzerland",
+  "Switzerland"
+ ],
+ "turin": [
+  "Turin",
+  "Italy",
+  "Italy"
+ ],
+ "rust-de": [
+  "Rust",
+  "Baden-Württemberg",
+  "Germany"
+ ],
+ "zermatt": [
+  "Zermatt",
+  "Switzerland",
+  "Switzerland"
+ ],
+ "strasbourg": [
+  "Strasbourg",
+  "France",
+  "France"
+ ],
+ "freiburg": [
+  "Freiburg im Breisgau",
+  "Baden-Württemberg",
+  "Germany"
+ ],
+ "interlaken": [
+  "Interlaken",
+  "Bern",
+  "Switzerland"
+ ],
+ "barolo": [
+  "Barolo",
+  "Italy",
+  "Italy"
+ ],
+ "monforte-dalba": [
+  "Monforte d'Alba",
+  "Piedmont",
+  "Italy"
+ ],
+ "alba-it": [
+  "Alba",
+  "Piedmont",
+  "Italy"
+ ],
+ "alassio": [
+  "Alassio",
+  "Italy",
+  "Italy"
+ ],
+ "deidesheim": [
+  "Deidesheim",
+  "Rhineland-Palatinate",
+  "Germany"
+ ],
+ "lucerne": [
+  "Lucerne",
+  "Switzerland",
+  "Switzerland"
+ ],
+ "alghero": [
+  "Alghero",
+  "Italy",
+  "Italy"
+ ],
+ "burgenstock": [
+  "Bürgenstock",
+  "Nidwalden",
+  "Switzerland"
+ ],
+ "orta-san-giulio": [
+  "Orta San Giulio",
+  "Piedmont",
+  "Italy"
+ ],
+ "stresa": [
+  "Stresa",
+  "Italy",
+  "Italy"
+ ],
+ "zurich": [
+  "Zurich",
+  "Switzerland",
+  "Switzerland"
+ ],
+ "heidelberg": [
+  "Heidelberg",
+  "Germany",
+  "Germany"
+ ],
+ "frankfurt": [
+  "Frankfurt",
+  "Germany",
+  "Germany"
+ ],
+ "genoa": [
+  "Genoa",
+  "Italy",
+  "Italy"
+ ],
+ "stuttgart": [
+  "Stuttgart",
+  "Germany",
+  "Germany"
+ ],
+ "milan": [
+  "Milan",
+  "Italy",
+  "Italy"
+ ],
+ "portofino": [
+  "Portofino",
+  "Italy",
+  "Italy"
+ ],
+ "menaggio": [
+  "Menaggio",
+  "Lombardy",
+  "Italy"
+ ],
+ "bellagio": [
+  "Bellagio",
+  "Italy",
+  "Italy"
+ ],
+ "corsica": [
+  "Corsica",
+  "France",
+  "France"
+ ],
+ "furstenau": [
+  "Fürstenau",
+  "Graubünden",
+  "Switzerland"
+ ],
+ "bregenz": [
+  "Bregenz",
+  "Vorarlberg",
+  "Austria"
+ ],
+ "st-moritz": [
+  "St. Moritz",
+  "Switzerland",
+  "Switzerland"
+ ],
+ "wurzburg": [
+  "Würzburg",
+  "Bavaria",
+  "Germany"
+ ],
+ "hamburg": [
+  "Hamburg",
+  "Germany",
+  "Germany"
+ ],
+ "celle": [
+  "Celle",
+  "Lower Saxony",
+  "Germany"
+ ],
+ "lech": [
+  "Lech",
+  "Vorarlberg",
+  "Austria"
+ ],
+ "aarhus": [
+  "Aarhus",
+  "Denmark",
+  "Denmark"
+ ],
+ "brescia": [
+  "Brescia",
+  "Italy",
+  "Italy"
+ ],
+ "parma": [
+  "Parma",
+  "Italy",
+  "Italy"
+ ],
+ "trondheim": [
+  "Trondheim",
+  "Norway",
+  "Norway"
+ ],
+ "odense": [
+  "Odense",
+  "Denmark",
+  "Denmark"
+ ],
+ "desenzano": [
+  "Desenzano del Garda",
+  "Lombardy",
+  "Italy"
+ ],
+ "gardone-riviera": [
+  "Gardone Riviera",
+  "Lombardy",
+  "Italy"
+ ],
+ "sirmione": [
+  "Sirmione",
+  "Italy",
+  "Italy"
+ ],
+ "oslo": [
+  "Oslo",
+  "Norway",
+  "Norway"
+ ],
+ "san-miniato": [
+  "San Miniato",
+  "Tuscany",
+  "Italy"
+ ],
+ "bamberg": [
+  "Bamberg",
+  "Bavaria",
+  "Germany"
+ ],
+ "modena": [
+  "Modena",
+  "Italy",
+  "Italy"
+ ],
+ "verona": [
+  "Verona",
+  "Italy",
+  "Italy"
+ ],
+ "san-gimignano": [
+  "San Gimignano",
+  "Italy",
+  "Italy"
+ ],
+ "nuremberg": [
+  "Nuremberg",
+  "Germany",
+  "Germany"
+ ],
+ "seefeld": [
+  "Seefeld in Tirol",
+  "Tyrol",
+  "Austria"
+ ],
+ "florence": [
+  "Florence",
+  "Italy",
+  "Italy"
+ ],
+ "bologna": [
+  "Bologna",
+  "Italy",
+  "Italy"
+ ],
+ "innsbruck": [
+  "Innsbruck",
+  "Austria",
+  "Austria"
+ ],
+ "schwerin": [
+  "Schwerin",
+  "Mecklenburg-Vorpommern",
+  "Germany"
+ ],
+ "montalcino": [
+  "Montalcino",
+  "Tuscany",
+  "Italy"
+ ],
+ "vipiteno": [
+  "Vipiteno",
+  "South Tyrol",
+  "Italy"
+ ],
+ "munich": [
+  "Munich",
+  "Germany",
+  "Germany"
+ ],
+ "wirsberg": [
+  "Wirsberg",
+  "Bavaria",
+  "Germany"
+ ],
+ "ferrara": [
+  "Ferrara",
+  "Emilia-Romagna",
+  "Italy"
+ ],
+ "brixen": [
+  "Brixen",
+  "South Tyrol",
+  "Italy"
+ ],
+ "bressanone": [
+  "Bressanone",
+  "Italy",
+  "Italy"
+ ],
+ "moena": [
+  "Moena",
+  "Trentino",
+  "Italy"
+ ],
+ "ortisei": [
+  "Ortisei",
+  "South Tyrol",
+  "Italy"
+ ],
+ "asolo": [
+  "Asolo",
+  "Italy",
+  "Italy"
+ ],
+ "san-cassiano": [
+  "San Cassiano",
+  "South Tyrol",
+  "Italy"
+ ],
+ "gothenburg": [
+  "Gothenburg",
+  "Sweden",
+  "Sweden"
+ ],
+ "cortina-dampezzo": [
+  "Cortina d'Ampezzo",
+  "Italy",
+  "Italy"
+ ],
+ "venice": [
+  "Venice",
+  "Italy",
+  "Italy"
+ ],
+ "leipzig": [
+  "Leipzig",
+  "Germany",
+  "Germany"
+ ],
+ "perugia": [
+  "Perugia",
+  "Italy",
+  "Italy"
+ ],
+ "todi": [
+  "Todi",
+  "Italy",
+  "Italy"
+ ],
+ "rome": [
+  "Rome",
+  "Italy",
+  "Italy"
+ ],
+ "copenhagen": [
+  "Copenhagen",
+  "Denmark",
+  "Denmark"
+ ],
+ "helsingborg": [
+  "Helsingborg",
+  "Sweden",
+  "Sweden"
+ ],
+ "spoleto": [
+  "Spoleto",
+  "Italy",
+  "Italy"
+ ],
+ "tivoli": [
+  "Tivoli",
+  "Italy",
+  "Italy"
+ ],
+ "zell-am-see": [
+  "Zell am See",
+  "Salzburg",
+  "Austria"
+ ],
+ "karlovy-vary": [
+  "Karlovy Vary",
+  "Karlovy Vary Region",
+  "Czech Republic"
+ ],
+ "malmo": [
+  "Malmö",
+  "Sweden",
+  "Sweden"
+ ],
+ "salzburg": [
+  "Salzburg",
+  "Austria",
+  "Austria"
+ ],
+ "stralsund": [
+  "Stralsund",
+  "Mecklenburg-Vorpommern",
+  "Germany"
+ ],
+ "senigallia": [
+  "Senigallia",
+  "Marche",
+  "Italy"
+ ],
+ "udine": [
+  "Udine",
+  "Italy",
+  "Italy"
+ ],
+ "palermo": [
+  "Palermo",
+  "Italy",
+  "Italy"
+ ],
+ "berlin": [
+  "Berlin",
+  "Germany",
+  "Germany"
+ ],
+ "ascoli-piceno": [
+  "Ascoli Piceno",
+  "Marche",
+  "Italy"
+ ],
+ "rovinj": [
+  "Rovinj",
+  "Istria",
+  "Croatia"
+ ],
+ "hallstatt": [
+  "Hallstatt",
+  "Upper Austria",
+  "Austria"
+ ],
+ "dresden": [
+  "Dresden",
+  "Germany",
+  "Germany"
+ ],
+ "trieste": [
+  "Trieste",
+  "Italy",
+  "Italy"
+ ],
+ "ischia": [
+  "Ischia",
+  "Italy",
+  "Italy"
+ ],
+ "cefalu": [
+  "Cefalù",
+  "Italy",
+  "Italy"
+ ],
+ "bled": [
+  "Bled",
+  "Upper Carniola",
+  "Slovenia"
+ ],
+ "pescara": [
+  "Pescara",
+  "Abruzzo",
+  "Italy"
+ ],
+ "capri": [
+  "Capri",
+  "Italy",
+  "Italy"
+ ],
+ "naples": [
+  "Naples",
+  "Italy",
+  "Italy"
+ ],
+ "linz": [
+  "Linz",
+  "Upper Austria",
+  "Austria"
+ ],
+ "sorrento": [
+  "Sorrento",
+  "Italy",
+  "Italy"
+ ],
+ "mdina": [
+  "Mdina",
+  "Northern Region",
+  "Malta"
+ ],
+ "prague": [
+  "Prague",
+  "Czechia",
+  "Czechia"
+ ],
+ "positano": [
+  "Positano",
+  "Italy",
+  "Italy"
+ ],
+ "ljubljana": [
+  "Ljubljana",
+  "Slovenia",
+  "Slovenia"
+ ],
+ "valletta": [
+  "Valletta",
+  "Malta",
+  "Malta"
+ ],
+ "amalfi": [
+  "Amalfi",
+  "Italy",
+  "Italy"
+ ],
+ "cetara": [
+  "Cetara",
+  "Italy",
+  "Italy"
+ ],
+ "gorlitz": [
+  "Görlitz",
+  "Saxony",
+  "Germany"
+ ],
+ "catania": [
+  "Catania",
+  "Italy",
+  "Italy"
+ ],
+ "zadar": [
+  "Zadar",
+  "Dalmatia",
+  "Croatia"
+ ],
+ "syracuse-it": [
+  "Syracuse, Sicily",
+  "Italy",
+  "Italy"
+ ],
+ "taormina": [
+  "Taormina",
+  "Italy",
+  "Italy"
+ ],
+ "graz": [
+  "Graz",
+  "Austria",
+  "Austria"
+ ],
+ "maratea": [
+  "Maratea",
+  "Italy",
+  "Italy"
+ ],
+ "zagreb": [
+  "Zagreb",
+  "Croatia",
+  "Croatia"
+ ],
+ "vieste": [
+  "Vieste",
+  "Italy",
+  "Italy"
+ ],
+ "vienna": [
+  "Vienna",
+  "Austria",
+  "Austria"
+ ],
+ "split": [
+  "Split",
+  "Croatia",
+  "Croatia"
+ ],
+ "matera": [
+  "Matera",
+  "Italy",
+  "Italy"
+ ],
+ "bari": [
+  "Bari",
+  "Italy",
+  "Italy"
+ ],
+ "wroclaw": [
+  "Wrocław",
+  "Lower Silesia",
+  "Poland"
+ ],
+ "bratislava": [
+  "Bratislava",
+  "Slovakia",
+  "Slovakia"
+ ],
+ "korcula": [
+  "Korčula",
+  "Dalmatia",
+  "Croatia"
+ ],
+ "polignano-a-mare": [
+  "Polignano a Mare",
+  "Italy",
+  "Italy"
+ ],
+ "stockholm": [
+  "Stockholm",
+  "Sweden",
+  "Sweden"
+ ],
+ "dubrovnik": [
+  "Dubrovnik",
+  "Croatia",
+  "Croatia"
+ ],
+ "lecce": [
+  "Lecce",
+  "Italy",
+  "Italy"
+ ],
+ "sarajevo": [
+  "Sarajevo",
+  "Bosnia and Herzegovina",
+  "Bosnia and Herzegovina"
+ ],
+ "cape-town": [
+  "Cape Town",
+  "South Africa",
+  "South Africa"
+ ],
+ "otranto": [
+  "Otranto",
+  "Puglia",
+  "Italy"
+ ],
+ "stellenbosch": [
+  "Stellenbosch",
+  "South Africa",
+  "South Africa"
+ ],
+ "paarl": [
+  "Paarl",
+  "Western Cape",
+  "South Africa"
+ ],
+ "tromso": [
+  "Tromsø",
+  "Norway",
+  "Norway"
+ ],
+ "budapest": [
+  "Budapest",
+  "Hungary",
+  "Hungary"
+ ],
+ "franschhoek": [
+  "Franschhoek",
+  "South Africa",
+  "South Africa"
+ ],
+ "hermanus": [
+  "Hermanus",
+  "South Africa",
+  "South Africa"
+ ],
+ "krakow": [
+  "Kraków",
+  "Poland",
+  "Poland"
+ ],
+ "belgrade": [
+  "Belgrade",
+  "Serbia",
+  "Serbia"
+ ],
+ "warsaw": [
+  "Warsaw",
+  "Poland",
+  "Poland"
+ ],
+ "thessaloniki": [
+  "Thessaloniki",
+  "Greece",
+  "Greece"
+ ],
+ "sofia": [
+  "Sofia",
+  "Bulgaria",
+  "Bulgaria"
+ ],
+ "athens": [
+  "Athens",
+  "Greece",
+  "Greece"
+ ],
+ "chania": [
+  "Chania",
+  "Greece",
+  "Greece"
+ ],
+ "riga": [
+  "Riga",
+  "Latvia",
+  "Latvia"
+ ],
+ "tallinn": [
+  "Tallinn",
+  "Estonia",
+  "Estonia"
+ ],
+ "helsinki": [
+  "Helsinki",
+  "Finland",
+  "Finland"
+ ],
+ "vilnius": [
+  "Vilnius",
+  "Lithuania",
+  "Lithuania"
+ ],
+ "mykonos": [
+  "Mykonos",
+  "Greece",
+  "Greece"
+ ],
+ "santorini": [
+  "Santorini",
+  "Greece",
+  "Greece"
+ ],
+ "bucharest": [
+  "Bucharest",
+  "Romania",
+  "Romania"
+ ],
+ "johannesburg": [
+  "Johannesburg",
+  "South Africa",
+  "South Africa"
+ ],
+ "rhodes": [
+  "Rhodes",
+  "Greece",
+  "Greece"
+ ],
+ "istanbul": [
+  "Istanbul",
+  "Türkiye",
+  "Türkiye"
+ ],
+ "cairo": [
+  "Cairo",
+  "Egypt",
+  "Egypt"
+ ],
+ "limassol": [
+  "Limassol",
+  "Cyprus",
+  "Cyprus"
+ ],
+ "tel-aviv": [
+  "Tel Aviv",
+  "Israel",
+  "Israel"
+ ],
+ "jerusalem": [
+  "Jerusalem",
+  "Israel",
+  "Israel"
+ ],
+ "amman": [
+  "Amman",
+  "Jordan",
+  "Jordan"
+ ],
+ "nairobi": [
+  "Nairobi",
+  "Kenya",
+  "Kenya"
+ ],
+ "yerevan": [
+  "Yerevan",
+  "Armenia",
+  "Armenia"
+ ],
+ "doha": [
+  "Doha",
+  "Qatar",
+  "Qatar"
+ ],
+ "abu-dhabi": [
+  "Abu Dhabi",
+  "United Arab Emirates",
+  "United Arab Emirates"
+ ],
+ "dubai": [
+  "Dubai",
+  "United Arab Emirates",
+  "United Arab Emirates"
+ ],
+ "mauritius": [
+  "Mauritius",
+  "Mauritius",
+  "Mauritius"
+ ],
+ "muscat": [
+  "Muscat",
+  "Oman",
+  "Oman"
+ ],
+ "mumbai": [
+  "Mumbai",
+  "India",
+  "India"
+ ],
+ "jaipur": [
+  "Jaipur",
+  "India",
+  "India"
+ ],
+ "new-delhi": [
+  "New Delhi",
+  "India",
+  "India"
+ ],
+ "bengaluru": [
+  "Bengaluru",
+  "India",
+  "India"
+ ],
+ "colombo": [
+  "Colombo",
+  "Sri Lanka",
+  "Sri Lanka"
+ ],
+ "kathmandu": [
+  "Kathmandu",
+  "Nepal",
+  "Nepal"
+ ],
+ "phuket": [
+  "Phuket",
+  "Thailand",
+  "Thailand"
+ ],
+ "chiang-mai": [
+  "Chiang Mai",
+  "Thailand",
+  "Thailand"
+ ],
+ "koh-samui": [
+  "Koh Samui",
+  "Thailand",
+  "Thailand"
+ ],
+ "penang": [
+  "Penang",
+  "Malaysia",
+  "Malaysia"
+ ],
+ "bangkok": [
+  "Bangkok",
+  "Thailand",
+  "Thailand"
+ ],
+ "kuala-lumpur": [
+  "Kuala Lumpur",
+  "Malaysia",
+  "Malaysia"
+ ],
+ "luang-prabang": [
+  "Luang Prabang",
+  "Laos",
+  "Laos"
+ ],
+ "kunming": [
+  "Kunming",
+  "Yunnan",
+  "China"
+ ],
+ "singapore": [
+  "Singapore",
+  "Singapore",
+  "Singapore"
+ ],
+ "siem-reap": [
+  "Siem Reap",
+  "Cambodia",
+  "Cambodia"
+ ],
+ "chengdu": [
+  "Chengdu",
+  "Sichuan",
+  "China"
+ ],
+ "hanoi": [
+  "Hanoi",
+  "Vietnam",
+  "Vietnam"
+ ],
+ "chongqing": [
+  "Chongqing",
+  "Chongqing",
+  "China"
+ ],
+ "ho-chi-minh-city": [
+  "Ho Chi Minh City",
+  "Vietnam",
+  "Vietnam"
+ ],
+ "jakarta": [
+  "Jakarta",
+  "Indonesia",
+  "Indonesia"
+ ],
+ "da-nang": [
+  "Da Nang",
+  "Vietnam",
+  "Vietnam"
+ ],
+ "hoi-an": [
+  "Hoi An",
+  "Vietnam",
+  "Vietnam"
+ ],
+ "xian": [
+  "Xi’an",
+  "Shaanxi",
+  "China"
+ ],
+ "sanya": [
+  "Sanya",
+  "Hainan",
+  "China"
+ ],
+ "haikou": [
+  "Haikou",
+  "Hainan",
+  "China"
+ ],
+ "changsha": [
+  "Changsha",
+  "Hunan",
+  "China"
+ ],
+ "foshan": [
+  "Foshan",
+  "Guangdong",
+  "China"
+ ],
+ "guangzhou": [
+  "Guangzhou",
+  "Guangdong",
+  "China"
+ ],
+ "macau": [
+  "Macau",
+  "Macau",
+  "Macau"
+ ],
+ "zhengzhou": [
+  "Zhengzhou",
+  "Henan",
+  "China"
+ ],
+ "dongguan": [
+  "Dongguan",
+  "Guangdong",
+  "China"
+ ],
+ "shenzhen": [
+  "Shenzhen",
+  "Guangdong",
+  "China"
+ ],
+ "hong-kong": [
+  "Hong Kong",
+  "Hong Kong",
+  "Hong Kong"
+ ],
+ "wuhan": [
+  "Wuhan",
+  "Hubei",
+  "China"
+ ],
+ "margaret-river": [
+  "Margaret River",
+  "Western Australia",
+  "Australia"
+ ],
+ "seminyak": [
+  "Seminyak",
+  "Bali",
+  "Indonesia"
+ ],
+ "bali": [
+  "Bali",
+  "Bali",
+  "Indonesia"
+ ],
+ "fremantle": [
+  "Fremantle",
+  "Western Australia",
+  "Australia"
+ ],
+ "perth": [
+  "Perth",
+  "Western Australia",
+  "Australia"
+ ],
+ "beijing": [
+  "Beijing",
+  "Beijing",
+  "China"
+ ],
+ "jinan": [
+  "Jinan",
+  "Shandong",
+  "China"
+ ],
+ "hefei": [
+  "Hefei",
+  "Anhui",
+  "China"
+ ],
+ "tianjin": [
+  "Tianjin",
+  "Tianjin",
+  "China"
+ ],
+ "xiamen": [
+  "Xiamen",
+  "Fujian",
+  "China"
+ ],
+ "nanjing": [
+  "Nanjing",
+  "Jiangsu",
+  "China"
+ ],
+ "hangzhou": [
+  "Hangzhou",
+  "Zhejiang",
+  "China"
+ ],
+ "kaohsiung": [
+  "Kaohsiung",
+  "Kaohsiung",
+  "Taiwan"
+ ],
+ "qingdao": [
+  "Qingdao",
+  "Shandong",
+  "China"
+ ],
+ "suzhou": [
+  "Suzhou",
+  "Jiangsu",
+  "China"
+ ],
+ "taichung": [
+  "Taichung",
+  "Taichung",
+  "Taiwan"
+ ],
+ "manila": [
+  "Manila",
+  "Philippines",
+  "Philippines"
+ ],
+ "shanghai": [
+  "Shanghai",
+  "Shanghai",
+  "China"
+ ],
+ "ningbo": [
+  "Ningbo",
+  "Zhejiang",
+  "China"
+ ],
+ "taipei": [
+  "Taipei",
+  "Taipei",
+  "Taiwan"
+ ],
+ "dalian": [
+  "Dalian",
+  "Liaoning",
+  "China"
+ ],
+ "broome": [
+  "Broome",
+  "Western Australia",
+  "Australia"
+ ],
+ "shenyang": [
+  "Shenyang",
+  "Liaoning",
+  "China"
+ ],
+ "cebu": [
+  "Cebu",
+  "Philippines",
+  "Philippines"
+ ],
+ "harbin": [
+  "Harbin",
+  "Heilongjiang",
+  "China"
+ ],
+ "seoul": [
+  "Seoul",
+  "Seoul",
+  "South Korea"
+ ],
+ "busan": [
+  "Busan",
+  "Busan",
+  "South Korea"
+ ],
+ "fukuoka": [
+  "Fukuoka",
+  "Fukuoka",
+  "Japan"
+ ],
+ "kobe": [
+  "Kobe",
+  "Hyogo",
+  "Japan"
+ ],
+ "osaka": [
+  "Osaka",
+  "Osaka",
+  "Japan"
+ ],
+ "kyoto": [
+  "Kyoto",
+  "Kyoto",
+  "Japan"
+ ],
+ "nara": [
+  "Nara",
+  "Nara",
+  "Japan"
+ ],
+ "nagoya": [
+  "Nagoya",
+  "Aichi",
+  "Japan"
+ ],
+ "mclaren-vale": [
+  "McLaren Vale",
+  "South Australia",
+  "Australia"
+ ],
+ "adelaide": [
+  "Adelaide",
+  "South Australia",
+  "Australia"
+ ],
+ "adelaide-hills": [
+  "Adelaide Hills",
+  "South Australia",
+  "Australia"
+ ],
+ "tanunda": [
+  "Tanunda",
+  "South Australia",
+  "Australia"
+ ],
+ "barossa-valley": [
+  "Barossa Valley",
+  "South Australia",
+  "Australia"
+ ],
+ "tokyo": [
+  "Tokyo",
+  "Tokyo",
+  "Japan"
+ ],
+ "sapporo": [
+  "Sapporo",
+  "Hokkaido",
+  "Japan"
+ ],
+ "mildura": [
+  "Mildura",
+  "Victoria",
+  "Australia"
+ ],
+ "birregurra": [
+  "Birregurra",
+  "Victoria",
+  "Australia"
+ ],
+ "lorne": [
+  "Lorne",
+  "Victoria",
+  "Australia"
+ ],
+ "torquay-au": [
+  "Torquay",
+  "Victoria",
+  "Australia"
+ ],
+ "melbourne": [
+  "Melbourne",
+  "Victoria",
+  "Australia"
+ ],
+ "mornington-peninsula": [
+  "Mornington Peninsula",
+  "Victoria",
+  "Australia"
+ ],
+ "port-douglas": [
+  "Port Douglas",
+  "Queensland",
+  "Australia"
+ ],
+ "yarra-valley": [
+  "Yarra Valley",
+  "Victoria",
+  "Australia"
+ ],
+ "palm-cove": [
+  "Palm Cove",
+  "Queensland",
+  "Australia"
+ ],
+ "cairns": [
+  "Cairns",
+  "Queensland",
+  "Australia"
+ ],
+ "devonport-au": [
+  "Devonport",
+  "Tasmania",
+  "Australia"
+ ],
+ "launceston": [
+  "Launceston",
+  "Tasmania",
+  "Australia"
+ ],
+ "hobart": [
+  "Hobart",
+  "Tasmania",
+  "Australia"
+ ],
+ "bicheno": [
+  "Bicheno",
+  "Tasmania",
+  "Australia"
+ ],
+ "canberra": [
+  "Canberra",
+  "Australian Capital Territory",
+  "Australia"
+ ],
+ "mudgee": [
+  "Mudgee",
+  "New South Wales",
+  "Australia"
+ ],
+ "katoomba": [
+  "Katoomba",
+  "New South Wales",
+  "Australia"
+ ],
+ "berrima": [
+  "Berrima",
+  "New South Wales",
+  "Australia"
+ ],
+ "berry-nsw": [
+  "Berry",
+  "New South Wales",
+  "Australia"
+ ],
+ "sydney": [
+  "Sydney",
+  "New South Wales",
+  "Australia"
+ ],
+ "pokolbin": [
+  "Pokolbin",
+  "New South Wales",
+  "Australia"
+ ],
+ "hunter-valley": [
+  "Hunter Valley",
+  "New South Wales",
+  "Australia"
+ ],
+ "toowoomba": [
+  "Toowoomba",
+  "Queensland",
+  "Australia"
+ ],
+ "brisbane": [
+  "Brisbane",
+  "Queensland",
+  "Australia"
+ ],
+ "sunshine-coast": [
+  "Sunshine Coast",
+  "Queensland",
+  "Australia"
+ ],
+ "noosa": [
+  "Noosa",
+  "Queensland",
+  "Australia"
+ ],
+ "mooloolaba": [
+  "Mooloolaba",
+  "Queensland",
+  "Australia"
+ ],
+ "yamba": [
+  "Yamba",
+  "New South Wales",
+  "Australia"
+ ],
+ "gold-coast": [
+  "Gold Coast",
+  "Queensland",
+  "Australia"
+ ],
+ "byron-bay": [
+  "Byron Bay",
+  "New South Wales",
+  "Australia"
+ ],
+ "queenstown": [
+  "Queenstown",
+  "Otago",
+  "New Zealand"
+ ],
+ "arrowtown": [
+  "Arrowtown",
+  "New Zealand",
+  "New Zealand"
+ ],
+ "wanaka": [
+  "Wanaka",
+  "Otago",
+  "New Zealand"
+ ],
+ "clyde-nz": [
+  "Clyde",
+  "Otago",
+  "New Zealand"
+ ],
+ "christchurch": [
+  "Christchurch",
+  "Canterbury",
+  "New Zealand"
+ ],
+ "akaroa": [
+  "Akaroa",
+  "Canterbury",
+  "New Zealand"
+ ],
+ "nelson-nz": [
+  "Nelson",
+  "Nelson",
+  "New Zealand"
+ ],
+ "blenheim-nz": [
+  "Blenheim",
+  "Marlborough",
+  "New Zealand"
+ ],
+ "new-plymouth": [
+  "New Plymouth",
+  "Taranaki",
+  "New Zealand"
+ ],
+ "russell-nz": [
+  "Russell",
+  "Northland",
+  "New Zealand"
+ ],
+ "matakana": [
+  "Matakana",
+  "Auckland",
+  "New Zealand"
+ ],
+ "auckland": [
+  "Auckland",
+  "Auckland",
+  "New Zealand"
+ ],
+ "wellington": [
+  "Wellington",
+  "Wellington",
+  "New Zealand"
+ ],
+ "waiheke-island": [
+  "Waiheke Island",
+  "Auckland",
+  "New Zealand"
+ ],
+ "martinborough": [
+  "Martinborough",
+  "New Zealand",
+  "New Zealand"
+ ],
+ "greytown-nz": [
+  "Greytown",
+  "Wellington",
+  "New Zealand"
+ ],
+ "whitianga": [
+  "Whitianga",
+  "Waikato",
+  "New Zealand"
+ ],
+ "napier": [
+  "Napier",
+  "Hawke's Bay",
+  "New Zealand"
+ ],
+ "havelock-north": [
+  "Havelock North",
+  "Hawke's Bay",
+  "New Zealand"
+ ]
+}

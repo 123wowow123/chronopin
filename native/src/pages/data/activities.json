@@ -1,0 +1,102 @@
+{
+ "san-francisco": [
+  "San Francisco",
+  37.7749,
+  -122.4194
+ ],
+ "seattle": [
+  "Seattle",
+  47.6062,
+  -122.3321
+ ],
+ "los-angeles": [
+  "Los Angeles",
+  34.0522,
+  -118.2437
+ ],
+ "san-diego": [
+  "San Diego",
+  32.7157,
+  -117.1611
+ ],
+ "las-vegas": [
+  "Las Vegas",
+  36.1699,
+  -115.1398
+ ],
+ "phoenix": [
+  "Phoenix",
+  33.4484,
+  -112.074
+ ],
+ "denver": [
+  "Denver",
+  39.7392,
+  -104.9903
+ ],
+ "san-antonio": [
+  "San Antonio",
+  29.4241,
+  -98.4936
+ ],
+ "austin": [
+  "Austin",
+  30.2672,
+  -97.7431
+ ],
+ "dallas": [
+  "Dallas",
+  32.7767,
+  -96.797
+ ],
+ "houston": [
+  "Houston",
+  29.7604,
+  -95.3698
+ ],
+ "minneapolis": [
+  "Minneapolis",
+  44.9778,
+  -93.265
+ ],
+ "chicago": [
+  "Chicago",
+  41.8781,
+  -87.6298
+ ],
+ "nashville": [
+  "Nashville",
+  36.1627,
+  -86.7816
+ ],
+ "atlanta": [
+  "Atlanta",
+  33.749,
+  -84.388
+ ],
+ "miami": [
+  "Miami",
+  25.7617,
+  -80.1918
+ ],
+ "washington-dc": [
+  "Washington, DC",
+  38.9072,
+  -77.0369
+ ],
+ "philadelphia": [
+  "Philadelphia",
+  39.9526,
+  -75.1652
+ ],
+ "new-york": [
+  "New York",
+  40.7128,
+  -74.006
+ ],
+ "boston": [
+  "Boston",
+  42.3601,
+  -71.0589
+ ]
+}

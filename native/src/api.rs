@@ -14,12 +14,12 @@ use std::collections::HashMap;
 use tokio_postgres::types::ToSql;
 
 mod calendar;
-mod counts;
+pub(crate) mod counts;
 mod maps;
 mod profiles;
-mod public;
+pub(crate) mod public;
 mod queries;
-mod shapes;
+pub(crate) mod shapes;
 type Params = HashMap<String, String>;
 type Result<T> = std::result::Result<T, StatusCode>;
 const BAD: StatusCode = StatusCode::BAD_REQUEST;
@@ -336,4 +336,11 @@ mod tests {
         );
         assert!(instant("invalid").is_err());
     }
+}
+pub(crate) async fn read_resource(app: &App, id: i32, kind: &str) -> Result<Response> {
+    let (_, sql) = queries::RESOURCES
+        .iter()
+        .find(|(k, _)| *k == kind)
+        .ok_or(MISSING)?;
+    pin_data(app, id, kind, sql).await
 }

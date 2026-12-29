@@ -22,6 +22,17 @@ mod account;
 mod browse;
 mod chat;
 mod connections;
+mod dashboard;
+mod discussion;
+mod editor;
+mod embed;
+mod guides;
+mod locale;
+mod market;
+mod profile;
+mod publisher;
+mod special;
+pub(crate) use search::cards;
 mod search;
 pub use search::{filtered_ids, search_ids};
 
@@ -32,7 +43,7 @@ const BAD: StatusCode = StatusCode::BAD_REQUEST;
 const MISSING: StatusCode = StatusCode::NOT_FOUND;
 
 pub fn routes() -> Router<App> {
-    Router::new()
+    let pages = Router::new()
         .route("/", get(home))
         .route("/api/users/{id}", get(connections::user))
         .route("/api/users/{id}/following", get(connections::following))
@@ -78,15 +89,21 @@ pub fn routes() -> Router<App> {
         .route("/favicon.ico", get(logo))
         .route("/assets/logo.svg", get(logo))
         .merge(browse::routes())
-        .layer(axum::middleware::map_response(
-            |mut response: Response| async move {
-                response
-                    .headers_mut()
-                    .entry(header::CACHE_CONTROL)
-                    .or_insert(axum::http::HeaderValue::from_static("private, no-store"));
-                response
-            },
-        ))
+        .merge(dashboard::routes())
+        .merge(embed::routes())
+        .merge(special::routes())
+        .merge(profile::routes())
+        .merge(guides::routes())
+        .merge(publisher::routes());
+    locale::routes(pages).layer(axum::middleware::map_response(
+        |mut response: Response| async move {
+            response
+                .headers_mut()
+                .entry(header::CACHE_CONTROL)
+                .or_insert(axum::http::HeaderValue::from_static("private, no-store"));
+            response
+        },
+    ))
 }
 
 fn asset(mime: &'static str, content: &'static str) -> Response {
@@ -203,16 +220,17 @@ fn day(p: &Value, tz: Tz) -> Option<NaiveDate> {
     })
 }
 fn doc(title: &str, query: &str, body: &str) -> Html<String> {
-    let (title, query) = (esc(title), esc(query));
+    let (title, query) = (locale::title(title), esc(query));
+    let languages = locale::selector();
     let year = Utc::now().format("%Y").to_string();
-    Html(format!(
+    locale::render(format!(
         r##"<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{title} · Chronopin</title><link rel="icon" href="/assets/logo.svg"><link rel="stylesheet" href="/assets/chronopin.css"><script defer src="/assets/timeline.js"></script></head><body>
 <a class="skip" href="#content">Skip to content</a>
 <header data-navbar><a href="/" class="brand" aria-label="Chronopin"><img width="31" height="31" src="/assets/logo.svg" alt=""><b>Chronopin</b></a>
 <form action="/search" role="search"><input name="q" type="search" maxlength="500" placeholder="Search" aria-label="Search pins" value="{query}"><button aria-label="Search"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="M15 15l6 6"/></svg></button></form>
 <nav><a href="/">Timeline</a><a href="/map">Map</a><a href="/profile">Account</a></nav>
-<details class="menu"><summary aria-label="Menu">☰</summary><nav><a href="/">Timeline</a><a href="/map">Map</a><a href="/tags">All tags</a><a href="/companies">All companies</a><a href="/people">People</a><a href="/profile">My profile</a><a href="/on-this-day">On this day</a><a href="/forecasts">Forecasts</a><a href="/predictions">Predictions</a><a href="/construction">Construction</a><a href="/search-guide">Search guide</a><button id="theme">Change theme</button></nav></details></header>
-<main id="content">{body}</main><footer>© {year} Chronopin <a href="/about">About</a><a href="/privacy">Privacy policy</a><a href="/terms">Terms of use</a><a href="/contact">Contact</a><a href="/search-guide">Search guide</a></footer></body></html>"##
+<details class="menu"><summary aria-label="Menu">☰</summary><nav><a href="/">Timeline</a><a href="/map">Map</a><a href="/tags">All tags</a><a href="/companies">All companies</a><a href="/people">People</a><a href="/profile">My profile</a><a href="/on-this-day">On this day</a><a href="/forecasts">Forecasts</a><a href="/predictions">Predictions</a><a href="/construction">Construction</a><a href="/restaurants">Restaurants</a><a href="/activities">Activities</a><a href="/trades">Trades</a><a href="/notifications">Notifications</a><a href="/create">Create</a><a href="/search-guide">Search guide</a>{languages}<button id="theme">Change theme</button></nav></details></header>
+<main id="content">{body}</main><footer>© {year} Chronopin <a href="/about">About</a><a href="/embed">Embed</a><a href="/advertise">Advertise</a><a href="/premium">Premium</a><a href="/heavy-use">Heavy use</a><a href="/privacy">Privacy policy</a><a href="/terms">Terms of use</a><a href="/contact">Contact</a><a href="/search-guide">Search guide</a></footer></body></html>"##
     ))
 }
 
@@ -443,6 +461,9 @@ fn paging(rel: &str, url: &str, label: &str) -> String {
     )
 }
 async fn timeline_html(app: &App, mut params: Params, tz: Tz, viewer: i32) -> Result<String> {
+    if let Some(lang) = locale::current() {
+        params.insert("lang".into(), lang.into());
+    }
     if let Some(id) = params.get("pin").and_then(|v| v.parse::<i32>().ok()) {
         let pin = timeline::detail_for(app, id, viewer, None).await?;
         params.insert("around".into(), field(&pin, "utcStartDateTime").to_string());
@@ -507,7 +528,7 @@ async fn fragment(
     Query(params): Query<Params>,
     headers: HeaderMap,
 ) -> Result<Html<String>> {
-    Ok(Html(
+    Ok(locale::render(
         timeline_html(
             &app,
             params,
@@ -530,7 +551,7 @@ async fn pin(
     headers: HeaderMap,
 ) -> Result<Response> {
     let viewer = crate::auth::viewer(&app, &headers).await?;
-    let p = timeline::detail_for(&app, n, viewer, None).await?;
+    let p = timeline::detail_for(&app, n, viewer, locale::current()).await?;
     if p["id"].is_null() {
         return Err(MISSING);
     }
@@ -538,13 +559,23 @@ async fn pin(
     if canonical != format!("/pin/{n}/{s}").trim_end_matches('/') {
         return Ok(Redirect::permanent(&canonical).into_response());
     }
+    let ((admin, discussion), controls) = tokio::try_join!(
+        discussion::load(&app, n, viewer),
+        connections::pin_controls(&app, viewer, &p)
+    )?;
+    let mut links = String::new();
+    if viewer > 0 {
+        let _ = write!(links, r#"<a href="/respond/{n}">Respond</a>"#);
+        if admin || id(&p["user"]) == i64::from(viewer) {
+            let _ = write!(links, r#"<a href="/update/{n}">Edit</a>"#);
+        }
+    }
     Ok(doc(
         field(&p, "title"),
         "",
         &format!(
-            r#"<div class="detail"><a href="/?pin={n}">← Timeline</a>{}{}</div>"#,
+            r#"<div class="detail"><nav><a href="/?pin={n}">← Timeline</a>{links}</nav>{}{controls}{discussion}</div>"#,
             card(&p, zone(&headers), true),
-            connections::pin_controls(&app, viewer, &p).await?
         ),
     )
     .into_response())

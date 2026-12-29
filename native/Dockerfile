@@ -14,6 +14,7 @@ WORKDIR /srv
 COPY --from=builder /work/target/release/chronopin /usr/local/bin/
 COPY --from=builder /work/target/release/jobs /usr/local/bin/
 COPY scripts/db/schema/ scripts/db/schema/
+COPY scripts/industry/*.json scripts/industry/
 COPY src/server/data/*.json src/server/data/
 ENV CHRONOPIN_ROOT=/srv BIND=0.0.0.0:3080
 USER 65532:65532
