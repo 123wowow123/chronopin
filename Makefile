@@ -1,4 +1,4 @@
-.PHONY: build test image benchmark smoke check-source
+.PHONY: build test image benchmark browser smoke check-source
 build:
 	cargo build --manifest-path native/Cargo.toml --locked --release --bins
 
@@ -11,6 +11,10 @@ test: check-source
 image: check-source
 	docker build -f native/Dockerfile -t chronopin-native:local .
 	docker run --rm --network none chronopin-native:local sh -ec 'test -x /usr/local/bin/chronopin && test -x /usr/local/bin/jobs && ! command -v node && ! command -v npm'
+
+browser:
+	RUN_BROWSER_BENCH=1 sh native/tests/image.sh
+
 
 smoke:
 	sh native/tests/image.sh
