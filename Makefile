@@ -14,3 +14,14 @@ image:
 
 benchmark:
 	sh native/bench/run.sh
+
+.PHONY: archive
+archive:
+	mkdir -p .scrape
+	git archive --format=tar.gz --output=.scrape/chronopin-native.tar.gz HEAD \
+		native Docker/postgis scripts/db/schema 'src/server/data/*.json' \
+		'scripts/industry/*.json' 'scripts/people/data/*.json' public Makefile README.md LICENSE \
+		'scripts/products/*.json' 'scripts/restaurants/*.json' 'scripts/music/*.json' \
+		'docs/okf/*.md' docs/restaurant-china-guides.json docs/datacenter-stats-research-2026-10-21.json \
+		scripts/backup/aphelion.json scripts/backup/equinox.json scripts/backup/perihelion.json \
+		scripts/backup/religiousDays.json scripts/backup/solstice.json
