@@ -90,3 +90,45 @@ fn edit_and_preview() {
             .collect::<String>()
     );
 }
+
+#[test]
+#[ignore = "requires a local Chrome binary, set CHROME_BIN"]
+fn chat_inbox_and_conversations() {
+    let dir = std::env::temp_dir().join(format!("chronopin-chat-browser-{}", std::process::id()));
+    fs::create_dir(&dir).unwrap();
+    let mut url = url::Url::from_file_path(
+        std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/pages_browser/chat.html"),
+    )
+    .unwrap();
+    for query in [None, Some("inbox"), Some("before=4")] {
+        url.set_query(query);
+        let output =
+            Command::new(std::env::var("CHROME_BIN").unwrap_or_else(|_| "google-chrome".into()))
+                .args([
+                    "--headless",
+                    "--disable-extensions",
+                    "--disable-background-networking",
+                    "--disable-component-update",
+                    "--no-first-run",
+                    "--disable-sync",
+                    "--disable-default-apps",
+                    "--virtual-time-budget=5000",
+                    "--dump-dom",
+                ])
+                .arg(format!("--user-data-dir={}", dir.display()))
+                .arg(url.as_str())
+                .output()
+                .unwrap();
+        let dom = String::from_utf8_lossy(&output.stdout);
+        let result = dom
+            .split_once("<title>")
+            .and_then(|(_, t)| t.split_once("</title>"))
+            .map(|(s, _)| s)
+            .unwrap_or("page did not load");
+        if !output.status.success() || result != "PASS" {
+            let _ = fs::remove_dir_all(&dir);
+            panic!("Chat {query:?}: {result}");
+        }
+    }
+    fs::remove_dir_all(dir).unwrap();
+}

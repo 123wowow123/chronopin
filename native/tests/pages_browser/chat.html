@@ -1,0 +1,62 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' file:">
+<title>Offline chat test</title>
+<div id="chat-pagination"></div>
+<div id="conversation" data-user="2">
+  <div id="chat-list"></div>
+  <form id="compose"><div id="reply-preview" hidden><span></span><button type="button">Cancel</button></div>
+    <textarea>Draft</textarea><input type="file"><button type="submit">Send</button>
+  </form><output></output>
+</div>
+<script>
+const pagePath=s=>s, find=s=>document.querySelector(s), calls=[];
+const incoming={id:3,senderId:2,body:'<img src=x>',images:[],unsent:false};
+let view={with:{id:2,userName:'@peer'},messages:[{id:1,senderId:1,body:'Hi',images:[]}],hasMore:true};
+if(location.search==='?inbox'){
+  find('#conversation').id='chat-inbox';
+  find('#chat-inbox').replaceChildren();
+  view={unreadCount:1,conversations:[{other:view.with,unread:true,lastMessage:incoming}]};
+}
+let stream;
+window.EventSource=class extends EventTarget {constructor(){super();stream=this;}close(){}};
+window.fetch=async(url,o)=>{calls.push([url,o.method]);return {ok:true,json:async()=>view};};
+</script>
+<script src="../../static/chat.js"></script>
+<script>
+(async()=>{
+  const wait=()=>new Promise(r=>setTimeout(r,10));
+  function check(ok,name){if(!ok)throw Error(name);}
+  const send=async data=>{stream.dispatchEvent(new MessageEvent('dm',{data:JSON.stringify(data)}));await wait();};
+  if(find('#chat-inbox')){
+    await send({kind:'message',message:incoming});
+    check(find('h2').textContent.includes('1 unread')&&!find('img'),'inbox unread');
+    view.unreadCount=0;
+    view.conversations[0].unread=false;
+    incoming.unsent=true;
+    await send({kind:'update',message:incoming});
+    check(find('p').textContent==='Message removed'&&!find('article').textContent.includes('Unread'),'inbox unsend');
+    check(calls.every(([url,method])=>url==='/api/messages'&&!method),'inbox write');
+    document.title='PASS';
+    return;
+  }
+  const transfer=new DataTransfer();
+  transfer.items.add(new File(['draft'],'photo.jpg'));
+  find('input').files=transfer.files;
+  view.messages.push(incoming);
+  await send({kind:'message',with:view.with,message:incoming});
+  check(find('#chat-list').textContent.includes('<img src=x>')&&!find('img'),'unsafe body');
+  find('article:last-child [data-action=Reply]').click();
+  view.otherLastReadMessageId=1;
+  await send({kind:'read',userId:2});
+  check(find('small')?.textContent.trim()==='Read','receipt');
+  incoming.unsent=true;
+  await send({kind:'update',with:view.with,message:incoming});
+  check(find('article:last-child p').textContent==='Message removed'&&find('#reply-preview span').textContent==='Message removed','unsend');
+  check(find('textarea').value==='Draft'&&find('input').files[0].name==='photo.jpg','draft');
+  check(find('#chat-pagination a').href.includes('before=1'),'older messages');
+  check(!calls.some(([url,method])=>method&&!url.endsWith('/read')),'unexpected write');
+  if(location.search.includes('before=')) check(calls.every(([url])=>url.includes('before=4')),'older page read');
+  document.title='PASS';
+})().catch(err=>document.title=String(err));
+</script>

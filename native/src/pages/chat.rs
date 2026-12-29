@@ -57,6 +57,7 @@ pub(super) async fn page(
             let rows = data["messages"]
                 .as_array()
                 .ok_or(StatusCode::INTERNAL_SERVER_ERROR)?;
+            html.push_str(r#"<span id="chat-pagination">"#);
             if data["hasMore"] == true
                 && let Some(first) = rows.first()
             {
@@ -65,7 +66,11 @@ pub(super) async fn page(
                     first["id"]
                 ));
             }
-            html.push_str(&format!(r#"<div id="conversation" data-user="{other}">"#));
+            let images = image_url(&json!({"thumbName":"message/"})).unwrap_or_default();
+            html.push_str(&format!(
+                r#"</span><div id="conversation" data-user="{other}" data-images="{}"><div id="chat-list" aria-live="polite">"#,
+                esc(&images)
+            ));
             for msg in rows {
                 let mine = msg["senderId"] == id;
                 let author = if mine { "You" } else { &name };
@@ -93,9 +98,17 @@ pub(super) async fn page(
                         msg["id"]
                     ));
                 }
+                if mine
+                    && msg["unsent"] == false
+                    && let (Some(mid), Some(read)) =
+                        (msg["id"].as_i64(), data["otherLastReadMessageId"].as_i64())
+                    && mid <= read
+                {
+                    html.push_str("<small> Read</small>");
+                }
                 html.push_str("</article>");
             }
-            html.push_str(r#"<form method="post" id="compose"><div hidden id="reply-preview"><span></span><button type="button">Cancel reply</button></div><label>New message<textarea rows="3" maxlength="4000"></textarea></label><label>Attach up to 10 photos<input type="file" accept="image/*" multiple></label><button type="submit">Send</button></form><output role="status"></output></div><script src="/assets/chat.js" defer></script>"#);
+            html.push_str(r#"</div><form method="post" id="compose"><div hidden id="reply-preview"><span></span><button type="button">Cancel reply</button></div><label>New message<textarea rows="3" maxlength="4000"></textarea></label><label>Attach up to 10 photos<input type="file" accept="image/*" multiple></label><button type="submit">Send</button></form><output role="status"></output></div><script src="/assets/chat.js" defer></script>"#);
         }
     } else {
         html.push_str(r#"<form action="/messages"><label>Find a person<input type="search" required name="q" maxlength="80" placeholder="@handle"></label><button>Search</button></form>"#);
@@ -114,7 +127,10 @@ pub(super) async fn page(
             }
         }
         let data = inbox_data(&app, id, &q).await?;
-        html.push_str(&format!("<h2>Inbox · {} unread</h2>", data["unreadCount"]));
+        html.push_str(&format!(
+            r#"<div id="chat-inbox" aria-live="polite"><h2>Inbox · {} unread</h2>"#,
+            data["unreadCount"]
+        ));
         if data["conversations"] == json!([]) {
             html.push_str("<p>No messages yet.</p>");
         }
@@ -131,6 +147,7 @@ pub(super) async fn page(
                 preview(&c["lastMessage"])
             ));
         }
+        html.push_str(r#"</div><script src="/assets/chat.js" defer></script>"#);
     }
     html.push_str("</section>");
     Ok((
