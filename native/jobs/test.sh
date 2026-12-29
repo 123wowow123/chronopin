@@ -721,4 +721,5 @@ SCRIPT
 . native/jobs/test-company-data.sh
 . native/jobs/test-ads.sh
 . native/jobs/test-daily.sh
+. native/jobs/test-commands.sh
 echo 'Rust job integration checks passed'
