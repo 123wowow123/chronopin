@@ -4,6 +4,8 @@ use super::*;
 // separate so an edit never silently turns them into authored categories.
 pub(super) const LOAD: &str = r#"SELECT row_to_json(item),item."userId"=$2 OR EXISTS(SELECT FROM "User" WHERE id=$2 AND role='admin' AND "utcDeletedDateTime" IS NULL)
     FROM (SELECT p.id,p."userId",p.title,p."utcStartDateTime",p."utcEndDateTime",p."allDay",p."allDayStated",p."sourceUrl",p.address,p.description,p."longFormSummary",
+            ST_Y(p.location::geometry) AS latitude,ST_X(p.location::geometry) AS longitude,
+            (SELECT json_build_object('label',f.label,'estimated',f.estimated,'sourceUrl',f."sourceUrl",'points',f.points) FROM "PinFlightPath" f WHERE f."pinId"=p.id) AS "flightPath",
             p.tip,p.price,p."priceCurrency",p."priceLowerBound",p."priceUpperBound",p."dateConfidence",p."dateConfidenceReasoning",p."originalStartDate",p."delayReasoning",
             p."episodeCount",p."episodeStatus",p."companyId",p."parentId",p.subthread,
         (SELECT string_agg(t.name::text,', ' ORDER BY t.id) FROM "PinTag" t WHERE t."pinId"=p.id AND t.kind='category' AND t.source='user') AS categories,
@@ -68,6 +70,34 @@ fn fieldset(kind: &str, v: &Value) -> String {
     }
     out.push_str(r#"<button type="button" data-remove>Remove</button></fieldset>"#);
     out
+}
+pub(super) fn geo(p: &Value) -> String {
+    let path = &p["flightPath"];
+    let checked = if path["estimated"] == false {
+        ""
+    } else {
+        " checked"
+    };
+    format!(
+        r#"<details class="pin-location"><summary>Map location and track</summary>
+ <div class="coordinate-pair"><label>Latitude<input type="number" step="any" name="latitude" min="-90" max="90" value="{}"></label>
+ <label>Longitude<input type="number" step="any" name="longitude" min="-180" max="180" value="{}"></label></div>
+ <div class="editor-actions"><button type="button" data-geolocate>Use my location</button><button type="button" data-clear-point>Clear location</button></div>
+ <div class="edit-map" aria-label="Choose a location"></div>
+ <p data-geo-help aria-live="polite">Select a point on the map or enter coordinates.</p>
+ <details data-track data-points="{}"><summary>Flight or storm track</summary>
+ <div class="editor-actions"><button type="button" data-draw aria-pressed="false">Draw track</button><button type="button" data-undo>Undo point</button><button type="button" data-clear-track>Clear track</button></div>
+ <p data-length></p><label>Track label<input data-track-label maxlength="200" value="{}"></label>
+ <label>Track source<input data-track-url type="url" maxlength="500" value="{}"></label>
+ <label><input type="checkbox" data-estimated{checked}> Estimated track</label></details></details>"#,
+        scalar(&p["latitude"]),
+        scalar(&p["longitude"]),
+        esc(&path["points"]
+            .as_array()
+            .map_or_else(|| "[]".into(), |a| json!(a).to_string())),
+        scalar(&path["label"]),
+        scalar(&path["sourceUrl"])
+    )
 }
 pub(super) fn advanced(p: &Value, tz: Tz, reply: bool) -> String {
     let mut out = format!(

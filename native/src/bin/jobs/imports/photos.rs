@@ -3,7 +3,7 @@ use sha2::{Digest, Sha256};
 use std::io::Cursor;
 #[path = "../../../media/remote.rs"]
 #[allow(dead_code)]
-pub(super) mod remote;
+pub(crate) mod remote;
 
 fn source(root: &Path, entry: &Value) -> Result<PathBuf> {
     let filename = entry["file"].as_str().ok_or("Missing file")?;
@@ -13,7 +13,7 @@ fn source(root: &Path, entry: &Value) -> Result<PathBuf> {
     }
     Ok(path)
 }
-fn normalize(bytes: Vec<u8>, kind: &str, whole: bool) -> Result<Vec<u8>> {
+pub(crate) fn normalize(bytes: Vec<u8>, kind: &str, whole: bool) -> Result<Vec<u8>> {
     let image = media::decode(bytes)?;
     if image.width() < 120 || image.height() < 120 {
         return Err("Image is too small".into());
@@ -23,7 +23,13 @@ fn normalize(bytes: Vec<u8>, kind: &str, whole: bool) -> Result<Vec<u8>> {
         tile(image, whole).write_to(&mut out, image::ImageFormat::WebP)?;
     } else {
         let resized = if kind == "person" {
-            image.resize_to_fill(480, 480, image::imageops::FilterType::Lanczos3)
+            if image.height() > image.width() {
+                image
+                    .crop_imm(0, 0, image.width(), image.width())
+                    .resize_exact(480, 480, image::imageops::FilterType::Lanczos3)
+            } else {
+                image.resize_to_fill(480, 480, image::imageops::FilterType::Lanczos3)
+            }
         } else {
             image.thumbnail(800, 800)
         };
@@ -53,6 +59,10 @@ fn image_source(row: &Value) -> Result<Option<&str>> {
     Ok(Some(link(row, "imageSource")?))
 }
 
+pub(crate) async fn save_outcome(tx: &Transaction<'_>, pin: i32, row: &Value) -> Result<()> {
+    tx.execute(r#"INSERT INTO "PinOutcomePhoto" ("pinId",label,person,kind,"imageUrl","imageSource","authorName","authorUrl") SELECT $1,label,person,kind,"imageUrl","imageSource","authorName","authorUrl" FROM jsonb_populate_record(NULL::"PinOutcomePhoto",$2) ON CONFLICT ("pinId",label) DO UPDATE SET person=excluded.person,kind=excluded.kind,"imageUrl"=excluded."imageUrl","authorName"=excluded."authorName","authorUrl"=excluded."authorUrl","imageSource"=coalesce(excluded."imageSource", CASE WHEN "PinOutcomePhoto"."imageUrl"=excluded."imageUrl" THEN "PinOutcomePhoto"."imageSource" END)"#,&[&pin,row]).await?;
+    Ok(())
+}
 pub(super) async fn run(db: &mut Client, cmd: &str, f: &Flags, apply: bool) -> Result<()> {
     let data = read(Path::new(f.get("file").ok_or("Specify --file")?))?;
     let competitor = cmd == "products:picture-upload";
@@ -133,7 +143,7 @@ pub(super) async fn run(db: &mut Client, cmd: &str, f: &Flags, apply: bool) -> R
         } else {
             locked(&tx, pin).await?;
             for row in &out {
-                tx.execute(r#"INSERT INTO "PinOutcomePhoto" ("pinId",label,person,kind,"imageUrl","imageSource","authorName","authorUrl") SELECT $1,label,person,kind,"imageUrl","imageSource","authorName","authorUrl" FROM jsonb_populate_record(NULL::"PinOutcomePhoto",$2) ON CONFLICT ("pinId",label) DO UPDATE SET person=excluded.person,kind=excluded.kind,"imageUrl"=excluded."imageUrl","authorName"=excluded."authorName","authorUrl"=excluded."authorUrl","imageSource"=coalesce(excluded."imageSource", CASE WHEN "PinOutcomePhoto"."imageUrl"=excluded."imageUrl" THEN "PinOutcomePhoto"."imageSource" END)"#,&[&pin,row]).await?;
+                save_outcome(&tx, pin, row).await?;
             }
         }
         tx.commit().await?;

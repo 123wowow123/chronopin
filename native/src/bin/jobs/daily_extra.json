@@ -1,0 +1,1441 @@
+[
+  {
+    "name": "google_trends",
+    "description": "Google Trends' daily trending searches across geographies, scored for whether the news behind each term points at a dated event, with coveredByPin when a pin already has it. About 3% of terms are pinnable events; most are same-day sport, lotteries or names. Set includeNoise to see everything.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "geos": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Two-letter country codes; default ten large markets"
+        },
+        "includeNoise": {
+          "type": "boolean"
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "prediction_markets",
+    "description": "What Kalshi and Polymarket are betting on: interesting is top high-volume and noteworthy events being predicted across politics, technology, space, economics, championships and culture; thisWeek is events resolving in the next `days` (default 7); newlyListed is events listed since the last run resolving later. Each candidate has its odds, dollars traded, close time, and coveredByPin when an existing pin cites the market. Includes monthly Brent and WTI commodity contracts. Use these to create predicted pins (tagged 'Predicted', dateConfidence 'estimated' at predicted event start, odds and volume quoted, and threaded to parent pins via parentId where available). Reads about 50 pages, so call it once a run.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "days": {
+          "type": "integer",
+          "description": "Window in days, 1-14"
+        },
+        "limit": {
+          "type": "integer",
+          "description": "At most this many per list, default 30"
+        },
+        "minVolume": {
+          "type": "integer",
+          "description": "Dollars traded, default 10000"
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "oil_commodity_markets",
+    "description": "Scrapes prediction markets (Kalshi, Polymarket) for Brent and WTI crude oil commodity prices every month. Returns monthly forecasts and settlements: creates predicted pins (tagged 'Predicted', dateConfidence 'estimated' at month-end settlement), threads each month to the preceding month's pin (parentId), and after price realization updates with the realized final value and reasoning explaining why the prediction was missed or on point. Set apply: true to save pins and thread connections.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "apply": {
+          "type": "boolean",
+          "description": "When true, applies pin creations, threading and realization updates"
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "prediction_accuracy",
+    "description": "Updates the track record shown on /predictions: records the odds each Predicted pin's Kalshi/Polymarket markets gave (once, when first seen) and marks the markets that have closed as settled. Run once in predictionMarkets after creating pins. Set apply: true to write; otherwise reports what it would do. Set historical: true instead to score markets that settled before they were recorded, on their price 7 days before closing (a one-off backfill, slow: reads price history).",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "apply": {
+          "type": "boolean"
+        },
+        "historical": {
+          "type": "boolean"
+        },
+        "limit": {
+          "type": "integer",
+          "description": "Predicted pins to read, default 2000, at most 10000"
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "duplicate_pairs",
+    "description": "Return pending pairs of possible duplicate pins with source evidence. Use decide_duplicate to review a pair.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "limit": {
+          "type": "integer",
+          "description": "Number of pairs in a batch"
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "decide_duplicate",
+    "description": "Decides one suggested pair from duplicate_pairs. 'same' confirms it: only when both pins are the very same event on the same occasion (the newer pin's links go to the older one, which can move its date, and threads are tidied). 'different' rejects it: another edition, variant, mission, episode, branch, tour date, milestone or announcement-versus-release. 'unsure' leaves it for a person. reasoning says what in the two pins or their sources decides it; open the sources when the pins alone do not.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "pinId": {
+          "type": "integer",
+          "description": "First pin id"
+        },
+        "otherPinId": {
+          "type": "integer",
+          "description": "Second pin id"
+        },
+        "decision": {
+          "type": "string",
+          "enum": [
+            "same",
+            "different",
+            "unsure"
+          ]
+        },
+        "reasoning": {
+          "type": "string",
+          "description": "What makes them one event or two"
+        }
+      },
+      "required": [
+        "pinId",
+        "otherPinId",
+        "decision",
+        "reasoning"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "predicted_date_checks",
+    "description": "Estimated-date market pins whose date needs another look, each with its live odds: reason 'missed' (the pin's day passed, the market is still open), 'resolved' (the market closed or settled, the date is still an estimate and production does not already have it confirmed), 'odds' (open market, date still ahead, the title quotes a percentage not refreshed for 12 hours: refresh the title, odds bullet and description, move the date only if the likeliest window moved) or 'ladder' (an open 'when will it happen' market whose likeliest window may have moved). Missed dates first, then ladders, then resolved (found is the total; limit cuts the list). Run once in predictionMarkets and work every pin returned, as daily-jobs.md#predicted-dates says: update_pin with the new utcStartDateTime (the end of the likeliest window, not the last priced line), a dated odds bullet, description and dateConfidenceReasoning, the title when it quotes odds or a date, and for a missed date moved later originalStartDate (only if empty: the first date missed) with delayReasoning starting 'Estimated:'. Also look at each pin's picture and replace one whose words or version number disagree with the title. Reads the local database: match the production pin by sourceUrl before editing.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "limit": {
+          "type": "integer",
+          "description": "At most this many pins, default 25, at most 60"
+        },
+        "exclude": {
+          "type": "array",
+          "items": {
+            "type": "integer"
+          },
+          "description": "Pin ids already checked"
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "predicted_pins",
+    "description": "Predicted pins (market-predicted events and pins tagged 'Predicted'): unthreaded pins first, curators' pins (editable) first, each with its current parentId, company, author, and candidate earlier pins/threads to join if available. Also rethreads duplicate pins marked as same event so that duplicate pins do not appear on threads (detaches duplicate pins with parentId: null, and re-parents child pins to the canonical pin). For each pin, check candidate pins (or run find_pins) for an earlier event in its story, series or franchise (the previous flight, the previous election, the earlier model release, the earlier tournament). If an earlier pin is available, attach the pin to the parent pin with update_pin ({ parentId }), or mark it for revisiting with mark_revisit if by a non-curator.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "limit": {
+          "type": "integer",
+          "description": "At most this many pins, default 20, at most 50"
+        },
+        "unthreadedOnly": {
+          "type": "boolean",
+          "description": "Only pins without a parent (default true)"
+        },
+        "exclude": {
+          "type": "array",
+          "items": {
+            "type": "integer"
+          },
+          "description": "Pin ids already checked"
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "product_candidates",
+    "description": "Products grouped by shelf, including missing or stale blurbs.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "staleDays": {
+          "type": "integer",
+          "description": "Lines older than this many days are stale, default 21"
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "save_product_blurb",
+    "description": "Saves a product's why-it-is-good line (at most 220 characters, one or two sentences) and, when a source publishes one, its rating, for the /products page. State a rank, award, score or feature only when a page you opened says so, and give that page as sourceUrl. rating is a reviewer's score or a retailer's average stars on its own scale, with the source's name and the page it is on; leave it out when there is none. Only a product product_candidates lists may be saved. Counts as an update.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "pinId": {
+          "type": "integer",
+          "description": "Pin id"
+        },
+        "blurb": {
+          "type": "string",
+          "description": "Why the product is good, 220 characters at most"
+        },
+        "sourceUrl": {
+          "type": "string",
+          "description": "The page backing the line"
+        },
+        "rating": {
+          "type": "object",
+          "properties": {
+            "score": {
+              "type": "number"
+            },
+            "max": {
+              "type": "number"
+            },
+            "source": {
+              "type": "string"
+            },
+            "url": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "score",
+            "max",
+            "source"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "pinId",
+        "blurb"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "restaurant_regions",
+    "description": "Restaurant landing pages (/restaurants/<slug>) needing new-pin refresh or replenishment toward at least 35 distinct restaurants per tab in China (12 elsewhere). Returns new opening pins since the last completed run, current counts and needed counts for upcoming (Coming soon), new (Just opened, confirmed within 90 days), top (live curated selections), and discounts (Specials: distinct restaurants with active or upcoming verified offers), plus content check dates. Research all four undersupplied tabs using operator announcements, local reporting, branch menus and promotions. Save menus, details and tiles through /api/admin/restaurant-content and offers through /api/admin/restaurant-specials; verify the guide and pin after saving. Never invent dates, ratings, dishes or offers to reach the target; document sources checked and remaining gaps. Empty means all tabs meet the target and no new opening pins need review.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {},
+      "required": [],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "review_research_gaps",
+    "description": "Review research queue: existing rubrics below three reviews (one for taste), undated non-MICHELIN extracts, and released pins in Gaming, Movie, TV, Music, Computing or Fashion without critic reviews. Categories also contain awards, concerts and business: skip those, never manufacture product reviews. The `construction` list is the exception: development pins (In Progress/Completed, nearing completion first) with fewer than three critic reviews, researched as reaction excerpts from local news and saved to PinCriticReview. Research the exact work, model, variant or restaurant branch. Return skip pinIds already checked this run to move through the queue. Dates must be explicit publication days, never modified dates, review/check dates, URL guesses or placeholder year 0001. Pages genuinely undated remain null; directories and shops stay off the graph.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "limit": {
+          "type": "integer",
+          "description": "Per queue, default 5, at most 20"
+        },
+        "skip": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "description": "Pin id already researched this run"
+          }
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "save_researched_reviews",
+    "description": "Merge verified reviews into an existing rubric, or create/extend PinCriticReview. Uses native pin APIs locally and in production, resolves production ids by unique sourceUrl, preserves author, rubric axes and existing reviews, refuses hand rows, and reads back to verify. Each source must be an opened HTTPS page with exact title, verbatim quote <=300 characters, explicit publishedDate (YYYY-MM-DD or empty when genuinely unpublished), and sentiment from reviewRubric (-1..1). Supply a basis explaining exact product matching, sources checked and any gaps. Up to 6 reviews for rubrics or 8 for critics. Retain source evidence in references/source wikis and synchronize replay catalogs before reporting completion.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "table": {
+          "type": "string",
+          "description": "One of the nine review table names, e.g. PinCriticReview or PinCarPerf"
+        },
+        "pinId": {
+          "type": "integer",
+          "description": "Local pin id"
+        },
+        "basis": {
+          "type": "string",
+          "description": "Research basis, at most 1000 characters"
+        },
+        "reviews": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "url": {
+                "type": "string",
+                "description": "Opened HTTPS review"
+              },
+              "title": {
+                "type": "string",
+                "description": "Exact article title"
+              },
+              "publishedDate": {
+                "type": "string",
+                "description": "Explicit publication day or empty"
+              },
+              "quote": {
+                "type": "string",
+                "description": "Verbatim extract, at most 300 characters"
+              },
+              "sentiment": {
+                "type": "number",
+                "description": "-1 to 1 from reviewRubric"
+              }
+            },
+            "required": [
+              "url",
+              "title",
+              "publishedDate",
+              "quote",
+              "sentiment"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "table",
+        "pinId",
+        "basis",
+        "reviews"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "model_scores",
+    "description": "The AI model pins whose model OpenRouter prices but LMArena has not scored yet (`awaiting`, longest first, with the model's price and how many days its pin has waited), and the pins whose model the arena has scored and that sit on its year's cost/quality frontier without the 'Frontier Model' tag (`needsFrontierTag`, with the pin's own `userTags`). Both sources are read fresh. The chart on each pin picks up a new score by itself; the tag does not. Add the tag to each `needsFrontierTag` pin with update_pin, sending `tags` as its `userTags` plus 'Frontier Model'. Reads the arena's leaderboard (a few pages), so call it once a run.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {},
+      "required": [],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "product_lifecycle_sync",
+    "description": "The productLifecycle task's only call. Tags every goods pin (a productName on a /products shelf, or tagged Automotive or Product; not restaurants, films or events) Announced, and Released once its start date has come, taking Released off a pin still to launch. Runs on this database and, when the run writes to production, on production. Returns, for each side, goods (pins checked), tagged (tags added) and untagged (Released taken off). Mechanical: nothing to review.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {},
+      "required": [],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "steam_players_sync",
+    "description": "The steamPlayers task's only call. Attaches the Steam player chart to Gaming pins posted in the last `days` (default 14) that link a Steam page and chart nothing, on this database and, when the run writes to production, on production. Returns, for each side, checked, attached (pin and app names), review (links left out, and ones kept although the pin title does not name the app) and failed. Read the attached and review lists; a chart of the wrong game is removed with DELETE /api/pins/:id/players.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "days": {
+          "type": "integer",
+          "description": "Look at pins posted this many days back, default 14"
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "market_impact_candidates",
+    "description": "Pins starting from `daysBack` days ago to `daysAhead` days ahead (default 3 and 14) that have no market-impact score yet, listed company/ticker pins first, biggest companies first. Each has title, description, start, company, marketCap, tickers and sourceUrl. For each one with a real market angle research the page, then save_market_impact; a pin with none (a restaurant, a game trailer) goes in `skip`, never scored 1 just to clear it. `remaining` is how many more wait. At most `limit` (default 10, at most 30).",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "limit": {
+          "type": "integer",
+          "description": "At most this many, default 10"
+        },
+        "daysBack": {
+          "type": "integer",
+          "description": "Default 3"
+        },
+        "daysAhead": {
+          "type": "integer",
+          "description": "Default 14"
+        },
+        "skip": {
+          "type": "array",
+          "items": {
+            "type": "integer"
+          },
+          "description": "Pin ids judged to have no market angle this run"
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "save_market_impact",
+    "description": "Scores how far a pin's information can move markets. weight 1-10: 1-2 negligible, 3-4 sector news, 5-6 notable for one company or commodity, 7-8 a major mover (a mega-cap's earnings, a central-bank decision, a big regulatory or court ruling, an OPEC move), 9-10 a market-wide shock. Only 3+ lead the timeline and show the icon. `reason` (required, at most 500 characters) is the mechanism in one or two sentences, from a page you opened, never a guess; `assets` (optional, at most 200) names what moves ('NVDA, SOXX, 10Y yield'). Saved here, and on production when the run writes there (matched by sourceUrl).",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "pinId": {
+          "type": "integer",
+          "description": "Pin id"
+        },
+        "weight": {
+          "type": "integer",
+          "description": "1-10"
+        },
+        "reason": {
+          "type": "string",
+          "description": "Why it can move markets"
+        },
+        "assets": {
+          "type": "string",
+          "description": "What moves"
+        }
+      },
+      "required": [
+        "pinId",
+        "weight",
+        "reason"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "forecast_candidates",
+    "description": "Open Polymarket/Kalshi predicted pins that have no Chronopin prediction yet, or one older than `staleDays` (default 3), unreviewed first, soonest event first. Read from production, with production ids, when the run writes there. For each: read the market, research the underlying question, run find_pins / get_pin on related pins on the site (earlier instalments of the series, the company's recent pins, data-series pins), then save_pin_forecast. `remaining` is how many more wait.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "limit": {
+          "type": "integer",
+          "description": "At most this many, default 10, at most 30"
+        },
+        "staleDays": {
+          "type": "integer",
+          "description": "Re-do a call older than this, default 3"
+        },
+        "skip": {
+          "type": "array",
+          "items": {
+            "type": "integer"
+          },
+          "description": "Pin ids already handled this run"
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "save_pin_forecast",
+    "description": "Saves Chronopin's own prediction for a market-predicted pin, shown as a block under the market odds. `outcome` (required, at most 200 characters) is the call in one line; `probability` (0-100) is Chronopin's estimate that the market's headline outcome happens, `marketProbability` the market's figure today; `reasoning` (required, at most 1200) is the case from pages you opened (trend, base rates, scheduled catalysts), never a guess, and says what would change the call; `evidence` lists up to 6 other pins on the site the call rests on, each { pinId, note }. `outcomes` gives Chronopin's chance for every row of the market's ladder or field (labels exactly as the odds panel shows them), drawn from one distribution so the rows are consistent; the panel shows them in a column beside the market's. Disagree with the market only with a reason. When the run writes to production, pinId and every evidence pinId are production ids (get_pin reads production; find_pins lists local ids, so open each with get_pin and check its title): it is saved there, read back, and copied to this database by sourceUrl. Otherwise saved here.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "pinId": {
+          "type": "integer",
+          "description": "Pin id"
+        },
+        "outcome": {
+          "type": "string",
+          "description": "The call, one line"
+        },
+        "probability": {
+          "type": "integer",
+          "description": "0-100"
+        },
+        "marketProbability": {
+          "type": "integer",
+          "description": "0-100"
+        },
+        "reasoning": {
+          "type": "string",
+          "description": "The case and what would change it"
+        },
+        "evidence": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "pinId": {
+                "type": "integer"
+              },
+              "note": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "pinId",
+              "note"
+            ]
+          },
+          "description": "Other pins the call rests on, at most 6"
+        },
+        "outcomes": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "label": {
+                "type": "string"
+              },
+              "probability": {
+                "type": "number"
+              },
+              "market": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "label",
+              "probability"
+            ]
+          },
+          "description": "Chronopin's chance for each row of the market (label exactly as the odds panel shows it, e.g. 'Above $3.00'); shown as a column beside the market's percentages. Give every row of a ladder, from one distribution so the rows never cross. Cover every open market the pin cites: a row for any market but the pin's own (sourceUrl) carries `market`, that market's link, and keep the markets consistent with each other."
+        }
+      },
+      "required": [
+        "pinId",
+        "outcome",
+        "reasoning"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "product_sales_status",
+    "description": "Pins for the productSales task: `refresh` = pins that already show a Sales figures panel, least recently saved first (each with its row count, newest asOf date and when it was last saved), `candidates` = goods pins tagged Released in the last 120 days with no figure yet. At most `limit` (default 8, at most 15) per call; `remaining` is how many more wait. Research by the rules in daily-jobs.md#productsales, then save_pin_sales; pass pins judged to have nothing published in `skip`.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "limit": {
+          "type": "integer",
+          "description": "At most this many pins, default 8, at most 15"
+        },
+        "skip": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "description": "Pin ids already handled or with nothing published this run"
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "save_pin_sales",
+    "description": "Replaces a product pin's Sales figures panel with `figures`: [{ metric: 'units' | 'revenue', value (a number as stated, no estimates), currency (ISO, revenue only), asOf (YYYY-MM-DD the figure is dated), period (at most 80 characters, plain words such as 'Life to date' or 'First four days'), scope ('Worldwide'), sourceUrl (HTTPS page opened this run), quote (verbatim sentence, at most 500 characters) }]. Send every row the pin should show, existing ones included, newest figures plus the launch-window figure. Saved here, and on production when the run writes there.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "pinId": {
+          "type": "integer",
+          "description": "Pin id"
+        },
+        "figures": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          }
+        }
+      },
+      "required": [
+        "pinId",
+        "figures"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "outcome_photo_status",
+    "description": "Prediction-market pins whose leading outcomes have no picture yet, for the outcomePhotos task: each gap has the pin, its market and `missing` outcomes (label, chance, and a Wikipedia lead-image `hint` when an article has exactly that title - a lead, not proof). Pins that already have pictures come first: a contest whose contestants or candidates changed. At most `limit` (default 5, at most 10) pins per call; `remaining` is how many more wait. Markets of dates, thresholds, parties, countries or teams are not people: pass those pins in `skip`. Then research each person and save_outcome_photos. With `kind` 'logo' it lists the markets of teams, parties, companies and countries instead (a crest, party logo or flag each), and with 'cover' the markets of films, albums and games (a poster, cover or box art): judge each pin, skip the ones that are people or neither, and save with the same kind.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "limit": {
+          "type": "integer",
+          "description": "At most this many pins, default 5, at most 10"
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "person",
+            "logo",
+            "cover"
+          ],
+          "description": "person (default), logo (teams, parties, companies, countries) or cover (films, albums, games)"
+        },
+        "skip": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "description": "Pin ids already handled, or not of this kind, this run"
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "save_outcome_photos",
+    "description": "Adds or replaces pictures of people on a market pin's odds bars: `photos`: [{ label (the outcome exactly as outcome_photo_status printed it), person (who is pictured, full name), imageSource (an https picture of THAT person from any source found by search: a Wikipedia/Commons file, a team or university roster headshot, ESPN, the organiser's or label's page, a press photo; it is downloaded, cropped square and stored in Azure here), authorName (the credit, e.g. 'Wikimedia Commons, <file title>' or '<outlet> / <photographer>'), authorUrl (the page it came from), kind ('person' by default; 'logo' for a team crest, party, company or flag, 'cover' for a film poster, album cover or game box art: those are kept whole on a tile, and `person` is then the name of the team or work) }]. For a person never a flag, logo, team crest, group shot or look-alike: verify the picture shows the named person (open the page, read the caption). Other outcomes' pictures stay. Saved here, and on production when the run writes there.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "pinId": {
+          "type": "integer",
+          "description": "Pin id"
+        },
+        "photos": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          }
+        }
+      },
+      "required": [
+        "pinId",
+        "photos"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "product_competitor_gaps",
+    "description": "Goods pins (tagged Announced or Released, not Predicted) with fewer than two competing products listed, none first, then newest. Each has its title, productName, start, how many `rivals` it has and its author. Not every one is a product: an event, award, shop or one-off auction is skipped (pass it in `skip` and record_learning why). For each real product research 2-5 same-segment rivals by the rules in daily-jobs.md#productcompetitors. A rival with no pin is not left unlinked: find_pins for it, and when none exists scrape_url its official/publisher page and create_pin it (same curator desk as the pin, dated to its real release or announcement), then save with save_product_competitors using the new pin's id as competitorPinId. At most `limit` (default 5, at most 10) per call; `remaining` is how many more wait.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "limit": {
+          "type": "integer",
+          "description": "At most this many pins, default 5, at most 10"
+        },
+        "skip": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "description": "Pin ids already judged not products or without a sourceable rival this run"
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "save_product_competitors",
+    "description": "Replaces a goods pin's competing products with 2-5 rows { rank (1 = closest rival), name, maker, competitorPinId (the live pin for that rival: find_pins first, create_pin it when missing; omit only when it cannot be pinned), summary (how it competes, at most 400 characters), sourceUrl (an HTTPS page opened this run that names the rival), imageSource (a direct HTTPS picture of that exact product) and imagePage (the page the picture is on) }. Give imageSource and imagePage for every rival whose pin is missing or has no picture, so its row has a thumbnail; look at the picture first. Send every row the pin should have, existing ones included. Saved here, and on production when the run writes there, as the pin's author.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "pinId": {
+          "type": "integer",
+          "description": "Pin id"
+        },
+        "competitors": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          }
+        }
+      },
+      "required": [
+        "pinId",
+        "competitors"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "factory_profile_gaps",
+    "description": "Construction pins that have no buildout/timeline profile, newest first: plant, factory and fab pins (tagged Manufacturing or Factory, with a construction price or a Proposed / In Progress / Completed tag) and any other pin with both a construction price and a Proposed / In Progress / Completed tag (pipelines, power plants, dams, data centres, rail), never Predicted. Each has its title, start, construction `status` tag, price, author and sourceUrl. Not every one is a build: a closure, sale, layoff or restart milestone event is skipped (pass it in `skip` and record_learning why). A pin covering several plants is split: one create_pin per plant with parentId = this pin, then a profile for each (daily-jobs.md#factoryprofiles). For each real plant research the profile by the rules in daily-jobs.md#factoryprofiles, then save with save_factory_profile. At most `limit` (default 5, at most 10) per call; `remaining` is how many more wait.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "limit": {
+          "type": "integer",
+          "description": "At most this many pins, default 5, at most 10"
+        },
+        "skip": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "description": "Pin ids already judged not a single plant build, or with too little published to profile, this run"
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "save_factory_profile",
+    "description": "Saves a plant pin's factory buildout profile: { sector, status ('announced' | 'construction' | 'commissioning' | 'production' | 'offline', the project's stage today), axes (all six of scale, automation, technical, efficiency, supplyChain, workforce; each { score: 0-5 in half steps or null, basis: 'planned' | 'demonstrated' | 'unknown', reasoning, sources }; null needs basis 'unknown' and the gap named, and null is the right answer whenever no peer cohort or named capability is published), metrics (up to 12 { key: investment | employment | floorArea | siteArea | capacity | timeline | stage | products, label, value with units and planned/actual wording, basis, source }), milestones (up to 12 { label, date at the source's precision, basis, source }, in time order) }. Every source is { url (HTTPS, opened this run), title (exact), publishedDate (YYYY-MM-DD or null), quote (verbatim, at most 300 characters) } and its page must already be the pin's sourceUrl or one of its references (update_pin with addReferences first). At least three distinct metric keys, or the panel stays hidden. Saved here, and on production when the run writes there, as the pin's author.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "pinId": {
+          "type": "integer",
+          "description": "Pin id"
+        },
+        "profile": {
+          "type": "object",
+          "description": "The profile above; source, rubricYear and assessmentDate are filled in"
+        }
+      },
+      "required": [
+        "pinId",
+        "profile"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "model_rubric_gaps",
+    "description": "AI language/video model release or announcement pins missing their rubric, sourced spec graphs/tables, or a picture, including pins with an existing rubric, newest first. Each has kind, needs and author. Follow daily-jobs.md#modelrubrics: save_model_rubric, save_model_tables (charts and tables), check_image and update_pin (addMedia type 1, source/credit). Research official launch galleries and benchmark graphics. Never borrow sibling specs or invent graph values; record specific missing evidence. At most limit (default 5, max 10); remaining counts additional gaps.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "limit": {
+          "type": "integer",
+          "description": "At most this many pins, default 5, at most 10"
+        },
+        "skip": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "description": "Pin ids already judged not scoreable this run (a pin that is not a model release, an announcement whose release pin carries the rubric)"
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "save_model_rubric",
+    "description": "Saves a model pin's six-axis rubric and its independent reviews. kind 'llm': reasoning, coding, context, price, speed, modalities; kind 'video': resolution, duration, audio, control, speed, realism. Each 0-5 in half steps or null when not published (never guessed from a sibling model); `basis` (at most 1000 characters) names the figures and disputes; `sourceUrl` is the maker's page opened this run; `reviews` is up to 6 of { url, title, publishedDate (YYYY-MM-DD or null), quote (verbatim, at most 300 characters) } from pages you opened. Saved here, and on production when the run writes there, as the pin's author.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "pinId": {
+          "type": "integer",
+          "description": "Pin id"
+        },
+        "kind": {
+          "type": "string",
+          "description": "'llm' or 'video'"
+        },
+        "scores": {
+          "type": "object",
+          "description": "The six axes for the kind, each 0-5 in half steps or null"
+        },
+        "basis": {
+          "type": "string",
+          "description": "How the scores were set, at most 1000 characters"
+        },
+        "sourceUrl": {
+          "type": "string",
+          "description": "The maker's announcement or model page"
+        },
+        "reviews": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "url": {
+                "type": "string",
+                "description": "Opened page"
+              },
+              "title": {
+                "type": "string",
+                "description": "Exact title"
+              },
+              "publishedDate": {
+                "type": "string",
+                "description": "YYYY-MM-DD or empty"
+              },
+              "quote": {
+                "type": "string",
+                "description": "Verbatim, at most 300 characters"
+              }
+            },
+            "required": [
+              "url",
+              "quote"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "pinId",
+        "kind",
+        "scores",
+        "basis",
+        "reviews"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "save_model_tables",
+    "description": "Saves sourced spec graphs and tables for BOTH language and video models. charts: [{title, unit, bars:[{label,value,highlight?}], note, sourceUrl, i18n?}]; tables: [{title,columns,rows,note,sourceUrl,i18n?}]. Only published figures from opened HTTPS sources; compare like-for-like benchmark versions/settings, predecessor first and this model highlighted last. Translate text for all supported locales. Each supplied collection replaces itself; omitted charts/tables are preserved. Saved here and on production when configured; preserve author and verify readbacks.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "pinId": {
+          "type": "integer",
+          "description": "Pin id"
+        },
+        "charts": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          }
+        },
+        "tables": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          }
+        }
+      },
+      "required": [
+        "pinId"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "save_model_training",
+    "description": "Saves an AI model pin's Training tiles (the Epoch AI model page's Training block, shown like a datacenter's water tile): parametersBillions (1.8 trillion = 1800), trainingComputeFlop (9.4e26), trainingHardware (e.g. 'NVIDIA GB200'), hardwarePinId (the live pin for that accelerator when one exists, found with find_pins, so the tile links to it; else null and the tile is plain text, never a search link), trainingDays, datasetSize + datasetUnit (tokens/words/images), basis ('published' by the maker or 'estimated' by Epoch AI), sourceUrl (opened HTTPS page, preferably epoch.ai/models/<slug> or the maker's report), note. Send null for every figure unpublished - the tile then reads Unknown; never guess or borrow a sibling model's figure. Replaces the whole row. Saved here and on production when configured.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "pinId": {
+          "type": "integer",
+          "description": "Pin id"
+        },
+        "parametersBillions": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "trainingComputeFlop": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "trainingHardware": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "hardwarePinId": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "trainingDays": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "datasetSize": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "datasetUnit": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "basis": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "enum": [
+            "published",
+            "estimated",
+            null
+          ]
+        },
+        "sourceUrl": {
+          "type": "string",
+          "description": "Opened HTTPS page that states the figures"
+        },
+        "note": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "pinId",
+        "sourceUrl"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "pending_event_info",
+    "description": "The next upcoming event pins (concerts, matches, conferences, festivals) whose performers and tickets were never read or were read more than 20 hours ago, never-read first, each with its pages as the browser read them - text, the links that look like tickets, and the page's own Event markup - and the rules for reading them. Read each by the rules and save every one with record_event_info (empty fields when the pages say nothing), then ask again until nothing is left.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "limit": {
+          "type": "integer",
+          "description": "At most this many pins, default 2, at most 4 (each takes a browser visit to up to three pages)"
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "record_event_info",
+    "description": "Saves readings of pins handed out by pending_event_info: { pinId, performers: [{ name, type, url }], lowPrice, highPrice, priceCurrency, tiers: [{ label, price, note }], availability, onSaleDate, ticketUrl, sourceUrl } per the rules, \"\" or null where the pages say nothing. The page markup's claims win, a ticketUrl must be one of the links given, and a pin whose pages said nothing is marked checked. A row someone set by hand is kept.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "readings": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "pinId": {
+                "type": "integer",
+                "description": "Pin id, as handed out"
+              },
+              "performers": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "name": {
+                      "type": "string",
+                      "description": "As billed"
+                    },
+                    "type": {
+                      "type": "string",
+                      "description": "Person or PerformingGroup"
+                    },
+                    "url": {
+                      "type": "string",
+                      "description": "Their own page if linked, else empty"
+                    }
+                  },
+                  "required": [
+                    "name",
+                    "type"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "lowPrice": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "description": "Cheapest ticket, null for none quoted"
+              },
+              "highPrice": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "description": "Dearest ticket, null for none quoted"
+              },
+              "priceCurrency": {
+                "type": "string",
+                "description": "ISO 4217, empty with no price"
+              },
+              "tiers": {
+                "type": "array",
+                "description": "Every named ticket price when the pages list more than one, else empty",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "label": {
+                      "type": "string",
+                      "description": "As the page names it"
+                    },
+                    "price": {
+                      "type": "integer",
+                      "description": "Price in priceCurrency, 0 for free"
+                    },
+                    "note": {
+                      "type": "string",
+                      "description": "Condition, else empty"
+                    }
+                  },
+                  "required": [
+                    "label",
+                    "price"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "availability": {
+                "type": "string",
+                "description": "InStock, SoldOut, PreOrder or empty"
+              },
+              "onSaleDate": {
+                "type": "string",
+                "description": "ISO 8601 for PreOrder, else empty"
+              },
+              "ticketUrl": {
+                "type": "string",
+                "description": "Exactly one of the ticket links given, else empty"
+              },
+              "sourceUrl": {
+                "type": "string",
+                "description": "The page it mostly came from"
+              }
+            },
+            "required": [
+              "pinId"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "pin_ads_check",
+    "description": "Reads every pin ad's Amazon listing again (the ones not read in the last 11 hours): refreshes its price, reviews and urgency line (\"Only 12 left\", \"90-day low price\", shown on its ad tile) and marks it broken when it is gone, out of stock, unbranded, or below configured threshold stars from configured threshold reviews. Also stocks film pins on its own (plush, toys, figures named for the film; movieMerchandise lists what it added, at most 6 pins a run), so those need no add_pin_ad. Returns newlyBroken (each with its pin and why) and needsAds: upcoming pins with fewer than two working ads, the pins with a broken ad first, with the pin's company and categories. Call it once at the start of the pinAds task; then replace the broken ones and fill the pins a product genuinely suits with add_pin_ad.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "limit": {
+          "type": "integer",
+          "description": "Listings to read, default 40, at most 80"
+        },
+        "pins": {
+          "type": "integer",
+          "description": "Pins to list in needsAds, default 20, at most 40"
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "add_pin_ad",
+    "description": "Advertises an Amazon product on a pin. \\`url\\` must be an amazon.com product link that came back from a search or fetch in this run (any form with /dp/<ASIN>; tracking is dropped, the Associates tag is added when served). The tool reads the listing and refuses it unless it is in stock with a brand, at least configured threshold stars and configured threshold reviews - say what it refused and try another. brandMatchesPin says whether the listing's brand is the pin's company; prefer a match (a Tamiya kit on a Tamiya pin), then the best-reviewed trusted brand that suits what the pin is about. Never a product that has nothing to do with the pin, never a restricted product (vapes, tobacco, weapons).",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "pinId": {
+          "type": "integer",
+          "description": "Pin id"
+        },
+        "url": {
+          "type": "string",
+          "description": "amazon.com product link"
+        },
+        "reason": {
+          "type": "string",
+          "description": "Why this suits the pin"
+        }
+      },
+      "required": [
+        "pinId",
+        "url",
+        "reason"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "holiday_ads_check",
+    "description": "The holidayAds task's first call. Reads every holiday ad's Amazon listing again (the ones not read in the last 11 hours): refreshes price, reviews, picture and price tier, and marks one broken when it is gone, out of stock, unbranded, or below configured threshold stars from configured threshold reviews. Then stocks the holidays coming up (ads run from a month before a holiday to three weeks after, and are stocked two weeks ahead of that) and, three a run, any other holiday a pin falls on (that pin's page shows its goods whatever the day): for each price tier - inexpensive, middle, expensive - short of two working ads it searches Amazon with the holiday's own searches and adds the best-reviewed listings that name the holiday or its traditional goods. Returns newlyBroken, added (each with its tier, price, stars and reviews), lacking (tiers still short, and why) and problems (a search Amazon refused). The searches are mechanical: review every item in added and drop, with remove_holiday_ad, anything that is not truly traditional for that holiday (a supplement that shares an ingredient, a generic party decoration, a product for another holiday).",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "limit": {
+          "type": "integer",
+          "description": "Listings to read, default 40, at most 80"
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "storm_tracks",
+    "description": "The stormTracks task's only call. Reads NASA EONET's severe-storm events from the last 30 days (positions and winds from JTWC and NOAA NHC every six hours) and keeps the storm pins current as @QuakeDesk: a storm that reached 64 knots with no pin yet becomes a confirmed Disaster pin (title, description, first position, track and three NASA satellite pictures); a pinned storm whose track grew or ended gets its track, end date, peak, description and pictures brought up to date. Returns created, updated (with the new track length and whether it ended) and unchanged. Writes to production when the run does. The saved text changes for updated pins, so every created and updated pin needs its translations refreshed afterwards.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "days": {
+          "type": "integer",
+          "description": "Days of storms to read, default 30, at most 60"
+        },
+        "dry": {
+          "type": "boolean",
+          "description": "Report what would change without saving"
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "ticker_alerts_update",
+    "description": "The tickerAlerts task's only call. Reads the daily prices of every ticker readers added to the trades pages (\"Add my ticker\") and tells each reader, in the bell and by Web Push, of a new high-volume up or down day (close up or down on at least 2x the 50-day average volume, in the last few days and not before they added it), once per stock and session. Runs here and, when the run writes to production, on production for production's readers. Returns, for each, the stocks held, those with no price data (unchecked) and the alerts newly sent. Mechanical: nothing to review except unchecked and an error.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {},
+      "required": [],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "stock_outlook_evidence",
+    "description": "The stockOutlook task's first call. For the 30 stocks most covered by pins from a week back to a week ahead (company, related and supplier tickers): pin count, mean pin sentiment (-1..1), the newest pin titles with ids, the last close and 5-session change, the up/down streak, distance above the 200-week average and any high-volume days in the last 14 days, and `searchInterest` (Google search interest in the ticker over the last `searchInterestDays` days: `now` and `peak` 0-100 against the busiest hour, `lastDay` the last 24 hours against the days before as a ratio, null when Google gave nothing; a surge with no news behind it is worth a search of your own); plus `current`, the picks now saved. Read from production when the run writes there (`source`), else the local database with a `warning` that it may be stale: then confirm dates of cited pins with get_pin first. Weigh it with what pins_this_week, pins_changed_since_last_run and your own searches show, then choose ONE bullish and ONE bearish stock for the week.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {},
+      "required": [],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "save_stock_outlook",
+    "description": "Saves the week's top bullish and bearish stock for the Notable trades page, here and on production when the run writes there; each side is replaced. `picks`: exactly [{ side: 'bullish'|'bearish', symbol, name, weekOf (the Monday of the week, YYYY-MM-DD), rationale (YOUR OWN words, 40-600 characters: the catalysts and price/volume signals, with the dates they land), evidence: [{ pinId, title }] (1-6 pins the reasoning rests on, pins that exist) }]. The two symbols must differ. A projection from public news, never a price target or advice: say what would change the view. Pick from stocks the pins actually name; never invent a catalyst. Every cited pin must exist (its title is replaced by the pin's own) and any date in the reasoning must match the pin's start date and the company's own announcement.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "picks": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          },
+          "description": "The bullish and bearish pick"
+        }
+      },
+      "required": [
+        "picks"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "save_stock_week_forecast",
+    "description": "Part of the stockOutlook task: saves each high-volume ticker's forecast move for this week, here and on production when the run writes there; the Notable trades panels show it beside the move actually made, and the reason on hover. `forecasts`: [{ symbol, weekOf (this week's Monday, YYYY-MM-DD), predictedPct (percent, 2 = +2%, from -100 to 500), reason (YOUR OWN words, 30-400 characters: the catalyst or price/volume signal and its date) }], up to 60. Always include the two picks saved by save_stock_outlook (their panel shows the same forecast), and cover the tickers in stock_outlook_evidence's stocks and any whose high-volume day is on the panels (high-volume days in the last 14 days). A projection from public news and prices, never a price target or advice; never invent a catalyst. A ticker's initial forecast percentage for a week is locked once saved; subsequent saves for the same week record the updated percentage (shown in the tooltip) and refresh the reason.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "forecasts": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          },
+          "description": "One forecast per ticker"
+        }
+      },
+      "required": [
+        "forecasts"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "pending_ad_translations",
+    "description": "Enabled sponsored ads (including admin-owned ads) missing translations. Returns exact title/body, sourceHash and missingLocales. Translate these yourself; no extra model call. Follow nextAfter until null, even when a page has no pending ads. Reads production when JOBS_PROD_BASE is set, otherwise local.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "after": {
+          "type": "integer",
+          "description": "Last scanned ad ID; start at 0"
+        },
+        "limit": {
+          "type": "integer",
+          "description": "Ads to scan per page, 1–25"
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "save_ad_translations",
+    "description": "Save session-written translations for one ad using its exported sourceHash. Translate every missing locale, preserving prices, currency, names and conditions. Does not enable opted-out ads or change copy, links, pictures, budget or frequency. A stale hash is refused: fetch again and translate current copy.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "adId": {
+          "type": "integer",
+          "description": "Ad ID"
+        },
+        "sourceHash": {
+          "type": "string",
+          "description": "Hash from pending_ad_translations"
+        },
+        "translations": {
+          "type": "object",
+          "description": "Locale-keyed objects with title and body. Empty source body stays empty.",
+          "additionalProperties": {
+            "type": "object",
+            "properties": {
+              "title": {
+                "type": "string"
+              },
+              "body": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "title",
+              "body"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "adId",
+        "sourceHash",
+        "translations"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "add_holiday_ad",
+    "description": "Advertises an Amazon product for a holiday, for the shortfalls holiday_ads_check reports in lacking (a tier with fewer than two ads - the prices that split inexpensive from middle from expensive are the holiday's budget in the catalog; the tool sets the tier from the price). \\`url\\` must be an amazon.com product link that came back from a search or fetch in this run (any form with /dp/<ASIN>). The tool reads the listing and refuses it unless it is in stock with a brand, at least configured threshold stars and configured threshold reviews - say what it refused and try another. Only goods traditionally tied to the holiday (what people eat, give, wear, light or decorate with that day: mooncakes and mooncake molds for the Mid-Autumn Festival, a menorah for Hanukkah), never a restricted product (alcohol, vapes, tobacco, weapons, adult products) and never a supplement.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "holiday": {
+          "type": "string",
+          "description": "Holiday id, e.g. mid-autumn"
+        },
+        "url": {
+          "type": "string",
+          "description": "amazon.com product link"
+        },
+        "reason": {
+          "type": "string",
+          "description": "Why it is traditional for the holiday"
+        }
+      },
+      "required": [
+        "holiday",
+        "url",
+        "reason"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "pin_health_scan",
+    "description": "Checks up to `limit` (default 25) of the pins most worth checking (this week's, the next month's, the most opened) and returns only those with problems: a picture that 404s or is no longer an image, a removed or unembeddable YouTube video, a deleted X post, a dead source. 'blocked' (403/429) is not broken - leave those.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "limit": {
+          "type": "integer",
+          "description": "Pins to check, default 25, at most 60"
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "check_pin_health",
+    "description": "One pin's media, source and (with references: true) reference links, each as ok or with its problem.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "pinId": {
+          "type": "integer",
+          "description": "Pin id"
+        },
+        "references": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "pinId"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "read_page",
+    "description": "A page's text as a real browser sees it: a headless Chrome render when a plain fetch is blocked or the page builds itself with JavaScript, a YouTube video's transcript, a podcast episode's transcript, an X post's text, a scanned PDF's OCR. Use it when your own web fetch fails or comes back empty. `offset` pages through long text.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "url": {
+          "type": "string",
+          "description": "http(s) URL"
+        },
+        "offset": {
+          "type": "integer",
+          "description": "Character offset"
+        }
+      },
+      "required": [
+        "url"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "scrape_url",
+    "description": "The app's whole scrape of a URL into a draft pin: headless Chrome, the page's own metadata (Open Graph, JSON-LD), its pictures and embedded videos, picture and video top-up, trailer and ratings for screen media, studio HQ, and the field extraction. When the app's own API key has no credit, the draft carries `llmTasks` (extract, references) for you to answer yourself - merge your answers over the draft. Review the draft against the quality bar before create_pin.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "url": {
+          "type": "string",
+          "description": "The source URL"
+        },
+        "curator": {
+          "type": "string",
+          "description": "The curator the pin would be posted as"
+        },
+        "note": {
+          "type": "string",
+          "description": "What the pin is about, when the page covers more than one event"
+        }
+      },
+      "required": [
+        "url",
+        "curator"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "check_image",
+    "description": "Downloads and decodes a picture: its size, type and fingerprint, and - with pinId - whether it is a near-duplicate of a picture that pin already has (the same image at another size or from another CDN). Use before adding a picture; skip anything under about 400px wide or that repeats one the pin has.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "url": {
+          "type": "string",
+          "description": "Picture URL"
+        },
+        "pinId": {
+          "type": "integer",
+          "description": "Compare with this pin's pictures"
+        }
+      },
+      "required": [
+        "url"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "create_pin",
+    "description": "Create a pin through the configured authenticated API as an approved curator. Check find_pins first. Requires title, utcStartDateTime and sourceUrl. Supply why.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "curator": {
+          "type": "string",
+          "description": "Curator handle, e.g. @TechDesk"
+        },
+        "pin": {
+          "type": "object",
+          "description": "The pin body"
+        },
+        "why": {
+          "type": "string",
+          "description": "One line: why this event is worth a pin now"
+        }
+      },
+      "required": [
+        "curator",
+        "pin",
+        "why"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "update_pin",
+    "description": "Edits a pin through the real API as its curator or an authenticated admin. `patch` holds only the fields that change (e.g. parentId to thread the pin, title, description, longFormSummary, dateConfidence, utcStartDateTime), plus the helpers addReferences [{url, title, confidence, publishedDate, reasoning}], addMedia [{type, originalUrl}] and removeMediumIds [ids]; everything else is kept. Uses authenticated admin fallback for non-curator authors, preserving ownership, and reads the saved pin back. Repair verified identity/content mismatches in this run; an allowlist mismatch alone is not a reason to defer.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "pinId": {
+          "type": "integer",
+          "description": "Pin id"
+        },
+        "patch": {
+          "type": "object",
+          "description": "Changed fields and helpers"
+        },
+        "reason": {
+          "type": "string",
+          "description": "What changed and on what evidence"
+        }
+      },
+      "required": [
+        "pinId",
+        "patch",
+        "reason"
+      ],
+      "additionalProperties": false
+    }
+  }
+]

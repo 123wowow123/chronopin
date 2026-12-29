@@ -4,6 +4,8 @@ use std::time::Duration;
 use url::Url;
 #[path = "entertainment/catalog.rs"]
 mod catalog;
+#[path = "entertainment/dedupe.rs"]
+mod dedupe;
 #[path = "entertainment/listings.rs"]
 mod listings;
 #[path = "../../media/remote.rs"]
@@ -91,7 +93,7 @@ fn write(path: &str, data: &Value) -> Result<()> {
     serde_json::to_writer_pretty(&mut f, data)?;
     Ok(())
 }
-async fn apply_players(db: &mut Client, plan: &Value) -> Result<usize> {
+pub(crate) async fn apply_players(db: &mut Client, plan: &Value) -> Result<usize> {
     let mut count = 0;
     let tx = db.transaction().await?;
     for p in plan["pins"].as_array().ok_or("Expected pins")? {
@@ -140,42 +142,109 @@ async fn apply_players(db: &mut Client, plan: &Value) -> Result<usize> {
 const GAMES: &str = r#"SELECT p.id,p.title,
  ARRAY(SELECT m.url FROM "Merchant" m WHERE m."pinId"=p.id AND m.url ILIKE '%store.steampowered.com/%'),
  ARRAY(SELECT u FROM (SELECT p."sourceUrl" AS u UNION ALL SELECT r.url FROM "PinReference" r WHERE r."pinId"=p.id) x WHERE u ILIKE '%store.steampowered.com/%')
- FROM "Pin" p WHERE p."utcDeletedDateTime" IS NULL AND ($1::int IS NULL OR p.id=$1)
+ FROM "Pin" p WHERE p."utcDeletedDateTime" IS NULL AND (cardinality($1::int[])=0 OR p.id=ANY($1))
  AND EXISTS(SELECT 1 FROM "PinBaseCache" c WHERE c.id=p.id AND 'Gaming'=ANY(c.categories))
  AND (NOT $2 OR NOT EXISTS(SELECT 1 FROM "PinSteamApp" a WHERE a."pinId"=p.id))
+ AND ($4::int IS NULL OR p."utcCreatedDateTime">=now()-make_interval(days=>$4))
  ORDER BY p.id LIMIT $3"#;
+fn selected(f: &Flags) -> Result<Vec<i32>> {
+    let mut ids = vec![];
+    for key in ["pin", "ids"] {
+        if let Some(value) = f.get(key) {
+            for text in value.split(',') {
+                let id = text
+                    .trim()
+                    .parse::<i32>()
+                    .ok()
+                    .filter(|n| *n > 0)
+                    .ok_or("Positive pin IDs required")?;
+                if !ids.contains(&id) {
+                    ids.push(id);
+                }
+            }
+        }
+    }
+    Ok(ids)
+}
+fn options(cmd: &str, args: &[String]) -> Result<Flags> {
+    let mut iter = args.iter();
+    let mut pins = vec![];
+    let mut normal = vec![];
+    while let Some(arg) = iter.next() {
+        if arg == "--pin" {
+            pins.push(iter.next().ok_or("Missing pin ID")?.to_owned());
+        } else if let Some(pin) = arg.strip_prefix("--pin=") {
+            pins.push(pin.to_owned());
+        } else {
+            normal.push(arg.to_owned());
+        }
+    }
+    let mut f = if cmd == "players:backfill" {
+        parse(&normal, &[], &["plan", "apply", "cache", "limit", "ids"])?
+    } else {
+        let mut bools = vec!["apply", "all", "dry-run"];
+        let mut keys = vec!["cache", "limit", "dir", "file", "out", "ids"];
+        match cmd {
+            "media:dedupe" => keys.push("distance"),
+            "media:top-up" => {
+                bools.push("min");
+                keys.extend(["delay", "offset"])
+            }
+            "media:videos" | "media:twitch" | "media:alt-videos" => {
+                keys.extend(["delay", "category", "offset", "from-id"])
+            }
+            "media:screen" => {
+                bools.push("streaming-only");
+                keys.push("skip-trailer")
+            }
+            _ => {}
+        }
+        parse(&normal, &bools, &keys)?
+    };
+    if !pins.is_empty() {
+        f.insert("pin".into(), pins.join(","));
+    }
+    if let Some(delay) = f.get("delay")
+        && !(0.0..=3600.).contains(&delay.parse::<f64>()?)
+    {
+        return Err("Expected 0 to 3600 seconds".into());
+    }
+    if let Some(offset) = f.get("offset") {
+        offset.parse::<u32>()?;
+    }
+    if let Some(start) = f.get("from-id")
+        && start.parse::<i32>()? < 0
+    {
+        return Err("Expected nonnegative from-id".into());
+    }
+    Ok(f)
+}
 pub(super) async fn run(db: &mut Client, cmd: &str, args: &[String]) -> Result<()> {
     let players = cmd == "players:backfill";
-    let f = if players {
-        parse(args, &[], &["plan", "apply", "cache", "limit", "pin"])?
-    } else {
-        parse(
-            args,
-            &["apply", "all", "dry-run"],
-            &["cache", "limit", "pin", "dir", "file", "out", "ids"],
-        )?
-    };
+    let f = options(cmd, args)?;
     let apply = f.contains_key("apply") && !f.contains_key("dry-run");
-    let pin: Option<i32> = f.get("pin").map(|x| x.parse()).transpose()?;
-    let limit: i64 = f
-        .get("limit")
-        .map(|x| x.parse())
-        .transpose()?
-        .unwrap_or(if players { 100000 } else { 300 });
+    let ids = selected(&f)?;
+    let limit: i64 = f.get("limit").map(|x| x.parse()).transpose()?.unwrap_or(
+        if players || cmd == "media:dedupe" {
+            i64::MAX
+        } else {
+            300
+        },
+    );
     if limit <= 0 {
         return Err("Positive --limit required".into());
     }
-    if cmd == "media:top-up" {
-        return listings::pictures(db, &f, pin, limit, apply).await;
+    if cmd == "media:dedupe" {
+        return dedupe::run(db, &f, limit, apply).await;
     }
-    if matches!(
-        cmd,
-        "merchants:prices" | "media:video-thumbs" | "media:dedupe"
-    ) {
-        return listings::run(db, cmd, &f, pin, limit, apply).await;
+    if cmd == "media:top-up" {
+        return listings::pictures(db, &f, &ids, limit, apply).await;
+    }
+    if matches!(cmd, "merchants:prices" | "media:video-thumbs") {
+        return listings::run(db, cmd, &f, &ids, limit, apply).await;
     }
     if !matches!(cmd, "players:backfill" | "games:info" | "merchants:steam") {
-        return catalog::run(db, cmd, &f, pin, limit, apply).await;
+        return catalog::run(db, cmd, &f, &ids, limit, apply).await;
     }
     if players && apply {
         let n = apply_players(db, &input(&f["apply"])?).await?;
@@ -192,9 +261,51 @@ pub(super) async fn run(db: &mut Client, cmd: &str, args: &[String]) -> Result<(
     if !cache.is_object() {
         return Err("Invalid cache file".into());
     }
+    let plan = plan(db, cmd, &mut cache, &ids, limit, None, apply).await?;
+    if let Some(file) = f.get("plan").or_else(|| f.get("out")) {
+        write(file, &plan)?
+    }
+    if let Some(file) = f.get("cache")
+        && !Path::new(file).exists()
+    {
+        write(file, &cache)?
+    }
+    println!("{}", plan);
+    Ok(())
+}
+fn names(title: &str, name: &str) -> bool {
+    use unicode_normalization::UnicodeNormalization;
+    let words = |text: &str| {
+        text.replace(['™', '®', '©'], "")
+            .nfkd()
+            .filter(|c| !('\u{300}'..='\u{36f}').contains(c))
+            .collect::<String>()
+            .to_lowercase()
+            .split(|c: char| !c.is_alphanumeric())
+            .filter(|w| !w.is_empty())
+            .collect::<Vec<_>>()
+            .join(" ")
+    };
+    let name = words(name);
+    let wanted = name.strip_prefix("the ").unwrap_or(&name);
+    let wanted = wanted.strip_suffix(" demo").unwrap_or(wanted);
+    !wanted.is_empty() && format!(" {} ", words(title)).contains(&format!(" {wanted} "))
+}
+pub(crate) async fn plan(
+    db: &Client,
+    cmd: &str,
+    cache: &mut Value,
+    ids: &[i32],
+    limit: i64,
+    days: Option<i32>,
+    apply: bool,
+) -> Result<Value> {
+    let players = cmd == "players:backfill";
     let mut pins = vec![];
     let mut review = vec![];
-    for r in db.query(GAMES, &[&pin, &players, &limit]).await? {
+    let mut checked = 0;
+    let mut failed = vec![];
+    for r in db.query(GAMES, &[&ids, &players, &limit, &days]).await? {
         let pin: i32 = r.get(0);
         let title: String = r.get(1);
         let ids = |i: usize| {
@@ -208,20 +319,29 @@ pub(super) async fn run(db: &mut Client, cmd: &str, args: &[String]) -> Result<(
         if own && cmd == "merchants:steam" {
             continue;
         }
+        let app_ids = if own { merchants } else { ids(3) };
+        if app_ids.is_empty() {
+            continue;
+        }
+        checked += 1;
         let mut apps = vec![];
         let mut seen = BTreeSet::new();
-        for id in if own { merchants } else { ids(3) } {
-            let d = match lookup(&mut cache, id).await {
+        for id in app_ids {
+            let d = match lookup(cache, id).await {
                 Ok(v) => v,
                 Err(e) => {
+                    if days.is_some() {
+                        failed.push(format!("{pin}: {e}"));
+                        apps.clear();
+                        break;
+                    }
                     review.push(json!({"pinId":pin,"appId":id,"title":title,"why":e.to_string()}));
                     continue;
                 }
             };
             let name = d["name"].as_str().unwrap_or_default();
             let kind = d["type"].as_str().unwrap_or_default();
-            let named =
-                !name.is_empty() && norm(&title).contains(&norm(name.trim_end_matches(" Demo")));
+            let named = names(&title, name);
             if !matches!(kind, "game" | "demo") || !named {
                 review.push(json!({"pinId":pin,"title":title,"appId":id,"why":format!("{kind} {name} needs review")}));
                 if !own || !matches!(kind, "game" | "demo") {
@@ -264,21 +384,30 @@ pub(super) async fn run(db: &mut Client, cmd: &str, args: &[String]) -> Result<(
             pins.push(json!({"pinId":pin,"title":title,"apps":apps}))
         }
     }
-    let plan = json!({"pins":pins,"review":review});
-    if let Some(file) = f.get("plan") {
-        write(file, &plan)?
-    }
-    if let Some(file) = f.get("cache")
-        && !Path::new(file).exists()
-    {
-        write(file, &cache)?
-    }
-    println!("{}", plan);
-    Ok(())
+    Ok(if days.is_some() {
+        json!({"pins":pins,"review":review,"failed":failed,"checked":checked})
+    } else {
+        json!({"pins":pins,"review":review})
+    })
 }
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn repeated_pins() {
+        let args = ["--pin", "2", "--pin=4", "--ids", "1,2", "--distance", "10"].map(str::to_owned);
+        assert_eq!(
+            selected(&options("media:dedupe", &args).unwrap()).unwrap(),
+            vec![2, 4, 1]
+        );
+        assert!(options("media:top-up", &["--delay=NaN".into()]).is_err());
+    }
+    #[test]
+    fn steam_whole_words() {
+        assert!(names("Hades II Launches", "Hades II™ Demo"));
+        assert!(!names("Cartoon", "Art"));
+        assert!(names("A Pokémon announcement", "The Pokemon"));
+    }
     #[test]
     fn steam_links() {
         assert_eq!(

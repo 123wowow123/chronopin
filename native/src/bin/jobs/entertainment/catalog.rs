@@ -3,6 +3,8 @@ mod awards;
 use super::*;
 #[path = "scores.rs"]
 mod scores;
+#[path = "streaming.rs"]
+mod streaming;
 #[path = "videos.rs"]
 mod videos;
 use regex::Regex;
@@ -52,6 +54,15 @@ fn screen(data: &Value, title: &str, manga: bool) -> Option<Value> {
             json!([{"source":"MyAnimeList","score":score,"scoreMax":10,"url":hit["url"]}])
     }
     if !manga {
+        v["streaming"] = json!(streaming::links(&hit["streaming"]));
+        if let Some(s) = hit["source"].as_str().filter(|s| {
+            matches!(
+                *s,
+                "Manga" | "Light novel" | "Novel" | "Game" | "Visual novel" | "Web manga"
+            )
+        }) {
+            v["adaptedFrom"] = json!(s);
+        }
         if let Some(n) = hit["episodes"].as_i64() {
             v["episodes"] = json!({"episodeCount":n,"episodeStatus":if hit["airing"]==true{"ongoing"}else{"complete"}})
         }
@@ -80,7 +91,25 @@ async fn discover(cmd: &str, title: &str, year: i32) -> Result<Option<Value>> {
             } else {
                 "https://api.jikan.moe/v4/anime?limit=8"
             };
-            let data = fetch(query(base, "q", title)?).await?;
+            let mut data = fetch(query(base, "q", title)?).await?;
+            if !manga
+                && let Some(hit) = data["data"].as_array_mut().into_iter().flatten().find(|d| {
+                    ["title", "title_english", "title_japanese"]
+                        .iter()
+                        .any(|key| d[*key].as_str().is_some_and(|s| exact(title, s)))
+                })
+                && let Some(id) = hit["mal_id"].as_u64()
+                && hit["streaming"].is_null()
+            {
+                tokio::time::sleep(Duration::from_millis(450)).await;
+                if let Ok(full) = fetch(Url::parse(&format!(
+                    "https://api.jikan.moe/v4/anime/{id}/full"
+                ))?)
+                .await
+                {
+                    hit["streaming"] = full["data"]["streaming"].clone();
+                }
+            }
             Ok(screen(&data, title, manga))
         }
         "media:alt-videos" => {
@@ -179,6 +208,7 @@ async fn apply_row(tx: &Transaction<'_>, cmd: &str, id: i32, v: &Value) -> Resul
         "games:markets" => refs(tx, id, v).await?,
         "media:manga-scores" => ratings(tx, id, v).await?,
         "media:screen" => {
+            streaming::save(tx, id, v).await?;
             ratings(tx, id, v).await?;
             if v["video"].is_object() {
                 video(tx, id, v, cmd).await?
@@ -258,7 +288,7 @@ pub(super) async fn run(
     db: &mut Client,
     cmd: &str,
     f: &Flags,
-    pin: Option<i32>,
+    ids: &[i32],
     limit: i64,
     apply: bool,
 ) -> Result<()> {
@@ -267,18 +297,22 @@ pub(super) async fn run(
     } else {
         Value::Null
     };
-    let mut ids = f
-        .get("ids")
-        .map(|s| {
-            s.split(',')
-                .map(str::parse::<i32>)
-                .collect::<std::result::Result<Vec<_>, _>>()
-        })
+    let first = f
+        .get("from-id")
+        .map(|s| s.parse::<i32>())
         .transpose()?
-        .unwrap_or_default();
-    if let Some(pin) = pin {
-        ids.push(pin)
-    }
+        .unwrap_or(0);
+    let offset = f
+        .get("offset")
+        .map(|s| s.parse::<i64>())
+        .transpose()?
+        .unwrap_or(0);
+    let delay = f
+        .get("delay")
+        .map(|s| s.parse::<f64>())
+        .transpose()?
+        .unwrap_or(if cmd == "media:alt-videos" { 0.4 } else { 0.6 });
+    let category = f.get("category");
     let mut data = BTreeMap::new();
     if !supplied.is_null() {
         for v in supplied.as_array().ok_or("Expected an array of findings")? {
@@ -286,19 +320,32 @@ pub(super) async fn run(
                 .as_i64()
                 .and_then(|n| i32::try_from(n).ok())
                 .ok_or("Missing pinId")?;
+            if id < first {
+                continue;
+            }
+            if let Some(tag)=category && db.query_opt(r#"SELECT 1 FROM "PinTag" WHERE "pinId"=$1 AND kind='category' AND name=$2::text LIMIT 1"#,&[&id,&tag]).await?.is_none(){continue}
             if (ids.is_empty() || ids.contains(&id)) && data.insert(id, v.clone()).is_some() {
                 return Err("Duplicate pinId".into());
             }
         }
+        data = data
+            .into_iter()
+            .skip(offset as usize)
+            .take(limit as usize)
+            .collect();
     } else {
-        let categories = match cmd {
-            "media:manga-scores" => vec!["Manga", "Comics"],
-            "merchants:movies" => vec!["Movie"],
-            "games:markets" | "media:twitch" => vec!["Gaming"],
-            "media:screen" => vec!["Anime"],
-            _ => vec!["Movie", "TV", "Gaming", "Anime"],
+        let categories = if let Some(k) = category {
+            vec![k.as_str()]
+        } else {
+            match cmd {
+                "media:manga-scores" => vec!["Manga", "Comics"],
+                "merchants:movies" => vec!["Movie"],
+                "games:markets" | "media:twitch" => vec!["Gaming"],
+                "media:screen" => vec!["Anime"],
+                _ => vec!["Movie", "TV", "Gaming", "Anime"],
+            }
         };
-        let rows=db.query(r#"SELECT p.id,coalesce(nullif(p."productName",''),p.title),extract(year FROM p."utcStartDateTime")::int,EXISTS(SELECT 1 FROM "PinBaseCache" g WHERE g.id=p.id AND 'Gaming'=ANY(g.categories) AND NOT g.categories::text[] && ARRAY['Anime','Movie','TV']) FROM "Pin" p WHERE p."utcDeletedDateTime" IS NULL AND (cardinality($1::int[])=0 OR p.id=ANY($1)) AND EXISTS(SELECT FROM "PinBaseCache" c WHERE c.id=p.id AND c.categories::text[] && $2::text[]) AND ($3::bool IS FALSE OR p.location IS NULL AND coalesce(p.address,'')='' AND EXISTS(SELECT 1 FROM "Company" c WHERE c.id=p."companyId" AND c."hqLatitude" IS NOT NULL AND c."hqLongitude" IS NOT NULL AND c."hqAddress" IS NOT NULL)) ORDER BY p.id LIMIT $4"#,&[&ids,&categories,&(cmd=="media:studio-locations"),&limit]).await?;
+        let rows=db.query(r#"SELECT p.id,coalesce(nullif(p."productName",''),p.title),extract(year FROM p."utcStartDateTime")::int,EXISTS(SELECT 1 FROM "PinBaseCache" g WHERE g.id=p.id AND 'Gaming'=ANY(g.categories) AND NOT g.categories::text[] && ARRAY['Anime','Movie','TV']) FROM "Pin" p WHERE p."utcDeletedDateTime" IS NULL AND (cardinality($1::int[])=0 OR p.id=ANY($1)) AND EXISTS(SELECT FROM "PinBaseCache" c WHERE c.id=p.id AND c.categories::text[] && $2::text[]) AND ($3::bool IS FALSE OR p.location IS NULL AND coalesce(p.address,'')='' AND EXISTS(SELECT 1 FROM "Company" c WHERE c.id=p."companyId" AND c."hqLatitude" IS NOT NULL AND c."hqLongitude" IS NOT NULL AND c."hqAddress" IS NOT NULL)) AND p.id>=$5 ORDER BY p.id LIMIT $4 OFFSET $6"#,&[&ids,&categories,&(cmd=="media:studio-locations"),&limit,&first,&offset]).await?;
         let awards = if cmd == "media:awards" && !rows.is_empty() {
             awards::catalogue().await?
         } else {
@@ -327,8 +374,27 @@ pub(super) async fn run(
                 data.insert(id, v);
             }
             if cmd != "media:awards" {
-                tokio::time::sleep(Duration::from_millis(600)).await;
+                tokio::time::sleep(Duration::from_secs_f64(delay)).await;
             }
+        }
+    }
+    if cmd == "media:screen" {
+        let skip = f.get("skip-trailer");
+        let all = skip.is_some_and(|s| s == "all");
+        let exclude = if all {
+            vec![]
+        } else {
+            skip.into_iter()
+                .flat_map(|s| s.split(','))
+                .map(|s| s.trim().parse::<i32>())
+                .collect::<std::result::Result<Vec<_>, _>>()?
+        };
+        for (id, row) in &mut data {
+            streaming::project(
+                row,
+                all || exclude.contains(id),
+                f.contains_key("streaming-only"),
+            );
         }
     }
     let plan = json!(data.values().collect::<Vec<_>>());

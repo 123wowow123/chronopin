@@ -11,7 +11,7 @@ pub(super) async fn fetch_catalog(root: &Path, cmd: &str, args: &[String]) -> Re
     cache::run(root, cmd, args).await
 }
 #[path = "geodata/events.rs"]
-mod events;
+pub(crate) mod events;
 #[path = "geodata/research.rs"]
 mod research;
 #[path = "geodata/routes.rs"]

@@ -30,14 +30,25 @@ fn holidays(year: i32) -> Vec<(&'static str, NaiveDate)> {
     dates
 }
 
+#[path = "seed_paths.rs"]
+mod paths;
+use paths::{Paths, Writer};
+pub(super) fn init_path(root: &Path, args: &[String]) -> Result<PathBuf> {
+    let f = paths::options(args)?;
+    if f.contains_key("only") || f.contains_key("calendar-dir") {
+        return Err("Initialization requires a full seed".into());
+    }
+    Ok(Paths::new(
+        f.get("dir")
+            .map(PathBuf::from)
+            .unwrap_or_else(|| root.join("scripts/backup")),
+        &f,
+        false,
+    )?
+    .join("seedPins.json"))
+}
 fn read(path: &Path) -> Result<Vec<Value>> {
-    let file =
-        BufReader::new(fs::File::open(path).map_err(|e| format!("{}: {e}", path.display()))?);
-    Ok(if path.extension().is_some_and(|s| s == "gz") {
-        serde_json::from_reader(GzDecoder::new(file))?
-    } else {
-        serde_json::from_reader(file)?
-    })
+    Ok(serde_json::from_reader(paths::input(path)?)?)
 }
 
 const CALENDAR_FILES: [&str; 5] = [
@@ -50,16 +61,20 @@ const CALENDAR_FILES: [&str; 5] = [
 
 // Read the small public reference files before starting a potentially large
 // private export. Keep these exact bytes until the snapshot is complete.
-fn calendar_inputs(dir: &Path) -> Result<Vec<(&'static str, Vec<u8>)>> {
+fn calendar_inputs(dir: &Paths) -> Result<Vec<(&'static str, Vec<u8>)>> {
     let mut files = Vec::new();
     for name in CALENDAR_FILES {
         let path = dir.join(name);
-        let data = fs::read(&path).map_err(|e| {
-            format!(
-                "{}: {e}. Provide --calendar-dir for a full backup.",
-                path.display()
-            )
-        })?;
+        use std::io::Read;
+        let mut data = Vec::new();
+        paths::input(&path)
+            .map_err(|e| {
+                format!(
+                    "{}: {e}. Provide --calendar-dir for a full backup.",
+                    path.display()
+                )
+            })?
+            .read_to_end(&mut data)?;
         let records: Vec<Value> =
             serde_json::from_slice(&data).map_err(|e| format!("{}: {e}", path.display()))?;
         if records
@@ -73,7 +88,7 @@ fn calendar_inputs(dir: &Path) -> Result<Vec<(&'static str, Vec<u8>)>> {
     Ok(files)
 }
 
-async fn calendar(tx: &Transaction<'_>, dir: &Path) -> Result<()> {
+async fn calendar(tx: &Transaction<'_>, dir: &Paths) -> Result<()> {
     let mut dates = Vec::new();
     for year in 1986..=2100 {
         for (title, date) in holidays(year) {
@@ -236,7 +251,7 @@ const FLAT: &[(&str, &str)] = &[
     ("CompanyExecutives", "CompanyExecutive"),
 ];
 
-async fn public(tx: &Transaction<'_>, dir: &Path, private: bool) -> Result<()> {
+async fn public(tx: &Transaction<'_>, dir: &Paths, private: bool) -> Result<()> {
     if tx.query_one(r#"SELECT EXISTS(SELECT FROM "Pin") OR EXISTS(SELECT FROM "User") OR EXISTS(SELECT FROM "Company")"#,&[]).await?.get::<_,bool>(0){
         return Err("Public seeds require empty User, Pin and Company tables".into());
     }
@@ -298,8 +313,12 @@ async fn public(tx: &Transaction<'_>, dir: &Path, private: bool) -> Result<()> {
     Ok(())
 }
 
-async fn translations(tx: &Transaction<'_>, dir: &Path, save: bool) -> Result<()> {
+async fn translations(tx: &Transaction<'_>, dir: &Paths, save: bool) -> Result<()> {
     if save {
+        let (folder, prefix, suffix) = dir.translations()?;
+        if !dir.parts()?.is_empty() {
+            return Err("Existing translation series".into());
+        }
         let mut last = (0i32, String::new());
         let mut part = 1;
         loop {
@@ -307,11 +326,8 @@ async fn translations(tx: &Transaction<'_>, dir: &Path, save: bool) -> Result<()
             if rows.is_empty() && part > 1 {
                 break;
             }
-            let path = dir.join(format!("seedTranslations.{part:03}.json.gz"));
-            let mut out = GzEncoder::new(
-                BufWriter::new(fs::File::create_new(path)?),
-                Compression::best(),
-            );
+            let path = folder.join(format!("{prefix}{part:03}{suffix}"));
+            let mut out = Writer::create(&path)?;
             out.write_all(b"[")?;
             for (i, row) in rows.iter().enumerate() {
                 if i > 0 {
@@ -325,7 +341,7 @@ async fn translations(tx: &Transaction<'_>, dir: &Path, save: bool) -> Result<()
                 );
             }
             out.write_all(b"]")?;
-            out.finish()?.flush()?;
+            out.finish()?;
             println!("Part {part}: {} translations", rows.len());
             if rows.len() < 20000 {
                 break;
@@ -333,34 +349,11 @@ async fn translations(tx: &Transaction<'_>, dir: &Path, save: bool) -> Result<()
             part += 1;
         }
     } else {
-        let mut files = Vec::new();
-        for f in fs::read_dir(dir)? {
-            let path = f?.path();
-            if let Some(s) = path
-                .file_name()
-                .and_then(|s| s.to_str())
-                .and_then(|s| s.strip_prefix("seedTranslations."))
-                .and_then(|s| s.strip_suffix(".json.gz"))
-            {
-                files.push((s.parse::<usize>()?, path));
-            }
-        }
-        files.sort();
+        let files = dir.parts()?;
         if files.is_empty() {
-            let packed = dir.join("seedTranslations.json.gz");
-            files.push((
-                1,
-                if packed.exists() {
-                    packed
-                } else {
-                    dir.join("seedTranslations.json")
-                },
-            ));
+            return Err("Missing translation file or parts".into());
         }
-        for (i, (part, path)) in files.iter().enumerate() {
-            if *part != i + 1 {
-                return Err("Noncontiguous translation parts".into());
-            }
+        for (_, path) in &files {
             insert(tx, "PinTranslation", &read(path)?).await?;
         }
     }
@@ -368,7 +361,7 @@ async fn translations(tx: &Transaction<'_>, dir: &Path, save: bool) -> Result<()
 }
 
 pub(super) async fn run(db: &mut Client, root: &Path, args: &[String], save: bool) -> Result<()> {
-    let flags = parse(args, &[], &["dir", "only", "calendar-dir"])?;
+    let flags = paths::options(args)?;
     let scope = flags.get("only").map(String::as_str).unwrap_or("all");
     if flags.contains_key("calendar-dir") && !(save && scope == "all") {
         return Err("--calendar-dir applies only to full backup:data exports".into());
@@ -381,7 +374,7 @@ pub(super) async fn run(db: &mut Client, root: &Path, args: &[String], save: boo
             .get("calendar-dir")
             .map(PathBuf::from)
             .unwrap_or_else(|| root.join("scripts/backup"));
-        calendar_inputs(&input)?
+        calendar_inputs(&Paths::new(input, &flags, false)?)?
     } else {
         Vec::new()
     };
@@ -389,6 +382,7 @@ pub(super) async fn run(db: &mut Client, root: &Path, args: &[String], save: boo
         .get("dir")
         .map(PathBuf::from)
         .unwrap_or_else(|| root.join("scripts/backup"));
+    let dir = Paths::new(dir, &flags, save)?;
     let tx = db
         .build_transaction()
         .isolation_level(tokio_postgres::IsolationLevel::RepeatableRead)
@@ -397,7 +391,7 @@ pub(super) async fn run(db: &mut Client, root: &Path, args: &[String], save: boo
     if save {
         export::save(&tx, &dir, scope).await?;
         for (name, data) in reference {
-            fs::File::create_new(dir.join(name))?.write_all(&data)?;
+            fs::File::create_new(dir.base.join(name))?.write_all(&data)?;
         }
     } else {
         if dir.join(".incomplete").exists() {
@@ -414,11 +408,7 @@ pub(super) async fn run(db: &mut Client, root: &Path, args: &[String], save: boo
                 for name in ["private", "sources", "stocks", "people"] {
                     groups(&tx, &dir, name, false).await?;
                 }
-                if fs::read_dir(&dir)?.flatten().any(|f| {
-                    f.file_name()
-                        .to_string_lossy()
-                        .starts_with("seedTranslations.")
-                }) {
+                if !dir.parts()?.is_empty() || flags.contains_key("translationfile") {
                     translations(&tx, &dir, false).await?;
                 }
             }
@@ -466,9 +456,19 @@ mod tests {
     fn packaged_dates() -> Result<()> {
         let base = Path::new(env!("CARGO_MANIFEST_DIR")).join("../scripts/backup");
         if base.exists() {
-            assert_eq!(calendar_inputs(&base)?.len(), 5);
+            assert_eq!(
+                calendar_inputs(&Paths::new(base.clone(), &Flags::new(), false)?)?.len(),
+                5
+            );
         }
-        assert!(calendar_inputs(&base.join("missing-calendar")).is_err());
+        assert!(
+            calendar_inputs(&Paths::new(
+                base.join("missing-calendar"),
+                &Flags::new(),
+                false
+            )?)
+            .is_err()
+        );
         Ok(())
     }
     #[test]
@@ -556,7 +556,7 @@ const GROUPS: &[Group] = &[
     ),
 ];
 
-async fn groups(tx: &Transaction<'_>, dir: &Path, scope: &str, required: bool) -> Result<()> {
+async fn groups(tx: &Transaction<'_>, dir: &Paths, scope: &str, required: bool) -> Result<()> {
     let mut seen = false;
     for &(group, file, tables) in GROUPS {
         let path = dir.join(format!("seed{file}.json"));
@@ -565,7 +565,7 @@ async fn groups(tx: &Transaction<'_>, dir: &Path, scope: &str, required: bool) -
         }
         seen = true;
         let mut object: BTreeMap<String, Vec<Value>> =
-            serde_json::from_reader(BufReader::new(fs::File::open(path)?))?;
+            serde_json::from_reader(paths::input(&path)?)?;
         for &(key, name) in tables {
             let Some(mut rows) = object.remove(key) else {
                 continue;

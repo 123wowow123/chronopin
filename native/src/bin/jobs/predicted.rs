@@ -84,7 +84,7 @@ fn patterns(title: &str) -> Vec<Vec<String>> {
     }
     patterns
 }
-async fn duplicates(tx: &Transaction<'_>, apply: bool) -> Result<BTreeMap<i32, i32>> {
+async fn duplicates(tx: &Transaction<'_>, apply: bool) -> Result<(BTreeMap<i32, i32>, usize)> {
     let mut canon = BTreeMap::new();
     let groups=tx.query(r#"SELECT DISTINCT "pinDuplicateGroup"(d."pinId") FROM "PinDuplicate" d JOIN "Pin" a ON a.id=d."pinId" JOIN "Pin" b ON b.id=d."otherPinId" WHERE d.status='confirmed' AND a."utcDeletedDateTime" IS NULL AND b."utcDeletedDateTime" IS NULL"#,&[]).await?;
     let mut count = 0;
@@ -129,8 +129,7 @@ async fn duplicates(tx: &Transaction<'_>, apply: bool) -> Result<BTreeMap<i32, i
             }
         }
     }
-    println!("{count} duplicate thread corrections");
-    Ok(canon)
+    Ok((canon, count))
 }
 pub(super) async fn run(db: &mut Client, args: &[String]) -> Result<()> {
     let f = parse(args, &["apply", "all"], &["ids"])?;
@@ -149,41 +148,16 @@ pub(super) async fn run(db: &mut Client, args: &[String]) -> Result<()> {
         .start()
         .await?;
     let apply = f.contains_key("apply");
-    let canonical = duplicates(&tx, apply).await?;
+    let (canonical, count) = duplicates(&tx, apply).await?;
+    println!("{count} duplicate thread corrections");
     let mut changed = 0;
     for p in tx.query(PREDICTED, &[&f.contains_key("all"), &ids]).await? {
         let id: i32 = p.get(0);
         if canonical.get(&id).is_some_and(|&other| other != id) {
             continue;
         }
-        let title: &str = p.get(1);
         let parent: Option<i32> = p.get(2);
-        let skip = tx
-            .query(EXCLUDED, &[&id])
-            .await?
-            .into_iter()
-            .map(|r| r.get(0))
-            .collect::<BTreeSet<i32>>();
-        let eligible = |candidate: i32| {
-            let target = canonical.get(&candidate).copied().unwrap_or(candidate);
-            (!skip.contains(&candidate) && !skip.contains(&target)).then_some(target)
-        };
-        let mut best = None;
-        if let Some(company) = p.get::<_, Option<i32>>(3)
-            && let Some((family, version)) = models::releases(title).first()
-        {
-            let mut matches = vec![];
-            for r in tx.query(r#"SELECT c.id,c.title::text,(extract(epoch FROM c."utcStartDateTime")*1000)::bigint FROM "Pin" c JOIN "Pin" p ON p.id=$1 WHERE c."companyId"=$2 AND c."utcDeletedDateTime" IS NULL AND (c."utcStartDateTime",c.id)<(p."utcStartDateTime",p.id)"#,&[&id,&company]).await?{
-if let Some(target)=eligible(r.get(0))&&let Some(v)=models::releases(r.get(1)).into_iter().filter(|(line,v)|line==family&&v<=version).map(|(_,v)|v).max(){matches.push((r.get::<_,i64>(2),v,target))}
-}
-            best = matches.into_iter().max().map(|(_, _, id)| id);
-        }
-        for words in patterns(title) {
-            if best.is_some() {
-                break;
-            }
-            best=tx.query(r#"SELECT c.id FROM "Pin" c JOIN "Pin" p ON p.id=$1 WHERE c.id<>p.id AND c."utcDeletedDateTime" IS NULL AND c."utcStartDateTime"<=p."utcStartDateTime" AND c.title ILIKE ALL($2::text[]) ORDER BY c."utcStartDateTime" DESC,c.id DESC LIMIT 5"#,&[&id,&words]).await?.iter().find_map(|r|eligible(r.get(0)));
-        }
+        let best = best(&tx, id, p.get(1), p.get(3), &canonical).await?;
         if let Some(target) = best.filter(|v| Some(*v) != parent) {
             println!("{id} -> {target}");
             changed += 1;
@@ -215,4 +189,67 @@ fn subjects() {
         ["%orbital%", "%launch%"]
     );
     assert!(patterns("The next one").is_empty());
+}
+
+async fn best(
+    tx: &Transaction<'_>,
+    id: i32,
+    title: &str,
+    company: Option<i32>,
+    canonical: &BTreeMap<i32, i32>,
+) -> Result<Option<i32>> {
+    let skip = tx
+        .query(EXCLUDED, &[&id])
+        .await?
+        .into_iter()
+        .map(|r| r.get(0))
+        .collect::<BTreeSet<i32>>();
+    let eligible = |candidate: i32| {
+        let target = canonical.get(&candidate).copied().unwrap_or(candidate);
+        (!skip.contains(&candidate) && !skip.contains(&target)).then_some(target)
+    };
+    let mut best = None;
+    if let Some(company) = company
+        && let Some((family, version)) = models::releases(title).first()
+    {
+        let mut matches = vec![];
+        for r in tx.query(r#"SELECT c.id,c.title::text,(extract(epoch FROM c."utcStartDateTime")*1000)::bigint FROM "Pin" c JOIN "Pin" p ON p.id=$1 WHERE c."companyId"=$2 AND c."utcDeletedDateTime" IS NULL AND (c."utcStartDateTime",c.id)<(p."utcStartDateTime",p.id)"#,&[&id,&company]).await?{
+if let Some(target)=eligible(r.get(0))&&let Some(v)=models::releases(r.get(1)).into_iter().filter(|(line,v)|line==family&&v<=version).map(|(_,v)|v).max(){matches.push((r.get::<_,i64>(2),v,target))}
+}
+        best = matches.into_iter().max().map(|(_, _, id)| id);
+    }
+    for words in patterns(title) {
+        if best.is_some() {
+            break;
+        }
+        best=tx.query(r#"SELECT c.id FROM "Pin" c JOIN "Pin" p ON p.id=$1 WHERE c.id<>p.id AND c."utcDeletedDateTime" IS NULL AND c."utcStartDateTime"<=p."utcStartDateTime" AND c.title ILIKE ALL($2::text[]) ORDER BY c."utcStartDateTime" DESC,c.id DESC LIMIT 5"#,&[&id,&words]).await?.iter().find_map(|r|eligible(r.get(0)));
+    }
+
+    Ok(best)
+}
+pub(super) async fn suggest(db: &mut Client, pins: &mut [Value]) -> Result<usize> {
+    let tx = db.transaction().await?;
+    let (canonical, count) = duplicates(&tx, false).await?;
+    for pin in pins {
+        let id = i32::try_from(pin["id"].as_i64().ok_or("Missing pin")?)?;
+        let company = tx
+            .query_one(r#"SELECT "companyId" FROM "Pin" WHERE id=$1"#, &[&id])
+            .await?
+            .get(0);
+        pin["candidates"] = json!([]);
+        if let Some(target) = best(
+            &tx,
+            id,
+            pin["title"].as_str().unwrap_or_default(),
+            company,
+            &canonical,
+        )
+        .await?
+        {
+            let row=tx.query_one(r#"SELECT json_build_object('id',id,'title',title,'utcStartDateTime',"utcStartDateTime",'reason','prior release or matching subject') FROM "Pin" WHERE id=$1"#,&[&target]).await?;
+            pin["candidates"] = json!([row.get::<_, Value>(0)]);
+        }
+    }
+    tx.commit().await?;
+    Ok(count)
 }

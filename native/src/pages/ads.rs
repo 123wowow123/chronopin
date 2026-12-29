@@ -6,7 +6,7 @@ use axum::{
     routing::{post, put},
 };
 use deadpool_postgres::Transaction;
-use sha2::{Digest, Sha256};
+
 mod inventory;
 mod translate;
 mod ui;
@@ -229,6 +229,7 @@ async fn create(
  FROM jsonb_populate_record(NULL::"SponsoredAd",$2) v RETURNING id"#,&[&owner,&f]).await.map_err(write_error)?.get(0);
     let row = fetch(&tx, id).await?;
     tx.commit().await.map_err(db_error)?;
+    translate::schedule(app, id, &row);
     Ok((StatusCode::CREATED, Json(row)).into_response())
 }
 fn write_error(e: tokio_postgres::Error) -> StatusCode {
@@ -303,6 +304,9 @@ async fn patch(
         fetch(&tx, id).await?
     };
     tx.commit().await.map_err(db_error)?;
+    if !ack {
+        translate::schedule(app, id, &out);
+    }
     Ok(Json(out))
 }
 async fn review(

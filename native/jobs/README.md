@@ -38,6 +38,53 @@ These commands are disabled in production. Imports default to `scripts/backup`. 
 | `create:data --only sources\|stocks\|people\|private [--dir PATH]` | Loads one group into an existing database. Sources includes optional gzip text, source wikis and lint history. Stocks covers relations, tickers and their price snapshots. People includes earnings, contributions, properties, trips, matters, phases, notes, links, holdings, districts, committee seats, trades and campaign records. Older exports omit some groups. Private loads listings and messages against existing accounts. |
 | `backup:data [--only public\|sources\|stocks\|people\|private] --dir NEW_DIRECTORY` | Creates a private directory and a repeatable-read export. Without --only it includes all scopes, seedUsers.json, translations and calendar files from scripts/backup (override with `--calendar-dir DIR`). Private alone exports listings and messages. A .incomplete marker prevents imports of failed exports. |
 
+The four seed commands accept the original per-file options. Explicit paths are relative to the working directory. Plain JSON and gzip are recognized by the extension. On export choose a new directory and fresh filenames. Calendar overrides select inputs for the full export. It writes those five files under their standard names. Translation series require a name ending in .json or .json.gz, such as `--translationfile /exports/words.json.gz` for words.001.json.gz and following parts. Reuse the same overrides on restore. The output directory’s .incomplete marker covers the entire export, including overrides.
+
+<details>
+<summary>Per-file seed options</summary>
+
+| Flag | Default filename |
+|---|---|
+| `--pinfile` | seedPins.json |
+| `--userfile` | seedUsers.json |
+| `--publicuserfile` | seedUsersPublic.json |
+| `--commentfile` | seedComments.json |
+| `--commentreactionfile` | seedCommentReactions.json |
+| `--followfile` | seedFollows.json |
+| `--companyfollowfile` | seedCompanyFollows.json |
+| `--userblockfile` | seedUserBlocks.json |
+| `--threadwatchfile` | seedThreadWatches.json |
+| `--messagefile` | seedMessages.json |
+| `--listingfile` | seedListings.json |
+| `--notinterestedfile` | seedPinNotInterested.json |
+| `--companyblockfile` | seedCompanyBlocks.json |
+| `--duplicatefile` | seedPinDuplicates.json |
+| `--aifeedbackfile` | seedAiFeedback.json |
+| `--updatefile` | seedPinUpdates.json |
+| `--sourcefile` | seedSources.json |
+| `--sourcetextfile` | seedSourceTexts.json.gz |
+| `--stockfile` | seedStocks.json |
+| `--tagfile` | seedTags.json |
+| `--flightpathfile` | seedFlightPaths.json |
+| `--placefile` | seedPlaces.json |
+| `--eventinfofile` | seedEventInfo.json |
+| `--candidatefile` | seedCandidates.json |
+| `--competitorfile` | seedCompetitors.json |
+| `--seriesfile` | seedSeries.json |
+| `--translationfile` | seedTranslations.json.gz |
+| `--sentimentfile` | seedPinSentiments.json |
+| `--productpicturefile` | seedProductPictures.json |
+| `--executivefile` | seedCompanyExecutives.json |
+| `--personfile` | seedPeople.json |
+| `--companyfile` | seedCompanies.json |
+| `--aphelionfile` | aphelion.json |
+| `--equinoxfile` | equinox.json |
+| `--perihelionfile` | perihelion.json |
+| `--solsticefile` | solstice.json |
+| `--religiousfile` | religiousDays.json |
+
+</details>
+
 Treat **all exports as sensitive**. Full exports include credentials, private information and conversation contents. Public exports omit account credentials but include social activity and editorial metadata. Never publish the directory. Exports exclude e2e accounts and associated data. Public user imports never create default passwords. Supply seedTags.json for category metadata. Inserts preserve conflicting rows. The people import recompiles derived wikis from stored facts and sources. Input files are parsed in memory, so allow space for the largest JSON file or source text archive. A full synthetic export and import and a 200-pin sample from the repository have passed. Compatibility with the entire checked-in dataset remains unverified.
 
 ## Daily jobs
@@ -188,7 +235,8 @@ Supply a JSON object keyed by company ID to replay responses instead of using th
 
 ## Sentiment exchange and daily research
 
-- `companies:sentiment`, `comments:sentiment` and `reviews:sentiment` count unscored rows or export the requested batch and rubric to `--export NEW_FILE [--limit N]`. Use `--apply FILE` for a JSON array of scored items. Each needs a numeric sentiment from −1 to 1. Include the original pin ID and textHash for company pins, the comment ID and exact text for comments, and the table, pinId and URL for reviews. Optionally supply a product string for pins. Company mode also supports `--products` to fill product labels without altering scores. A dry run with `--apply` rolls back its transaction. The CLI does not automatically request scores from a model or publish them remotely.
+- `companies:sentiment`, `comments:sentiment` and `reviews:sentiment` count unscored rows or export the requested batch and rubric to `--export NEW_FILE [--limit N]`. Use `--apply FILE` for a JSON array of scored items. Each needs a numeric sentiment from −1 to 1. Include the original pin ID and textHash for company pins, the comment ID and exact text for comments, and the table, pinId and URL for reviews. Optionally supply a product string for pins. Company mode also supports `--products` to fill product labels without altering scores. A dry run with `--apply` rolls back its transaction. Without a preview or file option, these commands send pending text to Anthropic with ANTHROPIC_API_KEY and JOBS_MODEL (default claude-opus-5) and write successful scores. This can incur charges. `--workers N` controls parallelism across companies or independent comments and reviews. `--responses FILE` replays a JSON array of score objects or Messages envelopes in pending order without network access. Failed items remain pending.
+- `companies:sentiment --prod [--base URL] [--token-file FILE ...]` reads missing scores via the pins API, checks the local hash and previews the match count. Use `--needed FILE` with a saved GET reply for an offline comparison. `--export FILE` writes the matching rows privately. A live lookup with `--send` publishes batches of 200, retrying ownership refusals only with the next supplied token.
 - `pending_sentiment` and `record_sentiment` share those checks with daily drivers. `active_user_places` and `traffic_places` report location coverage from saved coordinates. Traffic groups require at least three viewers and omit address lookup. `company_coverage` reports company matches, activity and common tags. `thin_pins` ranks short or under-sourced pins. `horoscopes_needed` reports missing readings for the next two UTC dates including today. `save_horoscope` stores a reading for a transit key or fallback sun sign locally.
 
 ## Steam data

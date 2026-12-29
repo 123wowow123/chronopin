@@ -59,6 +59,7 @@ mod calendar;
 mod commerce;
 mod earnings;
 mod external;
+pub(crate) use external::json as provider_json;
 pub(crate) mod forecasts;
 mod guide;
 mod holdings;

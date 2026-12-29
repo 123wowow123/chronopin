@@ -80,7 +80,7 @@ const THIN0: &str = r#"
     ORDER BY "editable" DESC, "views" DESC, ("textLength" < $5 AND "sources" < $6) DESC,
       ("utcStartDateTime" >= now()) DESC NULLS LAST, "textLength", "lastChanged"
     LIMIT $3"#;
-const CURATORS: &[&str] = &[
+pub(super) const CURATORS: &[&str] = &[
     "animedesk",
     "filmdesk",
     "gamedesk",

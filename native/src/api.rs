@@ -19,6 +19,7 @@ mod maps;
 mod profiles;
 pub(crate) mod public;
 mod queries;
+pub(crate) use queries::RESOURCES;
 pub(crate) mod shapes;
 type Params = HashMap<String, String>;
 type Result<T> = std::result::Result<T, StatusCode>;
@@ -39,7 +40,7 @@ pub fn routes() -> Router<App> {
         .route("/api/pins/review-summaries", get(counts::review_summaries))
         .route("/api/pins/tag-counts", get(counts::tags))
         .route("/api/pins/place-counts", get(counts::places));
-    for &(resource, sql) in queries::RESOURCES {
+    for &(resource, sql) in RESOURCES {
         let path = format!("/api/pins/{{id}}/{resource}");
         routes = routes.route(
             &path,
@@ -310,7 +311,7 @@ mod tests {
     #[test]
     fn routes_are_unique_read_only_projections() {
         let mut seen = std::collections::HashSet::new();
-        for &(kind, sql) in queries::RESOURCES {
+        for &(kind, sql) in RESOURCES {
             assert!(seen.insert(kind));
             assert!(sql.starts_with("SELECT") && sql.contains("$1") && !sql.contains("SELECT *"));
         }
@@ -338,7 +339,7 @@ mod tests {
     }
 }
 pub(crate) async fn read_resource(app: &App, id: i32, kind: &str) -> Result<Response> {
-    let (_, sql) = queries::RESOURCES
+    let (_, sql) = RESOURCES
         .iter()
         .find(|(k, _)| *k == kind)
         .ok_or(MISSING)?;

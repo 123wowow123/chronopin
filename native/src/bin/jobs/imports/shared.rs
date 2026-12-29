@@ -16,10 +16,10 @@ mod collections;
 #[allow(dead_code)]
 #[path = "../../../author/rubric_values.rs"]
 mod rubrics;
-pub(super) fn check(kind: &str, v: &V, old: &V) -> super::Result<V> {
+pub(crate) fn check(kind: &str, v: &V, old: &V) -> super::Result<V> {
     collections::record(kind, v, old).map_err(|e| format!("Invalid {kind} record ({e})").into())
 }
-pub(super) async fn sales(tx: &Transaction<'_>, id: i32, v: &V) -> super::Result<()> {
+pub(crate) async fn sales(tx: &Transaction<'_>, id: i32, v: &V) -> super::Result<()> {
     collections::replace(
         tx,
         id,
@@ -30,17 +30,17 @@ pub(super) async fn sales(tx: &Transaction<'_>, id: i32, v: &V) -> super::Result
     .map_err(|e| format!("Sales for {id}: {e}"))?;
     Ok(())
 }
-pub(super) fn review_table(table: &str) -> super::Result<rubrics::Spec> {
+pub(crate) fn review_table(table: &str) -> super::Result<rubrics::Spec> {
     rubrics::SPECS
         .iter()
         .copied()
         .find(|s| s.1 == table && s.0 != "game-performance")
         .ok_or("Unknown review table".into())
 }
-pub(super) fn reviews(v: &V, old: &V, critic: bool) -> super::Result<V> {
+pub(crate) fn reviews(v: &V, old: &V, critic: bool) -> super::Result<V> {
     rubrics::reviews(v, old, critic).map_err(|_| "Invalid reviews".into())
 }
-pub(super) async fn taste(tx: &Transaction<'_>, n: i32, raw: &V) -> super::Result<()> {
+pub(crate) async fn taste(tx: &Transaction<'_>, n: i32, raw: &V) -> super::Result<()> {
     let mut data = raw.clone();
     if let Some(v) = raw["scores"].as_object() {
         for (k, x) in v {
@@ -66,9 +66,25 @@ pub(super) async fn taste(tx: &Transaction<'_>, n: i32, raw: &V) -> super::Resul
     Ok(())
 }
 
-pub(super) async fn contenders(tx: &Transaction<'_>, id: i32, rows: &V) -> super::Result<u64> {
+pub(crate) async fn contenders(tx: &Transaction<'_>, id: i32, rows: &V) -> super::Result<u64> {
     let saved = collections::replace(tx, id, ("candidates", "PinCandidate", ""), rows)
         .await
         .map_err(|e| format!("Invalid market candidates {e}"))?;
     Ok(saved.len() as u64)
+}
+
+#[path = "../../../author/measurements.rs"]
+#[allow(dead_code)]
+mod measurements;
+pub(crate) fn training(v: &V) -> super::Result<V> {
+    measurements::validate("model-training", v).map_err(|_| "Invalid model measurements".into())
+}
+pub(crate) fn rubric(table: &str, v: &V, old: &V) -> super::Result<V> {
+    rubrics::validate(review_table(table)?, v, old)
+        .map_err(|_| "Invalid or protected rubric".into())
+}
+pub(crate) async fn competitors(tx: &Transaction<'_>, id: i32, v: &V) -> super::Result<Vec<V>> {
+    collections::replace(tx, id, ("competitors", "PinCompetitor", ""), v)
+        .await
+        .map_err(|_| "Invalid competitors".into())
 }

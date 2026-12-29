@@ -6,16 +6,18 @@ use std::{
     sync::LazyLock,
 };
 use tokio_postgres::{Error, Transaction};
-use unicode_normalization::{UnicodeNormalization, char::is_combining_mark};
+#[path = "identity.rs"]
+mod identity;
+use identity::{brand, same, words};
 const POOL: &str = r#"WITH candidates AS (
- SELECT 'ad:'||a.id AS key,a.kind::text,a.program::text,a.url::text,a.program::text AS title,NULL::int AS "pinId",NULL::float8 AS price,NULL::text AS "imageUrl",NULL::text AS brand,NULL::float8 AS rating,NULL::text AS urgency,a.categories[1]::text AS category,a.weight::float8 AS weight,a.categories::text[] AS topics,NULL::text AS company,a."rewardUsd"::float8 AS reward,NULL::int AS reviews,a.store::text AS store
+ SELECT 'ad:'||a.id AS key,a.kind::text,a.program::text,a.url::text,NULL::text AS title,NULL::int AS "pinId",NULL::float8 AS price,NULL::text AS "imageUrl",NULL::text AS brand,NULL::float8 AS rating,NULL::text AS urgency,a.categories[1]::text AS category,a.weight::float8 AS weight,a.categories::text[] AS topics,NULL::text AS company,a."rewardUsd"::float8 AS reward,NULL::int AS reviews,a.store::text AS store,(($1::int IS NOT NULL) AND (a."targetAgeFrom" IS NOT NULL OR a."targetAgeTo" IS NOT NULL) AND $1 BETWEEN coalesce(a."targetAgeFrom",0) AND coalesce(a."targetAgeTo",200)) AS targeted
  FROM "Ad" a WHERE active AND weight>0 AND ($2::text IS NOT NULL OR store=$4::text OR (store='US' AND a.url~*'^https?://(www\.|m\.)?ebay\.com/')) AND ($1::int IS NULL OR $1>=a."minAge")
- UNION ALL SELECT 'p:'||a.id,'product',NULL,a.url,a.title,a."pinId",a.price,a.image,a.brand,a.rating,a.urgency,NULL,1.5,NULL,a.brand,NULL,a."reviewCount",'US'
+ UNION ALL SELECT 'p:'||a.id,'product',NULL,a.url,a.title,a."pinId",a.price,a.image,a.brand,a.rating,a.urgency,NULL,1.5,NULL,a.brand,NULL,a."reviewCount",'US',false
  FROM "PinAd" a JOIN "Pin" p ON p.id=a."pinId" WHERE p."utcDeletedDateTime" IS NULL AND a.status='ok' AND a.image IS NOT NULL
- UNION ALL SELECT 'm:'||m.id,'product',NULL,m.url,coalesce(nullif(p."productName",''),p.title),m."pinId",m.price,NULL,m.brand,m.rating,NULL,NULL,1,NULL,c.name::text,NULL,m."reviewCount",'US'
+ UNION ALL SELECT 'm:'||m.id,'product',NULL,m.url,coalesce(nullif(p."productName",''),p.title),m."pinId",m.price,NULL,m.brand,m.rating,NULL,NULL,1,NULL,c.name::text,NULL,m."reviewCount",'US',false
  FROM "Merchant" m JOIN "Pin" p ON p.id=m."pinId" LEFT JOIN "Company" c ON c.id=p."companyId"
  WHERE p."utcDeletedDateTime" IS NULL AND m.url~*'^https?://(www\.|smile\.)?amazon\.com/' AND m.url!~*'/gp/video/'
- UNION ALL SELECT 's:'||s.id,'product',NULL,s.url,s.title,NULL,s.price,s.image,s.brand,s.rating,s.urgency,s.categories[1],1.5,s.categories,s.brand,NULL,s."reviewCount",'US'
+ UNION ALL SELECT 's:'||s.id,'product',NULL,s.url,s.title,NULL,s.price,s.image,s.brand,s.rating,s.urgency,s.categories[1],1.5,s.categories,s.brand,NULL,s."reviewCount",'US',false
  FROM "ProductAd" s WHERE s.status='ok' AND s.image IS NOT NULL)
  SELECT (to_jsonb(c)-'topics')||jsonb_build_object('topics',coalesce(c.topics,(SELECT array_agg(t.name::text ORDER BY t.id) FROM "PinTag" t WHERE t."pinId"=c."pinId"),'{}'))
  FROM candidates c WHERE ($5::bool OR kind<>'product' OR $2 IS NOT NULL) AND ($2::text IS NULL OR key=$2) AND NOT key=ANY($3::text[]) ORDER BY key"#;
@@ -68,75 +70,14 @@ fn topic(name: &str) -> String {
     }
     .to_string()
 }
-fn words(name: &str) -> String {
-    let normalized = name
-        .to_lowercase()
-        .replace('&', " and ")
-        .nfkd()
-        .filter(|c| !is_combining_mark(*c))
-        .collect::<String>();
-    let words = normalized
-        .split(|c: char| !c.is_ascii_alphanumeric())
-        .filter(|w| {
-            !matches!(
-                *w,
-                "" | "inc"
-                    | "incorporated"
-                    | "corp"
-                    | "corporation"
-                    | "co"
-                    | "company"
-                    | "ltd"
-                    | "limited"
-                    | "llc"
-                    | "plc"
-                    | "gmbh"
-                    | "ag"
-                    | "sa"
-                    | "group"
-                    | "holdings"
-                    | "the"
-            )
-        })
-        .collect::<Vec<_>>();
-    words.join(" ")
-}
-fn brand(name: &str) -> String {
-    let text = words(name);
-    if text.starts_with("bandai ") {
-        "bandai".into()
-    } else {
-        text
-    }
-}
-fn same(a: &str, b: &str) -> bool {
-    let prefix = |a: &str, b: &str| {
-        a.strip_prefix(b)
-            .is_some_and(|s| s.is_empty() || s.starts_with(' '))
-    };
-    !a.is_empty() && !b.is_empty() && (prefix(a, b) || prefix(b, a))
-}
+pub(super) static PROGRAMS: LazyLock<Value> =
+    LazyLock::new(|| serde_json::from_str(include_str!("programs.json")).unwrap());
 fn seller(program: &str) -> &str {
-    match program {
-        "watch_rolex" => "Rolex",
-        "watch_omega" => "Omega",
-        "watch_patek" => "Patek Philippe",
-        "watch_ap" => "Audemars Piguet",
-        "watch_cartier" => "Cartier",
-        "watch_tudor" => "Tudor",
-        "watch_breitling" => "Breitling",
-        "watch_tag" => "TAG Heuer",
-        "watch_iwc" => "IWC",
-        "watch_gs" => "Grand Seiko",
-        "sneaker_af1" | "sneaker_dunk" | "sneaker_jordan" => "Nike",
-        "sneaker_samba" => "adidas",
-        "sneaker_nb" => "New Balance",
-        "sneaker_asics" => "ASICS",
-        s if s.starts_with("lego_") => "BRKOX",
-        s if s.starts_with("hunting_") => "TideWe",
-        s if s.starts_with("business_") => "World Businesses for Sale",
-        _ => "",
-    }
+    let ad = &PROGRAMS[program];
+    ad["brand"]
+        .as_str()
+        .or_else(|| ad["title"].as_str())
+        .unwrap_or_default()
 }
 pub(super) struct Pin {
     pub id: i32,
@@ -147,6 +88,19 @@ pub(super) struct Pin {
     tags: HashSet<String>,
 }
 impl Pin {
+    pub(super) fn merge(pins: &mut Vec<Self>) {
+        let Some(mut first) = pins.pop() else { return };
+        first.id = -1;
+        for pin in pins.drain(..) {
+            if first.company != pin.company {
+                first.company.clear()
+            }
+            first.names.extend(pin.names);
+            first.tags.extend(pin.tags);
+            first.categories.extend(pin.categories);
+        }
+        pins.push(first)
+    }
     pub(super) fn new(id: i32, company: &str, categories: Vec<String>, tags: Vec<String>) -> Self {
         let useful = |s: &String| {
             !matches!(
@@ -189,6 +143,8 @@ pub(super) struct Ad {
     words: HashSet<String>,
     weight: f64,
     boost: f64,
+    reward_known: bool,
+    pub(super) quality: f64,
     chosen: bool,
     pin: Option<i32>,
 }
@@ -208,6 +164,17 @@ impl Ad {
             || url.password().is_some()
         {
             return None;
+        }
+        let program = &PROGRAMS[field(&data, "program")];
+        if !program.is_null() {
+            data["title"] = program["title"].clone();
+            data["brand"] = program["brand"].clone();
+        }
+        if data["kind"] == "product" && data["category"].is_null() {
+            data["category"] = data["topics"][0].clone()
+        }
+        if data["kind"] == "product" && data["brand"].is_null() {
+            data["brand"] = data["company"].clone()
         }
         let key = field(&data, "key");
         let product = url
@@ -278,7 +245,11 @@ impl Ad {
             })
             .unwrap_or(1.);
         let pin = data["pinId"].as_i64().map(|n| n as i32);
-        for k in ["topics", "company", "weight", "reward", "reviews"] {
+        let reward_known = data["reward"].is_number();
+        let target = if data["targeted"] == true { 2. } else { 1. };
+        for k in [
+            "topics", "company", "weight", "reward", "reviews", "targeted",
+        ] {
             data.as_object_mut()?.remove(k);
         }
         Some(Self {
@@ -292,12 +263,35 @@ impl Ad {
             reviews,
             words,
             weight,
-            boost: share * reward * quality,
+            boost: share * reward * quality * target,
+            quality,
+            reward_known,
             pin,
             chosen,
         })
     }
-    fn variant(&self, other: &Self) -> bool {
+    pub(super) fn personalize(&mut self, preference: &Value, lift: f64) {
+        let affinity = |k: &str, company: bool| {
+            preference[k]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .filter(|v| {
+                    let name = field(v, "name");
+                    if company {
+                        !self.company.is_empty() && brand(name) == self.company
+                    } else {
+                        self.topics.contains(&topic(name))
+                    }
+                })
+                .filter_map(|v| v["share"].as_f64())
+                .sum::<f64>()
+                .clamp(0., 1.)
+        };
+        self.boost *=
+            lift * (1. + 2. * (affinity("companies", true) + affinity("categories", false)));
+    }
+    pub(super) fn variant(&self, other: &Self) -> bool {
         if self.kind != "product" || other.kind != "product" || !same(&self.maker, &other.maker) {
             return false;
         }
@@ -337,10 +331,21 @@ impl Ad {
         self.relevance(pins).3 > 0
     }
 }
+#[allow(dead_code)]
 pub(super) fn pick<'a>(
     inventory: &'a [Ad],
     pins: &[Pin],
     n: usize,
+    random: impl FnMut() -> f64,
+) -> Vec<&'a Ad> {
+    choose(inventory, pins, n, &[], &HashSet::new(), random)
+}
+pub(super) fn choose<'a>(
+    inventory: &'a [Ad],
+    pins: &[Pin],
+    n: usize,
+    initial: &[&'a Ad],
+    avoid: &HashSet<String>,
     mut random: impl FnMut() -> f64,
 ) -> Vec<&'a Ad> {
     let mut totals = HashMap::new();
@@ -351,12 +356,26 @@ pub(super) fn pick<'a>(
     for a in &allowed {
         *totals.entry(&a.kind).or_insert(0.) += a.weight;
     }
+    let mut programs = allowed.iter().filter(|a| a.kind != "product");
+    let equal = programs.next().is_some_and(|first| {
+        !first.reward_known && programs.all(|a| !a.reward_known && a.weight == first.weight)
+    });
     let mut scored = allowed
         .into_iter()
         .map(|a| {
             let (own, tags, brand, r) = a.relevance(pins);
-            let score =
-                -(1. - random()).ln() * totals[&a.kind] / (a.weight * a.boost * (1 + r) as f64);
+            let adjust = if equal && a.kind != "product" {
+                let share = match a.kind.as_str() {
+                    "special" => 4.,
+                    "bonus" | "tradein" => 2.,
+                    _ => 1.,
+                };
+                share * a.weight / totals[&a.kind]
+            } else {
+                1.
+            };
+            let score = -(1. - random()).ln() * adjust * totals[&a.kind]
+                / (a.weight * a.boost * (1 + r) as f64);
             (a, own, tags, brand, r > 0, score)
         })
         .collect::<Vec<_>>();
@@ -367,9 +386,13 @@ pub(super) fn pick<'a>(
     });
     let mut counts = HashMap::new();
     let mut seen = HashSet::new();
+    for a in initial {
+        *counts.entry(&a.category).or_insert(0) += 1;
+        seen.insert(&a.product);
+    }
     let mut picks: Vec<&Ad> = vec![];
     for _ in 0..n {
-        let cap = if n <= 2 { 1 } else { 2 };
+        let cap = if n + initial.len() <= 2 { 1 } else { 2 };
         let Some((a, ..)) = scored
             .iter()
             .filter(|(a, ..)| !seen.contains(&a.product))
@@ -377,8 +400,12 @@ pub(super) fn pick<'a>(
                 let used = counts.get(&a.category).copied().unwrap_or(0);
                 (
                     used >= cap,
+                    avoid.contains(&a.product),
                     !*related,
-                    picks.iter().any(|prior| a.variant(prior)),
+                    initial
+                        .iter()
+                        .chain(picks.iter())
+                        .any(|prior| a.variant(prior)),
                     used,
                 )
             })

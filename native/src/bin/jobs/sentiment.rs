@@ -1,4 +1,8 @@
 use super::*;
+#[path = "sentiment/model.rs"]
+mod model;
+#[path = "sentiment/production.rs"]
+mod production;
 use std::os::unix::fs::OpenOptionsExt;
 use tokio_postgres::Transaction;
 
@@ -57,7 +61,7 @@ WHERE p."utcDeletedDateTime" IS NULL AND {filter} ORDER BY p.id LIMIT $1"#
             total = row.get(6);
             let company: &str = row.get(2);
             if known.get(company).is_none() {
-                let labels=db.query(r#"SELECT s.product::text FROM "PinSentiment" s JOIN "Pin" p ON p.id=s."pinId" WHERE p."companyId"=$1 AND p."utcDeletedDateTime" IS NULL AND s.product IS NOT NULL GROUP BY s.product ORDER BY count(*) DESC,s.product LIMIT 20"#,&[&row.get::<_,i32>(1)]).await?;
+                let labels=db.query(r#"SELECT s.product::text FROM "PinSentiment" s JOIN "Pin" p ON p.id=s."pinId" WHERE p."companyId"=$1 AND p."utcDeletedDateTime" IS NULL AND s.product IS NOT NULL GROUP BY s.product ORDER BY count(*) DESC,s.product LIMIT 40"#,&[&row.get::<_,i32>(1)]).await?;
                 known[company] = json!(
                     labels
                         .iter()
@@ -66,7 +70,7 @@ WHERE p."utcDeletedDateTime" IS NULL AND {filter} ORDER BY p.id LIMIT $1"#
                 );
             }
             let hash: &str = row.get(5);
-            pins.push(json!({"id":row.get::<_,i32>(0),"company":company,"title":row.get::<_,&str>(3),"summary":row.get::<_,&str>(4),"textHash":if products{hash}else{&hash[..12]}}));
+            pins.push(json!({"id":row.get::<_,i32>(0),"company":company,"companyId":row.get::<_,i32>(1),"title":row.get::<_,&str>(3),"summary":row.get::<_,&str>(4),"textHash":if products{hash}else{&hash[..12]}}));
         }
         out["pinRubric"] = json!(include_str!("pin_sentiment.txt").trim());
         out["knownProducts"] = known;
@@ -130,7 +134,7 @@ async fn pin(tx: &Transaction<'_>, v: &Value, products: bool) -> Result<bool> {
     }
     let name = v["product"].as_str().and_then(product);
     if products {
-        if !v["product"].is_string() {
+        if !v["product"].is_string() && !matches!(v.get("product"), Some(Value::Null)) {
             return Ok(false);
         }
         return Ok(tx.execute(r#"UPDATE "PinSentiment" SET product=$2,"productHash"=$3 WHERE "pinId"=$1 AND "textHash"=$3"#,&[&pin,&name,&current]).await?==1);
@@ -159,7 +163,11 @@ async fn review(tx: &Transaction<'_>, v: &Value) -> Result<bool> {
     let mut reviews: Value = row.get(0);
     let mut changed = false;
     for item in reviews.as_array_mut().into_iter().flatten() {
-        if item["url"] == url && item["sentiment"].is_null() {
+        if item["url"] == url
+            && item["sentiment"].is_null()
+            && v.get("quote").is_none_or(|q| q == &item["quote"])
+            && v.get("title").is_none_or(|q| q == &item["title"])
+        {
             item["sentiment"] = json!(value);
             changed = true;
         }
@@ -221,12 +229,23 @@ pub(super) async fn record(
     }
     Ok(counts)
 }
+fn export(path: &str, data: &Value) -> Result<()> {
+    let file = fs::OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .mode(0o600)
+        .open(path)?;
+    serde_json::to_writer_pretty(file, data)?;
+    Ok(())
+}
 pub(super) async fn run(db: &mut Client, cmd: &str, args: &[String]) -> Result<()> {
-    let f = parse(
-        args,
-        &["dry-run", "products"],
-        &["export", "apply", "limit"],
-    )?;
+    let (f, files) = production::flags(args)?;
+    if f.contains_key("prod") {
+        if cmd != "companies:sentiment" {
+            return Err("Use --prod with companies:sentiment".into());
+        }
+        return production::sync(db, &f, files).await;
+    }
     let kind = match cmd {
         "companies:sentiment" => "pins",
         "comments:sentiment" => "comments",
@@ -266,17 +285,26 @@ pub(super) async fn run(db: &mut Client, cmd: &str, args: &[String]) -> Result<(
         data[kind].as_array().unwrap().len(),
         data["remaining"][kind]
     );
-    if let Some(path) = f.get("export")
-        && !f.contains_key("dry-run")
-    {
-        let file = fs::OpenOptions::new()
-            .write(true)
-            .create_new(true)
-            .mode(0o600)
-            .open(path)?;
-        serde_json::to_writer_pretty(file, &data)?;
+    if f.contains_key("dry-run") {
+        return Ok(());
     }
-    Ok(())
+    if let Some(path) = f.get("export") {
+        let mut report = data;
+        if kind == "pins" {
+            report["rubric"] = report["pinRubric"].clone();
+            report["answer"] = json!(if products {
+                "Return [{id,product,textHash}] using the full exported hash, product empty for none."
+            } else {
+                "Return [{id,sentiment,product,textHash}] using each exported hash."
+            });
+            let known = report["knownProducts"].clone();
+            for row in report["pins"].as_array_mut().unwrap() {
+                row["knownProducts"] = known[row["company"].as_str().unwrap()].clone();
+            }
+        }
+        return export(path, &report);
+    }
+    model::score_all(db, &f, &data, kind, products).await
 }
 #[cfg(test)]
 mod tests {

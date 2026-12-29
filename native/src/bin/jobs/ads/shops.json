@@ -1,0 +1,624 @@
+{
+  "lunar-new-year": {
+    "queries": [
+      "red envelopes lunar new year",
+      "chinese new year candy gift box",
+      "lunar new year decorations"
+    ],
+    "budget": [
+      15,
+      35
+    ],
+    "keywords": [
+      "lunar new year",
+      "chinese new year",
+      "red envelope",
+      "hongbao",
+      "nian gao",
+      "spring festival"
+    ]
+  },
+  "lantern-festival": {
+    "queries": [
+      "chinese paper lanterns festival",
+      "tangyuan black sesame rice balls",
+      "led lanterns hanging festival"
+    ],
+    "budget": [
+      15,
+      35
+    ],
+    "keywords": [
+      "lantern",
+      "tangyuan",
+      "yuanxiao",
+      "glutinous"
+    ]
+  },
+  "dragon-boat": {
+    "queries": [
+      "zongzi sticky rice dumplings",
+      "zongzi bamboo leaves",
+      "dragon boat festival gift"
+    ],
+    "budget": [
+      20,
+      45
+    ],
+    "keywords": [
+      "zongzi",
+      "dragon boat",
+      "bamboo leaves",
+      "sticky rice dumpling"
+    ]
+  },
+  "mid-autumn": {
+    "queries": [
+      "mooncake",
+      "mooncake gift box",
+      "mooncake mold",
+      "mid-autumn festival lantern",
+      "oolong tea gift set"
+    ],
+    "budget": [
+      20,
+      45
+    ],
+    "keywords": [
+      "mooncake",
+      "moon cake",
+      "mid-autumn",
+      "mid autumn",
+      "lantern",
+      "oolong"
+    ]
+  },
+  "double-ninth": {
+    "queries": [
+      "chrysanthemum tea",
+      "chrysanthemum tea gift set"
+    ],
+    "budget": [
+      10,
+      25
+    ],
+    "keywords": [
+      "chrysanthemum"
+    ]
+  },
+  "dongzhi": {
+    "queries": [
+      "tangyuan glutinous rice balls",
+      "black sesame tangyuan"
+    ],
+    "budget": [
+      10,
+      25
+    ],
+    "keywords": [
+      "tangyuan",
+      "sesame"
+    ]
+  },
+  "chuseok": {
+    "queries": [
+      "chuseok gift set",
+      "songpyeon",
+      "korean red ginseng gift set",
+      "hanbok"
+    ],
+    "budget": [
+      25,
+      60
+    ],
+    "keywords": [
+      "chuseok",
+      "songpyeon",
+      "hanbok",
+      "ginseng gift"
+    ]
+  },
+  "songkran": {
+    "queries": [
+      "water blaster toy",
+      "waterproof phone pouch"
+    ],
+    "budget": [
+      10,
+      25
+    ],
+    "keywords": [
+      "songkran",
+      "water gun",
+      "water blaster"
+    ]
+  },
+  "diwali": {
+    "queries": [
+      "diwali diya",
+      "indian sweets gift box",
+      "rangoli kit",
+      "diwali decorations led lights"
+    ],
+    "budget": [
+      15,
+      40
+    ],
+    "keywords": [
+      "diwali",
+      "diya",
+      "deepavali",
+      "rangoli",
+      "mithai",
+      "indian sweet",
+      "haldiram",
+      "puja"
+    ]
+  },
+  "eid-al-fitr": {
+    "queries": [
+      "eid mubarak decorations",
+      "medjool dates gift box",
+      "maamoul cookies"
+    ],
+    "budget": [
+      15,
+      40
+    ],
+    "keywords": [
+      "eid",
+      "medjool",
+      "maamoul",
+      "dates"
+    ]
+  },
+  "eid-al-adha": {
+    "queries": [
+      "eid mubarak gift",
+      "medjool dates gift box"
+    ],
+    "budget": [
+      15,
+      40
+    ],
+    "keywords": [
+      "eid",
+      "medjool",
+      "dates"
+    ]
+  },
+  "rosh-hashanah": {
+    "queries": [
+      "rosh hashanah honey gift set",
+      "rosh hashanah apple and honey dish",
+      "shofar"
+    ],
+    "budget": [
+      15,
+      40
+    ],
+    "keywords": [
+      "rosh hashanah",
+      "shofar",
+      "honey",
+      "challah"
+    ]
+  },
+  "sukkot": {
+    "queries": [
+      "sukkah decorations",
+      "etrog lulav"
+    ],
+    "budget": [
+      15,
+      40
+    ],
+    "keywords": [
+      "sukkot",
+      "sukkah",
+      "etrog",
+      "lulav"
+    ]
+  },
+  "hanukkah": {
+    "queries": [
+      "hanukkah menorah",
+      "hanukkah candles",
+      "hanukkah gelt chocolate coins",
+      "dreidel set"
+    ],
+    "budget": [
+      10,
+      30
+    ],
+    "keywords": [
+      "hanukkah",
+      "menorah",
+      "dreidel",
+      "gelt",
+      "chanukah"
+    ]
+  },
+  "passover": {
+    "queries": [
+      "passover seder plate",
+      "kosher for passover matzo",
+      "passover haggadah"
+    ],
+    "budget": [
+      10,
+      35
+    ],
+    "keywords": [
+      "passover",
+      "seder",
+      "matzo",
+      "haggadah"
+    ]
+  },
+  "purim": {
+    "queries": [
+      "purim costume",
+      "purim mishloach manot basket"
+    ],
+    "budget": [
+      15,
+      40
+    ],
+    "keywords": [
+      "purim",
+      "hamantaschen",
+      "mishloach"
+    ]
+  },
+  "nowruz": {
+    "queries": [
+      "nowruz haft sin set",
+      "haft sin table"
+    ],
+    "budget": [
+      15,
+      40
+    ],
+    "keywords": [
+      "nowruz",
+      "haft",
+      "norooz"
+    ]
+  },
+  "valentines-day": {
+    "queries": [
+      "valentines day chocolate gift box",
+      "valentines day teddy bear"
+    ],
+    "budget": [
+      20,
+      45
+    ],
+    "keywords": [
+      "valentine"
+    ]
+  },
+  "mardi-gras": {
+    "queries": [
+      "mardi gras beads",
+      "king cake"
+    ],
+    "budget": [
+      10,
+      30
+    ],
+    "keywords": [
+      "mardi gras",
+      "king cake",
+      "beads"
+    ]
+  },
+  "st-patricks-day": {
+    "queries": [
+      "st patricks day decorations",
+      "irish soda bread mix"
+    ],
+    "budget": [
+      10,
+      30
+    ],
+    "keywords": [
+      "st. patrick",
+      "st patrick",
+      "irish",
+      "shamrock",
+      "soda bread"
+    ]
+  },
+  "easter": {
+    "queries": [
+      "easter basket",
+      "easter egg dye kit",
+      "chocolate easter bunny"
+    ],
+    "budget": [
+      15,
+      35
+    ],
+    "keywords": [
+      "easter"
+    ]
+  },
+  "halloween": {
+    "queries": [
+      "halloween candy variety pack",
+      "pumpkin carving kit",
+      "halloween costume"
+    ],
+    "budget": [
+      15,
+      50
+    ],
+    "keywords": [
+      "halloween",
+      "trick or treat",
+      "pumpkin"
+    ]
+  },
+  "dia-de-muertos": {
+    "queries": [
+      "day of the dead decorations",
+      "sugar skull decorations",
+      "day of the dead ofrenda"
+    ],
+    "budget": [
+      10,
+      30
+    ],
+    "keywords": [
+      "day of the dead",
+      "dia de",
+      "muertos",
+      "sugar skull",
+      "ofrenda",
+      "marigold"
+    ]
+  },
+  "thanksgiving": {
+    "queries": [
+      "thanksgiving table decor",
+      "turkey roasting pan",
+      "thanksgiving dinner cookware"
+    ],
+    "budget": [
+      20,
+      60
+    ],
+    "keywords": [
+      "thanksgiving",
+      "turkey",
+      "cranberry",
+      "roasting"
+    ]
+  },
+  "christmas": {
+    "queries": [
+      "christmas cookie gift tin",
+      "christmas ornaments set",
+      "advent calendar",
+      "pre-lit artificial christmas tree"
+    ],
+    "budget": [
+      20,
+      60
+    ],
+    "keywords": [
+      "christmas",
+      "advent",
+      "ornament",
+      "gingerbread"
+    ]
+  },
+  "kwanzaa": {
+    "queries": [
+      "kwanzaa kinara candle set",
+      "kwanzaa decorations"
+    ],
+    "budget": [
+      15,
+      40
+    ],
+    "keywords": [
+      "kwanzaa",
+      "kinara"
+    ]
+  },
+  "india-holi": {
+    "queries": [
+      "holi color powder",
+      "holi gulal colors",
+      "holi pichkari water gun"
+    ],
+    "budget": [
+      10,
+      25
+    ],
+    "keywords": [
+      "holi",
+      "gulal",
+      "pichkari",
+      "color powder"
+    ]
+  },
+  "india-navratri": {
+    "queries": [
+      "dandiya sticks",
+      "navratri decoration",
+      "durga idol"
+    ],
+    "budget": [
+      15,
+      40
+    ],
+    "keywords": [
+      "dandiya",
+      "navratri",
+      "durga",
+      "garba"
+    ]
+  },
+  "india-ganesh-chaturthi": {
+    "queries": [
+      "ganesh idol",
+      "ganesh chaturthi decoration",
+      "modak mold"
+    ],
+    "budget": [
+      15,
+      40
+    ],
+    "keywords": [
+      "ganesh",
+      "ganpati",
+      "modak"
+    ]
+  },
+  "india-raksha-bandhan": {
+    "queries": [
+      "rakhi for brother",
+      "rakhi gift set",
+      "raksha bandhan gift"
+    ],
+    "budget": [
+      10,
+      30
+    ],
+    "keywords": [
+      "rakhi",
+      "raksha bandhan"
+    ]
+  },
+  "ramadan": {
+    "queries": [
+      "ramadan decorations",
+      "ramadan lantern",
+      "medjool dates gift box"
+    ],
+    "budget": [
+      15,
+      40
+    ],
+    "keywords": [
+      "ramadan",
+      "fanous",
+      "iftar",
+      "medjool",
+      "dates"
+    ]
+  },
+  "us-independence-day": {
+    "queries": [
+      "american flag",
+      "fourth of july decorations",
+      "patriotic party supplies"
+    ],
+    "budget": [
+      15,
+      40
+    ],
+    "keywords": [
+      "american flag",
+      "4th of july",
+      "fourth of july",
+      "patriotic",
+      "independence day"
+    ]
+  },
+  "us-mothers-day": {
+    "queries": [
+      "mothers day gift set",
+      "mothers day gift basket"
+    ],
+    "budget": [
+      20,
+      50
+    ],
+    "keywords": [
+      "mother"
+    ]
+  },
+  "us-fathers-day": {
+    "queries": [
+      "fathers day gift",
+      "fathers day gift set for dad"
+    ],
+    "budget": [
+      20,
+      50
+    ],
+    "keywords": [
+      "father",
+      "dad"
+    ]
+  },
+  "mexico-cinco-de-mayo": {
+    "queries": [
+      "cinco de mayo decorations",
+      "papel picado banner",
+      "cinco de mayo party supplies"
+    ],
+    "budget": [
+      10,
+      30
+    ],
+    "keywords": [
+      "cinco de mayo",
+      "papel picado",
+      "fiesta"
+    ]
+  },
+  "mexico-posadas": {
+    "queries": [
+      "pinata",
+      "christmas pinata"
+    ],
+    "budget": [
+      10,
+      30
+    ],
+    "keywords": [
+      "pinata",
+      "piñata",
+      "posada"
+    ]
+  },
+  "brazil-carnival": {
+    "queries": [
+      "carnival mask feathers",
+      "carnival costume accessories"
+    ],
+    "budget": [
+      10,
+      30
+    ],
+    "keywords": [
+      "carnival",
+      "mask",
+      "feather",
+      "samba"
+    ]
+  },
+  "germany-oktoberfest": {
+    "queries": [
+      "dirndl dress",
+      "lederhosen",
+      "oktoberfest costume"
+    ],
+    "budget": [
+      20,
+      50
+    ],
+    "keywords": [
+      "dirndl",
+      "lederhosen",
+      "oktoberfest",
+      "bavarian"
+    ]
+  }
+}

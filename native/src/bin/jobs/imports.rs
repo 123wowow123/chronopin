@@ -10,7 +10,7 @@ use super::*;
 use std::collections::BTreeSet;
 use tokio_postgres::Transaction;
 #[path = "imports/shared.rs"]
-mod shared;
+pub(crate) mod shared;
 
 const PERF: &str = include_str!("imports/perf.json");
 const FACTORY: &str = include_str!("imports/capability.json");
@@ -24,7 +24,7 @@ fn id(v: &Value) -> Result<i32> {
 fn read(p: &Path) -> Result<Value> {
     Ok(serde_json::from_slice(&fs::read(p)?)?)
 }
-fn validate_blurb(v: &Value) -> Result<Value> {
+pub(crate) fn validate_blurb(v: &Value) -> Result<Value> {
     let blurb = v["blurb"]
         .as_str()
         .map(str::trim)
@@ -60,7 +60,7 @@ fn validate_blurb(v: &Value) -> Result<Value> {
         json!({"pinId":id(&v["pinId"])?,"blurb":blurb,"sourceUrl":v["sourceUrl"],"ratingScore":r["score"],"ratingMax":r["max"],"ratingSource":r["source"].as_str().map(str::trim),"ratingUrl":r["url"]}),
     )
 }
-async fn save_blurb(tx: &Transaction<'_>, v: &Value) -> Result<u64> {
+pub(crate) async fn save_blurb(tx: &Transaction<'_>, v: &Value) -> Result<u64> {
     Ok(tx.execute(r#"INSERT INTO "ProductBlurb" AS old
     ("pinId",blurb,"sourceUrl","ratingScore","ratingMax","ratingSource","ratingUrl")
     SELECT "pinId",blurb,"sourceUrl","ratingScore","ratingMax","ratingSource","ratingUrl"
@@ -111,15 +111,17 @@ fn cars(dir: &Path) -> Result<Value> {
     }
     Ok(data)
 }
-async fn lifecycle(tx: &Transaction<'_>) -> Result<u64> {
+pub(crate) async fn lifecycle(tx: &Transaction<'_>) -> Result<Value> {
     let row=tx.query_one(r#"WITH goods AS (
  SELECT p.id,p."utcStartDateTime"<=now() AS released FROM "Pin" p WHERE p."utcDeletedDateTime" IS NULL AND nullif(p."productName",'') IS NOT NULL
  AND EXISTS (SELECT FROM "PinTagView" c WHERE c."pinId"=p.id AND c.kind<>'reserved' AND c.name=ANY(ARRAY['Electronics','Audio','Fashion','Watches','Gaming','Tabletop','Collectibles','Ice Cream','Snack','Alcoholic Drinks','Comics','Automotive','Product']::citext[]))
  AND NOT EXISTS(SELECT FROM "PinTagView" x WHERE x."pinId"=p.id AND x.name=ANY(ARRAY['Restaurant','Restaurant Opening','Top Restaurants','Movie','Festival','Conference']::citext[]))
  ), gone AS (DELETE FROM "PinTag" t USING goods g WHERE g.id=t."pinId" AND NOT g.released AND t.name='Released' AND t.source='user' AND t.kind<>'category' RETURNING "pinId"),
  added AS (INSERT INTO "PinTag" ("pinId",name,kind,source) SELECT id,tag,'topic','user' FROM goods CROSS JOIN (VALUES ('Announced'),('Released')) v(tag) WHERE tag='Announced' OR released ON CONFLICT ("pinId",name) DO NOTHING RETURNING "pinId")
- SELECT count(*) FROM (SELECT * FROM gone UNION SELECT * FROM added) ids"#,&[]).await?;
-    Ok(row.get::<_, i64>(0) as u64)
+ SELECT (SELECT count(*) FROM goods), (SELECT count(*) FROM (SELECT * FROM added EXCEPT SELECT * FROM gone) ids), (SELECT count(DISTINCT "pinId") FROM gone)"#,&[]).await?;
+    Ok(
+        json!({"goods":row.get::<_,i64>(0),"tagged":row.get::<_,i64>(1),"untagged":row.get::<_,i64>(2)}),
+    )
 }
 async fn locked(tx: &Transaction<'_>, pin: i32) -> Result<()> {
     tx.query_opt(
@@ -176,7 +178,8 @@ async fn import(tx: &Transaction<'_>, cmd: &str, f: &Flags) -> Result<u64> {
         return editorial::edit(tx, cmd, f).await;
     }
     if cmd == "tags:product-lifecycle" {
-        return lifecycle(tx).await;
+        let counts = lifecycle(tx).await?;
+        return Ok(counts["tagged"].as_u64().unwrap() + counts["untagged"].as_u64().unwrap());
     }
     if cmd == "summarize:set" {
         let pin: i32 = f.get("pin").ok_or("Use --pin")?.parse()?;

@@ -162,6 +162,7 @@ const USAGE: &str = r#"jobs <command> [options]
   sales:rows --file FILE | sales:cars --dir DIR | products:blurbs --file FILE [--apply]
   create:data [--only public|calendar|translations|sources|stocks|people|private] [--dir PATH]
   db:refresh | init:shebang [--dir PATH]
+  Seed commands accept --pinfile FILE, --translationfile FILE and other overrides in native/jobs/README.md
   backup:data [--only public|translations|sources|stocks|people|private] [--calendar-dir DIR] --dir NEW_DIRECTORY
   backup:tables [--dir PATH] [--only A,B] [--restore]
   references:list [--below 2] [--batch 0 --of 1] [--out PATH]
@@ -188,7 +189,11 @@ const USAGE: &str = r#"jobs <command> [options]
   industry:forecasts [--dir PATH] [--dry-run]
   industry:btos [--file National.xlsx] [--dry-run]
   industry:ramp | industry:ornn [--file JSON_PATH] [--dry-run]
-  ads:products list
+  ads:products list | stock | add URL [CATEGORY ...] | check [--all]
+  ads:pin | ads:holiday add ID URL | check [--all]
+  ads:holiday coverage | fill [--holiday ID]
+  ads:pin movies [--ids ID,ID] [--max N]
+    Listing commands accept --dir DIR for offline Amazon HTML.
   ads:pin | ads:holiday list ID | remove ID ASIN
   ads:pin | ads:holiday titles [--apply PATH | --export NEW_PATH] [--locale A,B] [--limit N]
   translations:sync [--pin ID [--force]] [--locale A,B] [--limit N] [--export NEW_PATH | --dry-run]
@@ -197,9 +202,10 @@ const USAGE: &str = r#"jobs <command> [options]
   companies:logos [--id ID] [--all] [--file FILE] [--dry-run]
   companies:describe [--id ID] [--all] [--file FILE] [--dry-run]
   companies:local-names [--id ID] [--all] [--file FILE] [--dry-run]
-  companies:sentiment [--products] [--limit N] [--dry-run|--export FILE|--apply FILE]
-  comments:sentiment [--limit N] [--dry-run|--export FILE|--apply FILE]
-  reviews:sentiment [--limit N] [--dry-run|--export FILE|--apply FILE]
+  companies:sentiment [--products] [--limit N] [--workers N] [--dry-run|--export FILE|--apply FILE|--responses FILE]
+  companies:sentiment --prod [--base URL --token-file FILE ...|--needed FILE] [--send|--export FILE]
+  comments:sentiment [--limit N] [--workers N] [--dry-run|--export FILE|--apply FILE|--responses FILE]
+  reviews:sentiment [--limit N] [--workers N] [--dry-run|--export FILE|--apply FILE|--responses FILE]
   players:backfill --plan PATH|--apply PATH [--cache PATH]
   games:info [--apply] [--pin ID] [--cache PATH]
   merchants:steam [--apply] [--pin ID] [--cache PATH]
@@ -208,7 +214,7 @@ const USAGE: &str = r#"jobs <command> [options]
   restaurants:dining [--dry] [--file PATH] [--out PATH]
   merchants:prices [--apply] [--limit N] [--pin ID] [--all] [--file PATH]
   media:video-thumbs [--apply] [--limit N] [--pin ID] [--dir PATH]
-  media:dedupe [--apply] [--limit N] [--pin ID]
+  media:dedupe [--apply] [--limit N] [--pin ID ...] [--distance 0..64] [--dir STORE]
   favicon:build [--out DIR] [--dry-run]
   on-this-day:build [--fixtures DIR] [--date MM-DD] [--out FILE] [--dry-run]
   specialty-days:build [--fixtures DIR] [--date MM-DD] [--out FILE] [--dry-run]
@@ -469,21 +475,17 @@ async fn run() -> Result<()> {
         }
         "db:refresh" | "init:shebang" => {
             development()?;
-            let flags = parse(args, &[], &["dir"])?;
+            let pinfile = seeds::init_path(&root, args)?;
             migration::run(&mut db, &root, false).await?;
             seeds::run(&mut db, &root, args, false).await?;
             if command == "init:shebang" {
-                let path = flags
-                    .get("dir")
-                    .map(PathBuf::from)
-                    .unwrap_or_else(|| root.join("scripts/backup"));
                 maintenance::index(
                     &db,
                     &root,
                     "search:refresh",
                     &[
                         "--pinfile".into(),
-                        path.join("seedPins.json").to_string_lossy().into_owned(),
+                        pinfile.to_string_lossy().into_owned(),
                     ],
                 )
                 .await?;

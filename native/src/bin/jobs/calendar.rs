@@ -7,7 +7,7 @@ pub(super) mod discovery;
 #[path = "calendar/eclipses.rs"]
 mod eclipses;
 #[path = "calendar/events.rs"]
-mod events;
+pub(crate) mod events;
 #[path = "calendar/feeds.rs"]
 mod feeds;
 #[path = "calendar/icons.rs"]

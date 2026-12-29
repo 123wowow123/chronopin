@@ -1,0 +1,154 @@
+{
+  "watch_rolex": {
+    "title": "Rolex",
+    "brand": null
+  },
+  "watch_omega": {
+    "title": "Omega",
+    "brand": null
+  },
+  "watch_patek": {
+    "title": "Patek Philippe",
+    "brand": null
+  },
+  "watch_ap": {
+    "title": "Audemars Piguet",
+    "brand": null
+  },
+  "watch_cartier": {
+    "title": "Cartier",
+    "brand": null
+  },
+  "watch_tudor": {
+    "title": "Tudor",
+    "brand": null
+  },
+  "watch_breitling": {
+    "title": "Breitling",
+    "brand": null
+  },
+  "watch_tag": {
+    "title": "TAG Heuer",
+    "brand": null
+  },
+  "watch_iwc": {
+    "title": "IWC",
+    "brand": null
+  },
+  "watch_gs": {
+    "title": "Grand Seiko",
+    "brand": null
+  },
+  "sneaker_af1": {
+    "title": "Nike Air Force 1",
+    "brand": "Nike"
+  },
+  "sneaker_dunk": {
+    "title": "Nike Dunk",
+    "brand": "Nike"
+  },
+  "sneaker_jordan": {
+    "title": "Air Jordan",
+    "brand": "Nike"
+  },
+  "sneaker_samba": {
+    "title": "adidas Samba",
+    "brand": "adidas"
+  },
+  "sneaker_nb": {
+    "title": "New Balance 990",
+    "brand": "New Balance"
+  },
+  "sneaker_asics": {
+    "title": "ASICS GEL-Kayano",
+    "brand": "ASICS"
+  },
+  "lego_lights": {
+    "title": "LED light kits for LEGO® sets",
+    "brand": "BRKOX"
+  },
+  "lego_frames": {
+    "title": "Wall display frames for LEGO® sets",
+    "brand": "BRKOX"
+  },
+  "lego_cases": {
+    "title": "Display cases for LEGO® sets",
+    "brand": "BRKOX"
+  },
+  "lego_movies": {
+    "title": "Movie & TV light kits for LEGO® sets",
+    "brand": "BRKOX"
+  },
+  "lego_cars": {
+    "title": "Car & vehicle light kits for LEGO® sets",
+    "brand": "BRKOX"
+  },
+  "lego_space": {
+    "title": "Space & aircraft light kits for LEGO® sets",
+    "brand": "BRKOX"
+  },
+  "lego_buildings": {
+    "title": "Building & landmark light kits for LEGO® sets",
+    "brand": "BRKOX"
+  },
+  "lego_christmas": {
+    "title": "Christmas light kits for LEGO® sets",
+    "brand": "BRKOX"
+  },
+  "hunting_blinds": {
+    "title": "Hunting blinds",
+    "brand": "TideWe"
+  },
+  "hunting_waders": {
+    "title": "Hunting waders",
+    "brand": "TideWe"
+  },
+  "hunting_heated": {
+    "title": "Heated hunting clothing",
+    "brand": "TideWe"
+  },
+  "hunting_boots": {
+    "title": "Hunting boots",
+    "brand": "TideWe"
+  },
+  "hunting_clothing": {
+    "title": "Hunting clothing",
+    "brand": "TideWe"
+  },
+  "hunting_packs": {
+    "title": "Hunting backpacks",
+    "brand": "TideWe"
+  },
+  "business_premium": {
+    "title": "Premium businesses for sale",
+    "brand": "World Businesses for Sale"
+  },
+  "business_online": {
+    "title": "Online & technology businesses for sale",
+    "brand": "World Businesses for Sale"
+  },
+  "business_food": {
+    "title": "Restaurants, cafes & food businesses for sale",
+    "brand": "World Businesses for Sale"
+  },
+  "business_retail": {
+    "title": "Retail & consumer goods businesses for sale",
+    "brand": "World Businesses for Sale"
+  },
+  "business_services": {
+    "title": "Service businesses for sale",
+    "brand": "World Businesses for Sale"
+  },
+  "business_franchises": {
+    "title": "Franchises for sale",
+    "brand": "World Businesses for Sale"
+  },
+  "business_home": {
+    "title": "Home-based businesses for sale",
+    "brand": "World Businesses for Sale"
+  },
+  "business_us": {
+    "title": "US businesses for sale",
+    "brand": "World Businesses for Sale"
+  }
+}

@@ -1,0 +1,491 @@
+use super::*;
+
+// Keep the projections in sync with the public read endpoints. Primary-key
+// probes share the existing pin discussion statement and round trip.
+pub(super) fn projection() -> String {
+    let fields = crate::api::RESOURCES
+        .iter()
+        .filter(|(key, _)| !matches!(*key, "site-shape" | "outcome-photos"))
+        .map(|(key, sql)| format!("'{key}',(SELECT jsonb_agg(x) FROM ({sql}) AS x)"))
+        .collect::<Vec<_>>()
+        .join(",");
+    format!("jsonb_build_object({fields})")
+}
+fn heading(k: &str) -> &str {
+    match k {
+        "taste" => "Taste profile",
+        "car-performance" => "Car performance rubric",
+        "gas-car-performance" => "Gas car rubric",
+        "aircraft-performance" => "Aircraft rubric",
+        "game-performance" => "Game rubric",
+        "llm-performance" => "Language model rubric",
+        "video-performance" => "Video model rubric",
+        "dining" => "Dining rubric",
+        "hotel" => "Hotel rubric",
+        "critic-reviews" => "Critic reviews",
+        "candidates" => "Contenders",
+        "competitors" => "Main competitors",
+        "market-impact" => "Market impact",
+        "model-training" => "Model training",
+        "project" => "Project details",
+        "factory" => "Factory capability",
+        "dam" => "Dam",
+        "energy" => "Energy",
+        "power" => "Power",
+        "game-info" => "Game details",
+        "event-info" => "Event details",
+        "datacenter" => "Data center",
+        "purpose" => "Purpose",
+        "pro-tips" => "Tips",
+        "forecast" => "Chronopin prediction",
+        "sales" => "Sales figures",
+        "performance" => "Performance",
+        _ => k,
+    }
+}
+fn label(k: &str) -> String {
+    let name = match k {
+        "abv" => "Alcohol by volume",
+        "gwh" => "GWh",
+        "assistance" => "Driver assist",
+        "acclaim" => "Critic acclaim",
+        "runway" => "Runway versatility",
+        "comfort" => "Passenger comfort",
+        "sqft" => "Area (ft²)",
+        "kidsFriendly" => "Kids friendly",
+        "capacityMw" => "Capacity (MW)",
+        "h100Equivalents" => "H100 equivalents",
+        "priceCurrency" => "Currency",
+        "probability" => "Chronopin",
+        "marketProbability" => "Market",
+        "workTitle" | "competitorTitle" | "hardwareTitle" => "Pin",
+        _ => {
+            let mut title = String::new();
+            for (i, ch) in k.chars().enumerate() {
+                if i == 0 {
+                    title.extend(ch.to_uppercase());
+                } else if ch.is_ascii_uppercase() {
+                    title.push(' ');
+                    title.push(ch.to_ascii_lowercase());
+                } else {
+                    title.push(ch);
+                }
+            }
+            return title;
+        }
+    };
+    name.to_owned()
+}
+fn link(url: &str, name: &str) -> String {
+    if safe_url(url) {
+        format!(
+            r#"<a rel="nofollow noreferrer" href="{}">{}</a>"#,
+            esc(url),
+            esc(name)
+        )
+    } else {
+        esc(name)
+    }
+}
+fn scalar(v: &Value) -> String {
+    match v {
+        Value::String(s) => esc(s),
+        Value::Bool(b) => if *b { "Yes" } else { "No" }.into(),
+        Value::Number(n) => n.to_string(),
+        _ => String::new(),
+    }
+}
+fn depth_value(v: &Value, depth: u8) -> String {
+    if depth > 6 {
+        return String::new();
+    }
+    match v {
+        Value::Array(a) => a
+            .iter()
+            .take(100)
+            .map(|v| depth_value(v, depth + 1))
+            .collect::<Vec<_>>()
+            .join(" · "),
+        Value::Object(_) => facts(v, depth + 1),
+        Value::String(s) if safe_url(s) => link(s, "Source"),
+        _ => scalar(v),
+    }
+}
+fn facts(v: &Value, depth: u8) -> String {
+    let Some(row) = v.as_object() else {
+        return String::new();
+    };
+    let mut out = String::new();
+    for (k, value) in row {
+        if value.is_null()
+            || matches!(
+                k.as_str(),
+                "id" | "source"
+                    | "sourceUrl"
+                    | "checkedAt"
+                    | "thumbName"
+                    | "thumbOriginalUrl"
+                    | "pictureUrl"
+                    | "picturePageUrl"
+                    | "reviews"
+                    | "workPinId"
+                    | "competitorPinId"
+                    | "hardwarePinId"
+                    | "imageUrl"
+            )
+        {
+            continue;
+        }
+        let ref_id = match k.as_str() {
+            "workTitle" => "workPinId",
+            "hardwareTitle" => "hardwarePinId",
+            "competitorTitle" => "competitorPinId",
+            _ => "",
+        };
+        let text = if let Some(n) = v[ref_id].as_i64() {
+            format!(r#"<a href="/pin/{n}">{}</a>"#, scalar(value))
+        } else if matches!(k.as_str(), "probability" | "marketProbability") && value.is_number() {
+            format!(r#"<meter min="0" max="100" value="{value}"></meter> {value}%"#)
+        } else {
+            depth_value(value, depth)
+        };
+        if !text.is_empty() {
+            let _ = write!(out, "<dt>{}</dt><dd>{text}</dd>", esc(&label(k)));
+        }
+    }
+    if !out.is_empty() {
+        out = format!("<dl>{out}</dl>");
+    }
+    source(&mut out, v);
+    out
+}
+fn source(out: &mut String, v: &Value) {
+    if safe_url(field(v, "sourceUrl")) {
+        let _ = write!(out, "<p>{}</p>", link(field(v, "sourceUrl"), "Source"));
+    }
+}
+fn reviews(out: &mut String, v: &Value) {
+    if items(v, "reviews").is_empty() {
+        return;
+    }
+    out.push_str("<details><summary>Independent reviews</summary>");
+    for r in items(v, "reviews") {
+        let title = field(r, "title");
+        let _ = write!(
+            out,
+            "<p>{} <time>{}</time></p>",
+            link(
+                field(r, "url"),
+                if title.is_empty() { "Source" } else { title }
+            ),
+            esc(field(r, "publishedDate"))
+        );
+        if let Some(quote) = r["quote"].as_str() {
+            let _ = write!(out, "<blockquote>{}</blockquote>", esc(quote));
+        }
+    }
+    out.push_str("</details>");
+}
+fn axes(k: &str) -> &'static [&'static str] {
+    match k {
+        "taste" => &[
+            "aroma",
+            "bitterness",
+            "sweetness",
+            "astringency",
+            "umami",
+            "pungent",
+            "coolness",
+        ],
+        "hotel" => &[
+            "rooms",
+            "service",
+            "location",
+            "cleanliness",
+            "value",
+            "acclaim",
+        ],
+        "dining" => &["food", "service", "ambience", "value", "acclaim"],
+        "aircraft-performance" => &[
+            "range",
+            "capacity",
+            "efficiency",
+            "speed",
+            "runway",
+            "comfort",
+        ],
+        "game-performance" => &[
+            "gameplay", "story", "visuals", "audio", "content", "polish", "acclaim",
+        ],
+        "car-performance" => &[
+            "range",
+            "charging",
+            "acceleration",
+            "assistance",
+            "space",
+            "value",
+            "kidsFriendly",
+        ],
+        "gas-car-performance" => &[
+            "power",
+            "acceleration",
+            "economy",
+            "handling",
+            "space",
+            "value",
+            "kidsFriendly",
+        ],
+        "llm-performance" => &[
+            "reasoning",
+            "coding",
+            "context",
+            "price",
+            "speed",
+            "modalities",
+        ],
+        "video-performance" => &[
+            "resolution",
+            "duration",
+            "audio",
+            "control",
+            "speed",
+            "realism",
+        ],
+        _ => &[],
+    }
+}
+fn radar(out: &mut String, k: &str, v: &Value) {
+    let axes = axes(k);
+    let coords = |i: usize, r: f64| {
+        let angle = std::f64::consts::TAU * (i as f64) / (axes.len() as f64);
+        (110. + r * angle.sin(), 110. - r * angle.cos())
+    };
+    let mut svg = String::from(r#"<svg viewBox="0 0 220 220" aria-hidden="true">"#);
+    for level in 1..=5 {
+        let points = (0..axes.len())
+            .map(|i| {
+                let (x, y) = coords(i, 17. * level as f64);
+                format!("{x:.1},{y:.1}")
+            })
+            .collect::<Vec<_>>()
+            .join(" ");
+        let _ = write!(
+            svg,
+            r#"<polygon points="{points}" fill="none" stroke="currentColor" opacity=".3"/>"#
+        );
+    }
+    let mut values = String::new();
+    let mut points = Vec::new();
+    for (i, name) in axes.iter().enumerate() {
+        let number = i + 1;
+        let (tx, ty) = coords(i, 101.);
+        let (x, y) = coords(i, 85.);
+        let _ = write!(
+            svg,
+            r#"<path d="M110 110L{x:.1} {y:.1}" stroke="currentColor" opacity=".3"/><text x="{tx:.1}" y="{ty:.1}" dy=".33em" fill="currentColor" text-anchor="middle" font-size="12">{number}</text>"#
+        );
+        let title = label(name);
+        let text = if let Some(n) = v[*name].as_f64() {
+            let (x, y) = coords(i, n * 17.);
+            let _ = write!(
+                svg,
+                r#"<circle cx="{x:.1}" cy="{y:.1}" r="3" fill="var(--link)"><title>{title} · {n}/5</title></circle>"#
+            );
+            points.push(format!("{x:.1},{y:.1}"));
+            format!("{n}/5")
+        } else {
+            "n/a".to_owned()
+        };
+        let _ = write!(
+            values,
+            r#"<li><span class="axis">{title}</span> <b>{text}</b></li>"#
+        );
+    }
+    // A missing score is not a zero. Avoid drawing a continuous area then.
+    if points.len() == axes.len() {
+        let _ = write!(
+            svg,
+            r#"<polygon points="{}" stroke="var(--link)" stroke-width="2" fill="var(--link)" fill-opacity=".24"/>"#,
+            points.join(" ")
+        );
+    }
+    let _ = write!(
+        out,
+        r#"<div class="radar">{svg}</svg><ol>{values}</ol></div>"#
+    );
+    if let Some(year) = v["rubricYear"].as_i64() {
+        let _ = write!(out, "<p>{year} standards</p>");
+    }
+    if let Some(abv) = v["abv"].as_f64() {
+        let _ = write!(
+            out,
+            "<p>{} · {abv}%</p>",
+            link(field(v, "abvSourceUrl"), "Alcohol by volume")
+        );
+    }
+    if let Some(basis) = v["basis"].as_str() {
+        let _ = write!(out, "<p>{}</p>", esc(basis));
+    }
+    source(out, v);
+    reviews(out, v);
+}
+fn bar(out: &mut String, name: &str, n: f64, max: f64, suffix: &str) {
+    let width = (100. * n / max).clamp(0., 100.);
+    let _ = write!(
+        out,
+        r#"<div class="pin-bar"><span>{}</span><b>{n} {}</b><div><i style="width:{width:.2}%"></i></div></div>"#,
+        esc(name),
+        esc(suffix)
+    );
+}
+fn performance(out: &mut String, v: &Value) {
+    for c in items(v, "charts") {
+        let _ = write!(out, "<h3>{}</h3>", esc(field(c, "title")));
+        let rows = items(c, "bars");
+        let max = rows
+            .iter()
+            .filter_map(|r| r["value"].as_f64())
+            .fold(0.0, f64::max)
+            .max(f64::EPSILON);
+        for r in rows {
+            if let Some(n) = r["value"].as_f64() {
+                bar(out, field(r, "label"), n, max, field(c, "unit"));
+            }
+        }
+        let _ = write!(out, "<p>{}</p>", esc(field(c, "note")));
+        source(out, c);
+    }
+    for table in items(v, "tables") {
+        let _ = write!(
+            out,
+            r#"<h3>{}</h3><div class="chart-table"><table><thead><tr>"#,
+            esc(field(table, "title"))
+        );
+        for h in items(table, "columns") {
+            let _ = write!(out, "<th>{}</th>", scalar(h));
+        }
+        out.push_str("</tr></thead><tbody>");
+        for row in items(table, "rows").iter().filter_map(Value::as_array) {
+            out.push_str("<tr>");
+            for cell in row {
+                let _ = write!(out, "<td>{}</td>", depth_value(cell, 1));
+            }
+            out.push_str("</tr>");
+        }
+        let _ = write!(
+            out,
+            "</tbody></table></div><p>{}</p>",
+            esc(field(table, "note"))
+        );
+        source(out, table);
+    }
+}
+fn sales(out: &mut String, rows: &[Value]) {
+    let mut groups = BTreeMap::new();
+    for r in rows {
+        groups
+            .entry((field(r, "metric"), field(r, "currency"), field(r, "scope")))
+            .or_insert_with(Vec::new)
+            .push(r);
+    }
+    for ((metric, currency, scope), entries) in groups {
+        let _ = write!(out, "<h3>{} {}</h3>", esc(&label(metric)), esc(scope));
+        let max = entries
+            .iter()
+            .filter_map(|r| r["value"].as_f64())
+            .fold(0., f64::max)
+            .max(f64::EPSILON);
+        for r in entries {
+            if let Some(n) = r["value"].as_f64() {
+                bar(
+                    out,
+                    r["period"].as_str().unwrap_or(field(r, "asOf")),
+                    n,
+                    max,
+                    currency,
+                );
+                if let Some(quote) = r["quote"].as_str() {
+                    let _ = write!(out, "<p>{}</p>", esc(quote));
+                }
+                source(out, r);
+            }
+        }
+    }
+}
+pub(super) fn render(pin: &Value, signals: &Value) -> String {
+    let data = &signals["analytics"];
+    let mut out = String::new();
+    for &(k, _) in crate::api::RESOURCES {
+        let rows = items(data, k);
+        if rows.is_empty() {
+            continue;
+        }
+        let mut content = String::new();
+        if k == "sales" {
+            sales(&mut content, rows);
+        } else {
+            for row in rows {
+                if !axes(k).is_empty() {
+                    radar(&mut content, k, row);
+                } else if k == "performance" {
+                    performance(&mut content, row);
+                } else {
+                    let detail = facts(row, 0);
+                    if !detail.is_empty() {
+                        let _ = write!(content, r#"<div class="fact">{detail}</div>"#);
+                    }
+                    reviews(&mut content, row);
+                }
+            }
+        }
+        if !content.is_empty() {
+            let _ = write!(
+                out,
+                r#"<section class="insight"><h2>{}</h2>{content}</section>"#,
+                heading(k)
+            );
+        }
+    }
+    if !items(pin, "ratings").is_empty() {
+        out.push_str(r#"<section class="insight"><h2>Ratings</h2>"#);
+        for r in items(pin, "ratings") {
+            if let (Some(n), Some(max)) = (r["score"].as_f64(), r["scoreMax"].as_f64())
+                && max > 0.
+            {
+                bar(&mut out, field(r, "source"), n, max, &format!("/ {max}"));
+                if safe_url(field(r, "url")) {
+                    out.push_str(&link(field(r, "url"), "Source"));
+                }
+            }
+        }
+        out.push_str("</section>");
+    }
+    if !items(pin, "series").is_empty() {
+        let _ = write!(
+            out,
+            r#"<section class="insight" data-series="{}"><h2>Historical data</h2><button type="button">Load chart</button><span role="status"></span></section><script defer src="/assets/series.js"></script>"#,
+            id(pin)
+        );
+    }
+    out
+}
+
+#[test]
+fn chart_units_and_untrusted_inputs() {
+    let data = json!({"analytics":{"sales":[{"metric":"units","value":20},{"metric":"units","value":5},{"metric":"revenue","value":5000,"currency":"EUR"}],"hotel":[{"rooms":4,"reviews":[{"quote":"<img>","url":"javascript:bad"}]}],"performance":[{"charts":[{"title":"<unsafe>","bars":[{"label":"<x>","value":5}]}]}],"forecast":[{"probability":62}]}});
+    let html = render(&json!({"id":7,"series":[{}]}), &data);
+    for snippet in [
+        "25.00%",
+        "4/5",
+        "n/a",
+        "&lt;img&gt;",
+        "&lt;unsafe&gt;",
+        "62%",
+        "data-series=\"7\"",
+    ] {
+        assert!(html.contains(snippet), "{snippet}");
+    }
+    assert!(!html.contains("javascript:"));
+    assert!(!html.contains("fill-opacity"));
+    assert_eq!(render(&Value::Null, &Value::Null), "");
+}

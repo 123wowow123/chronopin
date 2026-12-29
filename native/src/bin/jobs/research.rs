@@ -108,7 +108,7 @@ mod ranking {
         frontier(points)
     }
 }
-fn front(points: &[Value]) -> BTreeSet<i32> {
+pub(crate) fn front(points: &[Value]) -> BTreeSet<i32> {
     let mut data = points
         .iter()
         .filter(|p| p["year"].is_i64() && p["elo"].is_i64())
@@ -121,26 +121,7 @@ fn front(points: &[Value]) -> BTreeSet<i32> {
         .collect()
 }
 async fn frontier(db: &mut Client, f: &Flags) -> Result<Value> {
-    let data: Value = if let Some(path) = f.get("file") {
-        serde_json::from_slice(&fs::read(path)?)?
-    } else {
-        let id:i32=db.query_one(r#"SELECT id FROM "Pin" p WHERE p."utcDeletedDateTime" IS NULL AND EXISTS(SELECT 1 FROM "PinTag" t WHERE t."pinId"=p.id AND name::text IN ('AI','AI Models')) ORDER BY id DESC LIMIT 1"#,&[]).await?.get(0);
-        let mut url = Url::parse(opt(f, "base", "http://127.0.0.1:3080"))?;
-        url.set_path(&format!("/api/pins/{id}/model-chart"));
-        if env::var("CHRONOPIN_OFFLINE").as_deref() == Ok("1") {
-            return Err("Use --file offline".into());
-        }
-        reqwest::Client::builder()
-            .redirect(reqwest::redirect::Policy::none())
-            .timeout(std::time::Duration::from_secs(45))
-            .build()?
-            .get(url)
-            .send()
-            .await?
-            .error_for_status()?
-            .json()
-            .await?
-    };
+    let data = chart(db, f).await?;
     let ids = front(
         data["points"]
             .as_array()
@@ -542,4 +523,62 @@ mod tests {
             "confirmed"
         );
     }
+}
+
+pub(super) async fn daily(db: &Client, tool: &str, v: &Value) -> Result<Value> {
+    let mut f = Flags::new();
+    if tool == "google_trends" {
+        if let Some(geos) = v.get("geos") {
+            let codes = geos
+                .as_array()
+                .filter(|a| !a.is_empty() && a.len() <= 40)
+                .ok_or("Expected country codes")?
+                .iter()
+                .map(|s| s.as_str().unwrap_or_default().to_uppercase())
+                .collect::<Vec<_>>();
+            if codes
+                .iter()
+                .any(|s| s.len() != 2 || !s.bytes().all(|b| b.is_ascii_uppercase()))
+            {
+                return Err("Expected two-letter country codes".into());
+            }
+            f.insert("geo".into(), codes.join(","));
+        }
+        if v["includeNoise"] == true {
+            f.insert("all".into(), String::new());
+        }
+        if let Ok(file) = env::var("CHRONOPIN_TRENDS_FILE") {
+            f.insert("file".into(), file);
+        }
+        let result = trends(db, &f).await?;
+        return Ok(json!({"termsRead":result["total"],"candidates":result["candidates"]}));
+    }
+    if let Ok(file) = env::var("CHRONOPIN_OIL_FILE") {
+        f.insert("file".into(), file);
+    }
+    announce(db, markets(&f).await?, &f).await
+}
+
+pub(crate) async fn chart(db: &Client, f: &Flags) -> Result<Value> {
+    let data: Value = if let Some(path) = f.get("file") {
+        serde_json::from_slice(&fs::read(path)?)?
+    } else {
+        let id:i32=db.query_one(r#"SELECT id FROM "Pin" p WHERE p."utcDeletedDateTime" IS NULL AND EXISTS(SELECT 1 FROM "PinTag" t WHERE t."pinId"=p.id AND name::text IN ('AI','AI Models')) ORDER BY id DESC LIMIT 1"#,&[]).await?.get(0);
+        let mut url = Url::parse(opt(f, "base", "http://127.0.0.1:3080"))?;
+        url.set_path(&format!("/api/pins/{id}/model-chart"));
+        if env::var("CHRONOPIN_OFFLINE").as_deref() == Ok("1") {
+            return Err("Use --file offline".into());
+        }
+        reqwest::Client::builder()
+            .redirect(reqwest::redirect::Policy::none())
+            .timeout(std::time::Duration::from_secs(45))
+            .build()?
+            .get(url)
+            .send()
+            .await?
+            .error_for_status()?
+            .json()
+            .await?
+    };
+    Ok(data)
 }

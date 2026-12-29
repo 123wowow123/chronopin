@@ -96,18 +96,17 @@ async fn array(tx: &Transaction<'_>, out: &mut impl Write, table: &str) -> Resul
     Ok(())
 }
 
-pub(super) async fn save(tx: &Transaction<'_>, dir: &Path, scope: &str) -> Result<()> {
+pub(super) async fn save(tx: &Transaction<'_>, dir: &Paths, scope: &str) -> Result<()> {
     if !matches!(
         scope,
         "all" | "public" | "translations" | "private" | "sources" | "stocks" | "people"
     ) {
         return Err("Unsupported --only scope".into());
     }
-    fs::DirBuilder::new().mode(0o700).create(dir)?;
+    fs::DirBuilder::new().mode(0o700).create(&dir.base)?;
     fs::write(dir.join(".incomplete"), "Backup did not finish\n")?;
     tx.batch_execute(SELECTION).await?;
-    let file =
-        |key: &str| fs::File::create_new(dir.join(format!("seed{key}.json"))).map(BufWriter::new);
+    let file = |key: &str| Writer::create(&dir.join(format!("seed{key}.json")));
     if matches!(scope, "all" | "public") {
         for &(name, table) in [
             ("UsersPublic", "UserPublic"),
@@ -119,13 +118,13 @@ pub(super) async fn save(tx: &Transaction<'_>, dir: &Path, scope: &str) -> Resul
         {
             let mut out = file(name)?;
             array(tx, &mut out, table).await?;
-            out.flush()?;
+            out.finish()?;
         }
     }
     if scope == "all" {
         let mut out = file("Users")?;
         array(tx, &mut out, "User").await?;
-        out.flush()?;
+        out.finish()?;
     }
     for &(group, key, tables) in GROUPS {
         if scope != "all" && scope != group {
@@ -141,15 +140,12 @@ pub(super) async fn save(tx: &Transaction<'_>, dir: &Path, scope: &str) -> Resul
             array(tx, &mut out, table).await?;
         }
         out.write_all(b"}")?;
-        out.flush()?;
+        out.finish()?;
     }
     if matches!(scope, "all" | "sources") {
-        let mut out = GzEncoder::new(
-            BufWriter::new(fs::File::create_new(dir.join("seedSourceTexts.json.gz"))?),
-            Compression::default(),
-        );
+        let mut out = Writer::create(&dir.join("seedSourceTexts.json.gz"))?;
         array(tx, &mut out, "SourceText").await?;
-        out.finish()?.flush()?;
+        out.finish()?;
     }
     if matches!(scope, "all" | "translations") {
         translations(tx, dir, true).await?;

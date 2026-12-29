@@ -315,42 +315,203 @@ document.addEventListener('click',async event=>{
   finally{for(const b of row.querySelectorAll('button'))b.disabled=false;}
 });
 
-// Count a placement only as it enters the viewport. Failed ad requests leave
-// the timeline and detail page usable.
-if('IntersectionObserver' in window){
-  const placements=new IntersectionObserver(entries=>{
-    for(const entry of entries)if(entry.isIntersecting){
-      placements.unobserve(entry.target);
-      showPlacement(entry.target).catch(()=>{});
+// Begin loading each ad group only when the reader reaches it. Serialize
+// related slots so that subsequent picks can avoid earlier products.
+if ('IntersectionObserver' in window) {
+  const seen = new Map();
+  const queues = new Map();
+  const add = (parent,slot,pin) => {
+    const el = document.createElement('div');
+    el.dataset.placement = slot;
+    if (pin) el.dataset.pin = pin;
+    parent.append(el);
+    return el;
+  };
+  function googleUnit(box, unit) {
+    if (unit.client !== 'ca-pub-4845333369058390' || !/^\d{6,20}$/.test(unit.slot)) return;
+    if (navigator.globalPrivacyControl || navigator.doNotTrack === '1') return;
+    if (!document.getElementById('cp-google-units')) {
+      const script = document.createElement('script');
+      script.id = 'cp-google-units';
+      script.async = true;
+      script.crossOrigin = 'anonymous';
+      script.src = 'https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=' + unit.client;
+      document.head.append(script);
+    }
+    const ins = document.createElement('ins');
+    ins.className = 'adsbygoogle';
+    Object.assign(ins.dataset,{adClient:unit.client,adSlot:unit.slot,adFormat:'auto',fullWidthResponsive:'true'});
+    const observer = new MutationObserver(()=>{
+      if (ins.dataset.adStatus === 'unfilled') {
+        observer.disconnect();
+        box.replaceChildren();
+      }
+    });
+    observer.observe(ins,{attributes:true,attributeFilter:['data-ad-status']});
+    box.append(ins);
+    (window.adsbygoogle ??= []).push({});
+  }
+  async function show(box,scope) {
+    if (!box.isConnected || !box.getClientRects().length) return;
+    const slot = box.dataset.placement, pinId = Number(box.dataset.pin)||undefined;
+    const q = new URLSearchParams({slot,placement:1,lang:document.documentElement.lang});
+    if (pinId) q.set('pin',pinId);
+    if (slot==='map-strip') q.set('pins',document.getElementById('map')?.dataset.visiblePins || '');
+    if (box.dataset.count) q.set('n',box.dataset.count);
+    const previous = seen.get(scope)||[];
+    if (previous.length) q.set('not',previous.join(','));
+    const res = await fetch('/api/ads?'+q,{mode:'same-origin',cache:'no-store'});
+    if (!res.ok) return;
+    const {ads,store,labels,unit} = await res.json();
+    if (unit) return googleUnit(box,unit);
+    seen.set(scope,[...previous,...ads.map(a=>a.key)].slice(-100));
+    const group = document.createDocumentFragment();
+    for (const ad of ads) {
+      if (!/^https:\/\//i.test(ad.url)) continue;
+      const link = document.createElement('a');
+      link.href=ad.url;link.target='_blank';link.rel='noreferrer sponsored';link.className='ad-tile';
+      const display = ad.display||{};
+      function line(tag,value) {
+        if (!value) return;
+        const el = document.createElement(tag); el.textContent=value; link.append(el);
+      }
+      line('small',labels?.label || 'Sponsored');
+      if (display.image && /^(https:\/\/|\/(?![/\\]))/i.test(display.image)) {
+        const img=document.createElement('img');
+        img.width=64;img.height=64;img.alt='';img.referrerPolicy='no-referrer';img.src=display.image;
+        link.append(img);
+      }
+      line('strong',display.title||ad.title||ad.program);
+      if (ad.price!=null && ad.currency==='USD')
+        line('b',new Intl.NumberFormat(document.documentElement.lang,{style:'currency',currency:'USD'}).format(ad.price));
+      line('span',display.description||ad.body);
+      line('em',display.cta);
+      function report() {
+        const body=JSON.stringify({key:ad.key,slot,pinId,page:location.pathname,store});
+        fetch('/api/ads/click',{mode:'same-origin',keepalive:true,method:'POST',headers:{'Content-Type':'application/json'},body}).catch(()=>{});
+      }
+      link.onclick=report;
+      link.onauxclick=e=>{if(e.button===1) report();};
+      group.append(link);
+    }
+    if(group.childElementCount && labels?.disclosures?.length) {
+      const text=document.createElement('small');text.textContent=labels.disclosures.join(' ');group.append(text);
+    }
+    box.replaceChildren(group);
+  }
+  function request(box) {
+    const scope=box.dataset.pin||box.dataset.placement==='timeline-row'&&'timeline'||box.dataset.placement==='timeline-side'&&'timeline'||box.dataset.placement;
+    const prior=queues.get(scope)||Promise.resolve();
+    queues.set(scope,prior.then(()=>show(box,scope)).catch(()=>{}));
+  }
+  const observer = new IntersectionObserver(entries=>{
+    for(const entry of entries)if(entry.isIntersecting) {
+      observer.unobserve(entry.target);
+      request(entry.target);
     }
   });
-  document.querySelectorAll('[data-placement]').forEach(box=>placements.observe(box));
-}
-async function showPlacement(box){
-  const slot=box.dataset.placement,pinId=Number(box.dataset.pin)||undefined;
-  const q=new URLSearchParams({slot,n:2,placement:1,lang:document.documentElement.lang});
-  if(pinId)q.set('pin',pinId);
-  const res=await fetch('/api/ads?'+q,{mode:'same-origin'});
-  if(!res.ok)return;
-  const {ads,store}=await res.json();
-  for(const ad of ads){
-    if(!/^https:\/\//i.test(ad.url))continue;
-    const link=document.createElement('a');
-    link.href=ad.url;link.target='_blank';link.rel='noreferrer sponsored';link.className='ad-tile';
-    const label=document.createElement('small');
-    label.textContent='Sponsored';
-    link.append(label);
-    if(ad.imageUrl&&/^https:\/\//i.test(ad.imageUrl)){
-      const img=document.createElement('img');
-      img.width=64;img.height=64;img.alt='';img.referrerPolicy='no-referrer';img.src=ad.imageUrl;
-      link.append(img);
-    }
-    const title=document.createElement('strong');title.textContent=ad.title||ad.program;link.append(title);
-    if(ad.body)link.append(document.createTextNode(ad.body));
-    link.onclick=()=>{
-      const body=JSON.stringify({key:ad.key,slot,pinId,page:location.pathname,store});
-      fetch('/api/ads/click',{mode:'same-origin',keepalive:true,method:'POST',headers:{'Content-Type':'application/json'},body}).catch(()=>{});
-    };
-    box.append(link);
+  const menu=document.querySelector('.menu nav');
+  if(menu) add(menu,'drawer');
+  const strip=document.querySelector('[data-placement="pin-strip"]');
+  if(strip) {
+    const host=strip.closest('.detail');
+    const side=add(host,'pin-side',strip.dataset.pin);
+    add(host,'pin-bottom',strip.dataset.pin);
+    host.classList.add('ad-detail');
+    side.className='ad-rail';
   }
+  const map=document.getElementById('map');
+  if(map){
+    const strip=add(map.parentElement,'map-strip');
+    map.after(strip);
+    setInterval(()=>{
+      if(document.hidden) return;
+      const rect=strip.getBoundingClientRect();
+      if(rect.bottom>=0 && rect.top<innerHeight) request(strip);
+    },150000);
+  }
+  const grid=document.querySelector('.workspace .results-grid');
+  if(grid?.children.length && /^\/(restaurants|activities|travel|cars|products)\//.test(location.pathname.slice(pagePrefix.length))) {
+    const row=add(grid,'card-grid');
+    row.dataset.count=String(Math.min(8,Math.ceil((grid.children.length-1)/6)));
+    if(grid.children.length>6) grid.children[5].after(row);
+  }
+  const feed=document.getElementById('timeline');
+  if (feed) {
+    let count=0;
+    const insert=day=>{
+      if (++count%7) return;
+      const row=document.createElement('div');
+      row.dataset.placement='timeline-row';
+      day.after(row);
+      observer.observe(row);
+    };
+    feed.querySelectorAll('[data-day]').forEach(insert);
+    new MutationObserver(records=>{
+      for(const change of records)for(const day of change.addedNodes)if(day.matches?.('[data-day]')) insert(day);
+    }).observe(feed,{childList:true});
+  }
+  document.querySelectorAll('[data-placement]').forEach(box=>observer.observe(box));
 }
+
+// Notification contents stay out of shared page responses. The preview is
+// same-origin, authenticated and independently rendered by the page server.
+(()=>{
+  const inbox=document.querySelector('#inbox');
+  if(!inbox)return;
+  const menu=document.querySelector('.menu');
+  const preview=inbox.querySelector('#inbox-items');
+  const badge=inbox.querySelector('summary span');
+  const t=window.cpLabel||((s)=>s);
+  let loading=false,updated=0,generation=0;
+  function count(n){
+    badge.textContent=n>99?'99+':String(n);
+    badge.hidden=!(n>0);
+  }
+  async function update(){
+    if(loading||document.hidden||Date.now()-updated<30000)return;
+    const revision=++generation;
+    loading=true;preview.setAttribute('aria-busy','true');
+    try{
+      const response=await fetch(pagePath('/notifications/preview'),{mode:'same-origin',redirect:'error',cache:'no-store'});
+      if(response.status===401){inbox.hidden=true;return;}
+      if(!response.ok)throw Error();
+      const html=await response.text();
+      if(generation!==revision)return;
+      const template=document.createElement('template');
+      template.innerHTML=html;
+      const list=template.content.querySelector('.notices');
+      if(!list)throw Error();
+      count(Number(list.dataset.unread));
+      preview.replaceChildren(list);
+      updated=Date.now();
+    }catch{
+      if(!preview.firstChild)preview.textContent=t('Notifications unavailable.');
+    }finally{loading=false;preview.removeAttribute('aria-busy');}
+  }
+  const existing=document.querySelector('main .notices');
+  if(existing)count(Number(existing.dataset.unread));
+  else setTimeout(update,800);
+  inbox.addEventListener('toggle',()=>{if(inbox.open){if(menu)menu.open=false;update();}});
+  menu?.addEventListener('toggle',()=>{if(menu.open)inbox.open=false;});
+  document.addEventListener('visibilitychange',update);
+  document.addEventListener('keydown',e=>{
+    if(e.key==='Escape'&&inbox.open){inbox.open=false;inbox.querySelector('summary').focus();}
+  });
+  document.addEventListener('click',async e=>{
+    if(!inbox.contains(e.target))inbox.open=false;
+    const button=e.target.closest('[data-read-all]');
+    if(!button||button.disabled)return;
+    const status=button.nextElementSibling;
+    button.disabled=true;status.textContent=t('Saving…');
+    try{
+      const response=await fetch('/api/notifications/read',{method:'POST',mode:'same-origin',redirect:'error'});
+      if(!response.ok)throw Error();
+      generation++;
+      count(0);
+      document.querySelectorAll('.notices [data-new],.notices [data-read-all]').forEach(el=>el.remove());
+      document.querySelectorAll('.notices').forEach(el=>el.dataset.unread='0');
+      status.textContent=t('Saved.');
+    }catch{button.disabled=false;status.textContent=t('Unable to save changes.');}
+  });
+})();

@@ -433,12 +433,12 @@ fn map_filters(p: &Params, today: NaiveDate, viewer: i32) -> String {
     }
     let media = image_url(&json!({"thumbName":"listing/"})).unwrap_or_default();
     format!(
-        r#"<h1 class="sr">Map</h1><link rel="stylesheet" href="/assets/leaflet.css"><script src="/assets/leaflet.js" defer></script><script src="/assets/map.js" defer></script>
+        r#"<h1 class="sr">Map</h1><link rel="stylesheet" href="/assets/leaflet.css"><script src="/assets/leaflet.js" defer></script><script src="/assets/map-tools.js" defer></script><script src="/assets/map.js" defer></script>
 <form id="map-filter" class="filter" action="/map"><select name="show" aria-label="Map layer"><option value="">Pins</option><option value="restaurants"{}>Restaurants</option><option value="market"{}>Marketplace</option></select>
 <input type="search" name="q" value="{q}" aria-label="Filter map" placeholder="Search pins"><span id="map-dates"><label>From <input type="date" name="from" value="{from}"></label> <label>To <input type="date" name="to" value="{to}"></label> {watch}</span>
 <button>Update</button><a href="/map">Reset</a><span id="map-status" role="status">Loading pins…</span></form>
 <div id="map" aria-label="Map of pins" data-media="{}"></div>
-<details class="map-list"><summary>Show results as a list</summary><ol></ol><button type="button" hidden>Load more</button></details>"#,
+<div data-map-tools></div><details class="map-list"><summary>Show results as a list</summary><ol></ol><button type="button" hidden>Load more</button></details>"#,
         choice(!market && show == "restaurants"),
         choice(market),
         esc(&media)

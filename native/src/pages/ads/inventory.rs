@@ -1,5 +1,6 @@
 use super::*;
 use axum::extract::ConnectInfo;
+use sha2::{Digest, Sha256};
 use std::net::SocketAddr;
 
 fn capacity(slot: &str) -> Result<i64> {
@@ -33,8 +34,16 @@ const LIVE: &str = r#"SELECT a.id,a.title::text,a.body::text,a.url::text,a."imag
  FROM "SponsoredAd" a WHERE a.status='active' AND NOT a."needsRefund" AND a."impressionsServed"<a."impressionsBought"
  AND NOT ('u:'||a.id=ANY($1::text[])) AND (a."dailyLimit" IS NULL OR a."dailyLimit">coalesce((SELECT sum(i.count) FROM "AdImpression" i WHERE i."adKey"='u:'||a.id AND i.day=(now() AT TIME ZONE 'UTC')::date),0))
  ORDER BY EXISTS(SELECT FROM "AdUniqueViewer" v WHERE v."adKey"='u:'||a.id AND v."viewerKey"=$2),random() LIMIT $3 FOR UPDATE OF a SKIP LOCKED"#;
+#[path = "context.rs"]
+mod context;
+#[path = "display.rs"]
+mod display;
+#[path = "preview.rs"]
+mod preview;
 #[path = "rank.rs"]
 mod rank;
+#[path = "season.rs"]
+mod season;
 const US_TAG: &str = "chronopin04-20";
 const EBAY: &str = "5338380156";
 const AWIN: &str = "3115479";
@@ -242,17 +251,62 @@ async fn other(
     n: i64,
     store: &str,
     tags: &Value,
+    slot: &str,
+    lang: &str,
+    viewer: i32,
 ) -> Result<Vec<Value>> {
     let mut ads = vec![];
-    let context = if pins.is_empty() {
+    let mut context = if pins.is_empty() {
         vec![]
     } else {
         rank::contexts(tx, Some(pins)).await.map_err(db_error)?
     };
-    let pool = rank::inventory(tx, age, only, avoid, store, store == "US" || global(store))
-        .await
-        .map_err(db_error)?;
-    for candidate in rank::pick(&pool, &context, n as usize, rand::random) {
+    if slot == "map-strip" {
+        rank::Pin::merge(&mut context)
+    }
+    let products = store == "US" || global(store);
+    let holidays = if products {
+        season::pool(tx, slot, pins, only).await?
+    } else {
+        vec![]
+    };
+    let mut pool = if only.is_some_and(|key| key.starts_with("h:")) {
+        vec![]
+    } else {
+        rank::inventory(tx, age, only, &[], store, products)
+            .await
+            .map_err(db_error)?
+    };
+    if only.is_none() {
+        context::personalize(tx, &mut pool, slot, viewer).await?
+    }
+    let avoided = pool
+        .iter()
+        .chain(&holidays)
+        .filter(|ad| avoid.contains(&field(&ad.data, "key")))
+        .map(|ad| ad.product.clone())
+        .collect::<std::collections::HashSet<_>>();
+    let n = n as usize;
+    let mut chosen = season::pick(&holidays, 1, &avoided, &[], rand::random);
+    let seasonal = !chosen.is_empty();
+    chosen.extend(rank::choose(
+        &pool,
+        &context,
+        n.saturating_sub(chosen.len()),
+        &chosen,
+        &avoided,
+        rand::random,
+    ));
+    if seasonal && chosen.len() < n {
+        chosen.extend(season::pick(
+            &holidays,
+            n - chosen.len(),
+            &avoided,
+            &chosen,
+            rand::random,
+        ));
+    }
+    for candidate in chosen {
         let mut ad = candidate.data.clone();
         let shown = if only.is_some() {
             field(&ad, "store")
@@ -263,10 +317,14 @@ async fn other(
         if !present(&mut ad, &shown, tags) {
             continue;
         }
-        for key in ["thumbName", "originalUrl", "body", "holiday"] {
+        season::label(&mut ad, lang);
+        for key in ["thumbName", "originalUrl", "body"] {
             ad[key] = Value::Null
         }
         ads.push(ad);
+    }
+    if only.is_none() {
+        context::localize(tx, &mut ads, lang).await?
     }
     Ok(ads)
 }
@@ -277,7 +335,9 @@ pub(super) async fn serve(
     Query(q): Query<Params>,
 ) -> Result<Json<Value>> {
     let slot = q.get("slot").ok_or(BAD)?;
-    let max = capacity(slot)?;
+    let placement = q.contains_key("placement");
+    let bottom = placement && slot == "pin-bottom";
+    let max = if bottom { 1 } else { capacity(slot)? };
     if bot(&h) || !auth::same_origin(&app, &h) {
         return Ok(empty());
     }
@@ -338,7 +398,7 @@ pub(super) async fn serve(
             }),
         )
     };
-    if q.contains_key("placement") {
+    if placement {
         let settings = tx
             .query_opt(
                 r#"SELECT value FROM "AppSetting" WHERE key='adPlacements'"#,
@@ -352,6 +412,25 @@ pub(super) async fn serve(
             .as_bool()
             .unwrap_or(slot != "timeline-row")
         {
+            return Ok(empty());
+        }
+        if matches!(slot.as_str(), "timeline-side" | "pin-side" | "pin-bottom")
+            && std::env::var("CHRONOPIN_ADSENSE_ENABLED").as_deref() == Ok("1")
+            && std::env::var("CHRONOPIN_OFFLINE").as_deref() != Ok("1")
+            && !h.get("sec-gpc").is_some_and(|v| v == "1")
+            && !h.get("dnt").is_some_and(|v| v == "1")
+            && let Some(row) = tx
+                .query_opt(
+                    r#"SELECT value FROM "AppSetting" WHERE key='adsenseSlots'"#,
+                    &[],
+                )
+                .await
+                .map_err(db_error)?
+            && let Some(unit) = display::unit(&row.get(0), slot)
+        {
+            return Ok(Json(json!({"store":"US","ads":[],"unit":unit})));
+        }
+        if bottom {
             return Ok(empty());
         }
     }
@@ -409,6 +488,9 @@ pub(super) async fn serve(
                 n - ads.len() as i64,
                 store,
                 &tags,
+                slot,
+                lang,
+                viewer,
             )
             .await?,
         );
@@ -424,6 +506,12 @@ pub(super) async fn serve(
         }
     }
     tx.commit().await.map_err(db_error)?;
+    drop(db);
+    preview::enrich(&mut ads).await;
+    if placement {
+        let labels = display::decorate(&mut ads, lang);
+        return Ok(Json(json!({"store":store,"ads":ads,"labels":labels})));
+    }
     Ok(Json(json!({"store":store,"ads":ads})))
 }
 pub(super) async fn click(
@@ -467,9 +555,21 @@ pub(super) async fn click(
         let id = id.parse::<i32>().map_err(|_| BAD)?;
         tx.query_opt(r#"SELECT url::text FROM "SponsoredAd" WHERE id=$1 AND status IN ('active','completed')"#,&[&id]).await.map_err(db_error)?.map(|r|json!({"kind":"sponsored","program":"sponsored","url":r.get::<_,&str>(0),"store":"US"})).and_then(|mut a|present(&mut a,"US",&tags).then_some(a))
     } else {
-        other(&tx, age, &[], &[], Some(key), 1, "US", &tags)
-            .await?
-            .pop()
+        other(
+            &tx,
+            age,
+            &[],
+            &[],
+            Some(key),
+            1,
+            "US",
+            &tags,
+            slot,
+            "en",
+            user,
+        )
+        .await?
+        .pop()
     };
     let Some(ad) = ad else { return Ok(done) };
     let source = field(&ad, "store");

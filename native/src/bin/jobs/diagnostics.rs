@@ -190,6 +190,7 @@ pub(super) async fn run(db: &mut Client, _root: &Path, cmd: &str, args: &[String
     println!("{}", serde_json::to_string_pretty(&data)?);
     Ok(())
 }
+#[allow(dead_code)]
 #[path = "../../pages/ads/rank.rs"]
 mod rank;
 fn coverage(ads: &[rank::Ad], pins: &[rank::Pin]) -> Result<Value> {

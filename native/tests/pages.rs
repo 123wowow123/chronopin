@@ -1,3 +1,4 @@
+#[path="ads_season.rs"] mod ads_season;
 // Run on the same disposable container network as native/tests/isolated.sh.
 use base64::{Engine, engine::general_purpose::STANDARD};
 use reqwest::{Client, redirect::Policy};
@@ -523,10 +524,12 @@ async fn render_legacy_pages() {
     assert_eq!(result["pinsAdded"], json!([]));
     assert!(!result["pinsWouldAdd"].as_array().unwrap().is_empty());
     ad_cycle(&client, &admin, &reader, &db).await;
+    ads_season::check(&client,&db).await;
     translation_cycle(&client, &admin, &reader, &db).await;
     metrics_cycle(&client, &reader, &db).await;
     operations_cycle(&client, &admin, &reader, &db).await;
     company_cycle(&client, &admin, &reader, &db).await;
+    editor_cycle(&client, &admin, &reader, &db).await;
 }
 
 async fn assert_pin_visibility(client: &Client, token: &str, expected: bool) {
@@ -1254,4 +1257,83 @@ async fn company_cycle(client: &Client, admin: &str, user: &str, db: &tokio_post
         .unwrap();
     assert!(result["names"]["holdings"].is_number());
     assert!(result["wikis"]["committees"].is_number());
+}
+
+async fn editor_cycle(client: &Client, admin: &str, reader: &str, db: &tokio_postgres::Client) {
+    db.batch_execute(r#"INSERT INTO "Pin"(id,"userId",title,"utcStartDateTime") VALUES(994081,994001,'Map fixture','2026-03-03') ON CONFLICT DO NOTHING;"#).await.unwrap();
+    let url = format!("{SERVER}/api/pins/994081");
+    let edit = |body: Value| client.put(&url).bearer_auth(admin).json(&body);
+    let v = json!({"latitude":21.5,"longitude":179,"flightPath":{"points":[[23,179],[24,181]],"label":"Trip","estimated":true}});
+    assert_eq!(
+        client
+            .put(&url)
+            .bearer_auth(reader)
+            .json(&v)
+            .send()
+            .await
+            .unwrap()
+            .status(),
+        403
+    );
+    edit(v.clone())
+        .send()
+        .await
+        .unwrap()
+        .error_for_status()
+        .unwrap();
+    for invalid in [
+        json!({"latitude":12}),
+        json!({"latitude":91,"longitude":-110}),
+        json!({"latitude":0,"longitude":0,"flightPath":{"points":[[1,2]]}}),
+    ] {
+        assert_eq!(edit(invalid).send().await.unwrap().status(), 400);
+    }
+    let get = || client.get(&url).bearer_auth(admin);
+    let pin = get()
+        .send()
+        .await
+        .unwrap()
+        .error_for_status()
+        .unwrap()
+        .json::<Value>()
+        .await
+        .unwrap();
+    assert_eq!(pin["latitude"], 21.5);
+    assert_eq!(pin["longitude"].as_f64(), Some(179.0));
+    assert_eq!(pin["flightPath"]["points"], v["flightPath"]["points"]);
+    for (path, needle) in [
+        ("/update/994081", "data-points=\"[[23,179],[24,181]]\""),
+        ("/pin/994081/map-fixture", "class=\"pin-map\""),
+    ] {
+        let html = client
+            .get(format!("{SERVER}{path}"))
+            .bearer_auth(admin)
+            .send()
+            .await
+            .unwrap()
+            .error_for_status()
+            .unwrap()
+            .text()
+            .await
+            .unwrap();
+        assert!(html.contains(needle), "{path} missing {needle}");
+    }
+    edit(json!({"latitude":null,"longitude":null,"flightPath":null}))
+        .send()
+        .await
+        .unwrap()
+        .error_for_status()
+        .unwrap();
+    let pin = get()
+        .send()
+        .await
+        .unwrap()
+        .error_for_status()
+        .unwrap()
+        .json::<Value>()
+        .await
+        .unwrap();
+    for key in ["latitude", "longitude", "flightPath"] {
+        assert!(pin[key].is_null());
+    }
 }

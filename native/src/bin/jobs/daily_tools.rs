@@ -1,4 +1,18 @@
+#[path = "daily/events.rs"]
+mod events;
+#[path = "daily/health.rs"]
+mod health;
+#[path = "daily/operations.rs"]
+mod operations;
+#[path = "daily_predictions.rs"]
+mod predictions;
+#[path = "daily/queue.rs"]
+mod queue;
 use super::*;
+#[path = "daily/catalog.rs"]
+mod catalog;
+#[path = "daily_media.rs"]
+mod media_tasks;
 use tokio_postgres::types::ToSql;
 #[path = "daily_sky.rs"]
 mod horoscope;
@@ -203,6 +217,9 @@ pub(super) fn tools(full: bool) -> Vec<Value> {
      "type":"object","required":["slug","industry","title","tags","sources"],"additionalProperties":false,
      "properties":{"slug":{"type":"string"},"industry":{"type":"string"},"title":{"type":"string"},"tags":{"type":"array","items":{"type":"string"}},"prefix":{"type":"string"},"suffix":{"type":"string"},"projection":{"type":["object","null"]},"earlier":{"type":"array","items":{"type":"object"}},"sources":{"type":"array","items":{"type":"object"}},"note":{"type":"string"}}
     }}));
+    let more: Vec<Value> =
+        serde_json::from_str(include_str!("daily_extra.json")).expect("bundled tool schemas");
+    out.extend(more);
     out
 }
 pub(super) fn string<'a>(v: &'a Value, key: &str) -> Result<&'a str> {
@@ -274,6 +291,17 @@ pub(super) async fn call(
     let limit = |n| num("limit", n, 200);
     let days = |n| num("days", n, 3650) as i32;
     match tool{
+        "check_image"|"read_page"|"pin_health_scan"|"check_pin_health"=>health::call(db,tool,v).await,
+        "restaurant_regions"|"product_candidates"|"model_scores"|"review_research_gaps"|"forecast_candidates"|"market_impact_candidates"|"duplicate_pairs"|"predicted_pins"|"predicted_date_checks"=>queue::call(db,tool,v,since).await,
+        "prediction_accuracy"|"prediction_markets"=>predictions::call(db,root,id,tool,v).await,
+        "storm_tracks"=>events::storms(db,id,v).await,
+        "pending_event_info"|"record_event_info"=>events::call(db,id,tool,v).await,
+        "google_trends"|"oil_commodity_markets"=>crate::research::daily(db,tool,v).await,
+        "create_pin"|"update_pin"|"decide_duplicate"|"ticker_alerts_update"|"stock_outlook_evidence"|"save_stock_outlook"|"save_stock_week_forecast"|"scrape_url"=>operations::call(db,id,tool,v).await,
+        "steam_players_sync"|"product_lifecycle_sync"|"outcome_photo_status"|"save_outcome_photos"=>media_tasks::call(db,root,id,tool,v).await,
+        "pin_ads_check"|"add_pin_ad"|"holiday_ads_check"|"add_holiday_ad"|"pending_ad_translations"|"save_ad_translations"=>crate::ads::tool(db,tool,v,Some(id)).await,
+        "model_rubric_gaps"|"factory_profile_gaps"|"product_sales_status"|"product_competitor_gaps"=>catalog::gaps(db,tool,v).await,
+        "save_pin_sales"|"save_product_competitors"|"save_product_blurb"|"save_researched_reviews"|"save_model_rubric"|"save_model_tables"|"save_model_training"|"save_factory_profile"|"save_market_impact"|"save_pin_forecast"=>catalog::save(db,id,tool,v).await,
         "person_campaigns_update"|"person_trades_update"=>crate::filings::daily(db,id,tool).await,
         "company_coverage"|"thin_pins"|"active_user_places"|"traffic_places"=>regions::run(db,tool,v).await,
         "horoscopes_needed"=>horoscope::needed(db).await,
@@ -373,5 +401,107 @@ pub(super) async fn call(
             Ok(result)
         }
         _=>Err(format!("Unknown tool {tool}").into())
+    }
+}
+
+fn bounded(v: &Value, k: &str, default: i64, min: i64, max: i64) -> i64 {
+    v[k].as_i64().unwrap_or(default).clamp(min, max)
+}
+fn ids(v: &Value, k: &str) -> Result<Vec<i32>> {
+    if v[k].is_null() {
+        return Ok(vec![]);
+    }
+    v[k].as_array()
+        .filter(|a| a.len() <= 10000)
+        .ok_or("Expected ID list")?
+        .iter()
+        .map(|item| {
+            item.as_i64()
+                .and_then(|n| i32::try_from(n).ok())
+                .filter(|&n| n > 0)
+                .ok_or_else(|| "Invalid ID".into())
+        })
+        .collect()
+}
+async fn budget(tx: &tokio_postgres::Transaction<'_>, run: i32, tool: &str) -> Result<()> {
+    let row=tx.query_one(r#"SELECT "jobId",actions,(SELECT value FROM "AppSetting" WHERE key='dailyJobs') FROM "JobRun" WHERE id=$1 AND status='running' FOR UPDATE"#,&[&run]).await?;
+    let job = row.get::<_, &str>(0);
+    let actions: Value = row.get(1);
+    if !matches!(
+        tool,
+        "create_pin" | "update_pin" | "save_product_blurb" | "save_researched_reviews"
+    ) {
+        return Ok(());
+    }
+    let config = configured(
+        row.get::<_, Option<Value>>(2).unwrap_or_default(),
+        Some(job),
+    )?;
+    let new = tool == "create_pin";
+    let cap = &config[0][if new { "maxNewPins" } else { "maxUpdates" }];
+    let used = actions
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter(|v| {
+            if new {
+                v["tool"] == "create_pin"
+            } else {
+                matches!(
+                    v["tool"].as_str(),
+                    Some("update_pin" | "save_researched_reviews" | "save_product_blurb")
+                )
+            }
+        })
+        .count();
+    if cap.as_u64().is_some_and(|c| used as u64 >= c) || (new && !cap.is_u64()) {
+        return Err("Daily job write limit reached".into());
+    }
+    Ok(())
+}
+async fn log(
+    tx: &tokio_postgres::Transaction<'_>,
+    run: i32,
+    tool: &str,
+    pin: Option<i32>,
+    detail: &str,
+) -> Result<()> {
+    let value = json!([{"tool":tool,"at":stamp(),"pinId":pin,"detail":cut(detail,1600)}]);
+    if tx
+        .execute(
+            r#"UPDATE "JobRun" SET actions=actions||$2::jsonb WHERE id=$1 AND status='running'"#,
+            &[&run, &value],
+        )
+        .await?
+        != 1
+    {
+        return Err("Job already closed".into());
+    }
+    Ok(())
+}
+
+#[test]
+fn manifest() {
+    let listed = tools(false);
+    let mut names = listed
+        .iter()
+        .map(|t| t["name"].as_str().unwrap())
+        .collect::<Vec<_>>();
+    names.sort_unstable();
+    assert_eq!(
+        names,
+        include_str!("daily/tool_names.txt")
+            .lines()
+            .collect::<Vec<_>>()
+    );
+    assert_eq!(tools(true).len(), names.len() + 2);
+    for tool in listed {
+        let s = &tool["inputSchema"];
+        for key in s["required"].as_array().into_iter().flatten() {
+            assert!(
+                s["properties"].get(key.as_str().unwrap()).is_some(),
+                "{tool}"
+            );
+        }
     }
 }

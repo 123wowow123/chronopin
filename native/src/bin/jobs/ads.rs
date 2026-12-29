@@ -1,4 +1,29 @@
 use super::*;
+use regex::Regex;
+use std::{collections::HashSet, sync::LazyLock};
+#[path = "../../pages/ads/copy.rs"]
+mod copy;
+#[path = "../../pages/ads/identity.rs"]
+mod identity;
+#[path = "ads/listing.rs"]
+mod listing;
+#[path = "ads/manage.rs"]
+mod manage;
+#[path = "ads/session.rs"]
+mod session;
+#[path = "ads/stock.rs"]
+mod stock;
+#[path = "../../pages/ads/window.rs"]
+mod window;
+use listing::Reader;
+use manage::{action, str_at};
+const PRODUCT: Ads = Ads {
+    table: "ProductAd",
+    id: "productAdId",
+};
+static SHOPS: LazyLock<Value> =
+    LazyLock::new(|| serde_json::from_str(include_str!("ads/shops.json")).unwrap());
+
 use sha1::{Digest, Sha1};
 use std::io::Write;
 pub(super) const LANGS: [&str; 15] = [
@@ -37,6 +62,37 @@ pub(super) async fn tool(
         .filter(|n| *n > 0);
     let holiday = input["holiday"].as_str().filter(|s| !s.is_empty());
     let rows = match cmd {
+        "save_ad_translations" | "pending_ad_translations" => {
+            return session::sponsor(db, input, run, cmd == "save_ad_translations").await;
+        }
+        "add_pin_ad" | "add_holiday_ad" | "pin_ads_check" | "holiday_ads_check" => {
+            let mut reader = Reader::new(env::var_os("CHRONOPIN_AD_FIXTURES").map(PathBuf::from))?;
+            let table = if cmd.contains("holiday") {
+                HOLIDAY
+            } else {
+                PIN
+            };
+            if cmd.starts_with("add_") {
+                return table.add(db, &mut reader, input, run, cmd).await;
+            }
+            let limit = input["limit"].as_i64().unwrap_or(40).clamp(1, 80);
+            let mut result = table.check(db, &mut reader, false, limit).await?;
+            if table.table == "PinAd" {
+                result["productAds"] = PRODUCT.check(db, &mut reader, false, limit).await?;
+                result["movieMerchandise"] = stock::movies(db, &mut reader, &[], 6, 3).await?;
+                result["needsAds"] =
+                    stock::needing(db, input["pins"].as_i64().unwrap_or(20).clamp(1, 40)).await?;
+            } else {
+                let filled = stock::fill(db, &mut reader, None, run).await?;
+                result
+                    .as_object_mut()
+                    .unwrap()
+                    .extend(filled.as_object().unwrap().clone());
+                result["coverage"] = stock::coverage(db).await?;
+            }
+            return Ok(result);
+        }
+
         "pin_ads" => {
             db.query(
                 r#"SELECT to_jsonb(a) FROM "PinAd" a WHERE "pinId"=$1 ORDER BY status,id"#,
@@ -204,6 +260,112 @@ pub(super) async fn run(db: &mut Client, cmd: &str, args: &[String]) -> Result<(
     let Some((op, args)) = args.split_first() else {
         return Err("Ad subcommand required".into());
     };
+    if matches!(
+        op.as_str(),
+        "check" | "stock" | "coverage" | "movies" | "fill" | "add"
+    ) {
+        let split = args
+            .iter()
+            .position(|s| s.starts_with("--"))
+            .unwrap_or(args.len());
+        let (params, flags) = args.split_at(split);
+        let f = match op.as_str() {
+            "movies" => parse(flags, &[], &["ids", "max", "dir"])?,
+            "fill" => parse(flags, &["curl"], &["holiday", "dir"])?,
+            "check" => parse(flags, &["all"], &["dir"])?,
+            _ => parse(flags, &[], &["dir"])?,
+        };
+        if f.contains_key("curl") {
+            eprintln!("Using Rust HTTP transport. Use --dir for archived pages.")
+        }
+        let mut reader = Reader::new(f.get("dir").map(PathBuf::from))?;
+        let table = match cmd {
+            "ads:holiday" => HOLIDAY,
+            "ads:products" => PRODUCT,
+            _ => PIN,
+        };
+        let result = match (cmd, op.as_str(), params) {
+            (_, "check", []) => {
+                table
+                    .check(db, &mut reader, f.contains_key("all"), 40)
+                    .await?
+            }
+            ("ads:holiday", "coverage", []) => stock::coverage(db).await?,
+            ("ads:holiday", "fill", []) => {
+                stock::fill(db, &mut reader, f.get("holiday").map(String::as_str), None).await?
+            }
+            ("ads:holiday", "add", [holiday, url]) => {
+                HOLIDAY
+                    .add(
+                        db,
+                        &mut reader,
+                        &json!({"holiday":holiday,"url":url}),
+                        None,
+                        op,
+                    )
+                    .await?
+            }
+            ("ads:pin", "add", [pin, url]) => {
+                PIN.add(
+                    db,
+                    &mut reader,
+                    &json!({"pinId":pin.parse::<i32>()?,"url":url}),
+                    None,
+                    op,
+                )
+                .await?
+            }
+            ("ads:products", "add", [url, categories @ ..]) => {
+                PRODUCT
+                    .add(
+                        db,
+                        &mut reader,
+                        &json!({"url":url,"categories":categories}),
+                        None,
+                        op,
+                    )
+                    .await?
+            }
+            ("ads:products", "stock", []) => {
+                let data: Value = serde_json::from_str(include_str!("ads/products.json"))?;
+                let mut output = vec![];
+                for v in data["products"].as_array().unwrap() {
+                    let mut result = PRODUCT.add(db, &mut reader, v, None, op).await?;
+                    result["url"] = v["url"].clone();
+                    output.push(result)
+                }
+                Value::Array(output)
+            }
+            ("ads:pin", "movies", []) => {
+                let ids = f
+                    .get("ids")
+                    .map(|s| {
+                        s.split(',')
+                            .map(|i| i.trim().parse::<i32>())
+                            .collect::<std::result::Result<Vec<_>, _>>()
+                    })
+                    .transpose()?
+                    .unwrap_or_default();
+                let max = f
+                    .get("max")
+                    .map(|s| s.parse::<usize>())
+                    .transpose()?
+                    .unwrap_or(3);
+                stock::movies(db, &mut reader, &ids, 100, max).await?
+            }
+            _ => return Err("Invalid ad operation".into()),
+        };
+        println!("{}", serde_json::to_string_pretty(&result)?);
+        if cmd == "ads:products"
+            && (result.get("rejected").is_some()
+                || result
+                    .as_array()
+                    .is_some_and(|a| a.iter().any(|v| v.get("rejected").is_some())))
+        {
+            return Err("Rejected products".into());
+        }
+        return Ok(());
+    }
     let (name, v) = match (cmd, op.as_str(), args) {
         ("ads:products", "list", []) => ("products", json!({})),
         ("ads:pin", "list", [pin]) => ("pin_ads", json!({"pinId":pin.parse::<i32>()?})),

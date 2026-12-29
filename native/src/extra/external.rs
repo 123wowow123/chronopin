@@ -151,7 +151,7 @@ pub(super) async fn text(raw: &str, ttl: u64) -> Option<Arc<str>> {
     }
     Some(text)
 }
-pub(super) async fn json(raw: &str, ttl: u64) -> Option<V> {
+pub(crate) async fn json(raw: &str, ttl: u64) -> Option<V> {
     serde_json::from_str(&text(raw, ttl).await?).ok()
 }
 #[cfg(test)]

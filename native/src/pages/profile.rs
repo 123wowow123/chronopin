@@ -18,6 +18,7 @@ pub(super) fn routes() -> Router<App> {
         .route("/profile", get(account))
         .route("/verify-email", get(verify))
         .route("/notifications", get(notifications))
+        .route("/notifications/preview", get(notices::preview))
         .route("/notifications/trades", get(notifications))
         .route("/profile/search-alerts", get(search_alerts))
 }
@@ -196,6 +197,8 @@ async fn notifications(
         .and_then(|s| s.parse::<i64>().ok())
         .unwrap_or(0)
         .clamp(0, 1000000);
+    let kind = notices::filter(&p);
+    let mut unread = 0;
     let (values, total) = if trades {
         let db = app.pool.get().await.map_err(db_error)?;
         let rows = db
@@ -211,8 +214,9 @@ async fn notifications(
         )
     } else {
         let result =
-            crate::notifications::entries(&app, viewer, zone(&headers).name(), None, 51, offset)
+            crate::notifications::entries(&app, viewer, zone(&headers).name(), kind, 51, offset)
                 .await?;
+        unread = result["unreadCount"].as_i64().unwrap_or_default();
         let data = items(&result, "notifications");
         (
             data.iter().take(50).cloned().collect::<Vec<_>>(),
@@ -225,66 +229,8 @@ async fn notifications(
     if trades {
         html.push_str(&dashboard::table(&values));
     } else {
-        if values.is_empty() {
-            html.push_str("<p>No notifications.</p>");
-        }
-        if values.iter().any(|v| v["read"] == false) {
-            let _ = write!(
-                html,
-                r#"<form method="post" action="/api/notifications/read" data-request="mark-read"><button disabled>Mark all as read</button><span role="status"></span></form>{SCRIPT}"#
-            );
-        }
-        for n in &values {
-            let actor = ["companyName", "personName", "ticker", "searchName"]
-                .iter()
-                .map(|k| field(n, k))
-                .chain(std::iter::once(field(&n["actor"], "userName")))
-                .filter(|v| !v.is_empty())
-                .map(esc)
-                .collect::<Vec<_>>()
-                .join(" · ");
-            let marker = if n["read"] == false {
-                "<strong>New</strong> · "
-            } else {
-                ""
-            };
-            let _ = write!(
-                html,
-                r#"<article class="notice">{marker}<time>{}</time> · {} · {}"#,
-                esc(field(n, "utcCreatedDateTime")
-                    .split('T')
-                    .next()
-                    .unwrap_or("")),
-                esc(field(n, "type")),
-                actor
-            );
-            if let Some(pin) = n["pinId"].as_i64() {
-                let _ = write!(
-                    html,
-                    r#" <a href="/pin/{pin}">{}</a>"#,
-                    esc(field(n, "pinTitle"))
-                );
-            }
-            if n["groupCount"].as_i64().unwrap_or(0) > 1 {
-                let pins = items(n, "pinIds")
-                    .iter()
-                    .filter_map(Value::as_i64)
-                    .map(|v| v.to_string())
-                    .collect::<Vec<_>>();
-                if pins.len() > 1 {
-                    let _ = write!(
-                        html,
-                        r#" <a href="/search?q=pin%3A{}">View {} pins</a>"#,
-                        pins.join(","),
-                        pins.len()
-                    );
-                }
-            }
-            if let Some(comment) = n["commentText"].as_str() {
-                let _ = write!(html, "<p>{}</p>", esc(comment));
-            }
-            html.push_str("</article>");
-        }
+        html.push_str(&notices::selector(kind));
+        html.push_str(&notices::list(&values, unread));
     }
     html.push_str(&dashboard::pager(&p, uri.path(), offset, 50, total));
     html.push_str("</section>");

@@ -77,14 +77,17 @@ pub async fn index(db: &Client, root: &Path, cmd: &str, args: &[String]) -> Resu
             .get("pinfile")
             .map(PathBuf::from)
             .unwrap_or_else(|| root.join("scripts/backup/seedPins.json"));
-        serde_json::from_reader(std::io::BufReader::new(fs::File::open(&file).map_err(
-            |e| {
-                format!(
-                    "{}: {e}. Supply --pinfile or index the database.",
-                    file.display()
-                )
-            },
-        )?))?
+        let reader = std::io::BufReader::new(fs::File::open(&file).map_err(|e| {
+            format!(
+                "{}: {e}. Supply --pinfile or index the database.",
+                file.display()
+            )
+        })?);
+        if file.extension().is_some_and(|s| s == "gz") {
+            serde_json::from_reader(flate2::read::GzDecoder::new(reader))?
+        } else {
+            serde_json::from_reader(reader)?
+        }
     } else {
         Vec::new()
     };
