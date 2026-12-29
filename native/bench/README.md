@@ -16,6 +16,18 @@ The client sends HTTP/1.1 requests to `/api/main` with a deterministic spread of
 
 These are short bursts on a shared Docker host with warmed connections to PostgreSQL. The benchmark exercises real SQL, Rust response assembly and HTTP with Redis disabled. Synthetic pins have no media, tags, confidence scores, thread relatives or personalized activity. There is no TLS, browser rendering, reverse proxy, compression, geospatial filtering, write traffic or sustained soak. Empty related tables, simplified indexes and physical date ordering favor fast reads. Storage cache state and competing activity can vary between stages. Treat the numbers as measurements of this specific read path. Production capacity and migration speedup require representative data and a matched baseline.
 
+## Release image from 4713f69
+
+[Raw results](release-4713f69.txt) include the container and executable hashes. The release ran on Linux ARM64 with PostgreSQL 17.11 and Redis disabled. All 9,975 responses passed status, count and title checks, including 75 warmup requests. The 1,000-client test uses two waves per dataset. A higher request rate indicates more throughput. Smaller latency numbers indicate faster responses.
+
+| Synthetic pins | 1 client median | 1 client p95 | 1,000 clients, requests/s | 1,000 clients p95 | 1,000 clients p99 |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 100,000 | 1.73 ms | 2.29 ms | 2,505.85 | 381.01 ms | 397.03 ms |
+| 1,000,000 | 1.64 ms | 1.83 ms | 2,430.66 | 387.64 ms | 407.37 ms |
+| 10,000,000 | 2.32 ms | 4.58 ms | 2,028.47 | 474.40 ms | 511.29 ms |
+
+The [browser exercise](browser-4713f69.json) used the same release image and 751 synthetic pins. The initial page had 30 anchors. After scrolling there were 230 anchors and 42 mounted articles. At the wide viewport those counts were 255 and 44. The frame interval p95 was 16.7 ms. No sampled interval exceeded 33 ms. The browser driver recorded no page errors. This is a short local test with external page requests blocked.
+
 ## Release image from 4ef6e56
 
 The [raw run](release-4ef6e56.txt) identifies the Linux ARM64 image and the two executable hashes. This run used the application code from `perf/rust-only` revision `4ef6e56` and the image benchmark runner from `8bb9551`. No other Chronopin builds were running during timing. All 9,975 HTTP responses returned the expected page size and pin titles.

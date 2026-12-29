@@ -88,7 +88,7 @@ All five read queries ran against the isolated test database in a read-only tran
 
 ## Messages
 
-The signed-in inbox at `/messages` renders conversations and handle search results in Rust. A conversation shows the most recent 30 messages and links to earlier pages. Browser actions mark a conversation read, send text or photos, quote replies, report messages and unsend the sender’s own messages. Messages can link to listings. Refresh to see new messages. Presence and push updates remain outside this UI.
+The signed-in inbox at `/messages` renders conversations and handle search results in Rust. A conversation shows the most recent 30 messages and links to earlier pages. Browser actions mark a conversation read, send text or photos, quote replies, report messages and unsend the sender’s own messages. Messages can link to listings. Live events refresh the relevant list, preserve the draft and attachments, and show read receipts. Earlier pages retain their cursor. Presence remains outside this UI.
 
 ## Further checks
 

@@ -4,7 +4,7 @@ The [command map](COMMANDS.tsv) lists every package command at revision *6765693
 
 ## What the tests exercise
 
-The shell suites exercise 141 original commands against disposable services and saved inputs. The HTTP page test runs restaurants:specials through the authenticated API. The tests include ordinary calls, local writes, output checks, dry runs, and negative cases such as refusing init:shebang in production mode. The rollout tests use a recording command runner. Command coverage alone cannot verify live services or every option.
+The [combined shell runner](test-suite.sh) records only the command name on invocation. It checks 248 distinct names against the help output, including 141 original commands, using disposable services and saved inputs. The HTTP page test runs restaurants:specials through the authenticated API. The tests include ordinary calls, local writes, output checks, dry runs, and negative cases such as refusing init:shebang in production mode. The rollout tests use a recording command runner. Command coverage alone cannot verify live services or every option.
 
 The [file map](SCRIPTS.tsv) relates the 346 former scripts to replacement commands, shared helpers and data inputs. See [behavior and options](README.md), [scheduled jobs](DAILY.md), [data providers](PARITY-DATA.md) and [advertising](PARITY-ADS.md) for current behavior and limitations.
 

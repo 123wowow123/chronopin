@@ -29,6 +29,18 @@ native/target/release/jobs create:db
 native/target/release/chronopin
 ```
 
+## Local accounts, uploads and search
+
+To test new accounts without sending mail, set CHRONOPIN_LOCAL_MAIL=1 before starting Compose. Use the default loopback site URL and leave RESEND_API_KEY unset. The verification link appears in the private web container log. Anyone with the link can use it. Keep logging disabled on shared systems.
+
+Compose can read optional web settings from native/.env.providers. This file is ignored by Git and excluded from the archive. Use dedicated development credentials and a disposable storage account.
+
+- Mail delivery uses RESEND_API_KEY and an optional EMAIL_FROM.
+- Image storage uses AZURE_STORAGE_CONNECTION_STRING and a thumb container, or USE_R2=1 with R2_BUCKET, R2_ENDPOINT, R2_ACCESS_KEY_ID and R2_SECRET_ACCESS_KEY. Set NEXT_PUBLIC_THUMB_URL_PREFIX to the public thumbnail base URL ending in a slash.
+- PostgreSQL search works without an embedding service. To use an existing FAISS endpoint, set FAISS_URL. To use an existing compatible container image, set NATIVE_FAISS_IMAGE in the shell, FAISS_URL=http://faiss:5050 in the provider file and start Compose with --profile search. The optional profile uses a separate index volume. The source archive excludes model weights.
+
+See the [workstation tools](OPERATORS.md) for login, image preparation, translation and maintenance.
+
 ## Sign in with Apple
 
 [Configure a web Services ID with Apple](https://developer.apple.com/help/account/capabilities/configure-sign-in-with-apple-for-the-web/) for the HTTPS domain. Register its exact return URL, for example `https://example.org/auth/apple/callback`. Use the same origin without the path for `NATIVE_SITE_URL` in Compose or `SITE_URL` when running the executable directly.
@@ -46,12 +58,11 @@ The `/og/site` and `/og/pin/{id}` handlers render 1200 × 630 JPEGs using IBM Pl
 ```sh
 docker build -t chronopin-postgis:17 Docker/postgis
 sh native/tests/isolated.sh
-sh native/jobs/test.sh
-sh native/jobs/test-entertainment.sh
+sh native/jobs/test-suite.sh
 sh native/bench/run.sh
 ```
 
-With an existing dev build cache, use `PROFILE=dev OFFLINE_BUILD=1 sh native/tests/isolated.sh` to avoid installing packages or downloading crates. The first test script builds both executables, runs unit tests and creates a fresh private database for the HTTP test. It keeps Cargo artifacts in the cp-native-build volume for the other scripts. Use separate CARGO_VOLUME names for simultaneous builds. The scale test temporarily uses several GiB. Other tests use a populated local database and specific fixture IDs. See [public API checks](tests/public-api.md), [browser checks](PAGES.md) and [benchmark methodology](bench/README.md).
+With an existing dev build cache, use `PROFILE=dev OFFLINE_BUILD=1 sh native/tests/isolated.sh` to avoid installing packages or downloading crates. The first test script builds the Rust executables, runs unit tests and creates a fresh private database for the HTTP test. It keeps Cargo artifacts in the cp-native-build volume for the other scripts. Use separate CARGO_VOLUME names for simultaneous builds. The scale test temporarily uses several GiB. Other tests use a populated local database and specific fixture IDs. See [public API checks](tests/public-api.md), [browser checks](PAGES.md) and [benchmark methodology](bench/README.md).
 
 For a route inventory, run the following in a source checkout. The first command reproduces the checked-in manifest for the original reference revision. The second checks the actual Axum matcher without calling database handlers. It strips Next route groups and the language prefix, normalizes dynamic parameters and prints each matched and missing path. The method manifest also checks HTTP verbs. The two JPEG routes originally declared in route.tsx, robots, the manifest and the sitemaps have separate HTTP tests. Registration alone cannot verify localization, permissions or feature parity.
 
@@ -64,10 +75,10 @@ cargo test --manifest-path native/Cargo.toml --locked --release --bin chronopin 
 
 - [Pages](PAGES.md) include a windowed timeline, pin detail, search, map, directories and category lists. See the page inventory for language coverage. Some specialized views currently use simpler lists.
 - [Public reads](tests/public-api.md) include pin resources, calendar and map data. Other modules serve the timeline, search, local login, settings, password rotation, reactions, follows, blocks, watches, saved searches, alerts and messages.
-- The two-account test exercises private alerts, ownership, message delivery to the inbox, read state, reporting, unsending, blocking, unverified accounts, and denial of unauthorized admin reads. The messaging page uses regular HTTP requests. Live presence and updates, photo upload and orphaned blob cleanup remain open. Alert delivery, digest scheduling and push delivery are separate work.
+- The two-account test exercises private alerts, ownership, message delivery to the inbox, read state, reporting, unsending, blocking, unverified accounts, and denial of unauthorized admin reads. The messaging page uses server-sent events to refresh its authorized inbox and conversation. Browser fixtures cover read receipts, unsends and draft preservation. Live presence, orphaned uploads and external message delivery need further verification.
 - Admin, authoring, moderation, external identity providers, mail and billing have native handlers. Local tests exercise selected workflows. External providers need separate validation with their own test credentials.
 - See the [CLI reference](jobs/README.md) and [command inventory](jobs/INVENTORY.md) for implemented, partial and pending scripts.
-- Both Rust binaries connect to PostgreSQL without TLS. Login throttling is per process. The Compose setup is for isolated development. Production needs transport, multi-instance session and abuse controls, monitoring, recovery, integration tests and deployment work.
+- The web server and jobs connect to PostgreSQL without TLS. Login throttling is per process. The Compose setup is for isolated development. Production needs transport, multi-instance session and abuse controls, monitoring, recovery, integration tests and deployment work.
 - Redis caches eligible anonymous timeline JSON and query-free home HTML for up to 15 seconds. Signed-in requests bypass these caches. The app uses Redis directly, with no cache sidecar. Outside writers can leave stale results until expiry. PostgreSQL JIT is disabled per web connection to avoid compilation cost on short requests.
 
 The [route inventory](COVERAGE.md) checks method and path registration against the reference revision. A matching route can still differ in semantics, data shape, permissions or presentation. See [benchmarks](bench/comparison.md) for workload-specific results.
