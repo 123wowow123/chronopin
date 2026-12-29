@@ -1,4 +1,0 @@
-services:
-  timeline-cache:
-    ports:
-      - "127.0.0.1:17080:7080"
