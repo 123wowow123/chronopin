@@ -52,19 +52,21 @@ async fn rows(app: &App, sql: &str, args: &[&(dyn ToSql + Sync)]) -> Result<Vec<
         .collect()
 }
 mod alerts;
+mod autocomplete;
+mod calendar;
 mod earnings;
 mod external;
-mod forecasts;
+pub(crate) mod forecasts;
+mod guide;
+mod jinsei;
 mod holdings;
 mod live;
 mod markets;
+mod models;
 mod music;
 mod people;
 mod pins;
 mod series;
-mod models;
-mod calendar;
-mod autocomplete;
 mod stocks;
 mod suggestions;
 mod weather;
@@ -77,8 +79,9 @@ pub fn routes() -> Router<App> {
         .merge(weather::routes())
         .merge(music::routes())
         .merge(models::routes())
-        .route("/api/pins/autocomplete",get(autocomplete::handler))
-        .route("/api/calendar/{kind}/{slug}",get(calendar::handler))
+        .route("/api/restaurants/guide", get(guide::handler))
+        .route("/api/pins/autocomplete", get(autocomplete::handler))
+        .route("/api/calendar/{kind}/{slug}", get(calendar::handler))
         .route("/api/pins/{id}/series", get(series::handler))
         .route("/api/pins/{id}/earnings-trends", get(earnings::handler))
         .merge(alerts::routes())
@@ -88,9 +91,9 @@ pub fn routes() -> Router<App> {
         .merge(people::routes())
         .merge(pins::routes())
         .route("/api/trades/recent", get(recent))
-        .route("/api/people/{id}/holdings", get(holdings::get))
+        .route("/api/people/{id}/holdings", get(holdings::get).put(holdings::save))
         .route("/api/pins/{id}/trend", get(markets::trend))
-        .route("/api/jinsei", get(board))
+        .route("/api/jinsei", get(board).post(jinsei::score))
 }
 async fn recent(State(app): State<App>, Query(q): Query<Params>) -> Result<Response> {
     let days = integer(&q, "days", 3, 84);
@@ -110,4 +113,10 @@ async fn board(State(app): State<App>) -> Result<Response> {
     )
     .await?;
     Ok(private(json!({"leaders":leaders})))
+}
+// Keep the role check and write in one transaction so concurrent account
+// changes cannot silently upgrade a stale session's permissions.
+async fn admin(tx:&tokio_postgres::Transaction<'_>,user:i32)->Result<()>{
+ tx.query_opt(r#"SELECT 1 FROM "User" WHERE id=$1 AND role='admin' AND "utcDeletedDateTime" IS NULL FOR SHARE"#,&[&user]).await.map_err(db_error)?.ok_or(S::FORBIDDEN)?;
+ Ok(())
 }

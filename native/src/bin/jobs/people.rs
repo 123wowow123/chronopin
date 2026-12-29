@@ -6,56 +6,22 @@ use tokio_postgres::Transaction;
 
 #[path = "profiles.rs"]
 mod profiles;
+#[path = "profile_shared.rs"]
+mod shared;
 #[path = "sweep.rs"]
 mod sweep;
 #[path = "person_wiki.rs"]
 mod wiki;
-pub(super) use wiki::rebuild;
+use shared::{https, impact, text};
+pub(super) async fn rebuild(tx: &Transaction<'_>, id: i32) -> Result<()> {
+    shared::rebuild(tx, id)
+        .await
+        .map_err(|e| e.to_string().into())
+}
 
 static WEAK: LazyLock<Regex> = LazyLock::new(|| {
     Regex::new(r"(?i)\b403\b|\b404\b|\b429\b|blocked|unreadable|not readable|could not (?:be )?(?:fetch|read|reach|access)|did not (?:web)?fetch|no pages? (?:were )?fetched|not fetched|ran out|budget|paywall|snippet|unfetchable|not verif|single search|one search|only (?:a )?search|no (?:official |primary |government )?pages? (?:were )?(?:web)?fetched|no (?:official |primary )?(?:source|page)s? (?:was|were) (?:fetched|opened|read)").unwrap()
 });
-fn text(v: &Value, n: usize) -> Option<String> {
-    v.as_str()
-        .map(str::trim)
-        .filter(|s| !s.is_empty())
-        .map(|s| s.chars().take(n).collect())
-}
-fn https(v: &Value) -> Option<&str> {
-    v.as_str().map(str::trim).filter(|s| {
-        s.len() <= 2000
-            && url::Url::parse(s).is_ok_and(|u| u.scheme() == "https" && u.host_str().is_some())
-    })
-}
-fn impact(v: &Value) -> Option<Value> {
-    let url = https(&v["evidenceUrl"])?;
-    if !matches!(v["confidence"].as_str(), Some("high" | "medium" | "low")) {
-        return None;
-    }
-    let mut scores = json!({});
-    for key in [
-        "efficiency",
-        "externalities",
-        "growth",
-        "fiscal",
-        "distortion",
-        "distribution",
-    ] {
-        if let Some(n) = v["scores"][key]
-            .as_f64()
-            .filter(|n| (-2.0..=2.0).contains(n))
-        {
-            scores[key] = json!((n * 2. + 0.5).floor() / 2.);
-        }
-    }
-    if scores.as_object()?.is_empty() {
-        return None;
-    }
-    Some(
-        json!({"impactScores":scores,"impactConfidence":v["confidence"],"impactContested":v["contested"]==true,
-        "impactBasis":text(&v["basis"],1000),"impactEvidenceUrl":url,"impactAssessedDate":v["assessedDate"].as_str().and_then(|s|s.parse::<NaiveDate>().ok())}),
-    )
-}
 fn coverage(topic: &str, note: &str, entry: &Value) -> &'static str {
     if WEAK.is_match(note) || (topic == "legal" && entry["mattersChecked"] == false) {
         "partial"

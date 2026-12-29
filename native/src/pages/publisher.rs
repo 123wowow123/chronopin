@@ -195,7 +195,8 @@ async fn ads(State(app): State<App>, headers: HeaderMap) -> Result<Response> {
             .map(|r| r.get::<_, Value>(0))
             .collect::<Vec<_>>(),
     );
-    Ok(doc("My ads","",&format!(r#"<section class="workspace"><nav><a href="/profile">My profile</a><a href="/advertise">Advertise</a></nav><h1>My ads</h1>{table}</section>"#)).into_response())
+    let controls = ads::controls(false);
+    Ok(doc("My ads","",&format!(r#"<section class="workspace"><nav><a href="/profile">My profile</a><a href="/advertise">Advertise</a></nav><h1>My ads</h1>{controls}<details><summary>Campaign overview</summary>{table}</details></section>"#)).into_response())
 }
 
 fn sign(d: NaiveDate) -> &'static str {

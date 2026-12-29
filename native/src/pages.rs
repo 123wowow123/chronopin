@@ -19,6 +19,7 @@ use unicode_normalization::UnicodeNormalization;
 use url::{Url, form_urlencoded};
 
 mod account;
+mod ads;
 mod browse;
 pub(crate) use browse::topic_name;
 mod chat;
@@ -36,6 +37,7 @@ mod publisher;
 mod restaurant_admin;
 mod sky;
 mod special;
+mod translations;
 pub(crate) use search::cards;
 mod search;
 pub use search::{filtered_ids, search_ids};
@@ -103,6 +105,8 @@ pub fn routes() -> Router<App> {
     locale::routes(pages)
         .route("/api/horoscope", get(publisher::daily))
         .route("/api/horoscope/me", get(publisher::personal))
+        .merge(ads::routes())
+        .merge(translations::routes())
         .merge(metadata::routes())
         .merge(restaurant_admin::routes())
         .layer(axum::middleware::map_response(
@@ -584,7 +588,7 @@ async fn pin(
         field(&p, "title"),
         "",
         &format!(
-            r#"<div class="detail"><nav><a href="/?pin={n}">← Timeline</a>{links}</nav>{}{controls}{discussion}</div>"#,
+            r#"<div class="detail"><nav><a href="/?pin={n}">← Timeline</a>{links}</nav>{}{controls}<div data-placement="pin-strip" data-pin="{n}"></div>{discussion}</div>"#,
             card(&p, zone(&headers), true),
         ),
     )

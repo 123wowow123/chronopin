@@ -15,6 +15,7 @@ const BAD: S = S::BAD_REQUEST;
 const DENIED: S = S::FORBIDDEN;
 const MISSING: S = S::NOT_FOUND;
 mod children;
+mod collections;
 mod comments;
 mod measurements;
 mod rubrics;

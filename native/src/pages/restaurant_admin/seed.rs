@@ -185,12 +185,7 @@ fn credit(p: &Value) -> String {
         .collect::<Vec<_>>()
         .join(" · ")
 }
-pub(super) async fn run(
-    State(app): State<App>,
-    h: HeaderMap,
-    Json(v): Json<Value>,
-) -> Result<Json<Value>> {
-    let who = authorized(&app, &h).await?;
+pub(super) async fn run(app: &App, who: i32, v: Value) -> Result<Value> {
     if !v.is_object() {
         return Err(BAD);
     }
@@ -261,9 +256,9 @@ pub(super) async fn run(
                 missing.push(title(p))
             }
         }
-        return Ok(Json(
+        return Ok(
             json!({"dryRun":true,"pinsAdded":[],"pinsWouldAdd":missing,"mediaAttached":media,"venuesAdded":0,"venuesValidated":venues.len()}),
-        ));
+        );
     }
     let photos = locations
         .iter()
@@ -324,8 +319,7 @@ pub(super) async fn run(
     }
     tx.commit().await.map_err(db_error)?;
     drop(db);
-    timeline::invalidate(&app).await;
-    Ok(Json(
+    Ok(
         json!({"dryRun":false,"pinsAdded":added,"pinsWouldAdd":[],"mediaAttached":media,"venuesAdded":count,"venuesValidated":venues.len()}),
-    ))
+    )
 }

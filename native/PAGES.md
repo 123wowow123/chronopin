@@ -14,13 +14,33 @@ Axum renders the timeline, pin details and search results on the server. CSS, br
 
 Set `FAISS_URL` to the base URL of the existing embedding service to enable semantic matches. The server sends free text to `/faiss/search` using model `both`. Set `FAISS_MAX_HITS` to control the candidate count, default 100 and range 1–500. Without a configured service or on connection, timeout or decoding failure, PostgreSQL still matches literal text. The HTTP timeout is eight seconds. PostgreSQL applies structured filters and excludes deleted pins. Relevance adds a literal title bonus to the vector score. Date ordering is available separately. Search candidates, scoring and pagination can differ from the legacy service, especially for mixed OR queries whose text shares one embedding.
 
+## Page coverage
+
+The router covers all 80 original page patterns, including account, admin, guide, profile, election, industry and marketplace routes. The isolated HTTP test requests a concrete path for each and checks either an HTML document or the expected local redirect. This measures routing and rendering. Individual workflows need separate tests.
+
+- Account pages support registration, profile updates, email verification and the configured OAuth sign-in providers. Search alerts, notification preferences and birth details use same-origin requests.
+- Pin pages include references, ratings, comments, replies, reactions, review and photo controls. Creating, editing and responding to pins share a form. Editing submits changed groups to preserve unedited metadata. Listing forms cover items, jobs, homes and vehicles and reuse the API's field definitions.
+- The region and activity catalogs are compiled from the original guide data. The restaurant directory includes 1,286 regions. The activity catalog contains 20 cities and 1,265 outings. Restaurant and activity lists use 24-card pages. The restaurant sitemap uses the same offset pagination.
+- Sixteen explicit language prefixes preserve internal navigation and select pin translations. Each non-English language has 117 mapped labels from the original message files. Arabic pages use right-to-left layout. Translation coverage remains partial, especially for longer copy, forms and dashboards.
+- The daily horoscope uses the UTC day. Personal readings match up to three transit aspects calculated locally using the Rust astro-engine-core ephemeris. Missing birth times use noon UTC and omit the Moon and ascendant. Small differences in planetary positions near an aspect threshold can yield a different reading from the previous engine. Missing transit readings fall back to the stored sun-sign text.
+
+## Administration and publishing
+
+The dashboards use filtered, paginated reports, session checks and private responses. Moderators can dismiss reports and restore flagged photos. Settings include an editor for the supported configuration groups.
+
+The restaurant editor at `/admin/restaurants` validates profile data, source URLs, operating windows and photo credits. It uses revision checks and writes the audit row in the same transaction. Archiving retains the source key. Seed previews read the JSON catalogs under `CHRONOPIN_ROOT/src/server/data` and never download images. A real import measures missing catalog photos before acquiring the database lock, then checks for existing pins again.
+
+The translation editor at `/admin/settings/translations` lists missing or stale pin and tip translations. It also handles 15 additional content tables and seven audit checks. Saving compares the submitted source hash with the locked source. For compatibility with legacy callers, the pin endpoint accepts a missing source hash and uses the current one. The browser always sends the exported hash. The standalone translation job shares pin hashing and merge logic with the HTTP API.
+
+The advertiser area at `/profile/ads` supports drafts, images, billing links, delivery limits, campaigns and 30-day statistics. The administrator queue at `/admin/sponsored` can approve, reject, translate and manage ads. Rejected paid campaigns require a manual refund and cancellation where applicable. Confirm settlement in the payment provider before clearing the refund flag in Chronopin. The rejection endpoint does not refund or cancel payments automatically.
+
 ## Remaining differences
 
-This covers a subset of the original pages. Category feeds use shared card listings. Dedicated analytics, rich editing, admin screens, full account management, saved searches, map drawing, full localization and advanced query recipes still need parity work. The page chrome is English. Pin translations depend on the requested language and stored translations. Full parity of authenticated workflows and responsive layouts requires further verification.
+Category pages share cards and filters. Some specialized analytics, map drawing, rich text editing, notification history, ad targeting and localization remain narrower than the original UI. The ad selector prioritizes sponsored campaigns and fills remaining slots from US programs and products. It lacks the original international storefront selection, full holiday ranking, external live product previews and automated ad translation scheduling. External delivery of email, remote image storage, OAuth providers, tile servers and payment services requires separate deployment testing. The page tests never charge a payment method.
 
 ## Local verification
 
-Run `cargo test pages::` from the native crate for slug, escaping, timezone, cursor, parser and semantic candidate tests. A local Chromium smoke test against the development database exercised both timeline directions, scroll restoration, 390-pixel layout, search, pin detail, forecasts and the map with external requests blocked. The test grew from 30 to 230 slots with 12 mounted cards at the final scroll position. This is a functional observation on one dataset and viewport. It does not measure production performance. Verify external media, tiles and signed-in behavior separately.
+Run `cargo test --bin chronopin pages::` from the native crate for slug, escaping, timezone, cursor, parser and semantic candidate tests. A local Chromium smoke test against the development database exercised both timeline directions, scroll restoration, 390-pixel layout, search, pin detail, forecasts and the map with external requests blocked. The test grew from 30 to 230 slots with 12 mounted cards at the final scroll position. This is a functional observation on one dataset and viewport. It does not measure production performance. Verify external media, tiles and signed-in behavior separately.
 
 ### Throttled mobile smoke test
 
@@ -46,7 +66,7 @@ The theme updates in the current browser after saving. Cross-device theme synchr
 
 ### Following and blocked accounts
 
-Signed-in users can manage people and companies from `/profile/following` and `/profile/blocked`. Following has a dedicated page linked from notification settings. The legacy route redirected to notifications. Pin details offer follow, unfollow, block and unblock actions when signed in. The browser asks before blocking because blocking ends existing follows. The controls use the authenticated social API. These controls alone do not hide pins in every feed.
+Signed-in users can manage people and companies from `/profile/following` and `/profile/blocked`. Following has a dedicated page linked from notification settings. The legacy route redirected to notifications. Pin details offer follow, unfollow, block and unblock actions when signed in. The browser asks before blocking because blocking ends existing follows. The controls use the authenticated social API. The isolated tests verify that user and company blocks remove affected pins from the timeline and search, and that unblocking restores them. Other feeds require separate checks.
 
 `GET /api/users/{id}/following` requires the caller's own ID. It returns `following`, `total` and `next`, accepts a literal case-insensitive handle substring in `q`, a positive cursor in `after` and a page size in `limit` (default 20, maximum 100). `GET /api/users/{id}` requires sign-in and selects only the original seven public fields. Account deletion is outside these read routes.
 
@@ -54,4 +74,8 @@ All five read queries ran against the isolated test database in a read-only tran
 
 ## Messages
 
-The signed-in inbox at /messages renders conversations and handle search results in Rust. Opening a conversation shows the last 30 messages and links to earlier pages. Scripted actions mark the latest page read, send text, report messages and unsend the sender's own text. Refresh to see new messages. Presence and push events, media upload and display, reply composition, and listing cards remain open. The HTTP API can return reply context and listing data, accept authorized existing image references and clear them on unsend. Removing an underlying object from storage is separate work.
+The signed-in inbox at `/messages` renders conversations and handle search results in Rust. A conversation shows the most recent 30 messages and links to earlier pages. Browser actions mark a conversation read, send text or photos, quote replies, report messages and unsend the sender’s own messages. Messages can link to listings. Refresh to see new messages. Presence and push updates remain outside this UI.
+
+## Further checks
+
+The disposable database suite in `native/tests/pages.rs` exercises access controls, localization, timeline and search blocks, campaign and translation workflows, stale restaurant edits, and previewing the complete catalog. It checks the dedicated container hostname before inserting fixtures. Chrome tests with intercepted requests covered registration, pin edits, marketplace images, admin settings, campaign drafts, restaurant edits, catalog previews and translation submission. They exercise validation and request construction without changing real accounts or contacting payment services.

@@ -1,370 +1,368 @@
-# Legacy URL coverage
+# Rust route coverage
 
-Of 273 route files and 80 pages at 6765693, the Rust matcher handles the same URL shape for **106 routes and 37 pages**. The inventory strips the language prefix and route groups and normalizes parameter names. Matching a URL shape does not establish method coverage, translations, UI equivalence or correctness. Some matches are read-only. See [verification](README.md#verification) for the executable test.
+Compared with Git revision `6765693`. The test sends each original method to the Axum router with application handlers intercepted. A match requires the correct route pattern and HTTP method. These numbers measure registration only. See [page notes](PAGES.md) and [jobs inventory](jobs/INVENTORY.md) for functional limitations.
 
-The original file names below identify the source of each comparison. The [job guide](jobs/README.md) covers CLI commands separately.
+The router matches **312 of 441 API methods**, at least one method on 209 of 273 API paths, and every original method on 177 paths. It also matches 80 of 80 page paths after removing language prefixes and route groups.
 
-## Missing routes (167)
+## API methods
 
-- `src/app/api/admin/activity-seed/route.ts`
-- `src/app/api/admin/comment-reports/[commentId]/route.ts`
-- `src/app/api/admin/company-hub/route.ts`
-- `src/app/api/admin/content-translations/route.ts`
-- `src/app/api/admin/daily-jobs/route.ts`
-- `src/app/api/admin/daily-jobs/run/route.ts`
-- `src/app/api/admin/db/[table]/[key]/route.ts`
-- `src/app/api/admin/db/[table]/route.ts`
-- `src/app/api/admin/db/route.ts`
-- `src/app/api/admin/industry-forecasts/route.ts`
-- `src/app/api/admin/message-reports/[messageId]/route.ts`
-- `src/app/api/admin/person-campaigns/route.ts`
-- `src/app/api/admin/person-trades/route.ts`
-- `src/app/api/admin/photo-reports/[photoId]/route.ts`
-- `src/app/api/admin/pins/author/route.ts`
-- `src/app/api/admin/pins/expire/route.ts`
-- `src/app/api/admin/pins/route.ts`
-- `src/app/api/admin/restaurant-seed/route.ts`
-- `src/app/api/admin/source-wikis/route.ts`
-- `src/app/api/admin/sponsored-ads/[id]/image/route.ts`
-- `src/app/api/admin/sponsored-ads/[id]/route.ts`
-- `src/app/api/admin/sponsored-ads/[id]/translations/route.ts`
-- `src/app/api/admin/sponsored-ads/route.ts`
-- `src/app/api/admin/sponsored-ads/translations/route.ts`
-- `src/app/api/admin/stock-outlook/route.ts`
-- `src/app/api/admin/stock-search-interest/route.ts`
-- `src/app/api/admin/stock-week-forecast/route.ts`
-- `src/app/api/admin/ticker-alerts/route.ts`
-- `src/app/api/admin/traders/route.ts`
-- `src/app/api/admin/translations/audit/route.ts`
-- `src/app/api/admin/translations/route.ts`
-- `src/app/api/admin/users/route.ts`
-- `src/app/api/ads/click/route.ts`
-- `src/app/api/ads/route.ts`
-- `src/app/api/advertise/ads/[id]/checkout/route.ts`
-- `src/app/api/advertise/ads/[id]/image/route.ts`
-- `src/app/api/advertise/ads/[id]/portal/route.ts`
-- `src/app/api/advertise/ads/[id]/route.ts`
-- `src/app/api/advertise/ads/route.ts`
-- `src/app/api/billing/checkout/route.ts`
-- `src/app/api/billing/heavy/checkout/route.ts`
-- `src/app/api/billing/heavy/portal/route.ts`
-- `src/app/api/billing/portal/route.ts`
-- `src/app/api/billing/webhook/route.ts`
-- `src/app/api/bundle/checkout/route.ts`
-- `src/app/api/calendar/[kind]/[slug]/route.ts`
-- `src/app/api/committees/[committeeId]/wiki/route.ts`
-- `src/app/api/companies/[id]/wiki/route.ts`
-- `src/app/api/digest/[id]/click/route.ts`
-- `src/app/api/digest/[id]/open/route.ts`
-- `src/app/api/ebay/account-deletion/route.ts`
-- `src/app/api/horoscope/me/route.ts`
-- `src/app/api/horoscope/route.ts`
-- `src/app/api/industry-forecasts/route.ts`
-- `src/app/api/jinsei/route.ts`
-- `src/app/api/listings/[id]/ratings/route.ts`
-- `src/app/api/listings/[id]/route.ts`
-- `src/app/api/listings/map/route.ts`
-- `src/app/api/listings/media/route.ts`
-- `src/app/api/listings/route.ts`
-- `src/app/api/live/[id]/odds/route.ts`
-- `src/app/api/live/[id]/stocks/route.ts`
-- `src/app/api/live/route.ts`
-- `src/app/api/messages/media/route.ts`
-- `src/app/api/move-alerts/[id]/route.ts`
-- `src/app/api/move-alerts/route.ts`
-- `src/app/api/music/playlist/route.ts`
-- `src/app/api/music/preview/[id]/route.ts`
-- `src/app/api/notifications/route.ts`
-- `src/app/api/own-tickers/route.ts`
-- `src/app/api/people/[id]/holdings/route.ts`
-- `src/app/api/people/[id]/trade-watch/route.ts`
-- `src/app/api/people/[id]/wiki/route.ts`
-- `src/app/api/people/sidebar/route.ts`
-- `src/app/api/people/trade-watch/route.ts`
-- `src/app/api/pins/[id]/ai-feedback/route.ts`
-- `src/app/api/pins/[id]/comment/[commentId]/reaction/route.ts`
-- `src/app/api/pins/[id]/comment/[commentId]/report/route.ts`
-- `src/app/api/pins/[id]/comment/[commentId]/route.ts`
-- `src/app/api/pins/[id]/duplicates/[otherId]/route.ts`
-- `src/app/api/pins/[id]/duplicates/route.ts`
-- `src/app/api/pins/[id]/earnings-trends/route.ts`
-- `src/app/api/pins/[id]/eci-chart/route.ts`
-- `src/app/api/pins/[id]/listings/route.ts`
-- `src/app/api/pins/[id]/merchants/route.ts`
-- `src/app/api/pins/[id]/model-chart/route.ts`
-- `src/app/api/pins/[id]/okf/route.ts`
-- `src/app/api/pins/[id]/param-chart/route.ts`
-- `src/app/api/pins/[id]/photos/[photoId]/flag/route.ts`
-- `src/app/api/pins/[id]/photos/[photoId]/reaction/route.ts`
-- `src/app/api/pins/[id]/photos/[photoId]/route.ts`
-- `src/app/api/pins/[id]/place/route.ts`
-- `src/app/api/pins/[id]/players/route.ts`
-- `src/app/api/pins/[id]/product-name/route.ts`
-- `src/app/api/pins/[id]/references/route.ts`
-- `src/app/api/pins/[id]/related/route.ts`
-- `src/app/api/pins/[id]/series/route.ts`
-- `src/app/api/pins/[id]/shop-click/route.ts`
-- `src/app/api/pins/[id]/shop/route.ts`
-- `src/app/api/pins/[id]/sources/route.ts`
-- `src/app/api/pins/[id]/stocks/route.ts`
-- `src/app/api/pins/[id]/subthread/route.ts`
-- `src/app/api/pins/[id]/thread-suggestion/route.ts`
-- `src/app/api/pins/[id]/time-horizon/route.ts`
-- `src/app/api/pins/[id]/trend/route.ts`
-- `src/app/api/pins/[id]/view/route.ts`
-- `src/app/api/pins/[id]/weather/route.ts`
-- `src/app/api/pins/autocomplete/route.ts`
-- `src/app/api/pins/duplicates/route.ts`
-- `src/app/api/pins/hazards/route.ts`
-- `src/app/api/pins/highlights/route.ts`
-- `src/app/api/pins/impressions/route.ts`
-- `src/app/api/pins/sentiments/route.ts`
-- `src/app/api/pins/thread/[id]/route.ts`
-- `src/app/api/pins/week-ahead/route.ts`
-- `src/app/api/place/autocomplete/route.ts`
-- `src/app/api/place/reverse/route.ts`
-- `src/app/api/place/route.ts`
-- `src/app/api/place/search/route.ts`
-- `src/app/api/podcasts/search/route.ts`
-- `src/app/api/podcasts/transcript/route.ts`
-- `src/app/api/premium/checkout/route.ts`
-- `src/app/api/premium/portal/route.ts`
-- `src/app/api/products/pictures/route.ts`
-- `src/app/api/push/route.ts`
-- `src/app/api/push/subscription/route.ts`
-- `src/app/api/restaurants/guide/route.ts`
-- `src/app/api/scrape/images/route.ts`
-- `src/app/api/scrape/route.ts`
-- `src/app/api/stocks/[symbol]/hurdle/route.ts`
-- `src/app/api/stocks/[symbol]/route.ts`
-- `src/app/api/trade-filings/[chamber]/[filingId]/wiki/route.ts`
-- `src/app/api/traders/[slug]/route.ts`
-- `src/app/api/traders/recent/route.ts`
-- `src/app/api/trades/high-volume/route.ts`
-- `src/app/api/trades/outlook/route.ts`
-- `src/app/api/trades/recent/route.ts`
-- `src/app/api/trades/search-interest/route.ts`
-- `src/app/api/users/[id]/wiki/route.ts`
-- `src/app/api/users/handle/check/route.ts`
-- `src/app/api/users/me/birth/route.ts`
-- `src/app/api/users/me/picture/route.ts`
-- `src/app/api/users/me/verification/route.ts`
-- `src/app/api/users/route.ts`
-- `src/app/api/valuation-maps/[slug]/route.ts`
-- `src/app/api/viewer-country/route.ts`
-- `src/app/api/weather/route.ts`
-- `src/app/api/youtube/transcript/route.ts`
-- `src/app/auth/alibaba/callback/route.ts`
-- `src/app/auth/alibaba/route.ts`
-- `src/app/auth/alibabacn/callback/route.ts`
-- `src/app/auth/alibabacn/route.ts`
-- `src/app/auth/apple/callback/route.ts`
-- `src/app/auth/apple/route.ts`
-- `src/app/auth/digest-unsubscribe/route.ts`
-- `src/app/auth/facebook/callback/route.ts`
-- `src/app/auth/facebook/route.ts`
-- `src/app/auth/google/callback/route.ts`
-- `src/app/auth/google/route.ts`
-- `src/app/auth/verify-email/route.ts`
-- `src/app/embed/pin/[id]/route.ts`
-- `src/app/embed/widget.js/route.ts`
-- `src/app/llms.txt/route.ts`
-- `src/app/pin-not-found/route.ts`
-- `src/app/sitemap-restaurants.xml/route.ts`
-- `src/app/upload/fetchUrl/route.ts`
-- `src/app/upload/uploadFile/route.ts`
+| Reference path | Registered | Missing |
+|---|---|---|
+| `/api/admin/activity-seed` | | POST |
+| `/api/admin/ad-placements` | GET PUT | |
+| `/api/admin/adsense-slots` | GET PUT | |
+| `/api/admin/amazon-tags` | GET | PUT |
+| `/api/admin/auto-translate` | GET PUT | |
+| `/api/admin/comment-reports/[commentId]` | DELETE | |
+| `/api/admin/company-hub` | | GET PUT |
+| `/api/admin/company-segments` | GET | PUT |
+| `/api/admin/conflicts` | GET | POST PUT |
+| `/api/admin/content-translations` | | GET POST |
+| `/api/admin/daily-jobs` | | GET PUT |
+| `/api/admin/daily-jobs/run` | | POST |
+| `/api/admin/db/[table]/[key]` | GET PATCH PUT DELETE | |
+| `/api/admin/db/[table]` | GET POST PATCH DELETE | |
+| `/api/admin/db` | GET | |
+| `/api/admin/hide-thin-pins` | GET PUT | |
+| `/api/admin/industry-forecasts` | | PUT |
+| `/api/admin/message-reports/[messageId]` | DELETE | |
+| `/api/admin/multilingual` | GET PUT | |
+| `/api/admin/person-campaigns` | | POST |
+| `/api/admin/person-trades` | | POST |
+| `/api/admin/personal-bag` | GET PUT | |
+| `/api/admin/photo-reports/[photoId]` | DELETE | |
+| `/api/admin/pins/author` | | POST |
+| `/api/admin/pins/expire` | | POST |
+| `/api/admin/pins` | POST | |
+| `/api/admin/pro-tip-translations` | GET | POST |
+| `/api/admin/restaurant-content/[id]` | GET PUT PATCH DELETE | |
+| `/api/admin/restaurant-content` | GET POST | |
+| `/api/admin/restaurant-seed` | POST | |
+| `/api/admin/restaurant-specials/[id]` | GET PUT PATCH DELETE | |
+| `/api/admin/restaurant-specials` | GET POST | |
+| `/api/admin/site-verification` | GET PUT | |
+| `/api/admin/slider-typing` | GET PUT | |
+| `/api/admin/source-wikis` | | GET POST |
+| `/api/admin/sponsored-ads/[id]/image` | | PUT |
+| `/api/admin/sponsored-ads/[id]` | | GET PATCH DELETE POST |
+| `/api/admin/sponsored-ads/[id]/translations` | | GET POST |
+| `/api/admin/sponsored-ads` | | GET POST |
+| `/api/admin/sponsored-ads/translations` | | GET |
+| `/api/admin/stock-outlook` | | POST GET |
+| `/api/admin/stock-search-interest` | | POST |
+| `/api/admin/stock-week-forecast` | | POST |
+| `/api/admin/ticker-alerts` | | POST |
+| `/api/admin/timeline-confidence` | GET PUT | |
+| `/api/admin/timeline-video` | GET PUT | |
+| `/api/admin/traders` | | POST PUT |
+| `/api/admin/translations/audit` | | GET |
+| `/api/admin/translations` | | GET POST |
+| `/api/admin/users` | POST | |
+| `/api/admin/weekly-digest` | GET PUT | POST |
+| `/api/ads/click` | | POST |
+| `/api/ads` | | GET |
+| `/api/advertise/ads/[id]/checkout` | | POST |
+| `/api/advertise/ads/[id]/image` | | PUT |
+| `/api/advertise/ads/[id]/portal` | | POST |
+| `/api/advertise/ads/[id]` | | PATCH DELETE |
+| `/api/advertise/ads` | | GET POST |
+| `/api/billing/checkout` | | POST |
+| `/api/billing/heavy/checkout` | | POST |
+| `/api/billing/heavy/portal` | | POST |
+| `/api/billing/portal` | | POST |
+| `/api/billing/webhook` | | POST |
+| `/api/bundle/checkout` | | POST |
+| `/api/calendar/[kind]/[slug]` | GET | |
+| `/api/committees/[committeeId]/wiki` | GET | POST |
+| `/api/companies/[id]/block` | PUT DELETE | |
+| `/api/companies/[id]/executives` | GET | PUT |
+| `/api/companies/[id]/follow` | GET POST DELETE | |
+| `/api/companies/[id]/parent` | GET | PUT |
+| `/api/companies/[id]/wiki` | GET | POST |
+| `/api/companies` | GET | |
+| `/api/cultural-days` | GET | |
+| `/api/dams` | GET | |
+| `/api/dates` | GET | |
+| `/api/digest/[id]/click` | | GET |
+| `/api/digest/[id]/open` | | GET |
+| `/api/ebay/account-deletion` | GET | POST |
+| `/api/horoscope/me` | GET | |
+| `/api/horoscope` | GET | |
+| `/api/industry-forecasts` | GET | |
+| `/api/jinsei` | GET | POST |
+| `/api/listings/[id]/ratings` | POST | |
+| `/api/listings/[id]` | GET PUT PATCH DELETE | |
+| `/api/listings/map` | GET | |
+| `/api/listings/media` | POST | |
+| `/api/listings` | GET POST | |
+| `/api/live/[id]/odds` | PUT | |
+| `/api/live/[id]/stocks` | PUT | |
+| `/api/live` | GET | |
+| `/api/main/day` | GET | |
+| `/api/main` | GET | |
+| `/api/messages/[userId]/[messageId]/report` | POST | |
+| `/api/messages/[userId]/[messageId]` | DELETE | |
+| `/api/messages/[userId]/read` | POST | |
+| `/api/messages/[userId]` | GET POST | |
+| `/api/messages/media` | POST | |
+| `/api/messages/people` | GET | |
+| `/api/messages` | GET | |
+| `/api/move-alerts/[id]` | DELETE | |
+| `/api/move-alerts` | GET POST | |
+| `/api/music/playlist` | GET | |
+| `/api/music/preview/[id]` | GET | |
+| `/api/notifications/read` | POST | |
+| `/api/notifications` | GET | |
+| `/api/on-this-day/[day]` | GET | |
+| `/api/on-this-day` | GET | |
+| `/api/own-tickers` | GET POST DELETE | |
+| `/api/people/[id]/campaigns` | GET | |
+| `/api/people/[id]/holdings` | GET | PUT |
+| `/api/people/[id]` | GET | PUT |
+| `/api/people/[id]/trade-watch` | GET POST DELETE | |
+| `/api/people/[id]/trades` | GET | |
+| `/api/people/[id]/wiki` | GET | PUT POST |
+| `/api/people` | GET | POST |
+| `/api/people/sidebar` | GET | |
+| `/api/people/trade-watch` | GET POST DELETE | |
+| `/api/pins.geojson` | GET | |
+| `/api/pins/[id]/ai-feedback` | GET POST | |
+| `/api/pins/[id]/aircraft-performance` | GET PUT DELETE | |
+| `/api/pins/[id]/candidates` | GET | PUT DELETE |
+| `/api/pins/[id]/car-performance` | GET PUT DELETE | |
+| `/api/pins/[id]/comment/[commentId]/reaction` | PUT | |
+| `/api/pins/[id]/comment/[commentId]/report` | POST | |
+| `/api/pins/[id]/comment/[commentId]` | DELETE | |
+| `/api/pins/[id]/comment` | GET POST | |
+| `/api/pins/[id]/competitors` | GET | PUT DELETE |
+| `/api/pins/[id]/critic-reviews` | GET PUT DELETE | |
+| `/api/pins/[id]/dam` | GET PUT DELETE | |
+| `/api/pins/[id]/datacenter` | GET PUT DELETE | |
+| `/api/pins/[id]/dining` | GET PUT DELETE | |
+| `/api/pins/[id]/duplicates/[otherId]` | PUT | |
+| `/api/pins/[id]/duplicates` | GET | |
+| `/api/pins/[id]/earnings-trends` | GET | |
+| `/api/pins/[id]/eci-chart` | GET | |
+| `/api/pins/[id]/energy` | GET PUT DELETE | |
+| `/api/pins/[id]/event-info` | GET | PUT DELETE |
+| `/api/pins/[id]/factory` | GET | PUT DELETE |
+| `/api/pins/[id]/favorite` | POST DELETE | |
+| `/api/pins/[id]/forecast` | GET | PUT DELETE |
+| `/api/pins/[id]/game-info` | GET | PUT DELETE |
+| `/api/pins/[id]/game-performance` | GET PUT DELETE | |
+| `/api/pins/[id]/gas-car-performance` | GET PUT DELETE | |
+| `/api/pins/[id]/hotel` | GET PUT DELETE | |
+| `/api/pins/[id]/like` | POST DELETE | |
+| `/api/pins/[id]/listings` | GET POST | |
+| `/api/pins/[id]/llm-performance` | GET PUT DELETE | |
+| `/api/pins/[id]/market-impact` | GET | PUT DELETE |
+| `/api/pins/[id]/merchants` | | POST |
+| `/api/pins/[id]/model-chart` | GET | |
+| `/api/pins/[id]/model-training` | GET PUT DELETE | |
+| `/api/pins/[id]/not-interested` | PUT DELETE | |
+| `/api/pins/[id]/okf` | | GET |
+| `/api/pins/[id]/outcome-photos` | GET | PUT |
+| `/api/pins/[id]/param-chart` | GET | |
+| `/api/pins/[id]/performance` | GET | PUT DELETE |
+| `/api/pins/[id]/photos/[photoId]/flag` | POST | |
+| `/api/pins/[id]/photos/[photoId]/reaction` | PUT | |
+| `/api/pins/[id]/photos/[photoId]` | DELETE | |
+| `/api/pins/[id]/photos` | GET POST | |
+| `/api/pins/[id]/place` | | GET |
+| `/api/pins/[id]/players` | GET | PUT DELETE |
+| `/api/pins/[id]/power` | GET PUT DELETE | |
+| `/api/pins/[id]/pro-tips` | GET | PUT DELETE |
+| `/api/pins/[id]/product-name` | | PUT |
+| `/api/pins/[id]/project` | GET PUT DELETE | |
+| `/api/pins/[id]/purpose` | GET PUT DELETE | |
+| `/api/pins/[id]/references` | POST | |
+| `/api/pins/[id]/related` | GET | |
+| `/api/pins/[id]/reviews` | GET PUT DELETE | |
+| `/api/pins/[id]` | GET PUT PATCH DELETE | |
+| `/api/pins/[id]/sales` | GET | PUT DELETE |
+| `/api/pins/[id]/series` | GET | |
+| `/api/pins/[id]/shop-click` | | POST |
+| `/api/pins/[id]/shop` | | GET |
+| `/api/pins/[id]/site-shape` | GET | |
+| `/api/pins/[id]/sources` | | GET POST |
+| `/api/pins/[id]/stocks` | GET | PUT |
+| `/api/pins/[id]/subthread` | GET | PUT |
+| `/api/pins/[id]/taste` | GET PUT DELETE | |
+| `/api/pins/[id]/thread-suggestion` | | GET PUT |
+| `/api/pins/[id]/thread-watch` | GET POST DELETE | |
+| `/api/pins/[id]/time-horizon` | | GET |
+| `/api/pins/[id]/trend` | GET | |
+| `/api/pins/[id]/video-performance` | GET PUT DELETE | |
+| `/api/pins/[id]/view` | | POST |
+| `/api/pins/[id]/weather` | GET | |
+| `/api/pins/autocomplete` | | GET |
+| `/api/pins/duplicates` | GET | |
+| `/api/pins/hazards` | GET | |
+| `/api/pins/highlights` | GET | |
+| `/api/pins/impressions` | | POST |
+| `/api/pins/liked` | GET | |
+| `/api/pins/map` | GET | |
+| `/api/pins/place-counts` | GET | |
+| `/api/pins/popular-queries` | GET | POST |
+| `/api/pins/review-summaries` | GET | |
+| `/api/pins` | GET POST | |
+| `/api/pins/search` | GET | |
+| `/api/pins/sentiments` | GET | PUT |
+| `/api/pins/tag-counts` | GET | |
+| `/api/pins/thread/[id]` | GET | |
+| `/api/pins/watched` | GET | |
+| `/api/pins/week-ahead` | GET | |
+| `/api/place/autocomplete` | GET | |
+| `/api/place/reverse` | GET | |
+| `/api/place` | GET | |
+| `/api/place/search` | GET | |
+| `/api/podcasts/search` | GET | |
+| `/api/podcasts/transcript` | | GET |
+| `/api/premium/checkout` | | POST |
+| `/api/premium/portal` | | POST |
+| `/api/products/pictures` | | GET PUT |
+| `/api/push` | GET | |
+| `/api/push/subscription` | POST DELETE | |
+| `/api/restaurants/guide` | | GET |
+| `/api/saved-searches` | GET PUT | |
+| `/api/scrape/images` | | GET |
+| `/api/scrape` | | GET POST |
+| `/api/search-alerts/[id]` | PATCH DELETE | |
+| `/api/search-alerts` | GET POST | |
+| `/api/specialty-days/[monthDay]` | GET | |
+| `/api/specialty-days` | GET | |
+| `/api/stocks/[symbol]/hurdle` | | GET |
+| `/api/stocks/[symbol]` | GET | |
+| `/api/trade-filings/[chamber]/[filingId]/wiki` | GET | POST |
+| `/api/traders/[slug]` | GET | |
+| `/api/traders/recent` | GET | |
+| `/api/trades/high-volume` | GET | |
+| `/api/trades/outlook` | GET | |
+| `/api/trades/recent` | GET | |
+| `/api/trades/search-interest` | GET | |
+| `/api/users/[id]/block` | PUT DELETE | |
+| `/api/users/[id]/follow` | GET POST DELETE | |
+| `/api/users/[id]/following` | GET | |
+| `/api/users/[id]/password` | PUT | |
+| `/api/users/[id]/preferences` | PUT | |
+| `/api/users/[id]` | GET DELETE | |
+| `/api/users/[id]/wiki` | | GET POST |
+| `/api/users/handle/check` | POST | |
+| `/api/users/me/birth` | GET PUT | |
+| `/api/users/me/blocks` | GET | |
+| `/api/users/me/company-blocks` | GET | |
+| `/api/users/me/not-interested` | GET | |
+| `/api/users/me/picture` | PUT DELETE | |
+| `/api/users/me` | GET PATCH | |
+| `/api/users/me/verification` | POST | |
+| `/api/users` | GET POST | |
+| `/api/valuation-maps/[slug]` | | GET |
+| `/api/viewer-country` | GET | |
+| `/api/weather` | GET | |
+| `/api/youtube/transcript` | | GET |
+| `/auth/alibaba/callback` | GET | |
+| `/auth/alibaba` | GET | |
+| `/auth/alibabacn/callback` | GET | |
+| `/auth/alibabacn` | GET | |
+| `/auth/apple/callback` | POST GET | |
+| `/auth/apple` | GET | |
+| `/auth/digest-unsubscribe` | | GET POST |
+| `/auth/facebook/callback` | GET | |
+| `/auth/facebook` | GET | |
+| `/auth/google/callback` | GET | |
+| `/auth/google` | GET | |
+| `/auth/local` | POST | |
+| `/auth/verify-email` | GET | |
+| `/embed/pin/[id]` | GET | |
+| `/embed/widget.js` | GET | |
+| `/llms.txt` | GET | |
+| `/logout` | GET POST | |
+| `/pin-not-found` | GET | |
+| `/sitemap-restaurants.xml` | GET | |
+| `/upload/fetchUrl` | | POST |
+| `/upload/uploadFile` | | POST |
 
-## Missing pages (43)
+## Pages
 
-- `src/app/[lang]/(account)/admin/ads/page.tsx`
-- `src/app/[lang]/(account)/admin/bots/page.tsx`
-- `src/app/[lang]/(account)/admin/clicks/page.tsx`
-- `src/app/[lang]/(account)/admin/comments/page.tsx`
-- `src/app/[lang]/(account)/admin/digest/page.tsx`
-- `src/app/[lang]/(account)/admin/jobs/lint/page.tsx`
-- `src/app/[lang]/(account)/admin/jobs/page.tsx`
-- `src/app/[lang]/(account)/admin/landing/page.tsx`
-- `src/app/[lang]/(account)/admin/lint/page.tsx`
-- `src/app/[lang]/(account)/admin/listings/page.tsx`
-- `src/app/[lang]/(account)/admin/pins/page.tsx`
-- `src/app/[lang]/(account)/admin/search/page.tsx`
-- `src/app/[lang]/(account)/admin/settings/page.tsx`
-- `src/app/[lang]/(account)/admin/settings/translations/page.tsx`
-- `src/app/[lang]/(account)/admin/sponsored/page.tsx`
-- `src/app/[lang]/(account)/admin/users/page.tsx`
-- `src/app/[lang]/(account)/admin/views/page.tsx`
-- `src/app/[lang]/(account)/create/page.tsx`
-- `src/app/[lang]/(account)/horoscope/page.tsx`
-- `src/app/[lang]/(account)/listings/page.tsx`
-- `src/app/[lang]/(account)/notifications/page.tsx`
-- `src/app/[lang]/(account)/notifications/trades/page.tsx`
-- `src/app/[lang]/(account)/profile/ads/page.tsx`
-- `src/app/[lang]/(account)/respond/[respondId]/page.tsx`
-- `src/app/[lang]/(account)/signup/details/page.tsx`
-- `src/app/[lang]/(account)/signup/page.tsx`
-- `src/app/[lang]/(account)/update/[id]/page.tsx`
-- `src/app/[lang]/(account)/verify-email/page.tsx`
-- `src/app/[lang]/activities/[city]/page.tsx`
-- `src/app/[lang]/advertise/page.tsx`
-- `src/app/[lang]/company/[slug]/[product]/page.tsx`
-- `src/app/[lang]/election/[year]/page.tsx`
-- `src/app/[lang]/embed/page.tsx`
-- `src/app/[lang]/heavy-use/page.tsx`
-- `src/app/[lang]/premium/page.tsx`
-- `src/app/[lang]/restaurants/[region]/page.tsx`
-- `src/app/[lang]/restaurants/china/page.tsx`
-- `src/app/[lang]/restaurants/hainan/page.tsx`
-- `src/app/[lang]/restaurants/japan/page.tsx`
-- `src/app/[lang]/restaurants/south-korea/page.tsx`
-- `src/app/[lang]/restaurants/taiwan/page.tsx`
-- `src/app/[lang]/trades/outlook/page.tsx`
-- `src/app/[lang]/trades/page.tsx`
-
-## Matched routes (106)
-
-- `src/app/api/admin/ad-placements/route.ts`
-- `src/app/api/admin/adsense-slots/route.ts`
-- `src/app/api/admin/amazon-tags/route.ts`
-- `src/app/api/admin/auto-translate/route.ts`
-- `src/app/api/admin/company-segments/route.ts`
-- `src/app/api/admin/conflicts/route.ts`
-- `src/app/api/admin/hide-thin-pins/route.ts`
-- `src/app/api/admin/multilingual/route.ts`
-- `src/app/api/admin/personal-bag/route.ts`
-- `src/app/api/admin/pro-tip-translations/route.ts`
-- `src/app/api/admin/restaurant-content/[id]/route.ts`
-- `src/app/api/admin/restaurant-content/route.ts`
-- `src/app/api/admin/restaurant-specials/[id]/route.ts`
-- `src/app/api/admin/restaurant-specials/route.ts`
-- `src/app/api/admin/site-verification/route.ts`
-- `src/app/api/admin/slider-typing/route.ts`
-- `src/app/api/admin/timeline-confidence/route.ts`
-- `src/app/api/admin/timeline-video/route.ts`
-- `src/app/api/admin/weekly-digest/route.ts`
-- `src/app/api/companies/[id]/block/route.ts`
-- `src/app/api/companies/[id]/executives/route.ts`
-- `src/app/api/companies/[id]/follow/route.ts`
-- `src/app/api/companies/[id]/parent/route.ts`
-- `src/app/api/companies/route.ts`
-- `src/app/api/cultural-days/route.ts`
-- `src/app/api/dams/route.ts`
-- `src/app/api/dates/route.ts`
-- `src/app/api/main/day/route.ts`
-- `src/app/api/main/route.ts`
-- `src/app/api/messages/[userId]/[messageId]/report/route.ts`
-- `src/app/api/messages/[userId]/[messageId]/route.ts`
-- `src/app/api/messages/[userId]/read/route.ts`
-- `src/app/api/messages/[userId]/route.ts`
-- `src/app/api/messages/people/route.ts`
-- `src/app/api/messages/route.ts`
-- `src/app/api/notifications/read/route.ts`
-- `src/app/api/on-this-day/[day]/route.ts`
-- `src/app/api/on-this-day/route.ts`
-- `src/app/api/people/[id]/campaigns/route.ts`
-- `src/app/api/people/[id]/route.ts`
-- `src/app/api/people/[id]/trades/route.ts`
-- `src/app/api/people/route.ts`
-- `src/app/api/pins.geojson/route.ts`
-- `src/app/api/pins/[id]/aircraft-performance/route.ts`
-- `src/app/api/pins/[id]/candidates/route.ts`
-- `src/app/api/pins/[id]/car-performance/route.ts`
-- `src/app/api/pins/[id]/comment/route.ts`
-- `src/app/api/pins/[id]/competitors/route.ts`
-- `src/app/api/pins/[id]/critic-reviews/route.ts`
-- `src/app/api/pins/[id]/dam/route.ts`
-- `src/app/api/pins/[id]/datacenter/route.ts`
-- `src/app/api/pins/[id]/dining/route.ts`
-- `src/app/api/pins/[id]/energy/route.ts`
-- `src/app/api/pins/[id]/event-info/route.ts`
-- `src/app/api/pins/[id]/factory/route.ts`
-- `src/app/api/pins/[id]/favorite/route.ts`
-- `src/app/api/pins/[id]/forecast/route.ts`
-- `src/app/api/pins/[id]/game-info/route.ts`
-- `src/app/api/pins/[id]/game-performance/route.ts`
-- `src/app/api/pins/[id]/gas-car-performance/route.ts`
-- `src/app/api/pins/[id]/hotel/route.ts`
-- `src/app/api/pins/[id]/like/route.ts`
-- `src/app/api/pins/[id]/llm-performance/route.ts`
-- `src/app/api/pins/[id]/market-impact/route.ts`
-- `src/app/api/pins/[id]/model-training/route.ts`
-- `src/app/api/pins/[id]/not-interested/route.ts`
-- `src/app/api/pins/[id]/outcome-photos/route.ts`
-- `src/app/api/pins/[id]/performance/route.ts`
-- `src/app/api/pins/[id]/photos/route.ts`
-- `src/app/api/pins/[id]/power/route.ts`
-- `src/app/api/pins/[id]/pro-tips/route.ts`
-- `src/app/api/pins/[id]/project/route.ts`
-- `src/app/api/pins/[id]/purpose/route.ts`
-- `src/app/api/pins/[id]/reviews/route.ts`
-- `src/app/api/pins/[id]/route.ts`
-- `src/app/api/pins/[id]/sales/route.ts`
-- `src/app/api/pins/[id]/site-shape/route.ts`
-- `src/app/api/pins/[id]/taste/route.ts`
-- `src/app/api/pins/[id]/thread-watch/route.ts`
-- `src/app/api/pins/[id]/video-performance/route.ts`
-- `src/app/api/pins/liked/route.ts`
-- `src/app/api/pins/map/route.ts`
-- `src/app/api/pins/place-counts/route.ts`
-- `src/app/api/pins/popular-queries/route.ts`
-- `src/app/api/pins/review-summaries/route.ts`
-- `src/app/api/pins/route.ts`
-- `src/app/api/pins/search/route.ts`
-- `src/app/api/pins/tag-counts/route.ts`
-- `src/app/api/pins/watched/route.ts`
-- `src/app/api/saved-searches/route.ts`
-- `src/app/api/search-alerts/[id]/route.ts`
-- `src/app/api/search-alerts/route.ts`
-- `src/app/api/specialty-days/[monthDay]/route.ts`
-- `src/app/api/specialty-days/route.ts`
-- `src/app/api/users/[id]/block/route.ts`
-- `src/app/api/users/[id]/follow/route.ts`
-- `src/app/api/users/[id]/following/route.ts`
-- `src/app/api/users/[id]/password/route.ts`
-- `src/app/api/users/[id]/preferences/route.ts`
-- `src/app/api/users/[id]/route.ts`
-- `src/app/api/users/me/blocks/route.ts`
-- `src/app/api/users/me/company-blocks/route.ts`
-- `src/app/api/users/me/not-interested/route.ts`
-- `src/app/api/users/me/route.ts`
-- `src/app/auth/local/route.ts`
-- `src/app/logout/route.ts`
-
-## Matched pages (37)
-
-- `src/app/[lang]/(account)/login/page.tsx`
-- `src/app/[lang]/(account)/messages/page.tsx`
-- `src/app/[lang]/(account)/profile/blocked/page.tsx`
-- `src/app/[lang]/(account)/profile/following/page.tsx`
-- `src/app/[lang]/(account)/profile/notifications/page.tsx`
-- `src/app/[lang]/(account)/profile/page.tsx`
-- `src/app/[lang]/(account)/profile/password/page.tsx`
-- `src/app/[lang]/(account)/profile/preferences/page.tsx`
-- `src/app/[lang]/(timeline)/page.tsx`
-- `src/app/[lang]/(timeline)/search/page.tsx`
-- `src/app/[lang]/about/page.tsx`
-- `src/app/[lang]/activities/page.tsx`
-- `src/app/[lang]/cars/page.tsx`
-- `src/app/[lang]/companies/page.tsx`
-- `src/app/[lang]/company/[slug]/page.tsx`
-- `src/app/[lang]/construction/page.tsx`
-- `src/app/[lang]/contact/page.tsx`
-- `src/app/[lang]/dams/page.tsx`
-- `src/app/[lang]/forecasts/[industry]/page.tsx`
-- `src/app/[lang]/forecasts/page.tsx`
-- `src/app/[lang]/map/page.tsx`
-- `src/app/[lang]/music/page.tsx`
-- `src/app/[lang]/on-this-day/[day]/page.tsx`
-- `src/app/[lang]/on-this-day/page.tsx`
-- `src/app/[lang]/people/page.tsx`
-- `src/app/[lang]/person/[slug]/page.tsx`
-- `src/app/[lang]/person/page.tsx`
-- `src/app/[lang]/pin/[id]/[slug]/page.tsx`
-- `src/app/[lang]/predictions/page.tsx`
-- `src/app/[lang]/privacy/page.tsx`
-- `src/app/[lang]/products/page.tsx`
-- `src/app/[lang]/restaurants/page.tsx`
-- `src/app/[lang]/search-guide/page.tsx`
-- `src/app/[lang]/tag/[slug]/page.tsx`
-- `src/app/[lang]/tags/page.tsx`
-- `src/app/[lang]/terms/page.tsx`
-- `src/app/[lang]/travel/page.tsx`
+| Original source | Route |
+|---|---|
+| `src/app/[lang]/(account)/admin/ads/page.tsx` | matched |
+| `src/app/[lang]/(account)/admin/bots/page.tsx` | matched |
+| `src/app/[lang]/(account)/admin/clicks/page.tsx` | matched |
+| `src/app/[lang]/(account)/admin/comments/page.tsx` | matched |
+| `src/app/[lang]/(account)/admin/digest/page.tsx` | matched |
+| `src/app/[lang]/(account)/admin/jobs/lint/page.tsx` | matched |
+| `src/app/[lang]/(account)/admin/jobs/page.tsx` | matched |
+| `src/app/[lang]/(account)/admin/landing/page.tsx` | matched |
+| `src/app/[lang]/(account)/admin/lint/page.tsx` | matched |
+| `src/app/[lang]/(account)/admin/listings/page.tsx` | matched |
+| `src/app/[lang]/(account)/admin/pins/page.tsx` | matched |
+| `src/app/[lang]/(account)/admin/search/page.tsx` | matched |
+| `src/app/[lang]/(account)/admin/settings/page.tsx` | matched |
+| `src/app/[lang]/(account)/admin/settings/translations/page.tsx` | matched |
+| `src/app/[lang]/(account)/admin/sponsored/page.tsx` | matched |
+| `src/app/[lang]/(account)/admin/users/page.tsx` | matched |
+| `src/app/[lang]/(account)/admin/views/page.tsx` | matched |
+| `src/app/[lang]/(account)/create/page.tsx` | matched |
+| `src/app/[lang]/(account)/horoscope/page.tsx` | matched |
+| `src/app/[lang]/(account)/listings/page.tsx` | matched |
+| `src/app/[lang]/(account)/login/page.tsx` | matched |
+| `src/app/[lang]/(account)/messages/page.tsx` | matched |
+| `src/app/[lang]/(account)/notifications/page.tsx` | matched |
+| `src/app/[lang]/(account)/notifications/trades/page.tsx` | matched |
+| `src/app/[lang]/(account)/profile/ads/page.tsx` | matched |
+| `src/app/[lang]/(account)/profile/blocked/page.tsx` | matched |
+| `src/app/[lang]/(account)/profile/following/page.tsx` | matched |
+| `src/app/[lang]/(account)/profile/notifications/page.tsx` | matched |
+| `src/app/[lang]/(account)/profile/page.tsx` | matched |
+| `src/app/[lang]/(account)/profile/password/page.tsx` | matched |
+| `src/app/[lang]/(account)/profile/preferences/page.tsx` | matched |
+| `src/app/[lang]/(account)/respond/[respondId]/page.tsx` | matched |
+| `src/app/[lang]/(account)/signup/details/page.tsx` | matched |
+| `src/app/[lang]/(account)/signup/page.tsx` | matched |
+| `src/app/[lang]/(account)/update/[id]/page.tsx` | matched |
+| `src/app/[lang]/(account)/verify-email/page.tsx` | matched |
+| `src/app/[lang]/(timeline)/page.tsx` | matched |
+| `src/app/[lang]/(timeline)/search/page.tsx` | matched |
+| `src/app/[lang]/about/page.tsx` | matched |
+| `src/app/[lang]/activities/[city]/page.tsx` | matched |
+| `src/app/[lang]/activities/page.tsx` | matched |
+| `src/app/[lang]/advertise/page.tsx` | matched |
+| `src/app/[lang]/cars/page.tsx` | matched |
+| `src/app/[lang]/companies/page.tsx` | matched |
+| `src/app/[lang]/company/[slug]/[product]/page.tsx` | matched |
+| `src/app/[lang]/company/[slug]/page.tsx` | matched |
+| `src/app/[lang]/construction/page.tsx` | matched |
+| `src/app/[lang]/contact/page.tsx` | matched |
+| `src/app/[lang]/dams/page.tsx` | matched |
+| `src/app/[lang]/election/[year]/page.tsx` | matched |
+| `src/app/[lang]/embed/page.tsx` | matched |
+| `src/app/[lang]/forecasts/[industry]/page.tsx` | matched |
+| `src/app/[lang]/forecasts/page.tsx` | matched |
+| `src/app/[lang]/heavy-use/page.tsx` | matched |
+| `src/app/[lang]/map/page.tsx` | matched |
+| `src/app/[lang]/music/page.tsx` | matched |
+| `src/app/[lang]/on-this-day/[day]/page.tsx` | matched |
+| `src/app/[lang]/on-this-day/page.tsx` | matched |
+| `src/app/[lang]/people/page.tsx` | matched |
+| `src/app/[lang]/person/[slug]/page.tsx` | matched |
+| `src/app/[lang]/person/page.tsx` | matched |
+| `src/app/[lang]/pin/[id]/[slug]/page.tsx` | matched |
+| `src/app/[lang]/predictions/page.tsx` | matched |
+| `src/app/[lang]/premium/page.tsx` | matched |
+| `src/app/[lang]/privacy/page.tsx` | matched |
+| `src/app/[lang]/products/page.tsx` | matched |
+| `src/app/[lang]/restaurants/[region]/page.tsx` | matched |
+| `src/app/[lang]/restaurants/china/page.tsx` | matched |
+| `src/app/[lang]/restaurants/hainan/page.tsx` | matched |
+| `src/app/[lang]/restaurants/japan/page.tsx` | matched |
+| `src/app/[lang]/restaurants/page.tsx` | matched |
+| `src/app/[lang]/restaurants/south-korea/page.tsx` | matched |
+| `src/app/[lang]/restaurants/taiwan/page.tsx` | matched |
+| `src/app/[lang]/search-guide/page.tsx` | matched |
+| `src/app/[lang]/tag/[slug]/page.tsx` | matched |
+| `src/app/[lang]/tags/page.tsx` | matched |
+| `src/app/[lang]/terms/page.tsx` | matched |
+| `src/app/[lang]/trades/outlook/page.tsx` | matched |
+| `src/app/[lang]/trades/page.tsx` | matched |
+| `src/app/[lang]/travel/page.tsx` | matched |

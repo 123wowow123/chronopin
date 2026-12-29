@@ -350,7 +350,7 @@ mod tests {
 const LANGS: &[&str] = &[
     "es", "fr", "de", "ja", "zh", "ko", "hi", "ar", "th", "it", "ru", "pt", "ms", "vi", "id",
 ];
-const STORES: &[&str] = &[
+pub(crate) const STORES: &[&str] = &[
     "US", "CA", "MX", "BR", "GB", "IE", "DE", "FR", "IT", "ES", "NL", "BE", "SE", "PL", "TR", "AE",
     "SA", "EG", "IN", "JP", "SG", "AU",
 ];

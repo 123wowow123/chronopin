@@ -159,7 +159,7 @@ async fn steam(mut app: V) -> Option<V> {
     app["current"] = current.into();
     Some(app)
 }
-async fn players(State(app): State<App>, Path(id): Path<i32>) -> Result<Response> {
+pub(crate) async fn players(State(app): State<App>, Path(id): Path<i32>) -> Result<Response> {
     let apps=rows(&app,r#"SELECT a."appId",a.kind,ARRAY(SELECT json_build_object('day',d.day,'peak',d.peak,'average',round(d.total::numeric/NULLIF(d.samples,0)),'samples',d.samples)
  FROM (SELECT day,peak,total,samples FROM "SteamPlayerDay" WHERE "appId"=a."appId" ORDER BY day DESC LIMIT 365) d ORDER BY day) AS days
  FROM "PinSteamApp" a WHERE a."pinId"=$1 ORDER BY (a.kind='demo'),a."appId""#,&[&id]).await?;

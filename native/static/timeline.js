@@ -216,3 +216,43 @@ document.addEventListener('click',async event=>{
   }catch{status.textContent='Could not confirm this change. Please refresh.';}
   finally{for(const b of row.querySelectorAll('button'))b.disabled=false;}
 });
+
+// Count a placement only as it enters the viewport. Failed ad requests leave
+// the timeline and detail page usable.
+if('IntersectionObserver' in window){
+  const placements=new IntersectionObserver(entries=>{
+    for(const entry of entries)if(entry.isIntersecting){
+      placements.unobserve(entry.target);
+      showPlacement(entry.target).catch(()=>{});
+    }
+  });
+  document.querySelectorAll('[data-placement]').forEach(box=>placements.observe(box));
+}
+async function showPlacement(box){
+  const slot=box.dataset.placement,pinId=Number(box.dataset.pin)||undefined;
+  const q=new URLSearchParams({slot,n:2,placement:1,lang:document.documentElement.lang});
+  if(pinId)q.set('pin',pinId);
+  const res=await fetch('/api/ads?'+q,{mode:'same-origin'});
+  if(!res.ok)return;
+  const {ads,store}=await res.json();
+  for(const ad of ads){
+    if(!/^https:\/\//i.test(ad.url))continue;
+    const link=document.createElement('a');
+    link.href=ad.url;link.target='_blank';link.rel='noreferrer sponsored';link.className='ad-tile';
+    const label=document.createElement('small');
+    label.textContent='Sponsored';
+    link.append(label);
+    if(ad.imageUrl&&/^https:\/\//i.test(ad.imageUrl)){
+      const img=document.createElement('img');
+      img.width=64;img.height=64;img.alt='';img.referrerPolicy='no-referrer';img.src=ad.imageUrl;
+      link.append(img);
+    }
+    const title=document.createElement('strong');title.textContent=ad.title||ad.program;link.append(title);
+    if(ad.body)link.append(document.createTextNode(ad.body));
+    link.onclick=()=>{
+      const body=JSON.stringify({key:ad.key,slot,pinId,page:location.pathname,store});
+      fetch('/api/ads/click',{mode:'same-origin',keepalive:true,method:'POST',headers:{'Content-Type':'application/json'},body}).catch(()=>{});
+    };
+    box.append(link);
+  }
+}

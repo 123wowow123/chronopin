@@ -4,10 +4,13 @@ use std::sync::LazyLock;
 
 pub(super) fn routes() -> Router<App> {
     Router::new()
-        .route("/api/people/{id}/wiki", get(person))
-        .route("/api/companies/{id}/wiki", get(company))
-        .route("/api/committees/{committeeId}/wiki", get(committee))
-        .route("/api/trade-filings/{chamber}/{filingId}/wiki", get(filing))
+ .route("/api/people",axum::routing::post(add_person))
+ .route("/api/people/{id}",axum::routing::put(edit_person))
+ .route("/api/users/{id}/wiki",get(user).post(rebuild_user))
+        .route("/api/people/{id}/wiki", get(person).put(edit_wiki).post(rebuild_person))
+        .route("/api/companies/{id}/wiki", get(company).post(rebuild_company))
+        .route("/api/committees/{committeeId}/wiki", get(committee).post(rebuild_committee))
+        .route("/api/trade-filings/{chamber}/{filingId}/wiki", get(filing).post(rebuild_filing))
 }
 fn reply(q: &Params, page: &str, files: V) -> Response {
     if q.get("path").is_some_and(|s| s == "page") {
@@ -179,4 +182,111 @@ mod tests {
         assert!(KEY.is_match("house:report-123"));
         assert!(!KEY.is_match("house:../test"));
     }
+}
+#[path="../bin/jobs/profile_shared.rs"]
+mod profile;
+#[path="../bin/jobs/wiki.rs"]
+mod compiler;
+
+async fn rebuild(app:&App,h:&HeaderMap,kind:&str,key:&str)->Result<()>{
+ let user=actor(app,h,true).await?;
+ let mut db=app.pool.get().await.map_err(db_error)?;
+ let tx=db.transaction().await.map_err(db_error)?;
+ admin(&tx,user).await?;
+ if !compiler::rebuild(&tx,kind,key).await.map_err(db_error)?{return Err(MISSING)}
+ tx.commit().await.map_err(db_error)?;
+ crate::timeline::invalidate(app).await;
+ Ok(())
+}
+async fn rebuild_company(State(app):State<App>,h:HeaderMap,Path(id):Path<i32>)->Result<Response>{
+ rebuild(&app,&h,"company",&id.to_string()).await?;
+ Ok(private(json!({"id":id})))
+}
+async fn rebuild_committee(State(app):State<App>,h:HeaderMap,Path(id):Path<String>)->Result<Response>{
+ let id=id.to_ascii_uppercase();
+ if !ID.is_match(&id){return Err(MISSING)}
+ rebuild(&app,&h,"committee",&id).await?;
+ Ok(private(json!({"id":id})))
+}
+async fn rebuild_filing(State(app):State<App>,h:HeaderMap,Path((chamber,id)):Path<(String,String)>)->Result<Response>{
+ let key=format!("{chamber}:{id}");
+ if !KEY.is_match(&key){return Err(MISSING)}
+ rebuild(&app,&h,"filing",&key).await?;
+ Ok(private(json!({"key":key})))
+}
+fn profile_error(error:Box<dyn std::error::Error+Send+Sync>)->S{
+ if let Some(e)=error.downcast_ref::<tokio_postgres::Error>(){
+ if e.code()==Some(&tokio_postgres::error::SqlState::UNIQUE_VIOLATION){return S::CONFLICT}
+ return db_error(e)
+ }
+ BAD
+}
+async fn save_person(app:App,h:HeaderMap,target:Option<i32>,body:Option<V>,phases:bool)->Result<Response>{
+ let user=actor(&app,&h,true).await?;
+ let mut db=app.pool.get().await.map_err(db_error)?;
+ let tx=db.transaction().await.map_err(db_error)?;
+ admin(&tx,user).await?;
+ let name=if let Some(id)=target{
+ Some(tx.query_opt(r#"SELECT name::text FROM "Person" WHERE id=$1 FOR UPDATE"#,&[&id]).await.map_err(db_error)?.ok_or(MISSING)?.try_get::<_,String>(0).map_err(db_error)?)
+ }else{None};
+ let id=if let Some(mut v)=body{
+ let fields=v.as_object_mut().ok_or(BAD)?;
+ if let Some(name)=name{fields.entry("name").or_insert(name.into());}
+ profile::save(&tx,&v,target).await.map_err(profile_error)?
+ }else{
+ let id=target.ok_or(BAD)?;
+ profile::rebuild(&tx,id).await.map_err(profile_error)?;
+ id
+ };
+ let mut out=json!({"id":id});
+ if phases{out["phases"]=tx.query_one(r#"SELECT coalesce(profile->'phases','[]'::jsonb) FROM "PersonWiki" WHERE "personId"=$1"#,&[&id]).await.map_err(db_error)?.try_get::<_,V>(0).map_err(db_error)?;}
+ tx.commit().await.map_err(db_error)?;
+ crate::timeline::invalidate(&app).await;
+ Ok((if target.is_some(){S::OK}else{S::CREATED},PRIVATE,Json(out)).into_response())
+}
+async fn add_person(State(app):State<App>,h:HeaderMap,Json(v):Json<V>)->Result<Response>{save_person(app,h,None,Some(v),false).await}
+async fn edit_person(State(app):State<App>,h:HeaderMap,Path(id):Path<i32>,Json(v):Json<V>)->Result<Response>{save_person(app,h,Some(id),Some(v),false).await}
+async fn edit_wiki(State(app):State<App>,h:HeaderMap,Path(id):Path<i32>,Json(v):Json<V>)->Result<Response>{save_person(app,h,Some(id),Some(v),true).await}
+async fn rebuild_person(State(app):State<App>,h:HeaderMap,Path(id):Path<i32>)->Result<Response>{save_person(app,h,Some(id),None,true).await}
+fn bundle(id:i32,name:&str,page:&str,day:NaiveDate)->(String,V){
+ static UNSAFE:LazyLock<Regex>=LazyLock::new(||Regex::new("[^a-z0-9_-]+").unwrap());
+ let username=name.to_lowercase();
+ let slug=UNSAFE.replace_all(&username,"-");
+ let file=format!("{id}-{slug}.md");
+ let path=format!("users/{file}");
+ let files=json!({
+ (path.clone()):page,
+ "users/index.md":format!("# Users\n\n* [@{name}]({file}) - preferences\n"),
+ "index.md":"---\nokf_version: \"0.2\"\n---\n\n# Chronopin users\n\n* [Users](users/) - 1 user preference wiki(s)\n",
+ "log.md":format!("# Update Log\n\n## {day}\n* **Update**: Rebuilt [@{name}](/{path})\n")});
+ (path,files)
+}
+async fn user(State(app):State<App>,h:HeaderMap,Path(id):Path<i32>,Query(q):Query<Params>)->Result<Response>{
+ let uid=actor(&app,&h,false).await?;
+ let mut db=app.pool.get().await.map_err(db_error)?;
+ let tx=db.transaction().await.map_err(db_error)?;
+ if uid!=id{admin(&tx,uid).await?}
+ let row=tx.query_opt(r#"SELECT u."userName"::text,w.page,w.profile,w."utcBuiltDateTime" FROM "UserWiki" w JOIN "User" u ON u.id=w."userId" WHERE w."userId"=$1 AND u."utcDeletedDateTime" IS NULL"#,&[&id]).await.map_err(db_error)?.ok_or(MISSING)?;
+ tx.commit().await.map_err(db_error)?;
+ let (path,files)=bundle(id,row.try_get(0).map_err(db_error)?,row.try_get(1).map_err(db_error)?,row.try_get::<_,DateTime<Utc>>(3).map_err(db_error)?.date_naive());
+ if let Some(file)=q.get("path").filter(|s|!s.is_empty()){
+ let key=if file=="page"{path.as_str()}else{file.strip_prefix('/').unwrap_or(file)};
+ let contents=files[key].as_str().ok_or(MISSING)?.to_owned();
+ return Ok((PRIVATE,[(header::CONTENT_TYPE,"text/markdown; charset=utf-8")],contents).into_response())
+ }
+ let profile:V=row.try_get(2).map_err(db_error)?;
+ Ok(private(json!({"okf_version":"0.2","profile":profile,"files":files})))
+}
+#[path="../bin/jobs/user_wiki.rs"]
+mod preference;
+async fn rebuild_user(State(app):State<App>,h:HeaderMap,Path(id):Path<i32>)->Result<Response>{
+ let uid=actor(&app,&h,true).await?;
+ let mut db=app.pool.get().await.map_err(db_error)?;
+ let tx=db.transaction().await.map_err(db_error)?;
+ if uid!=id{admin(&tx,uid).await?}
+ tx.query_opt(r#"SELECT 1 FROM "User" WHERE id=$1 AND "utcDeletedDateTime" IS NULL"#,&[&id]).await.map_err(db_error)?.ok_or(MISSING)?;
+ if !preference::rebuild(&tx,id).await.map_err(db_error)?{return Err(MISSING)}
+ let profile:V=tx.query_one(r#"SELECT profile FROM "UserWiki" WHERE "userId"=$1"#,&[&id]).await.map_err(db_error)?.try_get(0).map_err(db_error)?;
+ tx.commit().await.map_err(db_error)?;
+ Ok((S::CREATED,PRIVATE,Json(json!({"profile":profile}))).into_response())
 }

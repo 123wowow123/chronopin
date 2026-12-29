@@ -1,3 +1,4 @@
+mod manage;
 mod table;
 use crate::{App, db_error, social::actor, timeline};
 use axum::{
@@ -35,7 +36,7 @@ const LANGS: &[&str] = &[
     "es", "fr", "de", "ja", "zh", "ko", "hi", "ar", "th", "it", "ru", "pt", "ms", "vi", "id",
 ];
 pub fn routes() -> Router<App> {
-    let mut r = table::routes();
+    let mut r = table::routes().merge(manage::routes());
     for (path, _) in SETTINGS {
         r = r.route(&format!("/api/admin/{path}"), get(setting).put(setting))
     }

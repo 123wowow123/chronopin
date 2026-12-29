@@ -39,16 +39,25 @@ mod media;
 #[path = "jobs/tags.rs"]
 mod tags;
 
+#[path = "jobs/activities.rs"]
+mod activities;
 #[path = "jobs/ads.rs"]
 mod ads;
 #[path = "jobs/committees.rs"]
 mod committees;
+#[path = "jobs/restaurants.rs"]
+mod restaurants;
 #[path = "jobs/traders.rs"]
 mod traders;
 #[path = "jobs/translations.rs"]
 mod translations;
+#[path = "jobs/user_wiki.rs"]
+mod user_wiki;
 #[path = "jobs/wiki.rs"]
+#[allow(dead_code)]
 mod wiki;
+#[path = "jobs/wiki_cli.rs"]
+mod wiki_cli;
 
 #[path = "jobs/industry.rs"]
 mod industry;
@@ -93,6 +102,12 @@ const USAGE: &str = r#"jobs <command> [options]
   companies:wiki [--id ID] [--dry-run]
   gov:wiki [--committees] [--filings] [--dry-run]
   people:committees [--seats] [--sectors] [--names] [--dir PATH] [--dry-run]
+  restaurants:seed [--regions A,B] [--user-id ID] [--no-specials] [--dry-run]
+  restaurants:specials:seed [--dir PATH] [--dry-run]
+  restaurants:special-pins [--region SLUG] [--dry-run]
+  restaurants:specials list|get|create|update|enable|disable [--id ID] [--url BASE] [--file PATH] [--revision N] [--region SLUG]
+  activities:seed [--cities A,B] [--dir PATH] [--dry-run]
+  user-wiki:build [--user ID]... [--out NEW_PRIVATE_DIRECTORY]
   tags:sync [--pin ID]... [--dry-run]
   threads:models [--apply]
   wiki:mark-unusable --dir PATH [--dry-run]
@@ -163,6 +178,9 @@ async fn run() -> Result<()> {
     let root = env::var_os("CHRONOPIN_ROOT")
         .map(PathBuf::from)
         .unwrap_or(env::current_dir()?);
+    if command == "restaurants:specials" {
+        return restaurants::manage(args).await;
+    }
     if command == "images:prepared" {
         return media::prepare(args).await;
     }
@@ -229,8 +247,14 @@ async fn run() -> Result<()> {
         "ads:pin" | "ads:products" | "ads:holiday" => ads::run(&mut db, command, args).await?,
         "translations:sync" => translations::run(&mut db, args).await?,
         "traders:seed" => traders::run(&mut db, args).await?,
-        "companies:wiki" | "gov:wiki" => wiki::run(&mut db, command, args).await?,
+        "companies:wiki" | "gov:wiki" => wiki_cli::run(&mut db, command, args).await?,
         "people:committees" => committees::run(&mut db, args).await?,
+        "restaurants:seed" => restaurants::catalog(&db, args).await?,
+        "restaurants:specials:seed" | "restaurants:special-pins" => {
+            restaurants::specials(&mut db, &root, command, args).await?
+        }
+        "activities:seed" => activities::run(&mut db, &root, args).await?,
+        "user-wiki:build" => wiki_cli::users(&mut db, args).await?,
         "tags:sync" => tags::sync(&mut db, args).await?,
         "people:apply"
         | "people:gap"

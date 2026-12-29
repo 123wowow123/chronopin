@@ -1,0 +1,331 @@
+[
+  {
+    "name": "company-product",
+    "source": "CompanyProduct",
+    "keys": [
+      "id"
+    ],
+    "target": [
+      "productId"
+    ],
+    "fields": [
+      {
+        "name": "name",
+        "kind": "text",
+        "max": 200
+      },
+      {
+        "name": "summary",
+        "kind": "text",
+        "max": 400
+      }
+    ],
+    "live": "true",
+    "pin": false,
+    "note": "Product names stay as the brand writes them unless the company has a local name; translate the summary."
+  },
+  {
+    "name": "product-blurb",
+    "source": "ProductBlurb",
+    "keys": [
+      "pinId"
+    ],
+    "target": [
+      "pinId"
+    ],
+    "fields": [
+      {
+        "name": "blurb",
+        "kind": "text",
+        "max": 400
+      }
+    ],
+    "live": "true",
+    "pin": true,
+    "note": "One sentence; keep product names."
+  },
+  {
+    "name": "pin-review",
+    "source": "PinReview",
+    "keys": [
+      "id"
+    ],
+    "target": [
+      "reviewId"
+    ],
+    "fields": [
+      {
+        "name": "comment",
+        "kind": "text",
+        "max": null
+      }
+    ],
+    "live": "s.\"utcDeletedDateTime\" IS NULL AND s.\"comment\" IS NOT NULL AND btrim(s.\"comment\") <> ''",
+    "pin": false,
+    "note": "A member's own words: translate faithfully, keep the tone, add nothing."
+  },
+  {
+    "name": "pin-critic-review",
+    "source": "PinCriticReview",
+    "keys": [
+      "pinId"
+    ],
+    "target": [
+      "pinId"
+    ],
+    "fields": [
+      {
+        "name": "reviews",
+        "kind": "json",
+        "max": null
+      },
+      {
+        "name": "basis",
+        "kind": "text",
+        "max": 1000
+      }
+    ],
+    "live": "true",
+    "pin": true,
+    "note": "Return the reviews array with identical structure; translate only quotes/summaries, never outlets, scores, URLs or dates."
+  },
+  {
+    "name": "restaurant-content",
+    "source": "RestaurantContent",
+    "keys": [
+      "id"
+    ],
+    "target": [
+      "contentId"
+    ],
+    "fields": [
+      {
+        "name": "profile",
+        "kind": "json",
+        "max": null
+      }
+    ],
+    "live": "s.\"enabled\"",
+    "pin": false,
+    "note": "Same JSON, same keys; translate prose only (descriptions, notes, headlines). Dish and venue names, prices, dates, addresses and URLs stay as they are."
+  },
+  {
+    "name": "restaurant-special-venue",
+    "source": "RestaurantSpecialVenue",
+    "keys": [
+      "id"
+    ],
+    "target": [
+      "venueId"
+    ],
+    "fields": [
+      {
+        "name": "profile",
+        "kind": "json",
+        "max": null
+      }
+    ],
+    "live": "s.\"enabled\"",
+    "pin": false,
+    "note": "As restaurant-content."
+  },
+  {
+    "name": "person-wiki",
+    "source": "PersonWiki",
+    "keys": [
+      "personId"
+    ],
+    "target": [
+      "personId"
+    ],
+    "fields": [
+      {
+        "name": "page",
+        "kind": "text",
+        "max": null
+      },
+      {
+        "name": "profile",
+        "kind": "json",
+        "max": null
+      }
+    ],
+    "live": "true",
+    "pin": false,
+    "note": "Keep Markdown, [ref] markers and links; the profile JSON keeps its keys, translate prose values only."
+  },
+  {
+    "name": "person-research-note",
+    "source": "PersonResearchNote",
+    "keys": [
+      "id"
+    ],
+    "target": [
+      "noteId"
+    ],
+    "fields": [
+      {
+        "name": "note",
+        "kind": "text",
+        "max": null
+      }
+    ],
+    "live": "true",
+    "pin": false,
+    "note": "Plain prose."
+  },
+  {
+    "name": "company-wiki",
+    "source": "CompanyWiki",
+    "keys": [
+      "companyId"
+    ],
+    "target": [
+      "companyId"
+    ],
+    "fields": [
+      {
+        "name": "page",
+        "kind": "text",
+        "max": null
+      }
+    ],
+    "live": "true",
+    "pin": false,
+    "note": "Keep Markdown, [ref] markers and links."
+  },
+  {
+    "name": "industry-forecast",
+    "source": "IndustryForecast",
+    "keys": [
+      "id"
+    ],
+    "target": [
+      "forecastId"
+    ],
+    "fields": [
+      {
+        "name": "title",
+        "kind": "text",
+        "max": 200
+      },
+      {
+        "name": "note",
+        "kind": "text",
+        "max": null
+      }
+    ],
+    "live": "true",
+    "pin": false,
+    "note": "Keep figures and units as written."
+  },
+  {
+    "name": "daily-horoscope",
+    "source": "DailyHoroscope",
+    "keys": [
+      "sign",
+      "day"
+    ],
+    "target": [
+      "sign",
+      "day"
+    ],
+    "fields": [
+      {
+        "name": "text",
+        "kind": "text",
+        "max": null
+      }
+    ],
+    "live": "s.\"day\" >= current_date - 2",
+    "pin": false,
+    "note": "Only the last days are due; older horoscopes are not translated."
+  },
+  {
+    "name": "transit-horoscope",
+    "source": "TransitHoroscope",
+    "keys": [
+      "transits",
+      "day"
+    ],
+    "target": [
+      "transits",
+      "day"
+    ],
+    "fields": [
+      {
+        "name": "text",
+        "kind": "text",
+        "max": null
+      }
+    ],
+    "live": "s.\"day\" >= current_date - 2",
+    "pin": false,
+    "note": "As daily-horoscope."
+  },
+  {
+    "name": "pin-project",
+    "source": "PinProject",
+    "keys": [
+      "pinId"
+    ],
+    "target": [
+      "pinId"
+    ],
+    "fields": [
+      {
+        "name": "note",
+        "kind": "text",
+        "max": 500
+      }
+    ],
+    "live": "s.\"note\" IS NOT NULL",
+    "pin": true,
+    "note": "Keep figures as written."
+  },
+  {
+    "name": "pin-candidate",
+    "source": "PinCandidate",
+    "keys": [
+      "id"
+    ],
+    "target": [
+      "candidateId"
+    ],
+    "fields": [
+      {
+        "name": "name",
+        "kind": "text",
+        "max": 200
+      },
+      {
+        "name": "artist",
+        "kind": "text",
+        "max": 200
+      }
+    ],
+    "live": "true",
+    "pin": true,
+    "note": "Titles and artists are proper names: transliterate or give the official local title only when one exists, else copy unchanged."
+  },
+  {
+    "name": "pin-taste",
+    "source": "PinTaste",
+    "keys": [
+      "pinId"
+    ],
+    "target": [
+      "pinId"
+    ],
+    "fields": [
+      {
+        "name": "basis",
+        "kind": "text",
+        "max": 1000
+      }
+    ],
+    "live": "s.\"basis\" IS NOT NULL",
+    "pin": true,
+    "note": "Plain prose."
+  }
+]
