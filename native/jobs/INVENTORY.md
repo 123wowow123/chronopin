@@ -1,6 +1,6 @@
 # Original command inventory
 
-Compared the 153 package commands from commit `6765693` with `jobs --help`. The jobs executable lists 245 command names, including 142 from the original package. See [behavior, options and limitations](README.md).
+Compared the 153 package commands from commit `6765693` with `jobs --help`. The jobs executable lists 247 command names, including 142 from the original package. See [behavior, options and limitations](README.md).
 
 ## Jobs commands covering the principal workflow (36)
 
