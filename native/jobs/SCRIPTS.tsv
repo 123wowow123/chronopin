@@ -9,7 +9,7 @@ scripts/ads/pinAds.ts	package command	ads:pin
 scripts/ads/productAds.ts	package command	ads:products
 scripts/ai/retirements.ts	package command	ai:retirements
 scripts/astronomy/eclipses.ts	package command	astronomy:eclipses
-scripts/benchmark/browser.mjs	benchmark	legacy browser benchmark omitted
+scripts/benchmark/browser.mjs	benchmark	../tests/browser.rs
 scripts/benchmark/cache.mjs	benchmark	../bench/README.md
 scripts/benchmark/timeline.mjs	benchmark	../bench/README.md
 scripts/boundaries/fetch-angola.mjs	source preparation	boundaries:fetch --group angola

@@ -15,7 +15,7 @@ docker run --network none --rm "$image" sh -ec '
 '
 cleanup() {
     docker rm -fv "$name-web" "$name-db" "$name-redis" >/dev/null 2>&1 || :
-    docker network rm "$name" >/dev/null 2>&1 || :
+    docker network rm "$name" "$name-browser" >/dev/null 2>&1 || :
 }
 docker network create --internal "$name" >/dev/null
 trap cleanup EXIT
@@ -33,7 +33,12 @@ until docker exec "$name-db" pg_isready -h 127.0.0.1 -U postgres -d chronopin >/
     sleep 1
 done
 docker run --rm --network "$name" -e DATABASE_URL "$image" jobs create:db
-docker run -d --name "$name-web" --network "$name" -e DATABASE_URL -e SESSION_SECRET \
+set --
+if [ "${RUN_BROWSER_BENCH:-0}" = 1 ]; then
+    docker network create "$name-browser" >/dev/null
+    set -- --network "$name-browser" -p 127.0.0.1::3080
+fi
+docker run -d "$@" --name "$name-web" --network "$name" -e DATABASE_URL -e SESSION_SECRET \
     -e REDIS_URL="redis://$name-redis:6379" -e CHRONOPIN_OFFLINE=1 \
     -e SITE_URL=http://127.0.0.1:3080 "$image" >/dev/null
 i=0
@@ -54,3 +59,17 @@ docker exec "$name-web" sh -ec '
     fi
 '
 echo 'Runtime image passed'
+if [ "${RUN_BROWSER_BENCH:-0}" = 1 ]; then
+    docker exec -i "$name-db" psql -X -v ON_ERROR_STOP=1 -U postgres -d chronopin <<'SQL'
+INSERT INTO "User"(id,"userName","firstName","lastName",email)
+VALUES(990001,'@sample','Sample','Publisher','sample@example.invalid');
+INSERT INTO "Pin"("userId",title,"dateConfidence","allDay","utcStartDateTime")
+SELECT 990001, 'Timeline fixture ' || i, 'scheduled', false,
+       date_trunc('day',now()) + i * interval '6 hours'
+FROM generate_series(-100,650) AS i;
+SQL
+    docker exec "$name-redis" redis-cli FLUSHDB >/dev/null
+    port=$(docker port "$name-web" 3080/tcp | sed -n 's/^127\.0\.0\.1://p')
+    test -n "$port"
+    CHRONOPIN_BENCH_PORTS="$port" cargo test --locked --manifest-path native/Cargo.toml --test browser -- --ignored --nocapture
+fi
