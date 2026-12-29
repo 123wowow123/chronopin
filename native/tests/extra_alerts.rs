@@ -72,7 +72,7 @@ async fn alert_cycle() {
     db.batch_execute(r#"
     INSERT INTO "User"(id,"userName","firstName","lastName","remindBeforeStart",role)
       VALUES (1,'@author','A','User',false,'user'),(2,'@watcher','B','User',true,'admin'),(3,'@blocked','C','User',true,'admin'),(4,'@lapser','D','User',false,'user');
-    INSERT INTO "UserBlock"("blockerId","blockedId") VALUES(1,3);
+    INSERT INTO "UserBlock"("blockerId","blockedId") VALUES(1,3),(2,3);
     INSERT INTO "Pin"(id,"userId",title,"utcStartDateTime","allDay")
       VALUES (1,1,'Now',now(),false),(2,1,'Soon',now()+interval '14 minutes',false),(3,1,'Old',now()-interval '11 minutes',false),(4,1,'All day',date_trunc('day',now(),'UTC'),true);
     INSERT INTO "Favorite"("userId","pinId") VALUES (2,1),(2,2),(2,3),(2,4),(3,1),(4,2);
