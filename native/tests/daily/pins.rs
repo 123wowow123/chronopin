@@ -38,6 +38,19 @@ pub(super) async fn check(db: &tokio_postgres::Client, token: &str) {
     db.batch_execute(r#"INSERT INTO "User"(id,"userName","firstName","lastName",email,role) VALUES(995522,'@TechDesk','Tech','Desk','desk@example.invalid','user');
  INSERT INTO "JobRun"(id,"jobId",slot,trigger,status) VALUES (995521,'news','daily-api','manual','running')"#).await.unwrap();
     let base = relay().await;
+    let mut specials = Command::new(env!("CARGO_BIN_EXE_jobs"));
+    specials
+        .args(["restaurants:specials", "list", "--url", &base])
+        .env("CHRONOPIN_ADMIN_TOKEN", token);
+    let output = tokio::task::spawn_blocking(move || specials.output().unwrap())
+        .await
+        .unwrap();
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    assert!(serde_json::from_slice::<Value>(&output.stdout).unwrap()["venues"].is_array());
     let input = json!({"curator":"@TechDesk","why":"test pin","pin":{"title":"Launch date","allDay":true,"dateConfidence":"scheduled","utcStartDateTime":"2030-03-01T00:00:00Z","sourceUrl":"https://example.org/daily-api","userId":994001,"description":"keep me"}});
     let result = invoke(&base, token, "create_pin", input.clone()).await;
     assert_eq!(result["isError"], false, "{result}");

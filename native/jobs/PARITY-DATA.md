@@ -8,7 +8,7 @@ Use [test.sh](test.sh) (**Core**) or [test-entertainment.sh](test-entertainment.
 
 | Command | Ported scope and remaining differences | Evidence |
 |---|---|---|
-| people:import | Current GovTrack roles, former members, executive branches, statutory pay, education, enrichment, tenure and enacted laws. Additional provider modes need archived input. Live pagination and browser research remain separate. | Core role import, test-people.sh and person_history.rs |
+| people:import | Current GovTrack roles, former members, executive branches, statutory pay, education, enrichment, tenure and enacted laws. Provider adapters support live requests, pagination and archived input. Only offline examples have been tested. Browser research remains separate. | Core role import, test-people.sh and person_history.rs |
 | people:apply | Validated profile and child-collection updates with omitted collections preserved. Remote profile snapshots support exact slug filters and validated selection. | Core profile fixtures and test-people.sh |
 | people:gap | Append sourced earnings and fill missing education, matching ID and name. | Core gap files |
 | people:radar | Append sourced matters, fill missing phase scores and filter hosts. | Core radar files |

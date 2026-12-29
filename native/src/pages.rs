@@ -395,6 +395,11 @@ fn card(p: &Value, tz: Tz, expanded: bool) -> String {
             esc(field(p, "dateConfidenceReasoning"))
         );
     }
+    let sources = if expanded {
+        editor::sources(p)
+    } else {
+        Vec::new()
+    };
     for key in if expanded {
         &["description", "longFormSummary"][..]
     } else {
@@ -402,7 +407,12 @@ fn card(p: &Value, tz: Tz, expanded: bool) -> String {
     } {
         let raw = field(p, key);
         if !raw.is_empty() {
-            let _ = write!(out, r#"<div class="copy">{}</div>"#, ammonia::clean(raw));
+            let content = if expanded {
+                editor::display(raw, &sources)
+            } else {
+                ammonia::clean(raw)
+            };
+            let _ = write!(out, r#"<div class="copy">{content}</div>"#);
         }
     }
     out.push_str(r#"<div class="tags">"#);
@@ -421,17 +431,14 @@ fn card(p: &Value, tz: Tz, expanded: bool) -> String {
     }
     out.push_str("</div>");
     if expanded {
-        let links = std::iter::once(field(p, "sourceUrl"))
-            .chain(items(p, "references").iter().map(|r| field(r, "url")))
-            .filter(|s| safe_url(s));
-        let mut seen = std::collections::HashSet::new();
-        for (index, url) in links.filter(|s| seen.insert(*s)).enumerate() {
+        for (index, url) in sources.into_iter().enumerate() {
+            let number = index + 1;
             if index == 0 {
                 out.push_str("<h2>Sources</h2>");
             }
             let _ = write!(
                 out,
-                r#"<p><a rel="nofollow noreferrer" href="{}">{}</a></p>"#,
+                r#"<p id="ref-{number}">[{number}] <a rel="nofollow noreferrer" href="{}">{}</a></p>"#,
                 esc(url),
                 esc(url)
             );

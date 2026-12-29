@@ -197,3 +197,90 @@ mod tests {
         assert!(!html.contains("<script>") && !html.contains("9999999"));
     }
 }
+
+// The anchor IDs are page-local, while stored citations identify the source by URL.
+pub(super) fn sources(p: &Value) -> Vec<&str> {
+    let mut seen = std::collections::HashSet::new();
+    std::iter::once(field(p, "sourceUrl"))
+        .chain(items(p, "references").iter().map(|r| field(r, "url")))
+        .filter(|s| safe_url(s) && seen.insert(*s))
+        .collect()
+}
+fn key(raw: &str) -> Option<String> {
+    let url = Url::parse(raw.trim()).ok()?;
+    if !matches!(url.scheme(), "http" | "https") {
+        return None;
+    }
+    Some(format!(
+        "{}{}{}",
+        url.host_str()?.trim_start_matches("www."),
+        url.path().trim_end_matches('/'),
+        url.query().map(|s| format!("?{s}")).unwrap_or_default()
+    ))
+}
+pub(super) fn display(raw: &str, urls: &[&str]) -> String {
+    use regex::{Captures, Regex};
+    use std::sync::LazyLock;
+    static MARK: LazyLock<Regex> =
+        LazyLock::new(|| Regex::new(r#"<cite data-ref="([^"]*)"></cite>"#).unwrap());
+    static MEDIA: LazyLock<scraper::Selector> = LazyLock::new(|| {
+        scraper::Selector::parse(
+            "iframe[src],video[src],audio[src],video source[src],audio source[src]",
+        )
+        .unwrap()
+    });
+    let mut clean = if raw.contains("data-ref") {
+        let html = ammonia::Builder::default()
+            .add_tags(&["cite"])
+            .add_tag_attributes("cite", &["data-ref"])
+            .clean(raw)
+            .to_string();
+        let keys = urls.iter().map(|s| key(s)).collect::<Vec<_>>();
+        MARK.replace_all(&html, |captures: &Captures| {
+            let url = html_escape::decode_html_entities(&captures[1]);
+            let Some(index) =
+                key(&url).and_then(|target| keys.iter().position(|k| k.as_ref() == Some(&target)))
+            else {
+                return String::new();
+            };
+            let n = index + 1;
+            format!(r##"<sup><a href="#ref-{n}" aria-label="Reference {n}">[{n}]</a></sup>"##)
+        })
+        .into_owned()
+    } else {
+        ammonia::clean(raw)
+    };
+    if raw.contains("<iframe") || raw.contains("<video") || raw.contains("<audio") {
+        let fragment = scraper::Html::parse_fragment(raw);
+        for medium in fragment.select(&MEDIA) {
+            let Some(src) = medium.attr("src").filter(|s| safe_url(s)) else {
+                continue;
+            };
+            let name = medium
+                .attr("title")
+                .filter(|s| !s.is_empty())
+                .unwrap_or("Open media");
+            let _ = write!(
+                clean,
+                r#"<p><a rel="nofollow noreferrer" href="{}">{}</a></p>"#,
+                esc(src),
+                esc(name)
+            );
+        }
+    }
+    clean
+}
+#[test]
+fn legacy_blocks() {
+    let raw = r#"<cite data-ref="https://www.example.invalid/story/?a=1&amp;b=2#now"></cite><cite data-ref="https://unknown.invalid"></cite><iframe title="Clip" src="https://media.invalid/watch" onload="bad()"></iframe><video src="javascript:bad()"></video>"#;
+    let result = display(raw, &["https://example.invalid/story?a=1&b=2"]);
+    assert!(
+        result.contains("#ref-1") && result.contains(">Clip</a>"),
+        "{result}"
+    );
+    assert!(
+        !result.contains("iframe")
+            && !result.contains("bad()")
+            && !result.contains("unknown.invalid")
+    );
+}
