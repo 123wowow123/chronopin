@@ -1,0 +1,82 @@
+{
+  "san-francisco": [
+    "San Francisco",
+    "America/Los_Angeles"
+  ],
+  "seattle": [
+    "Seattle",
+    "America/Los_Angeles"
+  ],
+  "los-angeles": [
+    "Los Angeles",
+    "America/Los_Angeles"
+  ],
+  "san-diego": [
+    "San Diego",
+    "America/Los_Angeles"
+  ],
+  "las-vegas": [
+    "Las Vegas",
+    "America/Los_Angeles"
+  ],
+  "phoenix": [
+    "Phoenix",
+    "America/Phoenix"
+  ],
+  "denver": [
+    "Denver",
+    "America/Denver"
+  ],
+  "san-antonio": [
+    "San Antonio",
+    "America/Chicago"
+  ],
+  "austin": [
+    "Austin",
+    "America/Chicago"
+  ],
+  "dallas": [
+    "Dallas",
+    "America/Chicago"
+  ],
+  "houston": [
+    "Houston",
+    "America/Chicago"
+  ],
+  "minneapolis": [
+    "Minneapolis",
+    "America/Chicago"
+  ],
+  "chicago": [
+    "Chicago",
+    "America/Chicago"
+  ],
+  "nashville": [
+    "Nashville",
+    "America/Chicago"
+  ],
+  "atlanta": [
+    "Atlanta",
+    "America/New_York"
+  ],
+  "miami": [
+    "Miami",
+    "America/New_York"
+  ],
+  "washington-dc": [
+    "Washington, DC",
+    "America/New_York"
+  ],
+  "philadelphia": [
+    "Philadelphia",
+    "America/New_York"
+  ],
+  "new-york": [
+    "New York",
+    "America/New_York"
+  ],
+  "boston": [
+    "Boston",
+    "America/New_York"
+  ]
+}

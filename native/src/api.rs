@@ -13,7 +13,7 @@ use serde_json::{Value, json};
 use std::collections::HashMap;
 use tokio_postgres::types::ToSql;
 
-mod calendar;
+pub(crate) mod calendar;
 pub(crate) mod counts;
 mod maps;
 mod profiles;

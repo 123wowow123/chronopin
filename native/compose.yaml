@@ -34,7 +34,11 @@ services:
       DATABASE_URL: postgres://chronopin:${NATIVE_DB_PASSWORD}@db:5432/chronopin
       REDIS_URL: redis://redis:6379
       SESSION_SECRET: ${NATIVE_SESSION_SECRET:?set NATIVE_SESSION_SECRET}
-      SITE_URL: http://127.0.0.1:3080
+      SITE_URL: ${NATIVE_SITE_URL:-http://127.0.0.1:3080}
+      APPLE_ID: ${APPLE_ID:-}
+      APPLE_KEY: ${APPLE_KEY:-}
+      APPLE_TEAM_ID: ${APPLE_TEAM_ID:-}
+      APPLE_KEY_ID: ${APPLE_KEY_ID:-}
     depends_on:
       migrate:
         condition: service_completed_successfully

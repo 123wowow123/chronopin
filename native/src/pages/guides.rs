@@ -2,13 +2,13 @@ use super::*;
 use crate::db_error;
 use std::sync::LazyLock;
 
-type Places = BTreeMap<String, (String, String, String)>;
+pub(super) type Places = BTreeMap<String, (String, String, String)>;
 type Cities = BTreeMap<String, (String, f64, f64)>;
 type Outing = (String, f64, f64, String, Vec<String>, Vec<i32>);
 static CITIES: LazyLock<Cities> = LazyLock::new(|| {
     serde_json::from_str(include_str!("data/activities.json")).expect("activity cities")
 });
-static PLACES: LazyLock<Places> = LazyLock::new(|| {
+pub(super) static PLACES: LazyLock<Places> = LazyLock::new(|| {
     serde_json::from_str(include_str!("data/restaurants.json")).expect("restaurant regions")
 });
 static OUTINGS: LazyLock<Vec<Outing>> = LazyLock::new(|| {

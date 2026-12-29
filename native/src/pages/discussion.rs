@@ -192,7 +192,7 @@ fn reviews(pin: i32, viewer: i32, rows: &Value) -> String {
             html,
             r#"<details><summary>Review this pin</summary><form method="post" action="/api/pins/{pin}/reviews" data-request="review" data-method="PUT">
             <label>Stars<input required name="stars" type="number" min="1" max="5" value="{}"></label>
-            <label>Your review<textarea name="comment" rows="3">{}</textarea></label><button disabled>Save review</button><span role="status"></span></form>"#,
+            <label>Your review<textarea name="comment" rows="3" maxlength="1000">{}</textarea></label><label>Add photos (up to five in total)<input type="file" name="photos" multiple accept="image/png,image/jpeg,image/webp"></label><button disabled>Save review</button><span role="status"></span></form>"#,
             own["stars"]
                 .as_u64()
                 .map(|s| s.to_string())

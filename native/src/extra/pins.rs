@@ -182,7 +182,7 @@ fn order(nodes: Vec<Node>) -> Vec<(i32, i32, bool)> {
     }
     result
 }
-async fn thread(State(app): State<App>, Path(id): Path<i32>) -> Result<Response> {
+pub(super) async fn thread_order(app:&App,id:i32)->Result<Vec<(i32,i32,bool)>>{
     let db = app.pool.get().await.map_err(db_error)?;
     let sql = concat!(include_str!("thread.sql"), " ORDER BY start,id");
     let mut nodes = vec![];
@@ -194,7 +194,10 @@ async fn thread(State(app): State<App>, Path(id): Path<i32>) -> Result<Response>
         });
     }
     drop(db);
-    let sorted = order(nodes);
+    Ok(order(nodes))
+}
+async fn thread(State(app): State<App>, Path(id): Path<i32>) -> Result<Response> {
+ let sorted=thread_order(&app,id).await?;
     if sorted.is_empty() {
         return Ok(Json(json!({"pins":[],"queryCount":0})).into_response());
     }

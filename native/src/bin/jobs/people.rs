@@ -6,6 +6,8 @@ use tokio_postgres::Transaction;
 
 #[path = "profiles.rs"]
 mod profiles;
+#[path = "sweep.rs"]
+mod sweep;
 #[path = "person_wiki.rs"]
 mod wiki;
 pub(super) use wiki::rebuild;
@@ -284,6 +286,7 @@ pub(super) async fn run(
     args: &[String],
 ) -> Result<()> {
     match command {
+        "people:sweep" => sweep::run(db, args).await,
         "people:link-pins" => {
             link(db, parse(args, &["dry-run"], &[])?.contains_key("dry-run")).await
         }

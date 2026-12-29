@@ -9,3 +9,6 @@
 !scripts/db/schema/**
 !src/server/data/*.json
 !scripts/industry/*.json
+!public/**
+public/**/*.mts
+!scripts/people/data/*.json

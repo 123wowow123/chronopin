@@ -51,18 +51,24 @@ async fn rows(app: &App, sql: &str, args: &[&(dyn ToSql + Sync)]) -> Result<Vec<
         .map(|row| row.try_get(0).map_err(db_error))
         .collect()
 }
-mod external;
-mod suggestions;
-mod weather;
-mod music;
-mod forecasts;
 mod alerts;
+mod earnings;
+mod external;
+mod forecasts;
 mod holdings;
 mod live;
 mod markets;
+mod music;
 mod people;
 mod pins;
+mod series;
+mod models;
+mod calendar;
+mod autocomplete;
 mod stocks;
+mod suggestions;
+mod weather;
+pub(crate) use weather::client_ip;
 mod wiki;
 pub fn routes() -> Router<App> {
     Router::new()
@@ -70,6 +76,11 @@ pub fn routes() -> Router<App> {
         .merge(suggestions::routes())
         .merge(weather::routes())
         .merge(music::routes())
+        .merge(models::routes())
+        .route("/api/pins/autocomplete",get(autocomplete::handler))
+        .route("/api/calendar/{kind}/{slug}",get(calendar::handler))
+        .route("/api/pins/{id}/series", get(series::handler))
+        .route("/api/pins/{id}/earnings-trends", get(earnings::handler))
         .merge(alerts::routes())
         .merge(live::routes())
         .merge(forecasts::routes())

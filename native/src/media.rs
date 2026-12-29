@@ -55,7 +55,7 @@ pub fn routes() -> Router<App> {
         .route("/api/pins/{id}/photos/{photo}/flag", post(flag))
         .route("/api/pins/{id}/photos/{photo}/reaction", put(react))
 }
-fn store() -> Result<&'static Arc<dyn ObjectStore>> {
+pub(crate) fn store() -> Result<&'static Arc<dyn ObjectStore>> {
     static STORAGE: OnceLock<Arc<dyn ObjectStore>> = OnceLock::new();
     if let Some(s) = STORAGE.get() {
         return Ok(s);
@@ -95,7 +95,7 @@ fn store() -> Result<&'static Arc<dyn ObjectStore>> {
     };
     Ok(STORAGE.get_or_init(|| client))
 }
-fn key(name: &str) -> Key {
+pub(crate) fn key(name: &str) -> Key {
     if std::env::var("USE_R2").as_deref() == Ok("1")
         || std::env::var("CHRONOPIN_ENV").as_deref() == Ok("production")
             && std::env::var("R2_BUCKET").is_ok_and(|v| !v.is_empty())
@@ -113,7 +113,7 @@ pub(crate) async fn discard(name: &str) {
         let _ = s.delete(&key(name)).await;
     }
 }
-fn uuid() -> Result<String> {
+pub(crate) fn uuid() -> Result<String> {
     let mut bytes = [0; 16];
     std::fs::File::open("/dev/urandom")
         .and_then(|mut f| f.read_exact(&mut bytes))
@@ -130,14 +130,14 @@ fn uuid() -> Result<String> {
         &s[20..]
     ))
 }
-struct Media {
-    bytes: Vec<u8>,
-    mime: &'static str,
-    ext: &'static str,
-    w: i32,
-    h: i32,
+pub(crate) struct Media {
+    pub(crate) bytes: Vec<u8>,
+    pub(crate) mime: &'static str,
+    pub(crate) ext: &'static str,
+    pub(crate) w: i32,
+    pub(crate) h: i32,
 }
-fn image_data(bytes: Vec<u8>, purpose: &str) -> Result<Media> {
+pub(crate) fn image_data(bytes: Vec<u8>, purpose: &str) -> Result<Media> {
     let reader = ImageReader::new(Cursor::new(bytes))
         .with_guessed_format()
         .map_err(|_| BAD)?;
@@ -158,8 +158,13 @@ fn image_data(bytes: Vec<u8>, purpose: &str) -> Result<Media> {
         decoded.apply_orientation(o)
     }
     let max = if purpose == "listing" { 1600 } else { 2048 };
-    let img = if purpose == "avatar" {
-        decoded.resize_to_fill(256, 256, image::imageops::FilterType::Lanczos3)
+    let img = if matches!(purpose, "avatar" | "ad") {
+        let (w, h) = decoded.dimensions();
+        let side = w.min(h);
+        let size = if purpose == "ad" { 480 } else { 256 };
+        decoded
+            .crop_imm((w - side) / 2, (h - side) / 2, side, side)
+            .resize_exact(size, size, image::imageops::FilterType::Lanczos3)
     } else if w.max(h) > max {
         decoded.resize(max, max, image::imageops::FilterType::Lanczos3)
     } else {

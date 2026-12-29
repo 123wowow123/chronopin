@@ -11,8 +11,10 @@ use tower_http::compression::CompressionLayer;
 mod admin;
 mod admin_reads;
 mod api;
+mod assets;
 mod auth;
 mod author;
+mod billing;
 mod extra;
 mod home_cache;
 mod listings;
@@ -64,6 +66,7 @@ fn router() -> Router<App> {
         .route("/health", get(health))
         .merge(timeline::routes())
         .merge(auth::routes())
+        .merge(billing::routes())
         .merge(author::routes())
         .merge(extra::routes())
         .merge(notifications::routes())
@@ -75,6 +78,7 @@ fn router() -> Router<App> {
         .merge(api::routes())
         .merge(social::routes())
         .merge(admin::routes())
+        .merge(assets::routes())
         .merge(admin_reads::routes())
         .merge(pages::routes())
 }

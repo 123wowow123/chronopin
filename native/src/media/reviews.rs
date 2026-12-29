@@ -23,15 +23,6 @@ pub(super) async fn remove_review(
  SELECT id FROM removed"#,&[&pin,&id,&menu]).await.map_err(db_error)?.ok_or(MISSING)?;
     Ok(S::NO_CONTENT)
 }
-fn source_key(s: &str) -> Option<String> {
-    let u = url::Url::parse(s).ok()?;
-    Some(format!(
-        "{}{}{}",
-        u.host_str()?.trim_start_matches("www."),
-        u.path().strip_suffix('/').unwrap_or(u.path()),
-        &u[url::Position::AfterPath..]
-    ))
-}
 async fn input(req: Request) -> Result<(V, Vec<Media>)> {
     let mut pictures = Vec::new();
     if !req
@@ -127,7 +118,7 @@ pub(super) async fn save(
  let admin=rights(&tx,id,true).await?;
  let source=tx.query_opt(r#"SELECT "sourceUrl" FROM "Pin" WHERE id=$1 AND "utcDeletedDateTime" IS NULL FOR SHARE"#,&[&pin]).await.map_err(db_error)?.ok_or(MISSING)?.get::<_,Option<String>>(0);
  if !menu.is_empty(){
- let key=source.as_deref().and_then(source_key).ok_or(BAD)?;
+ let key=source.as_deref().map(crate::admin_reads::source_key).ok_or(BAD)?;
  tx.query_opt(r#"WITH menus AS (SELECT profile->'menu'->'menus' AS list FROM "RestaurantContent" WHERE enabled AND "sourceKey"=$1 UNION ALL SELECT profile->'menus' FROM "RestaurantSpecialVenue" WHERE enabled AND "sourceKey"=$1)
  SELECT 1 FROM menus,jsonb_array_elements(list) m,jsonb_array_elements(m->'items') i WHERE trim(i->>'name')=$2 LIMIT 1"#,&[&key,&menu]).await.map_err(db_error)?.ok_or(BAD)?;
  }
@@ -148,7 +139,7 @@ pub(super) async fn save(
  }
  let sql=format!("SELECT row_to_json(r) FROM ({}) r WHERE mine",crate::api::public::REVIEWS);
  let row:V=tx.query_one(&sql,&[&pin,&id,&menu]).await.map_err(db_error)?.get(0);
- let summary:V=tx.query_one(r#"SELECT json_build_object('average',round(avg(stars)::numeric,1),'count',count(*)) FROM "PinReview" WHERE "pinId"=$1 AND "menuItem"=$2 AND "utcDeletedDateTime" IS NULL"#,&[&pin,&menu]).await.map_err(db_error)?.get(0);
+ let summary:V=tx.query_one(r#"SELECT json_build_object('average',round(avg(stars)::numeric,1)::float,'count',count(*)) FROM "PinReview" WHERE "pinId"=$1 AND "menuItem"=$2 AND "utcDeletedDateTime" IS NULL"#,&[&pin,&menu]).await.map_err(db_error)?.get(0);
  tx.commit().await.map_err(db_error)?;
  Ok(Json(json!({"review":row,"summary":summary})).into_response())
  }.await;
