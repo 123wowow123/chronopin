@@ -1,7 +1,11 @@
 #!/bin/sh
 set -eu
 cd "$(dirname "$0")/../.."
-docker volume inspect "${CARGO_VOLUME:-cp-native-build}" >/dev/null
+if [ -n "${CHRONOPIN_IMAGE:-}" ]; then
+    image=$(docker image inspect -f '{{.Id}}' "$CHRONOPIN_IMAGE")
+else
+    docker volume inspect "${CARGO_VOLUME:-cp-native-build}" >/dev/null
+fi
 name=cp-scale-$(date +%s)-$$
 db=$name-db
 web=$name-web
@@ -14,9 +18,16 @@ docker network create --internal "$name" >/dev/null
 trap cleanup EXIT
 trap 'exit 1' INT TERM
 docker volume create "$name" >/dev/null
-docker run --rm --network none -v "${CARGO_VOLUME:-cp-native-build}:/build:ro" -v "$name:/out" alpine sh -ec '
+if [ -n "${CHRONOPIN_IMAGE:-}" ]; then
+    echo "$image"
+    docker run --rm --user 0 --network none -v "$name:/out" "$image" sh -ec '
+        cp /usr/local/bin/chronopin /usr/local/bin/jobs /out/
+        sha256sum /out/*'
+else
+    docker run --rm --network none -v "${CARGO_VOLUME:-cp-native-build}:/build:ro" -v "$name:/out" alpine sh -ec '
 cp /build/target/release/chronopin /build/target/release/jobs /out/
 sha256sum /out/*'
+fi
 docker run -d --rm --name "$db" --network "$name" --cpus 3 --memory 1800m \
     -e POSTGRES_DB=test -e POSTGRES_HOST_AUTH_METHOD=trust chronopin-postgis:17 \
     -c shared_buffers=256MB -c jit=off -c max_connections=48 -c work_mem=4MB \

@@ -1,6 +1,8 @@
 # Timeline scaling benchmark
 
-Run `sh native/bench/run.sh` from the repository. Docker needs `alpine`, `rust:alpine`, `chronopin-postgis:17`, several GiB of temporary disk space and the Linux musl release binaries `target/release/{chronopin,jobs}` in the Docker volume `cp-native-build` (override with `CARGO_VOLUME`). Build both binaries first. The runner copies them from a read-only mount and prints their hashes. It compiles the client separately with rustc.
+In the Rust checkout, run `make image` and build the database image with `docker build -t chronopin-postgis:17 Docker/postgis`. Then run `make benchmark`. This measures the optimized binaries extracted from chronopin-native:local and records the image ID and binary hashes. Set CHRONOPIN_IMAGE to use a specific image ID. The run needs several GiB of free temporary disk space. Stop other builds or CPU-heavy work before comparing timings.
+
+To measure a separate Cargo build instead, unset CHRONOPIN_IMAGE and run `sh native/bench/run.sh` from the repository. Docker needs `alpine`, `rust:alpine`, `chronopin-postgis:17`, several GiB of temporary disk space and the Linux musl release binaries `target/release/{chronopin,jobs}` in the Docker volume `cp-native-build` (override with `CARGO_VOLUME`). Build both binaries first. The runner copies them from a read-only mount and prints their hashes. It compiles the client separately with rustc.
 
 The runner starts a private network, a disposable PostGIS database and the real Rust HTTP server. It publishes no ports and ignores the host database URL. The exit trap deletes these resources. The database uses 3 CPUs, 1800 MiB RAM, 256 MiB shared buffers and disabled JIT, fsync and full-page writes. The web server has 2 CPUs, 384 MiB RAM and a pool of 24 connections. The Rust client has 2 CPUs and 256 MiB RAM.
 
