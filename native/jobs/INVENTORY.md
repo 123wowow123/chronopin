@@ -24,7 +24,7 @@ The following names include consolidated batch workflows and new utilities. A co
 
 - `activities:sync-fixes`
 - `ads:audit-relevance`
-- `boundaries:centres`, `boundaries:import`, `boundaries:research-wikis`
+- `boundaries:centres`, `boundaries:fetch`, `boundaries:import`, `boundaries:research-wikis`
 - `company:hub-draft`, `company:media`
 - `construction:apply`, `construction:dams`, `construction:estimates`, `construction:media`, `construction:power`, `construction:research`, `construction:status`, `construction:timelines`, `construction:titles`
 - `data:china-ranges`
@@ -50,4 +50,4 @@ The following names include consolidated batch workflows and new utilities. A co
 - `summarize:dump`, `summarize:set`
 - `tags:product-lifecycle`
 
-[Calendar](CALENDAR.md) · [China Ranges](CHINA_RANGES.md) · [Entertainment](ENTERTAINMENT.md) · [Geodata](GEODATA.md) · [Hospitality](HOSPITALITY.md) · [Imports](IMPORTS.md) · [Music](MUSIC.md) · [People](PEOPLE.md) · [Power](POWER.md) · [Research](RESEARCH.md) · [Sources](SOURCES.md)
+[Calendar](CALENDAR.md) · [China Ranges](CHINA_RANGES.md) · [Entertainment](ENTERTAINMENT.md) · [Geodata](GEODATA.md) · [Hospitality](HOSPITALITY.md) · [Imports](IMPORTS.md) · [Market Photos](MARKET_PHOTOS.md) · [Music](MUSIC.md) · [People](PEOPLE.md) · [Power](POWER.md) · [Research](RESEARCH.md) · [Sources](SOURCES.md)

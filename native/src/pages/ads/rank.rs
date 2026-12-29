@@ -1,4 +1,4 @@
-// Shared by the live US slots and the offline relevance audit.
+// Shared by the live regional slots and the offline relevance audit.
 use regex::Regex;
 use serde_json::Value;
 use std::{
@@ -8,17 +8,17 @@ use std::{
 use tokio_postgres::{Error, Transaction};
 use unicode_normalization::{UnicodeNormalization, char::is_combining_mark};
 const POOL: &str = r#"WITH candidates AS (
- SELECT 'ad:'||a.id AS key,a.kind::text,a.program::text,a.url::text,a.program::text AS title,NULL::int AS "pinId",NULL::float8 AS price,NULL::text AS "imageUrl",NULL::text AS brand,NULL::float8 AS rating,NULL::text AS urgency,a.categories[1]::text AS category,a.weight::float8 AS weight,a.categories::text[] AS topics,NULL::text AS company,a."rewardUsd"::float8 AS reward,NULL::int AS reviews
- FROM "Ad" a WHERE active AND weight>0 AND store='US' AND ($1::int IS NULL OR $1>=a."minAge")
- UNION ALL SELECT 'p:'||a.id,'product',NULL,a.url,a.title,a."pinId",a.price,a.image,a.brand,a.rating,a.urgency,NULL,1.5,NULL,a.brand,NULL,a."reviewCount"
+ SELECT 'ad:'||a.id AS key,a.kind::text,a.program::text,a.url::text,a.program::text AS title,NULL::int AS "pinId",NULL::float8 AS price,NULL::text AS "imageUrl",NULL::text AS brand,NULL::float8 AS rating,NULL::text AS urgency,a.categories[1]::text AS category,a.weight::float8 AS weight,a.categories::text[] AS topics,NULL::text AS company,a."rewardUsd"::float8 AS reward,NULL::int AS reviews,a.store::text AS store
+ FROM "Ad" a WHERE active AND weight>0 AND ($2::text IS NOT NULL OR store=$4::text OR (store='US' AND a.url~*'^https?://(www\.|m\.)?ebay\.com/')) AND ($1::int IS NULL OR $1>=a."minAge")
+ UNION ALL SELECT 'p:'||a.id,'product',NULL,a.url,a.title,a."pinId",a.price,a.image,a.brand,a.rating,a.urgency,NULL,1.5,NULL,a.brand,NULL,a."reviewCount",'US'
  FROM "PinAd" a JOIN "Pin" p ON p.id=a."pinId" WHERE p."utcDeletedDateTime" IS NULL AND a.status='ok' AND a.image IS NOT NULL
- UNION ALL SELECT 'm:'||m.id,'product',NULL,m.url,coalesce(nullif(p."productName",''),p.title),m."pinId",m.price,NULL,m.brand,m.rating,NULL,NULL,1,NULL,c.name::text,NULL,m."reviewCount"
+ UNION ALL SELECT 'm:'||m.id,'product',NULL,m.url,coalesce(nullif(p."productName",''),p.title),m."pinId",m.price,NULL,m.brand,m.rating,NULL,NULL,1,NULL,c.name::text,NULL,m."reviewCount",'US'
  FROM "Merchant" m JOIN "Pin" p ON p.id=m."pinId" LEFT JOIN "Company" c ON c.id=p."companyId"
  WHERE p."utcDeletedDateTime" IS NULL AND m.url~*'^https?://(www\.|smile\.)?amazon\.com/' AND m.url!~*'/gp/video/'
- UNION ALL SELECT 's:'||s.id,'product',NULL,s.url,s.title,NULL,s.price,s.image,s.brand,s.rating,s.urgency,s.categories[1],1.5,s.categories,s.brand,NULL,s."reviewCount"
+ UNION ALL SELECT 's:'||s.id,'product',NULL,s.url,s.title,NULL,s.price,s.image,s.brand,s.rating,s.urgency,s.categories[1],1.5,s.categories,s.brand,NULL,s."reviewCount",'US'
  FROM "ProductAd" s WHERE s.status='ok' AND s.image IS NOT NULL)
  SELECT (to_jsonb(c)-'topics')||jsonb_build_object('topics',coalesce(c.topics,(SELECT array_agg(t.name::text ORDER BY t.id) FROM "PinTag" t WHERE t."pinId"=c."pinId"),'{}'))
- FROM candidates c WHERE ($2::text IS NULL OR key=$2) AND NOT key=ANY($3::text[]) ORDER BY key"#;
+ FROM candidates c WHERE ($5::bool OR kind<>'product' OR $2 IS NOT NULL) AND ($2::text IS NULL OR key=$2) AND NOT key=ANY($3::text[]) ORDER BY key"#;
 const CONTEXT: &str = r#"SELECT p.id,c.name::text,coalesce(array_agg(t.name::text) FILTER(WHERE t.kind='category'),'{}'),coalesce(array_agg(t.name::text) FILTER(WHERE t.kind<>'category'),'{}')
  FROM "Pin" p LEFT JOIN "Company" c ON c.id=p."companyId" LEFT JOIN "PinTag" t ON t."pinId"=p.id WHERE p."utcDeletedDateTime" IS NULL AND ($1::int[] IS NULL OR p.id=ANY($1)) GROUP BY p.id,c.name ORDER BY p.id"#;
 pub(super) async fn inventory(
@@ -26,9 +26,11 @@ pub(super) async fn inventory(
     age: Option<i32>,
     only: Option<&str>,
     avoid: &[&str],
+    store: &str,
+    products: bool,
 ) -> Result<Vec<Ad>, Error> {
     Ok(tx
-        .query(POOL, &[&age, &only, &avoid])
+        .query(POOL, &[&age, &only, &avoid, &store, &products])
         .await?
         .into_iter()
         .filter_map(|r| Ad::new(r.get(0)))

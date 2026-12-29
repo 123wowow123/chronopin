@@ -591,6 +591,34 @@ async fn account_and_watch_cycle() {
             .status(),
         200
     );
+    let inbox = current["id"].as_i64().unwrap() as i32;
+    db.execute(r#"INSERT INTO "Notification" ("userId","actorId",type) SELECT $1,991001,'follow' FROM generate_series(1,105)"#,&[&inbox]).await.unwrap();
+    let third = profile(
+        Method::GET,
+        "/api/notifications?type=follow&offset=100&limit=50",
+    )
+    .send()
+    .await
+    .unwrap()
+    .json::<Value>()
+    .await
+    .unwrap();
+    assert_eq!(third["notifications"].as_array().unwrap().len(), 5);
+    let rendered = profile(Method::GET, "/notifications?offset=100")
+        .send()
+        .await
+        .unwrap()
+        .text()
+        .await
+        .unwrap();
+    assert!(rendered.contains("offset=50") && !rendered.contains("offset=150"));
+    assert_eq!(rendered.matches("class=\"notice\"").count(), 5);
+    db.execute(
+        r#"DELETE FROM "Notification" WHERE "userId"=$1 AND "actorId"=991001 AND type='follow'"#,
+        &[&inbox],
+    )
+    .await
+    .unwrap();
     for path in [
         "/api/notifications",
         "/api/notifications?type=trade",

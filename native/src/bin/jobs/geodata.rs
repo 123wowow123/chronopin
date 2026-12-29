@@ -3,6 +3,13 @@ use super::*;
 use std::collections::BTreeSet;
 #[path = "geodata/boundary.rs"]
 mod boundary;
+#[path = "geodata/cache.rs"]
+mod cache;
+#[path = "geodata/catalog.rs"]
+mod catalog;
+pub(super) async fn fetch_catalog(root: &Path, cmd: &str, args: &[String]) -> Result<()> {
+    cache::run(root, cmd, args).await
+}
 #[path = "geodata/events.rs"]
 mod events;
 #[path = "geodata/research.rs"]

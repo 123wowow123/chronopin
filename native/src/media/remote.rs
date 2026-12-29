@@ -105,7 +105,12 @@ pub(super) fn public(ip: IpAddr) -> bool {
 pub(crate) async fn bounded(url: Url, limit: usize) -> Result<(Url, Vec<u8>)> {
     bounded_with_timeout(url, limit, Duration::from_secs(12), Duration::from_secs(20)).await
 }
-pub(crate) async fn bounded_with_timeout(url: Url, limit: usize, per_request:Duration, total:Duration) -> Result<(Url, Vec<u8>)> {
+pub(crate) async fn bounded_with_timeout(
+    url: Url,
+    limit: usize,
+    per_request: Duration,
+    total: Duration,
+) -> Result<(Url, Vec<u8>)> {
     tokio::time::timeout(total, fetch(url, limit, per_request))
         .await
         .map_err(|_| S::GATEWAY_TIMEOUT)?

@@ -22,3 +22,19 @@ The data imports below preview by rolling back their transaction unless you pass
 | `jobs:restore-credits`, `jobs:restore-series` | Pass `--file FILE --ids 1,2` with archived pins. Recovers dropped credit bullets or matching Nintendo series catalog entries. |
 
 The integration script `native/jobs/test-entertainment.sh` uses a private PostGIS instance. It includes product replay, rubric evidence, preservation of credits and sentiment, model panels, sales, hardware, nightly prices, photo storage, and invalid-input rollback.
+
+## Photo review
+
+These commands operate on files without a database connection.
+
+1. Run `jobs products:picture-gather --file candidates.json --input DIR` with an existing working directory. The input is an object keyed by competitor. Supply a name and an ordered candidates array with HTTPS image, page and title fields. Alternatively supply a relative file, source and page for a local photo. The tool uses at most the first ten supplied candidates for each missing file. It writes found.json and upload.json in DIR. Keep a separate copy of edits to those generated files.
+2. Run `jobs products:picture-sheets --input DIR` to draw up to 30 labeled tiles per JPEG. Add `--only keys.json` with an array of keys for a partial redraw. Numbers refer to sheets/index.json and remain stable across redraws. Set whole to true in the manifest to avoid cropping text. The Rust image encoder and lettering differ from Sharp and Helvetica.
+3. Check every crop and source credit. Remove rejected rows from upload.json before passing it to `products:picture-upload`. The image is stored as a 320 × 216 WebP. The gather step expects existing leads. It does not recreate the original search ranking service.
+
+## Evidence and snapshot jobs
+
+- `jobs products:review-dates --audit audit.json --output evidence.json` reads the undated rows from the review audit. It checks metadata and article or review JSON-LD, normalizes quoted text, and records conflicts. A date in the URL or a modification date is insufficient. This is a research report. It does not change reviews or certify publication dates.
+- `jobs earnings:annual --out annual.json` reads the local earnings catalog, retains manual entries and looks up eligible companies through Wikipedia and Wikidata. It requires at least three usable years in the current reporting currency. Network failures stop generation. Inspect changes before replacing src/server/data/earningsAnnual.json.
+- `jobs models:perf-tiles --file telemetry.json` validates a pinId and tables using the API rules. On apply, it preserves existing charts and replaces the tables. The historical example is in native/src/bin/jobs/imports/telemetry.json. Verify its pin ID in the target database.
+- `jobs industry:ornn-row --out plan.json` selects exactly one rental price record. The plan omits other forecasts and BTOS data. Remote publication uses the same options as industry:forecasts:prod and requires explicit apply.
+- `jobs markets:contenders --batch eurovision|jayz|spotify` previews archived November 2026 odds, music previews and credits. Use `--pin ID` to remap a pin, which must have the exact market URL. Linked candidates and newer odds are protected. Add `--input DIR --dir STORE --public-url URL` for licensed photos with the names in contests.json. Missing source images are not included. Candidate replacement and photo attachment require explicit apply. A database rollback cannot remove files already saved to storage.

@@ -42,7 +42,7 @@ Pin views and impressions use the signed-in ID or an HTTP-only random visitor co
 
 ## Remaining differences
 
-Category pages share cards and filters. Some specialized analytics, map drawing, rich text editing, notification history, ad targeting and localization remain narrower than the original UI. The ad selector prioritizes sponsored campaigns and fills remaining slots from US programs and products. It lacks the original international storefront selection, full holiday ranking, external live product previews and automated ad translation scheduling. External delivery of email, remote image storage, OAuth providers, tile servers and payment services requires separate deployment testing. The page tests never charge a payment method.
+Category pages share cards and filters. Some specialized analytics, map drawing, rich text editing, notification presentation, ad targeting and localization remain narrower than the original UI. The ad selector prioritizes sponsored campaigns and fills remaining slots from US programs and products. It lacks the original international storefront selection, full holiday ranking, external live product previews and automated ad translation scheduling. External delivery of email, remote image storage, OAuth providers, tile servers and payment services requires separate deployment testing. The page tests never charge a payment method.
 
 ## Local verification
 

@@ -27,6 +27,12 @@ The optional `title` identifies a different Wikipedia page or provider name. Use
 - `{"label":"Album","artist":"Artist"}` checks the album and artist against a saved iTunes response supplied with `--provider FILE`.
 - Supply `label`, `imageSource`, `authorName` and `authorUrl` for an independently researched candidate. Source and credit links must use HTTPS.
 
-A provider file disables live Wikipedia lookup. Supply a separate wiki response if needed. The command never fetches image bytes. Place authorized copies in the input directory under the suggested filenames and review the manifest. Preview with `markets:outcome-photos --file plan.json --input DIR --public-url HTTPS_URL`. Add `--dir STORE --apply` for a local import. These commands consolidate the archived market scripts' recurring workflows. Session-specific substitutions, image download retries, automatic approvals and production publishing are excluded.
+A provider file disables live Wikipedia lookup. Supply a separate wiki response if needed. The command never fetches image bytes. Place authorized copies in the input directory under the suggested filenames and review the manifest. Preview with `markets:outcome-photos --file plan.json --input DIR --public-url HTTPS_URL`. Add `--dir STORE --apply` for a local import. The importer preserves a supplied HTTPS imageSource for attribution. Re-uploading the same picture without a source keeps the existing attribution. These commands consolidate the archived market scripts' recurring workflows. Session-specific substitutions, image download retries, automatic approvals and production publishing are excluded.
 
 Public and full seed exports include outcome photo rows, forecasts and market impact assessments. Back up the corresponding image files separately.
+
+## Mirror reviewed photos
+
+`jobs markets:mirror-photos --ids 123,456 --input LOCAL_THUMB_DIR --public-url https://img.example.org/thumb --cache saved-pins.json --out plan.json` checks local JPEGs and produces a plan. Use the existing publishing cache format with a pins object mapping each source URL to an array containing exactly one remote id. Each request carries at most 30 photos.
+
+For publication replace the cache with `--base URL --token-file FILE` and pass `--apply`. The configured object store receives the files under their existing names. The job reads them back and checks the bytes before sending the rows. Use the same public thumbnail prefix configured on the receiving server. A failure may leave files or earlier batches in the destination. No cloud account keys are looked up automatically. The original ad hoc batches that relied on private scratchpad files still require reviewed source media.

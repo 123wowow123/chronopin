@@ -54,7 +54,7 @@ fn lang(q: &Params) -> &str {
         .filter(|s| s.len() == 2 && s.bytes().all(|b| b.is_ascii_lowercase()))
         .unwrap_or("en")
 }
-fn language_country(header: &str) -> Option<String> {
+pub(crate) fn language_country(header: &str) -> Option<String> {
     header.split(',').find_map(|item| {
         let (base, rest) = item.trim().split_once(['-', '_'])?;
         let country = rest.get(0..2)?;
@@ -95,7 +95,7 @@ pub(crate) fn client_ip(peer: IpAddr, h: &HeaderMap, trusted: &[IpAddr]) -> IpAd
     }
     current
 }
-async fn geo_code(ip: IpAddr) -> Option<String> {
+pub(crate) async fn geo_code(ip: IpAddr) -> Option<String> {
     static READER: tokio::sync::OnceCell<Option<maxminddb::Reader<Vec<u8>>>> =
         tokio::sync::OnceCell::const_new();
     let reader = READER

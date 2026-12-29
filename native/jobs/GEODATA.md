@@ -1,6 +1,6 @@
 # Geodata jobs
 
-Run the Rust `jobs` binary from the checkout root with `DATABASE_URL` set to the deployment being managed. `CHRONOPIN_ROOT` overrides the checkout location. Commands on this page preview changes by default. Use `--out path.json` to capture the preview and `--apply` to write. The aliases `--dry` and `--dry-run` reject `--apply`. With `CHRONOPIN_OFFLINE=1`, use saved inputs. Offline mode blocks network traffic. Database writes are still possible with `--apply`.
+Run the Rust `jobs` binary from the checkout root with `DATABASE_URL` set to the deployment being managed. Boundary fetch commands work without a database. `CHRONOPIN_ROOT` overrides the checkout location. Commands on this page preview changes by default. Use `--out path.json` to capture the preview and `--apply` to write. The aliases `--dry` and `--dry-run` reject `--apply`. With `CHRONOPIN_OFFLINE=1`, use saved inputs. Offline mode blocks network traffic. Database writes are still possible with `--apply`.
 
 ## Courses, circuits and utility lines
 
@@ -11,6 +11,27 @@ Run the Rust `jobs` binary from the checkout root with `DATABASE_URL` set to the
 - `jobs routes:prod --out routes.json` exports route shapes with local pin IDs and source URLs. Sending requires `--apply --base HTTPS_ORIGIN` with `CHRONOPIN_ADMIN_TOKEN` or `--token-file FILE`. The transfer matches active pins by exact source URL and skips missing or ambiguous matches. It uploads batches of 25 shapes and reports omissions. A transfer can partially succeed.
 
 Course and OSM route jobs replace the full shape. OSM utility lines and reviewed boundaries replace features of their own kind and preserve other features. Local shape writes run in a transaction and store original shapes under `.scrape/geodata/before-*.json` before commit. Preview files contain incoming features before merging.
+
+## Agency download cache
+
+`jobs boundaries:fetch --group NAME` previews the exact URLs and cache status of the reviewed sources. Each group also has a direct alias, such as `jobs boundaries:fetch-spain`. This download stage runs before database initialization. A preview never contacts a provider. The inventory is version-specific. A provider changing the expected count triggers a new review.
+
+| Group | Files | Reviewed inputs |
+| --- | ---: | --- |
+| `angola` | 4 | World Bank 21-province snapshot, the separate historical 18-province geoBoundaries map and two metadata files |
+| `ballot-jurisdictions` | 8 | TIGERweb state, place and county queries with the original detail levels, three Statistics Canada cities, 2024 Census states archive and Bosnia and Herzegovina overview |
+| `large2` | 5 | Taiwan city and village ZIPs, CEC district descriptions, Peru's 196 provinces and Australia’s NIAFED layer |
+| `large4` | 4 | US Electoral College state and district datasets and five Bay Area counties |
+| `spain` | 85 | IGN municipality index, INE workbook and 83 IGN pages. A full run verifies 8,213 distinct IDs and checks membership against the index. |
+| `us-redraws` | 6 | Census 119th and 120th Congress snapshots with 435 unique districts each and four official state downloads. Uses `scripts/boundaries/us-redraw-sources-2026-10-25.json` or `--catalog FILE`. Confirm current plan status before use. |
+
+- `--out FILE` saves an inventory with file names, source URLs, expected feature counts, missing-file count and SHA-256 digests of available files. Without it, records print to standard output.
+- `--only FILE,FILE` restricts the selection to exact cache basenames. Subsets omit the whole-inventory check for Spain.
+- `--fixtures DIR` reads the named source files from disk and never uses the network. Missing fixtures fail explicitly. For instance, `jobs boundaries:fetch-large2 --only taiwan-districts.csv --fixtures .scrape/review` validates a saved CEC table.
+- `--apply` caches validated fixture bytes or downloads missing files via HTTPS. The default cache is `.scrape/boundaries`. `--dir DIR` selects another cache. Existing snapshots are revalidated and retained. Use a fresh directory when refreshing data. The process can resume after a failed download. Each file is limited to 256 MiB.
+- `CHRONOPIN_OFFLINE=1` blocks remote reads. No download stage writes to the database or publishes any pins.
+
+The checkout supplies the source recipes, including dated state metadata. It omits large raw agency files. The Rust tests use synthetic fixtures to check source URLs, geometry types, counts, ID membership, CSV columns, archive structure, workbook detection, cache preservation and duplicate Spanish municipality IDs. These checks do not establish whether a live source has changed since review. The existing Python preparation scripts under `scripts/boundaries` still handle GIS reprojection, polygon operations and statutory crosswalks. Run the relevant preparation before importing the results.
 
 ## Reviewed boundaries
 

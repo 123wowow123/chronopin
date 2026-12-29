@@ -12,12 +12,12 @@ scripts/astronomy/eclipses.ts	package command	astronomy:eclipses
 scripts/benchmark/browser.mjs	benchmark	legacy browser benchmark omitted
 scripts/benchmark/cache.mjs	benchmark	../bench/README.md
 scripts/benchmark/timeline.mjs	benchmark	../bench/README.md
-scripts/boundaries/fetch-angola.mjs	source preparation	GEODATA.md
-scripts/boundaries/fetch-ballot-jurisdictions.mjs	source preparation	GEODATA.md
-scripts/boundaries/fetch-large2.mjs	source preparation	GEODATA.md
-scripts/boundaries/fetch-large4.mjs	source preparation	GEODATA.md
-scripts/boundaries/fetch-spain.mjs	source preparation	GEODATA.md
-scripts/boundaries/fetch-us-redraws.mjs	source preparation	GEODATA.md
+scripts/boundaries/fetch-angola.mjs	source preparation	boundaries:fetch --group angola
+scripts/boundaries/fetch-ballot-jurisdictions.mjs	source preparation	boundaries:fetch --group ballot-jurisdictions
+scripts/boundaries/fetch-large2.mjs	source preparation	boundaries:fetch --group large2
+scripts/boundaries/fetch-large4.mjs	source preparation	boundaries:fetch --group large4
+scripts/boundaries/fetch-spain.mjs	source preparation	boundaries:fetch --group spain
+scripts/boundaries/fetch-us-redraws.mjs	source preparation	boundaries:fetch --group us-redraws
 scripts/boundaries/import-centres.mjs	related command	boundaries:centres
 scripts/boundaries/import.ts	related command	boundaries:import
 scripts/boundaries/publish-research-wikis.mjs	related command	boundaries:research-wikis

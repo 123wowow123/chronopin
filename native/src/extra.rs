@@ -80,7 +80,7 @@ pub(crate) use thread::welcome_thread;
 mod transcript;
 mod valuation;
 mod weather;
-pub(crate) use weather::client_ip;
+pub(crate) use weather::{client_ip,geo_code,language_country};
 mod wiki;
 pub(crate) use wiki::preference::rebuild as rebuild_user_wiki;
 pub fn routes() -> Router<App> {

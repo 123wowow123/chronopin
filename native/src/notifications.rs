@@ -43,6 +43,7 @@ pub(crate) async fn entries(
     tz: &str,
     kind: Option<&str>,
     n: i64,
+    offset: i64,
 ) -> Result<Value, StatusCode> {
     let tz = zone(tz);
     let n = if n == 0 {
@@ -57,7 +58,7 @@ pub(crate) async fn entries(
     let rows = c
         .query(
             include_str!("../sql/notifications.sql"),
-            &[&id, &tz, &n, &kind],
+            &[&id, &tz, &n, &kind, &offset.clamp(0, 1_000_000)],
         )
         .await
         .map_err(db_error)?;
@@ -87,6 +88,7 @@ async fn list(
         &cookie(&h, "tz").unwrap_or_default(),
         q.get("type").map(String::as_str),
         q.get("limit").and_then(|x| x.parse().ok()).unwrap_or(30),
+        q.get("offset").and_then(|x| x.parse().ok()).unwrap_or(0),
     )
     .await?;
     Ok(([("cache-control", "private, no-store")], Json(body)).into_response())
