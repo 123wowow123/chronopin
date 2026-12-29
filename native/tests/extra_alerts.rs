@@ -4,6 +4,36 @@ use base64::{Engine, engine::general_purpose::STANDARD};
 use reqwest::{Client, Method};
 use serde_json::{Value, json};
 
+// Keep split UTF-8 and multiple SSE events per HTTP chunk intact.
+struct Events(reqwest::Response, Vec<u8>);
+impl Events {
+    async fn next(&mut self, kind: &str) -> Value {
+        tokio::time::timeout(std::time::Duration::from_secs(10), async {
+            loop {
+                if let Some(end) = self.1.windows(2).position(|w| w == b"\n\n") {
+                    let frame = String::from_utf8(self.1.drain(..end + 2).collect()).unwrap();
+                    if frame.lines().any(|line| {
+                        line.strip_prefix("event:")
+                            .is_some_and(|s| s.trim() == kind)
+                    }) {
+                        let data = frame
+                            .lines()
+                            .find_map(|line| line.strip_prefix("data:"))
+                            .unwrap();
+                        return serde_json::from_str(data).unwrap();
+                    }
+                } else {
+                    let chunk = self.0.chunk().await.unwrap().expect("unexpected SSE end");
+                    self.1.extend_from_slice(&chunk);
+                    assert!(self.1.len() <= 4 * 1024 * 1024);
+                }
+            }
+        })
+        .await
+        .unwrap_or_else(|_| panic!("missing {kind} event"))
+    }
+}
+
 #[tokio::test]
 #[ignore = "requires the disposable PostGIS test stack"]
 async fn alert_cycle() {
@@ -310,6 +340,49 @@ async fn alert_cycle() {
     );
     db.batch_execute(r#"INSERT INTO "Pin"(id,"userId",title,"utcStartDateTime","companyId") VALUES(995003,995001,'Claude Opus 4.5','2026-12-02',995001),(995004,995001,'Claude Opus 4.6','2026-12-03',995001)"#).await.unwrap();
     db.batch_execute(r#"INSERT INTO "ThreadWatch"("userId","pinId") VALUES(995001,995003),(995002,995003) ON CONFLICT DO NOTHING;"#).await.unwrap();
+    let stream = request(1, Method::GET, "live")
+        .header("accept-encoding", "identity")
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(stream.status(), 200);
+    let mut events = Events(stream, vec![]);
+    assert!(events.next("hello").await["id"].is_string());
+    // The initial private count proves the recipient has subscribed before sending.
+    assert_eq!(events.next("messages").await["unreadCount"], 0);
+    let sent = request(0, Method::POST, "messages/995002")
+        .json(&json!({"body":"fixture message"}))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(sent.status(), 201);
+    let mid = sent.json::<Value>().await.unwrap()["message"]["id"]
+        .as_i64()
+        .unwrap();
+    let msg = events.next("dm").await;
+    assert_eq!(msg["kind"], "message");
+    assert_eq!(msg["with"]["id"], 995001);
+    assert_eq!(msg["message"]["body"], "fixture message");
+    assert_eq!(events.next("messages").await["unreadCount"], 1);
+    let read = request(1, Method::POST, "messages/995001/read")
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(read.status(), 204);
+    let receipt = events.next("dm").await;
+    assert_eq!(receipt["kind"], "read");
+    assert_eq!(receipt["messageId"], mid);
+    assert_eq!(receipt["userId"], 995002);
+    assert_eq!(events.next("messages").await["unreadCount"], 0);
+    let unsent = request(0, Method::DELETE, &format!("messages/995002/{mid}"))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(unsent.status(), 200);
+    let update = events.next("dm").await;
+    assert_eq!(update["kind"], "update");
+    assert_eq!(update["message"]["body"], "");
+    assert_eq!(update["message"]["unsent"], true);
     let thread = "pins/995004/thread-suggestion";
     assert_eq!(
         request(1, Method::GET, thread)
@@ -336,6 +409,11 @@ async fn alert_cycle() {
             status
         );
     }
+    let alert = events.next("alert").await;
+    assert_eq!(alert["type"], "thread");
+    assert_eq!(alert["pinId"], 995004);
+    assert!(alert.get("userId").is_none());
+    drop(events);
     let post=request(0,Method::POST,"pins").json(&json!({"title":"Thread welcome test","parentId":995003,"utcStartDateTime":"2027-12-03T00:00:00Z","sourceUrl":"https://example.invalid/new-thread-reply"})).send().await.unwrap();
     assert_eq!(post.status(), 201);
     let posted_id = post.json::<Value>().await.unwrap()["id"].as_i64().unwrap() as i32;

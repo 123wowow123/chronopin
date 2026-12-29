@@ -5,6 +5,9 @@ use std::sync::LazyLock;
 pub(super) fn routes() -> Router<App> {
     Router::new()
         .route("/llms.txt", get(index))
+        .route("/sitemap.xml", get(sitemap::document))
+        .route("/robots.txt", get(robots))
+        .route("/manifest.webmanifest", get(manifest))
         .route("/sitemap-restaurants.xml", get(sitemap))
         .route("/pin-not-found", get(missing))
 }
@@ -176,5 +179,198 @@ mod tests {
     fn strips_markdown_and_markup() {
         assert_eq!(plain("A [new] <b>pin</b>\n&amp; C", 100), "A new pin & C");
         assert_eq!(plain("東京発", 2), "東京");
+    }
+}
+
+const BULK_AGENTS: &[&str] = &[
+    "GPTBot",
+    "ChatGPT-User",
+    "OAI-SearchBot",
+    "ClaudeBot",
+    "Claude-User",
+    "Claude-SearchBot",
+    "anthropic-ai",
+    "PerplexityBot",
+    "Perplexity-User",
+    "Google-Extended",
+    "Applebot-Extended",
+    "CCBot",
+    "Bytespider",
+    "Meta-ExternalAgent",
+    "Amazonbot",
+    "cohere-ai",
+    "Diffbot",
+    "YouBot",
+    "MistralAI-User",
+    "DuckAssistBot",
+    "Timpibot",
+    "ExaSearchBot",
+    "ExaBot",
+    "KeenableBot",
+    "Keenable-User",
+    "Reflectionbot",
+    "ElevenlabsCrawler",
+    "KweluxBot",
+    "AhrefsBot",
+    "SemrushBot",
+    "MJ12bot",
+    "DotBot",
+    "DataForSeoBot",
+    "Screaming Frog",
+    "ShapBot",
+    "AionBot",
+];
+fn crawler_rules(origin: &str) -> String {
+    let mut restrictions = String::new();
+    for path in [
+        "/*?_rsc=", "/*&_rsc=", "/api/", "/auth/", "/upload/", "/logout",
+    ] {
+        let _ = writeln!(restrictions, "Disallow: {path}");
+    }
+    for &(lang, _) in locale::LANGUAGES {
+        let prefix = if lang == "en" {
+            String::new()
+        } else {
+            format!("/{lang}")
+        };
+        for path in [
+            "/admin",
+            "/settings",
+            "/preferences",
+            "/profile",
+            "/following",
+            "/notifications",
+            "/create",
+            "/update/",
+            "/respond/",
+            "/login",
+            "/signup",
+            "/messages",
+            "/listings",
+        ] {
+            let _ = writeln!(restrictions, "Disallow: {prefix}{path}");
+        }
+    }
+    let mut out = format!("User-agent: *\nAllow: /\n{restrictions}\n");
+    for agent in BULK_AGENTS {
+        let _ = writeln!(out, "User-agent: {agent}");
+    }
+    let _ = write!(
+        out,
+        "Disallow: /\n\nUser-agent: Applebot\nAllow: /\n{restrictions}Crawl-delay: 2\n\nHost: {origin}\nSitemap: {origin}/sitemap.xml\nSitemap: {origin}/sitemap-restaurants.xml\n"
+    );
+    out
+}
+async fn robots(State(app): State<App>) -> Response {
+    (
+        [(header::CACHE_CONTROL, "public, max-age=3600")],
+        crawler_rules(&app.origin),
+    )
+        .into_response()
+}
+async fn manifest() -> Response {
+    let value = json!({"id":"/","name":"Chronopin","short_name":"Chronopin",
+    "description":"Discover and track upcoming release dates, events, and other important dates.",
+    "start_url":"/","scope":"/","display":"standalone","background_color":"#111111","theme_color":"#13161b",
+    "categories":["news","lifestyle","utilities"],"icons":[
+       {"src":"/icons/icon-192.png","sizes":"192x192","type":"image/png","purpose":"any"},
+       {"src":"/icons/icon-512.png","sizes":"512x512","type":"image/png","purpose":"any"},
+       {"src":"/icons/icon-maskable-512.png","sizes":"512x512","type":"image/png","purpose":"maskable"}
+    ]});
+    (
+        [
+            (
+                header::CONTENT_TYPE,
+                "application/manifest+json; charset=utf-8",
+            ),
+            (header::CACHE_CONTROL, "public, max-age=3600"),
+        ],
+        value.to_string(),
+    )
+        .into_response()
+}
+
+static ORIGIN: LazyLock<String> = LazyLock::new(|| {
+    let base = std::env::var("SITE_URL").unwrap_or_else(|_| {
+        format!(
+            "http://{}",
+            std::env::var("BIND").unwrap_or_else(|_| "127.0.0.1:3080".into())
+        )
+    });
+    Url::parse(&base)
+        .ok()
+        .filter(|u| matches!(u.scheme(), "http" | "https"))
+        .map(|u| u.origin().ascii_serialization())
+        .unwrap_or_default()
+});
+pub(super) fn social(escaped_title: &str, pin: Option<(&Value, &str, &sitemap::Policy)>) -> String {
+    let origin = esc(&ORIGIN);
+    let mut html = String::from(
+        r##"<link rel="manifest" href="/manifest.webmanifest"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><meta name="theme-color" content="#13161b"><meta property="og:site_name" content="Chronopin"><meta name="twitter:card" content="summary_large_image">"##,
+    );
+    let (kind, image) = if let Some((pin, canonical, policy)) = pin {
+        if !policy.index
+            || locale::current().is_some_and(|v| v != "en" && !policy.languages.contains(&v))
+        {
+            html.push_str(r#"<meta name="robots" content="noindex, follow">"#);
+        } else {
+            sitemap::alternates(
+                &mut html,
+                &origin,
+                &esc(canonical),
+                &policy.languages,
+                false,
+            );
+        }
+        let lang = locale::current()
+            .filter(|v| *v != "en")
+            .map(|v| format!("/{v}"))
+            .unwrap_or_default();
+        let url = format!("{origin}{lang}{}", esc(canonical));
+        let _ = write!(
+            html,
+            r#"<meta property="og:url" content="{url}"><link rel="canonical" href="{url}">"#
+        );
+        let text = plain(field(pin, "description"), 180);
+        if !text.is_empty() {
+            let text = esc(&text);
+            let _ = write!(
+                html,
+                r#"<meta name="description" content="{text}"><meta property="og:description" content="{text}">"#
+            );
+        }
+        ("article", format!("/og/pin/{}", id(pin)))
+    } else {
+        ("website", "/og/site".into())
+    };
+    let _ = write!(
+        html,
+        r#"<meta property="og:type" content="{kind}"><meta property="og:title" content="{escaped_title}"><meta property="og:image" content="{origin}{image}"><meta name="twitter:image" content="{origin}{image}">"#
+    );
+    html
+}
+#[cfg(test)]
+mod discovery_tests {
+    use super::*;
+    #[test]
+    fn robots_excludes_accounts_and_bulk_agents() {
+        let body = crawler_rules("https://example.invalid");
+        assert_eq!(body.matches("Disallow: /ja/profile\n").count(), 2);
+        assert!(body.contains("User-agent: GPTBot\n"));
+        assert!(body.contains("User-agent: Applebot\nAllow: /"));
+        assert_eq!(body.matches("Sitemap: https://example.invalid/").count(), 2);
+    }
+    #[test]
+    fn pin_head_escapes_injected_html() {
+        let pin = json!({"id":12,"description":"A &#34;great&#34; <em>new</em> pin"});
+        let signals = json!({"chars":899,"sources":3});
+        let tags = social(
+            "Safe",
+            Some((&pin, "/pin/12/safe", &sitemap::pin_policy(&signals, &pin))),
+        );
+        assert!(tags.contains("noindex, follow"));
+        assert!(tags.contains("/og/pin/12"));
+        assert!(tags.contains("&quot;great&quot; new pin"));
+        assert!(!tags.contains("<em>"));
     }
 }

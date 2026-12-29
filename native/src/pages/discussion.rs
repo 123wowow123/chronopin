@@ -15,7 +15,13 @@ static SQL: LazyLock<String> = LazyLock::new(|| {
         (SELECT json_agg(c) FROM ({comments}) c),
         (SELECT json_agg(p) FROM ({PHOTOS}) p),
         (SELECT json_agg(r) FROM ({reviews}) r),
-        EXISTS(SELECT FROM "User" WHERE id=$2 AND role='admin' AND "utcDeletedDateTime" IS NULL)"#
+        EXISTS(SELECT FROM "User" WHERE id=$2 AND role='admin' AND "utcDeletedDateTime" IS NULL),
+        jsonb_build_object(
+          'hide',(SELECT value->'enabled' FROM "AppSetting" WHERE key='hideThinPins'),
+          'config',(SELECT value FROM "AppSetting" WHERE key='multilingual'),
+          'chars',(SELECT "textLength" FROM "PinSearchQuality" WHERE "pinId"=$1),
+          'sources',(SELECT "sourceCount" FROM "PinSearchQuality" WHERE "pinId"=$1),
+          'translations',ARRAY(SELECT locale::text FROM "PinTranslation" WHERE "pinId"=$1 AND btrim(title)<>''))"#
     )
 });
 
@@ -213,7 +219,7 @@ fn reviews(pin: i32, viewer: i32, rows: &Value) -> String {
     html.push_str("</section>");
     html
 }
-pub(super) async fn load(app: &App, pin: i32, viewer: i32) -> Result<(bool, String)> {
+pub(super) async fn load(app: &App, pin: i32, viewer: i32) -> Result<(bool, String, Value)> {
     let db = app.pool.get().await.map_err(db_error)?;
     let stmt = db.prepare_cached(SQL.as_str()).await.map_err(db_error)?;
     let row = db
@@ -230,7 +236,7 @@ pub(super) async fn load(app: &App, pin: i32, viewer: i32) -> Result<(bool, Stri
         html.push_str(r#"<script defer src="/assets/forms.js"></script>"#);
     }
     html.push_str("</div>");
-    Ok((admin, html))
+    Ok((admin, html, data(4)))
 }
 
 #[cfg(test)]

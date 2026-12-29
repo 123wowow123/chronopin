@@ -43,6 +43,7 @@ mod profile;
 mod publisher;
 mod restaurant_admin;
 mod signin;
+mod sitemap;
 mod sky;
 mod source_wiki;
 mod special;
@@ -252,11 +253,20 @@ fn day(p: &Value, tz: Tz) -> Option<NaiveDate> {
     })
 }
 fn doc(title: &str, query: &str, body: &str) -> Html<String> {
+    rendered(title, query, body, None)
+}
+fn rendered(
+    title: &str,
+    query: &str,
+    body: &str,
+    pin: Option<(&Value, &str, &sitemap::Policy)>,
+) -> Html<String> {
     let (title, query) = (locale::title(title), esc(query));
+    let social = metadata::social(&title, pin);
     let languages = locale::selector();
     let year = Utc::now().format("%Y").to_string();
     locale::render(format!(
-        r##"<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{title} · Chronopin</title><link rel="icon" href="/assets/logo.svg"><link rel="stylesheet" href="/assets/chronopin.css"><script defer src="/assets/timeline.js"></script></head><body>
+        r##"<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{title} · Chronopin</title>{social}<link rel="icon" href="/assets/logo.svg"><link rel="stylesheet" href="/assets/chronopin.css"><script defer src="/assets/timeline.js"></script></head><body>
 <a class="skip" href="#content">Skip to content</a>
 <header data-navbar><a href="/" class="brand" aria-label="Chronopin"><img width="31" height="31" src="/assets/logo.svg" alt=""><b>Chronopin</b></a>
 <form action="/search" role="search"><input name="q" type="search" maxlength="500" placeholder="Search" aria-label="Search pins" value="{query}"><button aria-label="Search"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="M15 15l6 6"/></svg></button></form>
@@ -682,7 +692,7 @@ async fn pin(
     if canonical != format!("/pin/{n}/{s}").trim_end_matches('/') {
         return Ok(Redirect::permanent(&canonical).into_response());
     }
-    let ((admin, discussion), controls, directory) = tokio::try_join!(
+    let ((admin, discussion, signals), controls, directory) = tokio::try_join!(
         discussion::load(&app, n, viewer),
         connections::pin_controls(&app, viewer, &p),
         hub::directory(&app, n)
@@ -694,13 +704,14 @@ async fn pin(
             let _ = write!(links, r#"<a href="/update/{n}">Edit</a>"#);
         }
     }
-    Ok(doc(
+    Ok(rendered(
         field(&p, "title"),
         "",
         &format!(
             r#"<div class="detail"><nav><a href="/?pin={n}">← Timeline</a>{links}</nav>{}{controls}{directory}<div data-placement="pin-strip" data-pin="{n}"></div>{discussion}</div>"#,
             card(&p, zone(&headers), true),
         ),
+        Some((&p,&canonical,&sitemap::pin_policy(&signals,&p))),
     )
     .into_response())
 }

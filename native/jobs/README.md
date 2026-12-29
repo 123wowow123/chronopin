@@ -1,6 +1,6 @@
 # Native jobs CLI
 
-From the repository root, build the Rust executable and set the database explicitly. The CLI reads the environment without loading .env files. Only use it on a trusted local network. Its PostgreSQL client uses NoTls. Most commands require DATABASE_URL, including search commands that read a seed file. Help, `restaurants:specials`, activity photo jobs, `images:prepared`, `favicon:build`, `on-this-day:build`, specialty day tools, `okf:lint --dir` and `wiki:prod` run without a database connection.
+From the repository root, build the Rust executable and set the database explicitly. The CLI reads the environment without loading .env files. Only use it on a trusted local network. Its PostgreSQL client uses NoTls. Most commands require DATABASE_URL, including search commands that read a seed file. Help, `warm`, `restaurants:specials`, activity photo jobs, `images:prepared`, `favicon:build`, `on-this-day:build`, specialty day tools, `okf:lint --dir` and `wiki:prod` run without a database connection.
 
 ```sh
 cargo build --locked --release --manifest-path native/Cargo.toml --bin jobs
@@ -232,3 +232,21 @@ See [media and commerce](ENTERTAINMENT.md) for additional provider and file impo
 See [research and automated imports](RESEARCH.md) for model, market, series and trend jobs.
 
 Local daily drivers also expose `person_campaigns_update` and `person_trades_update`. The first refreshes the current and previous FEC cycles starting three days after a quarterly deadline and records success in the same transaction. Set CHRONOPIN_FEC_DIR to load the two cycles offline. Missing files and empty matches leave the quarter open for retry. The second reads the operator-selected Senate export from CHRONOPIN_SENATE_FILE. It excludes House and executive reports. Neither daily tool sends notifications or publishes to another server.
+
+## Cache warm-up and transfers
+
+- `warm --base URL [--dry-run]` accepts an explicit HTTPS origin or HTTP loopback. Preview prints all 16 paths without connecting. A run checks readiness, then requests the tag counts, search pages, sitemaps and robots file one at a time. It waits half a second between paths and retries non-200 responses three times. Redirects are disabled. A failed warm-up exits unsuccessfully.
+- `thumbs:push [--dir SOURCE] (--to TARGET | --azure ACCOUNT) [--apply]` reads Medium thumbnail names, their small copies and user avatars. Use two separate existing directories for an offline transfer. Without `--dir`, the source must be Azurite configured through AZURE_STORAGE_CONNECTION_STRING. An Azure destination uses the account named on the command line, the existing thumb container and CHRONOPIN_THUMB_TARGET_KEY. Preview checks for missing objects. Applying creates only absent names, verifies bytes after each write and uses immutable caching on Azure. Absent source files are counted. Partial uploads can be resumed. Live storage transfers were not tested.
+
+### Private PostgreSQL archives
+
+Run from the repository root with a trusted PostgreSQL installation on loopback, the PostgreSQL client utilities on PATH and a database user with permission to create databases and extensions. Set DATABASE_URL to the intended local database with an explicit user. Both commands require its database name again as `--target`. System databases, host overrides and production environments are refused. Use a private directory **outside the checkout** with Unix file permissions. Archives can contain account details and password hashes. Only restore trusted dumps because PostgreSQL restores can execute SQL.
+
+- `db:dump-local --target NAME --file NEW_DUMP` exports a custom-format archive with pg_dump, creates a new owner-only file and checks its archive list. It never replaces an existing dump.
+- `db:pull-prod --target NAME --file DUMP` validates the supplied archive list. **Adding `--yes` replaces the named local database without keeping a backup.** Stop clients connected to that database first. The job restores into a new scratch database, handles pre-0114 translation functions, applies pending migrations and checks pin and user counts. A transaction renames the databases only when those steps succeed. It then removes the old local database. A failed restore leaves the original database intact. The input archive is retained.
+
+These operations use a supplied archive and explicit storage targets. They do not fetch backups via SSH or Azure, delete older archives or run post-restore synchronization automatically. Run `search:refresh:db`, `backup:data --dir NEW_DIRECTORY` or `thumbs:pull` separately if needed. The disposable test in [test.sh](test.sh) checks both a failed restore and a full round trip with PostgreSQL 17. The server and client processes share a temporary loopback network.
+
+### Deployment scope
+
+The four legacy deployment command names are outside this CLI. The old scripts and Azure guide assume a remotely built image, a pushed Git commit and legacy tools. The image deployment script still calls the old migration command and warms private HTTP addresses. Those procedures have not been validated for the Rust image. Existing deployment authorization and concurrency guards remain in place. No deployment was performed.

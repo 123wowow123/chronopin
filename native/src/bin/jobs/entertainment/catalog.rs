@@ -1,3 +1,5 @@
+#[path = "awards.rs"]
+mod awards;
 use super::*;
 #[path = "scores.rs"]
 mod scores;
@@ -289,9 +291,6 @@ pub(super) async fn run(
             }
         }
     } else {
-        if matches!(cmd, "media:awards") {
-            return Err("Pass --file PATH with sourced findings".into());
-        }
         let categories = match cmd {
             "media:manga-scores" => vec!["Manga", "Comics"],
             "merchants:movies" => vec!["Movie"],
@@ -300,6 +299,11 @@ pub(super) async fn run(
             _ => vec!["Movie", "TV", "Gaming", "Anime"],
         };
         let rows=db.query(r#"SELECT p.id,coalesce(nullif(p."productName",''),p.title),extract(year FROM p."utcStartDateTime")::int,EXISTS(SELECT 1 FROM "PinBaseCache" g WHERE g.id=p.id AND 'Gaming'=ANY(g.categories) AND NOT g.categories::text[] && ARRAY['Anime','Movie','TV']) FROM "Pin" p WHERE p."utcDeletedDateTime" IS NULL AND (cardinality($1::int[])=0 OR p.id=ANY($1)) AND EXISTS(SELECT FROM "PinBaseCache" c WHERE c.id=p.id AND c.categories::text[] && $2::text[]) AND ($3::bool IS FALSE OR p.location IS NULL AND coalesce(p.address,'')='' AND EXISTS(SELECT 1 FROM "Company" c WHERE c.id=p."companyId" AND c."hqLatitude" IS NOT NULL AND c."hqLongitude" IS NOT NULL AND c."hqAddress" IS NOT NULL)) ORDER BY p.id LIMIT $4"#,&[&ids,&categories,&(cmd=="media:studio-locations"),&limit]).await?;
+        let awards = if cmd == "media:awards" && !rows.is_empty() {
+            awards::catalogue().await?
+        } else {
+            vec![]
+        };
         let mut index = scores::Index::default();
         let mut videos = videos::Lookup::default();
         for r in rows {
@@ -311,6 +315,7 @@ pub(super) async fn run(
                 continue;
             }
             let finding = match cmd {
+                "media:awards" => awards::find(&awards, title),
                 "media:score-markets" => index.find(title, year, r.get(3)).await?,
                 "media:twitch" | "media:videos" => {
                     videos.lookup(cmd == "media:twitch", title).await?
@@ -321,7 +326,9 @@ pub(super) async fn run(
                 v["pinId"] = json!(id);
                 data.insert(id, v);
             }
-            tokio::time::sleep(Duration::from_millis(600)).await;
+            if cmd != "media:awards" {
+                tokio::time::sleep(Duration::from_millis(600)).await;
+            }
         }
     }
     let plan = json!(data.values().collect::<Vec<_>>());

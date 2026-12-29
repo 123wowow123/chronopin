@@ -109,7 +109,14 @@ fn localize(lang: &str, html: &str) -> String {
         let path = &c[2];
         if path.starts_with("//")
             || [
-                "/api/", "/auth/", "/assets/", "/embed/", "/logout", "/favicon",
+                "/api/",
+                "/auth/",
+                "/assets/",
+                "/embed/",
+                "/logout",
+                "/favicon",
+                "/manifest.webmanifest",
+                "/apple-touch-icon.png",
             ]
             .iter()
             .any(|prefix| path.starts_with(prefix))

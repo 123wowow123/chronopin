@@ -27,11 +27,11 @@ Use `--file FILE` with a JSON array of findings, each identified by pinId. Use `
 | merchants:movies | Searches Fandango by title and year. Accepts merchants with label, url and optional price, including Amazon links. |
 | games:markets | Searches Polymarket. Accepts references with title, url, confidence and reasoning from Polymarket or Kalshi. |
 
-The following commands accept files too. Only awards require one. Video searches can consume provider quota.
+The following commands accept files too. Video searches can consume provider quota.
 
 | Command | Finding fields |
 |---|---|
 | media:videos | YouTube search with YOUTUBE_API_KEY. Matches explicit trailer titles. Accepts a video with url, authorName and authorUrl. |
 | media:twitch | Twitch Helix with TWITCH_CLIENT_ID and TWITCH_CLIENT_SECRET. Uses an exact category match and selects the most watched clip of at most 90 seconds. Accepts video and an optional references list. |
-| media:awards | An awards array with body, award, year, work, result and sourceUrl |
+| media:awards | Reads Crunchyroll, Tokyo Anime Award Festival and Japan Academy tables from Wikipedia by work title. Accepts an awards array with body, award, year, work, result and sourceUrl |
 | media:score-markets | Kalshi KXMC and KXRT events matched on title and year. Accepts a market with site, score, url, settled and optional siteUrl. A settled score replaces a forecast and preserves a site's existing rating. |

@@ -43,6 +43,10 @@ Supply `APPLE_ID` (Services ID), `APPLE_TEAM_ID`, `APPLE_KEY_ID` and `APPLE_KEY`
 
 Isolated tests use local keys and fixtures for client signing, identity validation, account linking, redirects and rejected callbacks. A real browser round trip requires a configured Apple account and a public HTTPS origin.
 
+## Social sharing
+
+The `/og/site` and `/og/pin/{id}` handlers render 1200 × 630 JPEGs using IBM Plex Sans and available thumbnails. Pin cards show a countdown and address. Set `CHRONOPIN_CARD_MAPS=1` to request nearby OpenStreetMap tiles for geolocated pins. This discloses map tile coordinates to the tile server. Tiles are cached in memory for up to a week. Missing tiles or disabled network access leave the address visible. Test coverage includes the projection and the offline image fallback. The site image is built on demand and cached for one day.
+
 ## Verification
 
 ```sh
@@ -53,9 +57,9 @@ sh native/jobs/test-entertainment.sh
 sh native/bench/run.sh
 ```
 
-The first test script builds both executables, runs unit tests and creates a fresh private database for the HTTP test. It keeps Cargo artifacts in the cp-native-build volume for the other scripts. Use separate CARGO_VOLUME names for simultaneous builds. The scale test temporarily uses several GiB. Other tests use a populated local database and specific fixture IDs. See [public API checks](tests/public-api.md), [browser checks](PAGES.md) and [benchmark methodology](bench/README.md).
+With an existing dev build cache, use `PROFILE=dev OFFLINE_BUILD=1 sh native/tests/isolated.sh` to avoid installing packages or downloading crates. The first test script builds both executables, runs unit tests and creates a fresh private database for the HTTP test. It keeps Cargo artifacts in the cp-native-build volume for the other scripts. Use separate CARGO_VOLUME names for simultaneous builds. The scale test temporarily uses several GiB. Other tests use a populated local database and specific fixture IDs. See [public API checks](tests/public-api.md), [browser checks](PAGES.md) and [benchmark methodology](bench/README.md).
 
-For a route inventory, run the following in a source checkout. The first command reproduces the checked-in manifest for the original reference revision. The second checks the actual Axum matcher without calling database handlers. It strips Next route groups and the language prefix, normalizes dynamic parameters and prints each matched and missing path. A match says nothing about HTTP method, localization, permissions, or completeness.
+For a route inventory, run the following in a source checkout. The first command reproduces the checked-in manifest for the original reference revision. The second checks the actual Axum matcher without calling database handlers. It strips Next route groups and the language prefix, normalizes dynamic parameters and prints each matched and missing path. The method manifest also checks HTTP verbs. The two JPEG routes originally declared in route.tsx, robots, the manifest and the sitemaps have separate HTTP tests. Registration alone cannot verify localization, permissions or feature parity.
 
 ```sh
 sh native/tests/inventory.sh 6765693 | diff - native/tests/legacy-paths.txt
