@@ -1,0 +1,50 @@
+name: chronopin-native
+services:
+  db:
+    image: chronopin-postgis:17
+    build: ../Docker/postgis
+    environment:
+      POSTGRES_USER: chronopin
+      POSTGRES_PASSWORD: ${NATIVE_DB_PASSWORD:?set NATIVE_DB_PASSWORD}
+      POSTGRES_DB: chronopin
+    volumes:
+      - pg:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL","pg_isready -U chronopin -d chronopin"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server","--save","","--appendonly","no","--maxmemory","96mb","--maxmemory-policy","allkeys-lru"]
+  migrate:
+    image: chronopin-native:local
+    build:
+      context: ..
+      dockerfile: native/Dockerfile
+    environment:
+      DATABASE_URL: postgres://chronopin:${NATIVE_DB_PASSWORD}@db:5432/chronopin
+    depends_on:
+      db:
+        condition: service_healthy
+    command: ["jobs", "create:db"]
+  web:
+    image: chronopin-native:local
+    environment:
+      DATABASE_URL: postgres://chronopin:${NATIVE_DB_PASSWORD}@db:5432/chronopin
+      REDIS_URL: redis://redis:6379
+      SESSION_SECRET: ${NATIVE_SESSION_SECRET:?set NATIVE_SESSION_SECRET}
+      SITE_URL: http://127.0.0.1:3080
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      redis:
+        condition: service_started
+    ports: ["127.0.0.1:3080:3080"]
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:3080/health"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+volumes:
+  pg:

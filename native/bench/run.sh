@@ -1,0 +1,64 @@
+#!/bin/sh
+set -eu
+cd "$(dirname "$0")/../.."
+docker volume inspect "${CARGO_VOLUME:-cp-native-build}" >/dev/null
+name=cp-scale-$(date +%s)-$$
+db=$name-db
+web=$name-web
+cleanup(){
+    docker rm -fv "$db" "$web" "$name-client" >/dev/null 2>&1 || :
+    docker network rm "$name" >/dev/null 2>&1 || :
+    docker volume rm "$name" >/dev/null 2>&1 || :
+}
+docker network create --internal "$name" >/dev/null
+trap cleanup EXIT
+trap 'exit 1' INT TERM
+docker volume create "$name" >/dev/null
+docker run --rm --network none -v "${CARGO_VOLUME:-cp-native-build}:/build:ro" -v "$name:/out" alpine sh -ec '
+cp /build/target/release/chronopin /build/target/release/jobs /out/
+sha256sum /out/*'
+docker run -d --rm --name "$db" --network "$name" --cpus 3 --memory 1800m \
+    -e POSTGRES_DB=test -e POSTGRES_HOST_AUTH_METHOD=trust chronopin-postgis:17 \
+    -c shared_buffers=256MB -c jit=off -c max_connections=48 -c work_mem=4MB \
+    -c maintenance_work_mem=128MB -c fsync=off -c full_page_writes=off >/dev/null
+n=0
+until docker exec "$db" pg_isready -h 127.0.0.1 -U postgres -d test >/dev/null 2>&1; do
+    n=$((n+1))
+    [ "$n" -lt 60 ] || exit 1
+    sleep 1
+done
+sql(){ docker exec -i "$db" psql -XqAt -v ON_ERROR_STOP=1 -U postgres -d test "$@"; }
+app(){ docker run --rm --network "$name" -v "$name:/bench:ro" -e "DATABASE_URL=postgres://postgres@$db/test" "$@"; }
+app -v "$PWD/scripts/db/schema:/repo/scripts/db/schema:ro" \
+    -v "$PWD/src/server/data:/repo/src/server/data:ro" \
+    -w /repo alpine /bench/jobs create:db >/dev/null
+sql <<'SQL'
+SELECT version();
+CREATE SCHEMA bench;
+ALTER DATABASE test SET search_path TO bench,public;
+CREATE UNLOGGED TABLE bench."Pin" (
+    id int PRIMARY KEY, "parentId" int, "utcStartDateTime" timestamptz,
+    "utcCreatedDateTime" timestamptz, "utcDeletedDateTime" timestamptz,
+    "allDay" boolean, location geography, "dateConfidence" text, "companyId" int
+);
+CREATE INDEX ON bench."Pin" ("utcStartDateTime", id);
+CREATE INDEX ON bench."Pin" ("parentId") WHERE "parentId" IS NOT NULL;
+CREATE UNLOGGED TABLE bench."PinBaseCache" (LIKE public."PinBaseCache");
+CREATE INDEX ON bench."PinBaseCache" (id);
+SQL
+app -d --name "$web" --cpus 2 --memory 384m -e BIND=0.0.0.0:3080 alpine /bench/chronopin >/dev/null
+docker run --rm --network none --cpus 2 --memory 512m \
+    -v "$PWD/native/bench:/src:ro" -v "$name:/out" rust:alpine \
+    rustc --edition=2024 -O /src/load.rs -o /out/load
+prev=0
+for high in 100000 1000000 10000000; do
+    echo "Loading to $high"
+    sql -v low="$prev" -v high="$high" < native/bench/seed.sql
+    docker run --rm --name "$name-client" --network "$name" --cpus 2 --memory 256m \
+        --ulimit nofile=4096:4096 -v "$name:/bench:ro" \
+        alpine /bench/load "$web:3080" "$high" || {
+            docker logs "$web" 2>&1 | tail -10 >&2
+            exit 1
+        }
+    prev=$high
+done

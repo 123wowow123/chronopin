@@ -1,0 +1,10 @@
+**
+!native/
+!native/Cargo.toml
+!native/Cargo.lock
+!native/src/**
+!native/sql/**
+!native/static/**
+!native/tests/**
+!scripts/db/schema/**
+!src/server/data/*.json

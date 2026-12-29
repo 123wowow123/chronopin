@@ -1,0 +1,208 @@
+'use strict';
+const root = document.documentElement;
+const resolveTheme=theme=>theme==='system'?(matchMedia('(prefers-color-scheme: light)').matches?'light':'dark'):theme;
+try { root.dataset.theme = resolveTheme(localStorage.getItem('chronopin-theme') || 'dark'); } catch {}
+document.querySelector('#theme')?.addEventListener('click', () => {
+  root.dataset.theme = ({dark:'light', light:'cream', cream:'dark'})[root.dataset.theme] || 'dark';
+  try { localStorage.setItem('chronopin-theme',root.dataset.theme); } catch {}
+});
+document.addEventListener('click', async e => {
+  const button = e.target.closest('[data-copy]');
+  if (!button) return;
+  const url = new URL(button.dataset.copy, location.origin).href;
+  try {
+    await navigator.clipboard.writeText(url);
+    button.textContent = 'Copied';
+    setTimeout(() => {button.textContent = 'Share';}, 1800);
+  } catch { window.prompt('Copy link', url); }
+});
+const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+if (zone) document.cookie = 'tz=' + encodeURIComponent(zone) + '; path=/; SameSite=Lax; max-age=31536000';
+const timeline = document.querySelector('#timeline');
+if (timeline && 'IntersectionObserver' in window) {
+  const initial = new URLSearchParams(location.search);
+  const target = initial.get('pin') ? document.getElementById('pin-'+initial.get('pin')) : timeline.querySelector('.today');
+  if (!location.hash && !initial.has('from_date_time') && !scrollY) target?.scrollIntoView();
+  // Keep measured anchor slots for restoration. Detached contents are held
+  // as markup so offscreen media and layout objects can be reclaimed.
+  const snippets = new WeakMap();
+  function mount(slot) {
+    if (!snippets.has(slot)) return;
+    slot.innerHTML = snippets.get(slot);
+    snippets.delete(slot);
+    slot.style.height = '';
+  }
+  const windowing = new IntersectionObserver(entries => {
+    for (const entry of entries) {
+      const slot = entry.target;
+      if (entry.isIntersecting) { mount(slot); continue; }
+      if (snippets.has(slot) || !entry.boundingClientRect.height ||
+          slot.matches(':focus-within') || slot.querySelector('details[open], video, audio')) continue;
+      snippets.set(slot, slot.innerHTML);
+      slot.style.height = entry.boundingClientRect.height + 'px';
+      slot.replaceChildren();
+    }
+  }, {rootMargin:'1600px 0px'});
+  window.addEventListener('beforeprint',()=>timeline.querySelectorAll('[data-start]').forEach(mount));
+  timeline.querySelectorAll('[data-start]').forEach(slot => windowing.observe(slot));
+  const busy = new Set();
+  const observer = new IntersectionObserver(entries => {
+    for (const entry of entries) if (entry.isIntersecting) load(entry.target);
+  }, {rootMargin:'1250px 0px'});
+  async function load(link) {
+    if (!link.isConnected || busy.has(link)) return;
+    busy.add(link);
+    const before = link.rel === 'prev';
+    const oldHref = link.href;
+    try {
+      const url = new URL(oldHref);
+      url.pathname = '/timeline-fragment';
+      const response = await fetch(url);
+      if (!response.ok) throw Error(response.status);
+      const fragment = document.createElement('template');
+      fragment.innerHTML = await response.text();
+      const next = fragment.content.querySelector('a[rel="'+link.rel+'"]');
+      const anchor = before && timeline.querySelector('[data-day]');
+      const top = anchor && anchor.getBoundingClientRect().top;
+      const insertion = document.createDocumentFragment();
+      let count = 0;
+      for(const day of fragment.content.querySelectorAll('[data-day]')) {
+        const prior = document.getElementById(day.id);
+        const cards = document.createDocumentFragment();
+        for (const slot of day.querySelectorAll('[data-start]')) {
+          if (document.getElementById(slot.id)) {slot.remove(); continue;}
+          count++;
+          windowing.observe(slot);
+          if (prior) cards.append(slot);
+        }
+        if(prior) {
+          const grid = prior.querySelector('.cards');
+          if(before) grid.prepend(cards); else grid.append(cards);
+          for(const marker of day.querySelectorAll('[data-marker]')) {
+            if(!prior.querySelector('[data-marker="'+marker.dataset.marker+'"]')) prior.querySelector('.rail').append(marker);
+          }
+        } else insertion.append(day);
+      }
+      observer.unobserve(link);
+      if (before) link.after(insertion); else link.before(insertion);
+      if (next && next.href !== oldHref && count) {
+        link.href = next.href;
+        observer.observe(link);
+      } else link.remove();
+      if (anchor) scrollBy(0, anchor.getBoundingClientRect().top - top);
+    } catch {
+      // The ordinary link remains usable after a transient failure.
+      observer.unobserve(link);
+    } finally {busy.delete(link);}
+  }
+  timeline.querySelectorAll('a.pager').forEach(link=>observer.observe(link));
+}
+document.getElementById('login')?.addEventListener('submit',async ev=>{
+  ev.preventDefault();
+  const form=ev.target;
+  const error=form.querySelector('[role=alert]');
+  form.querySelector('button').disabled=true;
+  error.textContent='';
+  try {
+    const res=await fetch('/auth/local',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(Object.fromEntries(new FormData(form)))});
+    if(res.ok) location.assign('/profile');
+    else error.textContent=res.status===429?'Try again later.':'Unable to sign in. Check the email and password.';
+  } catch {error.textContent='Unable to connect. Please try again.';}
+  finally {form.querySelector('button').disabled=false;}
+});
+document.addEventListener('click', async e=>{
+  const button=e.target.closest('button[data-toggle]');
+  if(!button) return;
+  const wasOn=button.getAttribute('aria-pressed')==='true';
+  button.disabled=true;
+  const label=button.textContent;
+  try {
+    const res=await fetch(button.dataset.toggle,{
+      method:wasOn?'DELETE':'POST',
+      headers:{'content-type':'application/json'},body:'{}'
+    });
+    if(res.status===401){ location.assign('/login'); return; }
+    if(!res.ok) throw Error(res.status);
+    button.setAttribute('aria-pressed',String(!wasOn));
+    if(button.dataset.toggle.endsWith('/like')){
+      const count=button.previousElementSibling;
+      const next=Math.max(0,parseInt(count.textContent,10)+(wasOn?-1:1));
+      count.textContent=next+' likes';
+    }
+  } catch {button.textContent='Please retry';setTimeout(()=>{button.textContent=label},2000);}
+  finally {button.disabled=false;}
+});
+
+for(const form of document.querySelectorAll('form[data-settings]')){
+  const button=form.querySelector('button'),status=form.querySelector('[role=status]');
+  button.disabled=false;
+  form.addEventListener('submit',async event=>{
+    event.preventDefault();
+    if(button.disabled)return;
+    const mode=form.dataset.settings,data=new FormData(form),body={};
+    if(mode==='password'){
+      if(data.get('newPassword')!==data.get('confirm')){
+        status.textContent='New passwords must match.';
+        return;
+      }
+      body.oldPassword=data.get('oldPassword');
+      body.newPassword=data.get('newPassword');
+    }else if(mode==='location'){
+      const name=data.get('name').trim(),lat=data.get('latitude'),lon=data.get('longitude');
+      if((name||lat||lon)&&(!lat||!lon)){
+        status.textContent='Enter both latitude and longitude.';
+        return;
+      }
+      body.location=lat?{name,latitude:Number(lat),longitude:Number(lon)}:null;
+      body.locationFromDevice=data.has('locationFromDevice');
+    }else{
+      for(const k of ['themePreference','localePreference','defaultFilterSpanPreference'])body[k]=data.get(k).trim()||null;
+      for(const k of ['showCardStockPrices','remindBeforeStart','weeklyDigest'])body[k]=data.has(k);
+    }
+    button.disabled=true;
+    status.textContent='Saving…';
+    try{
+      const res=await fetch(form.action,{method:'PUT',mode:'same-origin',headers:{'content-type':'application/json'},body:JSON.stringify(body)});
+      if(res.status===401){location.assign('/login');return;}
+      if(!res.ok){
+        const error=await res.json().catch(()=>({}));
+        status.textContent=error.message||(res.status===429?'Please wait before trying again.':mode==='password'&&res.status===403?'Check your current password.':'Unable to save changes.');
+        return;
+      }
+      if(mode==='preferences'){
+        const theme=body.themePreference||'dark';
+        root.dataset.theme=resolveTheme(theme);
+        try{localStorage.setItem('chronopin-theme',theme);}catch{}
+      }else if(mode==='password')form.reset();
+      else{
+        const saved=await res.json();
+        for(const key of ['latitude','longitude','name'])form.elements.namedItem(key).value=saved.location?.[key]??'';
+        form.elements.namedItem('locationFromDevice').checked=saved.locationFromDevice;
+      }
+      status.textContent=mode==='password'?'Password changed.':'Changes saved.';
+    }catch{status.textContent='Could not confirm your changes. Please reload and check.';}
+    finally{button.disabled=false;}
+  });
+}
+
+document.addEventListener('click',async event=>{
+  const action=event.target.closest('button[data-relation]');
+  if(!action)return;
+  const row=action.closest('.relation');
+  const status=row.querySelector('[role=status]');
+  const method=action.dataset.method;
+  if(method==='PUT'&&!confirm('Block '+row.querySelector('a').textContent+'? This also ends existing follows.'))return;
+  for(const b of row.querySelectorAll('button'))b.disabled=true;
+  status.textContent='Saving…';
+  try{
+    const response=await fetch(action.dataset.relation,{method,mode:'same-origin'});
+    if(response.status===401){location.assign('/login');return;}
+    if(!response.ok){
+      const body=await response.json().catch(()=>({}));
+      status.textContent=body.message||'Could not update this account.';
+      return;
+    }
+    location.reload();
+  }catch{status.textContent='Could not confirm this change. Please refresh.';}
+  finally{for(const b of row.querySelectorAll('button'))b.disabled=false;}
+});

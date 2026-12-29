@@ -1,0 +1,122 @@
+use axum::{
+    Router,
+    extract::State,
+    http::{HeaderMap, StatusCode},
+    routing::get,
+};
+use deadpool_postgres::{Manager, Pool};
+use std::{env, sync::Arc, time::Duration};
+use tower_http::compression::CompressionLayer;
+
+mod admin;
+mod admin_reads;
+mod api;
+mod auth;
+mod home_cache;
+mod messages;
+mod pages;
+mod preferences;
+mod search_alerts;
+mod social;
+mod timeline;
+
+#[derive(Clone)]
+pub struct App {
+    pub pool: Pool,
+    pub redis: Option<redis::aio::ConnectionManager>,
+    pub origin: Arc<str>,
+    secret: Option<Arc<str>>,
+}
+pub fn db_error(e: impl std::fmt::Display) -> StatusCode {
+    eprintln!("Database request failed: {e}");
+    StatusCode::SERVICE_UNAVAILABLE
+}
+fn cookie(h: &HeaderMap, name: &str) -> Option<String> {
+    h.get_all("cookie")
+        .iter()
+        .filter_map(|v| v.to_str().ok())
+        .flat_map(|s| s.split(';'))
+        .filter_map(|s| s.trim().split_once('='))
+        .find(|(key, _)| *key == name)
+        .map(|(_, v)| {
+            percent_encoding::percent_decode_str(v)
+                .decode_utf8_lossy()
+                .into_owned()
+        })
+}
+async fn health(State(app): State<App>) -> Result<&'static str, StatusCode> {
+    app.pool
+        .get()
+        .await
+        .map_err(db_error)?
+        .simple_query("SELECT 1")
+        .await
+        .map_err(db_error)?;
+    Ok("ok")
+}
+fn router() -> Router<App> {
+    Router::new()
+        .route("/health", get(health))
+        .merge(timeline::routes())
+        .merge(auth::routes())
+        .merge(messages::routes())
+        .merge(preferences::routes())
+        .merge(search_alerts::routes())
+        .merge(api::routes())
+        .merge(social::routes())
+        .merge(admin::routes())
+        .merge(admin_reads::routes())
+        .merge(pages::routes())
+}
+#[tokio::main]
+async fn main() -> Result<(), Box<dyn std::error::Error>> {
+    let mut config: tokio_postgres::Config = env::var("DATABASE_URL")?.parse()?;
+    config.options("-c timezone=UTC -c jit=off -c statement_timeout=10000");
+    config.connect_timeout(Duration::from_secs(3));
+    let pool = Pool::builder(Manager::new(config, tokio_postgres::NoTls))
+        .max_size(24)
+        .build()?;
+    let redis = if let Ok(url) = env::var("REDIS_URL") {
+        let opts = redis::aio::ConnectionManagerConfig::new()
+            .set_response_timeout(Duration::from_millis(60))
+            .set_number_of_retries(1);
+        redis::aio::ConnectionManager::new_with_config(redis::Client::open(url)?, opts)
+            .await
+            .ok()
+    } else {
+        None
+    };
+    let bind = env::var("BIND").unwrap_or_else(|_| "127.0.0.1:3080".into());
+    let origin = env::var("SITE_URL").unwrap_or_else(|_| format!("http://{bind}"));
+    let origin = url::Url::parse(&origin)?.origin().ascii_serialization();
+    let app = App {
+        pool,
+        redis,
+        origin: origin.into(),
+        secret: env::var("SESSION_SECRET")
+            .ok()
+            .filter(|s| s.len() >= 32)
+            .map(Into::into),
+    };
+    let listener = tokio::net::TcpListener::bind(&bind).await?;
+    println!("Chronopin listening on {bind}");
+    axum::serve(
+        listener,
+        router()
+            .layer(axum::middleware::from_fn_with_state(
+                app.clone(),
+                home_cache::render,
+            ))
+            .layer(CompressionLayer::new())
+            .with_state(app)
+            .into_make_service_with_connect_info::<std::net::SocketAddr>(),
+    )
+    .with_graceful_shutdown(async {
+        let _ = tokio::signal::ctrl_c().await;
+    })
+    .await?;
+    Ok(())
+}
+
+#[cfg(test)]
+mod inventory;
