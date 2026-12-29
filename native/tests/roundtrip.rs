@@ -31,6 +31,33 @@ async fn account_and_watch_cycle() {
         .redirect(reqwest::redirect::Policy::none())
         .build()
         .unwrap();
+    for (path, ttl) in [
+        ("og/site", "max-age=86400"),
+        ("og/pin/991001", "max-age=3600"),
+    ] {
+        let response = web.get(format!("{base}/{path}")).send().await.unwrap();
+        assert_eq!(response.status(), 200);
+        assert_eq!(response.headers()["content-type"], "image/jpeg");
+        assert!(
+            response.headers()["cache-control"]
+                .to_str()
+                .unwrap()
+                .contains(ttl)
+        );
+        let bytes = response.bytes().await.unwrap();
+        let image = image::load_from_memory_with_format(&bytes, image::ImageFormat::Jpeg).unwrap();
+        assert_eq!((image.width(), image.height()), (1200, 630));
+    }
+    for bad in ["not-an-id", "2147483647"] {
+        assert_eq!(
+            web.get(format!("{base}/og/pin/{bad}"))
+                .send()
+                .await
+                .unwrap()
+                .status(),
+            404
+        );
+    }
     let sign_in = web
         .get(format!("{base}/login"))
         .send()

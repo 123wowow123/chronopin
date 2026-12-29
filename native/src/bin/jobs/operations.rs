@@ -58,6 +58,10 @@ async fn warm(args: &[String]) -> Result<()> {
     let client = reqwest::Client::builder()
         .redirect(reqwest::redirect::Policy::none())
         .build()?;
+    warm_cache(client, base, Duration::from_millis(500)).await
+}
+
+async fn warm_cache(client: reqwest::Client, base: url::Url, pause: Duration) -> Result<()> {
     for i in 1..=24 {
         if matches!(hit(&client, base.clone(), 10).await, Ok(200..=399)) {
             break;
@@ -65,7 +69,7 @@ async fn warm(args: &[String]) -> Result<()> {
         if i == 24 {
             return Err("Warm-up skipped, server unavailable".into());
         }
-        tokio::time::sleep(Duration::from_secs(5)).await;
+        tokio::time::sleep(pause * 10).await;
     }
     let mut failed = 0;
     for p in paths() {
@@ -73,7 +77,7 @@ async fn warm(args: &[String]) -> Result<()> {
         let mut status = 0;
         for i in 0..4 {
             if i > 0 {
-                tokio::time::sleep(Duration::from_secs(i * 5)).await
+                tokio::time::sleep(pause * (i * 10)).await
             }
             let started = Instant::now();
             status = hit(&client, url.clone(), 120).await.unwrap_or(0);
@@ -85,7 +89,7 @@ async fn warm(args: &[String]) -> Result<()> {
         if status != 200 {
             failed += 1
         }
-        tokio::time::sleep(Duration::from_millis(500)).await;
+        tokio::time::sleep(pause).await;
     }
     if failed > 0 {
         return Err(format!("{failed} paths did not return 200").into());
@@ -408,5 +412,36 @@ mod tests {
         assert_eq!(p.len(), 16);
         assert_eq!(p.last().unwrap(), "/robots.txt");
         assert!(p.contains(&"/api/pins/tag-counts?q=game".into()));
+    }
+
+    #[tokio::test]
+    async fn cache_retry_and_order() -> Result<()> {
+        use axum::{
+            Router,
+            http::{StatusCode, Uri},
+        };
+        use std::sync::{Arc, Mutex};
+        let visited = Arc::new(Mutex::new(Vec::new()));
+        let requests = visited.clone();
+        let router = Router::new().fallback(move |uri: Uri| async move {
+            let mut log = requests.lock().unwrap();
+            log.push(uri.to_string());
+            if log.len() <= 2 || log.len() == 4 {
+                StatusCode::SERVICE_UNAVAILABLE
+            } else {
+                StatusCode::OK
+            }
+        });
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await?;
+        let base = remote_admin::origin(&format!("http://{}", listener.local_addr()?))?;
+        let server = tokio::spawn(async move { axum::serve(listener, router).await.unwrap() });
+        let client = reqwest::Client::builder().no_proxy().build()?;
+        warm_cache(client, base, Duration::ZERO).await?;
+        server.abort();
+        let mut expected = vec![String::from("/"); 3];
+        expected.push(paths()[0].clone());
+        expected.extend(paths());
+        assert_eq!(*visited.lock().unwrap(), expected);
+        Ok(())
     }
 }

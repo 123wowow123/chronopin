@@ -3,9 +3,9 @@ use crate::db_error;
 use std::sync::LazyLock;
 
 pub(super) type Places = BTreeMap<String, (String, String, String)>;
-type Cities = BTreeMap<String, (String, f64, f64)>;
+pub(super) type Cities = BTreeMap<String, (String, f64, f64)>;
 type Outing = (String, f64, f64, String, Vec<String>, Vec<i32>);
-static CITIES: LazyLock<Cities> = LazyLock::new(|| {
+pub(super) static CITIES: LazyLock<Cities> = LazyLock::new(|| {
     serde_json::from_str(include_str!("data/activities.json")).expect("activity cities")
 });
 pub(super) static PLACES: LazyLock<Places> = LazyLock::new(|| {

@@ -20,7 +20,13 @@ cleanup() {
   docker network rm "$name" >/dev/null 2>&1 || :
 }
 unset DATABASE_URL SESSION_SECRET
-build bridge 'apk add --no-cache musl-dev && cargo test $PROFILE_FLAGS --locked --bins && cargo build $PROFILE_FLAGS --locked --bins && cargo test $PROFILE_FLAGS --locked --test roundtrip --test pages --test extra_alerts --test billing --no-run'
+# A warm Cargo volume can also be tested with all outbound networking disabled.
+case "${OFFLINE_BUILD:-0}" in
+  0) network=bridge; setup='apk add --no-cache musl-dev' ;;
+  1) network=none; setup='export CARGO_NET_OFFLINE=true' ;;
+  *) echo "Use OFFLINE_BUILD=0 or OFFLINE_BUILD=1" >&2; exit 1 ;;
+esac
+build "$network" "$setup"' && cargo test $PROFILE_FLAGS --locked --bins && cargo build $PROFILE_FLAGS --locked --bins && cargo test $PROFILE_FLAGS --locked --test roundtrip --test pages --test extra_alerts --test billing --no-run'
 docker network create --internal "$name" >/dev/null
 trap cleanup EXIT
 trap 'exit 1' INT TERM

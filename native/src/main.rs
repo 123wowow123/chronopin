@@ -15,6 +15,7 @@ mod assets;
 mod auth;
 mod author;
 mod billing;
+mod cards;
 mod extra;
 mod home_cache;
 mod listings;
@@ -67,6 +68,7 @@ fn router() -> Router<App> {
         .merge(timeline::routes())
         .merge(auth::routes())
         .merge(billing::routes())
+        .merge(cards::routes())
         .merge(author::routes())
         .merge(extra::routes())
         .merge(notifications::routes())

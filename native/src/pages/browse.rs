@@ -192,12 +192,12 @@ pub(super) async fn sidebar(app: &App) -> Result<String> {
     Ok(out)
 }
 
-struct Entry {
-    slug: String,
+pub(super) struct Entry {
+    pub(super) slug: String,
     name: String,
-    count: i32,
+    pub(super) count: i32,
 }
-async fn entries(app: &App, kind: &str) -> Result<Vec<Entry>> {
+pub(super) async fn entries(app: &App, kind: &str) -> Result<Vec<Entry>> {
     let sql = match kind {
         "tag" => {
             r#"SELECT t.name::text,count(*)::int,NULL::text FROM "PinTagView" t JOIN "Pin" p ON p.id=t."pinId" WHERE t.kind<>'reserved' AND p."utcDeletedDateTime" IS NULL GROUP BY t.name ORDER BY 2 DESC,1"#

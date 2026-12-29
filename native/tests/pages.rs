@@ -312,6 +312,24 @@ async fn render_legacy_pages() {
         ("/pin-not-found?lang=es", 404, "Pin no encontrado"),
         ("/pin-not-found?lang=ar&page", 404, "dir=\"rtl\""),
         ("/sitemap-restaurants.xml", 200, "<urlset"),
+        (
+            "/robots.txt",
+            200,
+            "Sitemap: http://cp-test-web:3080/sitemap.xml",
+        ),
+        (
+            "/es/login",
+            200,
+            r#"<link rel="manifest" href="/manifest.webmanifest">"#,
+        ),
+        ("/es/map", 200, "http://cp-test-web:3080/og/site"),
+        (
+            "/pin/994001/first-page",
+            200,
+            "http://cp-test-web:3080/og/pin/994001",
+        ),
+        ("/pin/994001/first-page", 200, "noindex, follow"),
+        ("/sitemap.xml?part=9999", 404, ""),
         ("/llms.txt", 200, "## Upcoming dates"),
         ("/api/horoscope?sign=unknown", 400, ""),
         ("/api/horoscope/me", 401, ""),
@@ -320,6 +338,56 @@ async fn render_legacy_pages() {
         assert_eq!(response.status(), status, "{path}");
         assert!(response.text().await.unwrap().contains(marker), "{path}");
     }
+    let manifest = client
+        .get(format!("{SERVER}/manifest.webmanifest"))
+        .send()
+        .await
+        .unwrap();
+    assert!(
+        manifest.headers()["content-type"]
+            .to_str()
+            .unwrap()
+            .starts_with("application/manifest+json")
+    );
+    let manifest: Value = manifest.json().await.unwrap();
+    assert_eq!(manifest["display"], "standalone");
+    assert_eq!(manifest["icons"].as_array().unwrap().len(), 3);
+    for icon in manifest["icons"].as_array().unwrap() {
+        let icon = client
+            .get(format!("{SERVER}{}", icon["src"].as_str().unwrap()))
+            .send()
+            .await
+            .unwrap();
+        assert_eq!(icon.status(), 200);
+        assert_eq!(icon.headers()["content-type"], "image/png");
+    }
+    let map = client
+        .get(format!("{SERVER}/sitemap.xml"))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(map.status(), 200);
+    assert!(
+        map.headers()["content-type"]
+            .to_str()
+            .unwrap()
+            .starts_with("application/xml")
+    );
+    let body = map.text().await.unwrap();
+    for slug in [
+        "/on-this-day/02-29",
+        "/forecasts/pages",
+        "/person/page-person",
+        "/activities/new-york",
+        "/restaurants/seattle",
+    ] {
+        assert!(
+            body.contains(&format!("<loc>{SERVER}{slug}</loc>")),
+            "{slug}"
+        );
+    }
+    assert!(!body.contains("/pin/994001/first-page"));
+    assert!(body.ends_with("</urlset>"));
     db.execute(r#"INSERT INTO "DailyHoroscope"(sign,day,text) VALUES ('aries',(now() AT TIME ZONE 'UTC')::date,'Fixture text') ON CONFLICT(sign,day) DO UPDATE SET text=excluded.text"#,&[]).await.unwrap();
     let daily = client
         .get(format!("{SERVER}/api/horoscope?sign=aries"))
