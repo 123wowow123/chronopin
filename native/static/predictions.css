@@ -1,9 +1,9 @@
 .prediction-report {max-width:56rem;margin:auto;padding:48px 24px 80px;color:var(--ink);font-size:14px;line-height:1.5}
 .prediction-report p {color:var(--muted);margin:4px 0 16px}
 .forecast-intro,.forecast-plans {text-align:center;margin:0 0 40px}
-.forecast-intro strong {display:block;font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--accent)}
-.forecast-intro h1 {font:600 clamp(36px,6vw,48px)/1.06 var(--font-display);letter-spacing:-.025em;margin:12px 0 16px}
-.forecast-intro p {max-width:42rem;margin:auto;font-size:18px}
+.forecast-intro strong {display:block;font-size:12px;line-height:16px;font-weight:600;text-transform:uppercase;letter-spacing:.05em;color:var(--accent)}
+.forecast-intro h1 {font:600 48px/1 var(--font-display);letter-spacing:-.025em;margin:12px 0 16px}
+.forecast-intro p {max-width:42rem;margin:0 auto 40px;font-size:18px;line-height:28px}
 .prediction-report nav {display:flex;justify-content:center;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:40px}
 .prediction-report nav a,.market-cards small a {padding:4px 12px;color:var(--muted);border-radius:99px;border:1px solid var(--line);text-decoration:none}
 .prediction-report nav a:hover,.prediction-report nav [aria-current] {color:var(--link);background:color-mix(in srgb,var(--accent) 15%,transparent);border-color:var(--accent)}
@@ -40,6 +40,7 @@
 .forecast-plans a {background:var(--accent);color:white;display:inline-block;border-radius:99px;padding:8px 20px;font-weight:600}
 @media(width < 40rem){
   .prediction-report {padding-inline:6px}
+  .forecast-intro h1 {font-size:36px;line-height:40px}
   .prediction-report dl {grid-auto-flow:row;grid-template-columns:repeat(2,minmax(0,1fr))}
   .market-cards img {width:80px;height:56px}
   .market-cards article {padding:16px}

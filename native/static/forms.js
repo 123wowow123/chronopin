@@ -2,6 +2,8 @@
 // Only server-rendered account forms can select an operation. Avoid taking
 // destination URLs from query strings or redirects in API responses.
 for(const form of document.querySelectorAll('form[data-request]')){
+  // Reader photos have an independent queue. Each file has its own multipart request.
+  if(form.dataset.request==='photo')continue;
   const status=form.querySelector('[role=status]');
   const button=form.querySelector('button:not([type=button])');
   if(!status||!button)continue;
@@ -176,7 +178,7 @@ for(const form of document.querySelectorAll('form[data-request]')){
     button.disabled=true;
     status.textContent='Saving…';
     try{
-      const payload=['avatar','photo','review'].includes(mode)?{body:data}:{headers:{'content-type':'application/json'},body:JSON.stringify(body)};
+      const payload=['avatar','review'].includes(mode)?{body:data}:{headers:{'content-type':'application/json'},body:JSON.stringify(body)};
       const res=await fetch(form.action,{method:form.dataset.method||'POST',mode:'same-origin',...payload});
       const result=await res.json().catch(()=>null);
       if(!res.ok){

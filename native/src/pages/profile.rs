@@ -9,7 +9,13 @@ pub(super) fn routes() -> Router<App> {
             get(|| async {
                 asset(
                     "text/javascript; charset=utf-8",
-                    include_str!("../../static/forms.js"),
+                    concat!(
+                        include_str!("../../static/forms.js"),
+                        "\n;",
+                        include_str!("../../static/photo-tags.js"),
+                        "\n;",
+                        include_str!("../../static/dish-reviews.js")
+                    ),
                 )
             }),
         )
@@ -49,6 +55,18 @@ fn profile_form(profile: &Value, mode: &str) -> String {
         fields[3..].rotate_left(1);
     }
     for (name, label, kind, complete) in fields {
+        let label = if signup {
+            match name {
+                "userName" => "User Handle",
+                "firstName" => "First Name",
+                "lastName" => "Last Name",
+                "phone" => "Phone Number (optional)",
+                _ => label,
+            }
+        } else {
+            label
+        };
+        let label = esc(locale::label(locale::current().unwrap_or("en"), label));
         let optional = matches!(name, "birthday" | "phone");
         if !optional && details {
             continue;
@@ -135,7 +153,7 @@ async fn account(
         esc(&next)
     );
     let title = match uri.path() {
-        "/signup" => "Create account",
+        "/signup" => "Create your account",
         "/signup/details" => "Complete your profile",
         _ => "My profile",
     };
@@ -153,10 +171,12 @@ async fn account(
             return Ok(Redirect::temporary("/profile").into_response());
         }
         let lang = locale::current().unwrap_or("en");
-        let intro = esc(locale::label(
-            lang,
-            "Choose a handle to create your account.",
-        ));
+        let intro = if lang == "en" && !crate::auth::providers().is_empty() {
+            "Pick a handle, then sign up with email or one of the providers below."
+        } else {
+            locale::label(lang, "Choose a handle to create your account.")
+        };
+        let intro = esc(intro);
         let registered = esc(locale::label(lang, "Already have an account?"));
         let _ = write!(out, r#"<p class="auth-intro">{intro}</p>"#);
         out.push_str(&profile_form(&Value::Null, "signup"));

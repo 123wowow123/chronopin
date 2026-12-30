@@ -117,7 +117,13 @@
       summary.textContent=p.description;
       div.append(summary);
       if(p.pinId)div.append(link('View pin','/pin/'+p.pinId),' · ');
-      if(p.seller?.id)div.append(link('Message '+p.seller.userName,'/messages?with='+p.seller.id+'&listing='+p.id));
+      if(p.seller?.id){
+        const message=link(labels('Message')+' '+p.seller.userName,'/messages?with='+p.seller.id+'&listing='+p.id);
+        message.dataset.chatName=p.seller.userName;
+        if(p.seller.pictureUrl)message.dataset.chatPicture=p.seller.pictureUrl;
+        div.append(message);
+        window.cpChatAccount?.then(id=>{if(id===p.seller.id)message.remove();});
+      }
     }else{
       const details=[p.address,p.utcStartDateTime?.slice(0,10),p.specialLabel,
         p.megawatts!=null?p.megawatts+' MW':'',p.ratingPercent!=null?p.ratingPercent+'%':''].filter(Boolean);

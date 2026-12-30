@@ -538,7 +538,7 @@
 // One floating menu for the page. A card may sit inside a clipped description,
 // a transformed grid, or a virtualized slot that disappears while it is open.
 ;(() => {
-  if (!document.querySelector('#timeline,.results-grid,.pin-story,#comments,.pin-card,.user-menu')) return;
+  if (!document.querySelector('#timeline,.results-grid,.pin-story,#comments,.pin-card,.user-menu,#photos')) return;
   const el = (tag, cls, text) => {
     const node = document.createElement(tag);
     if (cls) node.className = cls;
@@ -761,18 +761,101 @@
     if (!response.ok) throw Error(String(response.status));
     return response.status===204?null:response.json();
   }
+  const reactions=[['love','❤️','Love'],['haha','😆','Haha'],['wow','😮','Wow'],['sad','😢','Sad'],['angry','😡','Angry'],['like','👍','Like']];
+  function photoReactions(photo,tag) {
+    const counts=photo.querySelector('.photo-counts');
+    if (!counts||photo.dataset.flagged==='true')return;
+    const form=photo.querySelector('form[data-request=reaction]');
+    const select=form?.elements.reaction;
+    const group=el('div','photo-reactions');
+    group.setAttribute('role','group');
+    group.setAttribute('aria-label',t('Choose a reaction'));
+    const buttons=reactions.map(([name,emoji,label])=>{
+      const b=el('button','',emoji);
+      b.type='button';
+      b.title=t(select?label:'Log in to react');
+      b.setAttribute('aria-label',t(label));
+      b.dataset.readerReaction=name;
+      b.disabled=!select;
+      b.onclick=()=>{
+        if(!select||select.disabled)return;
+        select.value=select.value===name?'':name;
+        form.requestSubmit();
+      };
+      group.append(b);
+      return b;
+    });
+    if(select) {
+      select.closest('label')?.setAttribute('hidden','');
+      form.querySelector('button').hidden=true;
+    }
+    function update(data) {
+      if(tag){
+        const used=reactions.filter(([name])=>data?.[name]>0).sort(([a],[b])=>data[b]-data[a]);
+        const total=used.reduce((n,[name])=>n+Number(data[name]),0);
+        tag.hidden=!total;
+        tag.textContent=used.slice(0,3).map(([,emoji])=>emoji).join('')+' '+total;
+      }
+      buttons.forEach((b,i)=>{
+        const [name,emoji]=reactions[i];
+        b.setAttribute('aria-pressed',String(select?.value===name));
+        b.textContent=emoji+(data?.[name]?' '+data[name]:'');
+      });
+    }
+    update(JSON.parse(counts.dataset.counts||'{}'));
+    counts.hidden=true;
+    counts.after(group);
+    return update;
+  }
   function setupPhotos(host) {
     const photos=[...host.querySelectorAll('article[data-photo-endpoint]')];
+    const library=host.querySelector('.reader-library');
+    const libraryGrid=library?.querySelector('.reader-library-grid');
+    if (library) {
+      for(const node of host.querySelectorAll('.reader-explainer,#photos-heading,.reader-heading strong,.reader-heading a,.reader-heading button[data-pick-photos]')){
+        node.textContent=t(node.textContent);
+      }
+      for(const node of host.querySelectorAll('.photo-dishes span')){
+        node.parentElement.textContent=t('Tagged: {items}').replace('{items}',()=>node.textContent);
+      }
+      const open=()=>{
+        if (!library.open) library.showModal();
+      };
+      library.querySelector('[data-reader-close]').onclick=()=>{
+        if(library.getAttribute('aria-busy')!=='true')library.close();
+      };
+      library.addEventListener('click',event=>{
+        if(event.target===library && library.getAttribute('aria-busy')!=='true')library.close();
+      });
+      const total=t(photos.length===1?'{count} photo':'{count} photos').replace('{count}',photos.length);
+      if(photos.length){
+        for(const h of host.querySelectorAll('#photos-heading,.reader-heading strong')){
+          h.append(el('small','reader-total',total));
+        }
+      }else{
+        libraryGrid?.before(el('p','reader-empty',t('Be the first to share a photo, rate it and tag the menu items.')));
+      }
+      const label=photos.length ?
+        t('See all photos ({count})').replace('{count}',photos.length) : t('Be the first to share a photo, rate it and tag the menu items.');
+      const all=el('button','reader-show');
+      all.append(el('span','',label));
+      all.type='button';
+      all.setAttribute('aria-haspopup','dialog');
+      all.onclick=open;
+      host.append(all);
+      if(location.hash==='#add-photos' && library.querySelector('[data-pick-photos]'))open();
+    }
     if (!photos.length) return;
     const grid=el('div','reader-grid'), viewer=el('dialog','reader-viewer');
-    viewer.setAttribute('aria-label','Reader photos');
+    viewer.setAttribute('aria-label',t('User Photos'));
     const nav=el('div','reader-nav'), status=el('span'), panel=el('div');
+    const renderCounts=[];
     status.setAttribute('role','status');
     let index=0;
     function control(label,text,run) {
       const b=el('button','',text);
       b.type='button';
-      b.setAttribute('aria-label',label);
+      b.setAttribute('aria-label',t(label));
       b.onclick=run;
       return b;
     }
@@ -784,15 +867,28 @@
       if (focus) flag.focus();
     }
     function show(i) {
+      const focused=nav.contains(document.activeElement)?document.activeElement:null;
       collapse(photos[index]);
       index=(i+photos.length)%photos.length;
       photos.forEach((photo,i)=>photo.hidden=index!==i);
-      status.textContent=(index+1)+' / '+photos.length;
+      const current=photos[index], frame=current.querySelector('.reader-image');
+      const by=current.querySelector('.reader-byline');
+      if(frame)frame.append(nav);
+      else viewer.prepend(nav);
+      if(by)by.after(status);
+      else nav.prepend(status);
+      status.textContent=(by?' · ':'')+(index+1)+'/'+photos.length;
       if (!viewer.open) viewer.showModal();
+      if (focused) focused.focus({preventScroll:true});
+      const image=current.querySelector('img');
+      if (image) image.loading='eager';
       viewer.scrollTop=0;
     }
     if (photos.length>1) nav.append(control('Previous photo','‹',()=>show(index-1)),control('Next photo','›',()=>show(index+1)));
-    nav.append(status,control('Close','×',()=>viewer.close()));
+    const close=control('Close','×',()=>viewer.close());
+    close.className='reader-dismiss';
+    nav.append(close);
+    status.className='reader-position';
     viewer.append(nav,panel);
     viewer.addEventListener('keydown',e=>{
       if (e.target.closest('input,textarea,select')) return;
@@ -823,6 +919,7 @@
           if (data.reactions?.[name]) counts.append(el('small','',emoji+' '+data.reactions[name]+' '));
         }
         select.value=data.myReaction||'';
+        renderCounts[photos.indexOf(photo)]?.(data.reactions);
         for (const option of select.options) option.defaultSelected=option.selected;
         status.textContent=t('Saved.');
       } catch {
@@ -839,9 +936,37 @@
     viewer.addEventListener('click',e=>{if(e.target===viewer)viewer.close()});
     photos.forEach((photo,i)=>{
       const image=photo.querySelector('img');
-      const tile=control('Open photo '+(i+1)+' · '+image.alt,'',()=>show(i));
+      const tile=control(t('Open photo')+' '+(i+1)+' · '+image.alt,'',()=>show(i));
       tile.append(image.cloneNode());
-      grid.append(tile);
+      const by=photo.querySelector('.reader-byline');
+      const frame=photo.querySelector('.reader-image');
+      if(frame && by){
+        const caption=by.nextElementSibling;
+        const meta=[caption?.matches('p')?caption:null,by,photo.querySelector('.photo-rating'),photo.querySelector('.photo-dishes')];
+        frame.after(...meta.filter(Boolean));
+      }
+      if(Number(by?.dataset.total)>0){
+        const name=by.textContent;
+        by.textContent=t(by.dataset.total==='1'?'{count} photo by {name}':'{count} photos by {name}')
+          .replace('{count}',by.dataset.total).replace('{name}',()=>name);
+      }
+      const hidden=photo.dataset.flagged==='true';
+      if(hidden)tile.classList.add('reader-moderated');
+      if(i<3 || !libraryGrid)grid.append(tile);
+      let badge;
+      if(libraryGrid) {
+        const full=tile.cloneNode(true);
+        full.onclick=()=>show(i);
+        badge=el('span','reader-badge');
+        if(hidden)badge.textContent=t('Hidden after flags and under review. Only you can see it.');
+        else badge.hidden=true;
+        full.append(badge);
+        libraryGrid.append(full);
+        const all=host.querySelector('.reader-show');
+        tile.setAttribute('aria-label',all.textContent);
+        tile.onclick=()=>all.click();
+      }
+      renderCounts.push(photoReactions(photo,badge));
       panel.append(photo);
       const flag=photo.querySelector('.photo-flag'), choices=photo.querySelector('[role=menu]');
       if (!flag) return;
@@ -870,7 +995,7 @@
         try {
           const data=await api(path+'/flag','POST',{reason:b.dataset.reason});
           if (data?.hidden) return location.reload();
-          const done=el('span','','Flagged');
+          const done=el('span','',t('Flagged'));
           done.setAttribute('role','status');
           flag.replaceWith(done);
           choices.remove();
@@ -878,7 +1003,25 @@
         if (index===i&&viewer.open) nav.querySelector('button').focus();
       };
     });
-    host.append(grid,viewer);
+    const all=host.querySelector('.reader-show');
+    host.insertBefore(grid,all);
+    if(all)grid.append(all);
+    host.append(viewer);
+    const byUrl=new Map(photos.map((photo,i)=>[photo.querySelector('img').src,i]));
+    window.cpShowReviewPhoto=url=>{
+      if(!byUrl.has(url))return false;
+      show(byUrl.get(url));
+      return true;
+    };
+    for (const link of document.querySelectorAll('#reviews .review-photos a')) {
+      if(!byUrl.has(link.href))continue;
+      link.setAttribute('aria-haspopup','dialog');
+      link.addEventListener('click',event=>{
+        if(event.button || event.metaKey || event.ctrlKey || event.altKey || event.shiftKey)return;
+        event.preventDefault();
+        show(byUrl.get(link.href));
+      });
+    }
   }
   document.querySelectorAll('#photos').forEach(setupPhotos);
   function preferences() {
@@ -1023,7 +1166,6 @@
   }
   for (const group of document.querySelectorAll('#comments .comment-actions')) group.hidden=false;
 
-  const reactions=[['love','❤️','Love'],['haha','😆','Haha'],['wow','😮','Wow'],['sad','😢','Sad'],['angry','😡','Angry'],['like','👍','Like']];
   function chosen(button) {
     if (button.matches('.comment-react')) return button.dataset.mine;
     return button.getAttribute('aria-pressed')==='true'?(button.dataset.likePicker||'love'):'';

@@ -31,6 +31,23 @@ fn text(english: &str, key: &str) -> String {
     }
 }
 
+pub(super) fn contact(id: i64, name: &str, picture: &str, member: bool) -> String {
+    let target = if member {
+        format!(
+            r#"href="/messages?with={id}" data-chat-name="{}" data-chat-picture="{}""#,
+            esc(name),
+            esc(picture)
+        )
+    } else {
+        r#"href="/login" data-login"#.into()
+    };
+    format!(
+        r#"<a class="chat-contact" {target}>{}{}</a>"#,
+        icon(MESSAGE),
+        text("Message", "Message")
+    )
+}
+
 fn rows(items: &[(&str, &str, &str)]) -> String {
     let mut html = String::new();
     for &(url, label, symbol) in items {

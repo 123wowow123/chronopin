@@ -376,6 +376,23 @@ async fn account_and_watch_cycle() {
     let msg = sent.json::<Value>().await.unwrap()["message"].clone();
     assert_eq!(msg["body"], "hello");
     let mid = msg["id"].as_i64().unwrap();
+    // Hold a real private event stream open while the recipient opens the
+    // inbox. A blocked account must lose presence along with its messages.
+    let mut live = request(Method::GET, "/api/live")
+        .send()
+        .await
+        .unwrap()
+        .error_for_status()
+        .unwrap();
+    tokio::time::timeout(std::time::Duration::from_secs(10), async {
+        let mut events = String::new();
+        while !events.contains("event: messages") {
+            let chunk = live.chunk().await.unwrap().expect("live events");
+            events.push_str(&String::from_utf8_lossy(&chunk));
+        }
+    })
+    .await
+    .expect("initial message count");
     let inbox = other(Method::GET, "/api/messages")
         .send()
         .await
@@ -384,6 +401,7 @@ async fn account_and_watch_cycle() {
         .await
         .unwrap();
     assert_eq!(inbox["unreadCount"], 1);
+    assert_eq!(inbox["conversations"][0]["online"], true);
     for page in [
         "/messages",
         "/messages?with=991001",
@@ -393,6 +411,7 @@ async fn account_and_watch_cycle() {
         assert_eq!(result.status(), 200);
         assert_eq!(result.headers()["cache-control"], "private, no-store");
         let body = result.text().await.unwrap();
+        assert_eq!(body.matches("src=\"/assets/chat.js").count(), 1);
         assert!(body.contains("@fixtureone"));
         if page.contains("with=") {
             assert!(body.contains("hello"));
@@ -406,6 +425,7 @@ async fn account_and_watch_cycle() {
         .json::<Value>()
         .await
         .unwrap();
+    assert_eq!(received["online"], true);
     assert_eq!(
         received["messages"].as_array().unwrap().last().unwrap(),
         &msg
@@ -475,6 +495,8 @@ async fn account_and_watch_cycle() {
         .await
         .unwrap();
     assert_eq!(blocked["messages"], json!([]));
+    assert_eq!(blocked["online"], false);
+    drop(live);
     assert_eq!(
         request(Method::DELETE, block)
             .send()
@@ -1217,16 +1239,47 @@ async fn account_and_watch_cycle() {
         );
     }
     let photos = "/api/pins/991001/photos";
+    let outside = json!([{"item":"Soup","x":0.88,"y":0.5,"w":0.2,"h":0.4}]);
+    assert_eq!(
+        request(Method::POST, photos)
+            .multipart(form("file").text("tags", outside.to_string()))
+            .send()
+            .await
+            .unwrap()
+            .status(),
+        400
+    );
+    let tags = json!([
+        {"item":"Soup & salad","x":0.02,"y":0.3,"w":0.25,"h":0.4},
+        {"item":"Crème brûlée","x":0.4,"y":0.15,"w":0.6,"h":0.85}
+    ]);
     let photo = request(Method::POST, photos)
-        .multipart(form("file").text("stars", "5"))
+        .multipart(
+            form("file")
+                .text("stars", "5")
+                .text("tags", tags.to_string()),
+        )
         .send()
         .await
         .unwrap();
     assert_eq!(photo.status(), 201);
-    let path = format!(
-        "{photos}/{}",
-        photo.json::<Value>().await.unwrap()["id"].as_i64().unwrap()
-    );
+    let saved_id = photo.json::<Value>().await.unwrap()["id"].as_i64().unwrap();
+    let gallery = other(Method::GET, photos)
+        .send()
+        .await
+        .unwrap()
+        .json::<Value>()
+        .await
+        .unwrap();
+    let saved = gallery
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|p| p["id"] == saved_id)
+        .unwrap();
+    assert_eq!(saved["tags"], tags);
+    assert_eq!(saved["stars"], 5);
+    let path = format!("{photos}/{saved_id}");
     assert_eq!(
         other(Method::PUT, &format!("{path}/reaction"))
             .json(&json!({"reaction":"like"}))

@@ -449,16 +449,21 @@ fn rendered(
     let (title, query) = (locale::title(title), esc(query));
     let social = metadata::social(&title, pin);
     let languages = locale::selector();
-    let bell = notices::bell(signin::has_credentials());
+    let has_credentials = signin::has_credentials();
+    let bell = notices::bell(has_credentials);
     let labels = locale::script_labels(body);
     let display = display::attributes();
     let version = asset_version();
+    let messenger = if has_credentials {
+        format!(r#"<script defer src="/assets/chat.js?v={version}"></script>"#)
+    } else {
+        String::new()
+    };
     // These optional scripts hydrate controls whose markup changes with a
     // release. Keep a cached older script from handling the new controls.
     let mut body = std::borrow::Cow::Borrowed(body);
     for src in [
         r#"src="/assets/forms.js""#,
-        r#"src="/assets/chat.js""#,
         r#"src="/assets/dashboard.js""#,
         r#"src="/assets/advertiser.js""#,
         r#"src="/assets/map-tools.js""#,
@@ -472,7 +477,7 @@ fn rendered(
     let header = navigation::header(&query, &languages, &bell);
     let footer = navigation::footer(&Utc::now().format("%Y").to_string());
     locale::render(format!(
-        r##"<!doctype html><html lang="en"><head><meta charset="utf-8">{labels}<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>{title} · Chronopin</title>{social}<link rel="icon" href="/assets/logo.svg"><link rel="preload" href="/assets/fonts/NotoSans-latin.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="/assets/chronopin.css?v={version}"><script defer src="/assets/timeline.js?v={version}"></script></head><body{display}>
+        r##"<!doctype html><html lang="en"><head><meta charset="utf-8">{labels}<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>{title} · Chronopin</title>{social}<link rel="icon" href="/assets/logo.svg"><link rel="preload" href="/assets/fonts/NotoSans-latin.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="/assets/chronopin.css?v={version}"><script defer src="/assets/timeline.js?v={version}"></script>{messenger}</head><body{display}>
 <a class="skip" href="#content">Skip to content</a>
 {header}
 <main id="content">{body}</main>{footer}</body></html>"##

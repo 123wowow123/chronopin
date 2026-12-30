@@ -231,6 +231,9 @@
       }).catch(() => {}); // The server still verifies every account link.
   }
 
+  // The dock restores only conversations belonging to this authenticated account.
+  window.cpChatAccount = member?.then(user => user?.id || null);
+
   // All previews share one request, including when a phone is rotated. Use
   // the time zone for the preview. Device location requires an explicit tap.
   const weatherRows = document.querySelectorAll('.nav-forecast');

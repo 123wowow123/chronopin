@@ -225,7 +225,7 @@ fn tags(raw: &str) -> Result<V> {
         let name = tag["item"]
             .as_str()
             .map(str::trim)
-            .filter(|s| !s.is_empty() && s.encode_utf16().count() <= 120)
+            .filter(|s| !s.is_empty() && !s.contains('\0') && s.encode_utf16().count() <= 120)
             .ok_or(BAD)?;
         let coord = |k: &str| tag[k].as_f64().ok_or(BAD);
         let (x, y, w, h) = (coord("x")?, coord("y")?, coord("w")?, coord("h")?);
@@ -450,6 +450,11 @@ async fn react(
 #[test]
 fn limits() {
     assert!(tags(r#"[{"item":"a","x":0.99,"y":0,"w":0.2,"h":0.5}]"#).is_err());
+    let region = json!({"item":"Soup","x":0.25,"y":0.2,"w":0.75,"h":0.8});
+    let batch = V::Array(vec![region.clone(); 12]);
+    assert_eq!(tags(&batch.to_string()).unwrap(), batch);
+    assert!(tags(&V::Array(vec![region; 13]).to_string()).is_err());
+    assert!(tags(r#"[{"item":"a\u0000","x":0,"y":0,"w":1,"h":1}]"#).is_err());
     assert!(image_data(b"not a photo".to_vec(), "photo").is_err());
     assert_eq!(uuid().unwrap().len(), 36);
 }

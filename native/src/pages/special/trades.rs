@@ -124,7 +124,7 @@ pub(super) async fn page(
     .collect::<Vec<_>>();
     let mode = if outlook { "history" } else { "disclosures" };
     let mut out = format!(
-        r#"<section class="trade-page {mode}" data-trade-days="{days}"><div class="trade-heading"><h1><a href="{}" aria-label="Back">←</a>{title}</h1>"#,
+        r#"<section class="trade-page {mode}" data-trade-days="{days}"><div class="trade-heading"><div class="trade-title"><a href="{}" aria-label="Back"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"><path d="M20 12H4m7-7-7 7 7 7"/></svg></a><h1>{title}</h1></div>"#,
         if outlook { "/trades" } else { "/" }
     );
     if !outlook {

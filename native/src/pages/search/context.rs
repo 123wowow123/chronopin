@@ -56,7 +56,7 @@ const SEARCH_USER: &str = r#"
 SELECT CASE WHEN EXISTS(SELECT FROM "UserBlock" WHERE "blockerId"=$1 AND "blockedId"=u.id)
     THEN jsonb_build_object('id',u.id,'name',u."userName",'blocked',true)
     ELSE jsonb_build_object(
-    'id',u.id,'name',u."userName",'description',left(u.about,1000),
+    'id',u.id,'name',u."userName",'pictureUrl',u."pictureUrl",'description',left(u.about,1000),
     'followers',(SELECT count(*) FROM "Follow" f JOIN "User" a ON a.id=f."followerId"
         WHERE f."followeeId"=u.id AND f."utcDeletedDateTime" IS NULL AND a."utcDeletedDateTime" IS NULL),
     'following',(SELECT count(*) FROM "Follow" f JOIN "User" a ON a.id=f."followeeId"
@@ -230,7 +230,12 @@ pub(super) fn subject_card(data: &Value, kind: Subject, viewer: i32) -> String {
     html.push_str("</span>");
     if !own {
         if user {
-            let _ = write!(html, r#"<a href="/messages?with={n}">Message</a>"#);
+            html.push_str(&navigation::contact(
+                n,
+                name,
+                field(data, "pictureUrl"),
+                viewer > 0,
+            ));
         }
         if viewer > 0 {
             let (verb, caption) = if data["followed"] == true {

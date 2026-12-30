@@ -4,7 +4,7 @@
 .people-head,.people-controls{display:flex;flex-direction:column;gap:16px}
 .people-title,.people-watch,.people-controls div,.people-controls label,.people-controls span,.people-controls button{display:flex;align-items:center;gap:8px;min-width:0}
 .people-title{flex-wrap:wrap;column-gap:20px}
-.people-title h1{font-size:36px;font-weight:600;letter-spacing:-.025em;line-height:40px;margin:0}
+.people-title h1{font-family:var(--font-display);font-size:36px;font-weight:600;letter-spacing:-.025em;line-height:40px;margin:0}
 .people-page button,.people-controls input,.people-controls select{font-size:14px;line-height:20px;border-radius:999px;color:var(--ink);background:var(--field);box-shadow:inset 0 0 0 1px var(--line);font-weight:500}
 .people-page button:hover{background:var(--raised);color:var(--ink);text-decoration:none}
 .people-page .people-watch,.people-tabs button[aria-selected=true]{background:var(--accent);color:white;box-shadow:none}

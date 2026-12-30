@@ -21,7 +21,7 @@ main:has(>.catalog) {max-width:none; margin:0; padding:0; width:100%}
 .catalog-wordmark small {color:var(--soft); font-weight:500}
 .catalog-hero {display:grid; grid-template-columns:1fr 1fr; gap:50px; padding:44px 0 40px; align-items:center}
 .catalog-hero>* {min-width:0}
-.catalog-hero strong {display:block; font-size:10px; font-weight:700; letter-spacing:2px; color:var(--green); margin-bottom:22px}
+.catalog-hero strong {display:block; font-size:10px; line-height:15px; font-weight:700; letter-spacing:2px; color:var(--green); margin-bottom:22px}
 .catalog-hero h1 {font:400 clamp(48px,5.6vw,76px)/1.05 Georgia,'Times New Roman',serif; letter-spacing:-3px; margin:0 0 22px}
 .catalog-hero em {color:var(--green)}
 .catalog-hero p {max-width:395px; font-size:15px; line-height:1.8; color:var(--soft); margin:0}

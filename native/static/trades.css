@@ -20,8 +20,11 @@
 }
 .trade-heading,.trade-heading nav,.trade-heading form,.trade-heading label,.trade-page [data-own-symbols],.trade-heading h1 {display:flex;flex-wrap:wrap;align-items:center;gap:8px}
 .trade-heading {margin-bottom:24px;position:relative}
-.trade-heading h1 {font-size:24px;line-height:32px;font-weight:600;margin-inline-end:auto}
-.trade-heading h1 a {font-size:22px;color:var(--muted);padding:0 6px}
+.trade-title {display:flex;gap:4px;align-items:center;margin-inline-end:auto}
+.trade-title h1 {font:600 24px/32px var(--font-display);letter-spacing:-.025em}
+.trade-title a {display:flex;flex:none;margin-inline-start:-6px;color:var(--muted);padding:6px;border-radius:50%}
+.trade-title a:is(:hover,:focus-visible) {color:var(--ink);background:var(--raised)}
+.trade-title:dir(rtl) svg {transform:scaleX(-1)}
 .trade-heading input,.trade-heading button,.trade-tools summary,.trade-page [data-own-symbols] span {font-size:14px;border:1px solid var(--line);border-radius:10px;padding:6px 12px;color:var(--ink);background:var(--panel)}
 .trade-heading button {background:var(--accent);color:white;font-weight:600}
 .own-symbols input {width:158px}
@@ -167,7 +170,6 @@
 @media(width < 40rem) {
   .trade-page {padding:24px 6px 70px}
   .trade-heading {margin-bottom:16px}
-  .trade-heading h1 {font-size:21px}
   .trade-person span {font-size:11px;padding:2px 6px}
   .trade-day li {gap:8px;padding:12px}
   .trade-rank {grid-template-columns:minmax(0,1fr)}

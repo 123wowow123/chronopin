@@ -5,6 +5,8 @@
 mod ad_switch;
 #[path = "pages_browser/card_toggles.rs"]
 mod card_toggles;
+#[path = "pages_browser/chat.rs"]
+mod chat;
 #[path = "pages_browser/layout.rs"]
 mod layout;
 #[path = "pages_browser/media_controls.rs"]
@@ -13,6 +15,8 @@ mod media_controls;
 mod menus;
 #[path = "pages_browser/panel_states.rs"]
 mod panel_states;
+#[path = "pages_browser/photo_tags.rs"]
+mod photo_tags;
 #[path = "pages_browser/range.rs"]
 mod range;
 #[path = "pages_browser/settings.rs"]

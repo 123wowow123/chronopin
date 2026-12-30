@@ -7,12 +7,41 @@ use axum::{
     routing::{delete, get, post},
 };
 use serde_json::{Value as V, json};
-use std::collections::HashMap;
+use std::{
+    collections::HashMap,
+    sync::{LazyLock, Mutex},
+};
 type Result<T> = std::result::Result<T, S>;
 type Params = HashMap<String, String>;
 const MESSAGE: &str = include_str!("../sql/chat/message.sql");
 const MISSING: S = S::NOT_FOUND;
 const INVALID: S = S::UNPROCESSABLE_ENTITY;
+
+// Only authenticated live streams count. The private delivery task owns the
+// guard, so disconnecting one tab or revoking a session releases its entry.
+static ONLINE: LazyLock<Mutex<HashMap<i32, usize>>> = LazyLock::new(Mutex::default);
+pub(crate) struct Presence(i32);
+impl Presence {
+    pub(crate) fn connected(user: i32) -> Self {
+        let mut sessions = ONLINE.lock().unwrap_or_else(|e| e.into_inner());
+        *sessions.entry(user).or_default() += 1;
+        Self(user)
+    }
+    fn active(user: i32) -> bool {
+        ONLINE.lock().is_ok_and(|online| online.contains_key(&user))
+    }
+}
+impl Drop for Presence {
+    fn drop(&mut self) {
+        let mut sessions = ONLINE.lock().unwrap_or_else(|e| e.into_inner());
+        if let Some(n) = sessions.get_mut(&self.0) {
+            *n -= 1;
+            if *n == 0 {
+                sessions.remove(&self.0);
+            }
+        }
+    }
+}
 
 pub fn routes() -> Router<App> {
     Router::new()
@@ -45,7 +74,15 @@ pub(crate) async fn inbox_data(app: &App, id: i32, q: &Params) -> Result<V> {
     let sql = include_str!("../sql/chat/inbox.sql").replace("{message}", MESSAGE);
     let rows = db.query(&sql, &[&id, &limit]).await.map_err(db_error)?;
     let count = rows.first().map(|r| r.get::<_, i64>(1)).unwrap_or_default();
-    Ok(json!({"conversations":to_json(rows),"unreadCount":count}))
+    let mut conversations = to_json(rows);
+    if let Ok(online) = ONLINE.lock() {
+        for chat in &mut conversations {
+            chat["online"] = V::Bool(
+                positive(&chat["other"]["id"]).is_some_and(|user| online.contains_key(&user)),
+            );
+        }
+    }
+    Ok(json!({"conversations":conversations,"unreadCount":count}))
 }
 async fn people(State(app): State<App>, h: HeaderMap, Query(q): Query<Params>) -> Result<Response> {
     let id = actor(&app, &h, false).await?;
@@ -89,7 +126,7 @@ pub(crate) async fn thread_data(app: &App, id: i32, other: i32, q: &Params) -> R
     let r=db.query_opt(r#"SELECT json_build_object('id',id,'userName',"userName",'pictureUrl',"pictureUrl"),
  EXISTS(SELECT FROM "UserBlock" WHERE ("blockerId","blockedId") IN (($1,$2),($2,$1))) FROM "User" WHERE id=$2 AND "utcDeletedDateTime" IS NULL"#,&[&id,&other]).await.map_err(db_error)?.ok_or(MISSING)?;
     let blocked: bool = r.get(1);
-    let mut value = json!({"with":r.get::<_,V>(0),"online":false,"blocked":blocked,"conversationId":null,"messages":[],"hasMore":false,"otherLastReadMessageId":null,"listings":[]});
+    let mut value = json!({"with":r.get::<_,V>(0),"online":!blocked && Presence::active(other),"blocked":blocked,"conversationId":null,"messages":[],"hasMore":false,"otherLastReadMessageId":null,"listings":[]});
     if !blocked && let Some(row)=db.query_opt(r#"SELECT c.id,t."lastReadMessageId" FROM "Conversation" c LEFT JOIN "ConversationMember" t ON t."conversationId"=c.id AND t."userId"=$3 WHERE c."userLowId"=$1 AND c."userHighId"=$2"#,&[&id.min(other),&id.max(other),&other]).await.map_err(db_error)?{
  let cid:i32=row.get(0);
  value["conversationId"]=json!(cid);
@@ -262,4 +299,20 @@ async fn unsend(
         .ok_or(MISSING)?;
     crate::extra::direct(id, other, mid, "update");
     Ok(response(S::OK, json!({"message":row.get::<_,V>(0)})))
+}
+
+#[cfg(test)]
+mod presence_tests {
+    use super::Presence;
+    #[test]
+    fn presence_lasts_until_the_last_authenticated_tab_closes() {
+        let user = 2927531;
+        assert!(!Presence::active(user));
+        let first = Presence::connected(user);
+        let second = Presence::connected(user);
+        drop(first);
+        assert!(Presence::active(user));
+        drop(second);
+        assert!(!Presence::active(user));
+    }
 }

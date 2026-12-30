@@ -125,6 +125,9 @@ fn controls(ident: i32, name: &str, company: bool, follows: bool, blocked: bool)
         esc(name)
     );
     if !blocked {
+        if !company {
+            out.push_str(&navigation::contact(i64::from(ident), name, "", true));
+        }
         let (verb, label) = if follows {
             ("DELETE", "Unfollow")
         } else {
@@ -251,10 +254,19 @@ const STATUS: &str = r#"SELECT
  EXISTS(SELECT FROM "CompanyBlock" WHERE "userId"=$1 AND "companyId"=$3)"#;
 
 pub(super) async fn pin_controls(app: &App, viewer: i32, p: &Value) -> Result<String> {
-    if viewer <= 0 {
-        return Ok(String::new());
-    }
     let author = id(&p["user"]) as i32;
+    if viewer <= 0 {
+        let name = field(&p["user"], "userName");
+        if author <= 0 || name.is_empty() {
+            return Ok(String::new());
+        }
+        let profile = component(&format!("user:{name}"));
+        return Ok(format!(
+            r#"<div class="relation"><a href="/search?q={profile}">{}</a>{}<a class="nav-action" href="/login" data-login>Follow</a></div>"#,
+            esc(name),
+            navigation::contact(i64::from(author), name, "", false)
+        ));
+    }
     let company = p["companyId"].as_i64().unwrap_or(0) as i32;
     let db = app.db().await?;
     let state = db

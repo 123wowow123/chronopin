@@ -1,10 +1,319 @@
-<p>Type a word or use a filter in the search box. Quote names with spaces. Choose an example to open its results.</p>
-<div class="guide">
-<h2>Who and what</h2>
-<p><a href="/search?q=tag%3AAnime">tag:Anime</a> <a href="/search?q=company%3AApple">company:Apple</a> <a href="/search?q=person%3A%22Joe%20Biden%22">person:"Joe Biden"</a> <a href="/search?q=%24NKE">$NKE</a></p>
-<h2>When and where</h2>
-<p><a href="/search?q=date%3Atoday">date:today</a> <a href="/search?q=posted%3Ayesterday">posted:yesterday</a> <a href="/search?q=place%3ATokyo">place:Tokyo</a></p>
-<h2>Combining terms</h2>
-<p>Use a space or AND between terms. Use OR to combine groups. Exclude a tag with a minus sign.</p>
-<p><a href="/search?q=tag%3AAnime%20-tag%3APredicted">tag:Anime -tag:Predicted</a> <a href="/search?q=company%3AApple%20OR%20company%3ANintendo">company:Apple OR company:Nintendo</a></p>
+<div class="search-guide" lang="en" dir="ltr">
+  <p>Type a term as <code>field:value</code> in the search box, or click any label on a pin to add it. Click an example below to run it.</p>
+  <section>
+    <h2>Who and what</h2>
+    <dl>
+      <div>
+        <dt><code>user:</code></dt>
+        <dd>Pins posted by a curator or user, with or without the @. A bare @name works too.</dd>
+        <dd>
+          <a href="/search?q=user%3A%40ThePinGang">user:@ThePinGang</a>
+          <a href="/search?q=%40ThePinGang">@ThePinGang</a>
+        </dd>
+      </div>
+      <div>
+        <dt><code>company:</code></dt>
+        <dd>Pins tied to a company. Quote a name with spaces.</dd>
+        <dd>
+          <a href="/search?q=company%3AApple">company:Apple</a>
+          <a href="/search?q=company%3A%22Electronic%20Arts%22">company:"Electronic Arts"</a>
+        </dd>
+      </div>
+      <div>
+        <dt><code>$ticker</code></dt>
+        <dd>Pins whose company trades under a stock symbol, or carries it as a related stock. Only a letter may follow the $, so "$5 million" stays free text.</dd>
+        <dd>
+          <a href="/search?q=%24NKE">$NKE</a>
+          <a href="/search?q=%24brk.b">$brk.b</a>
+        </dd>
+      </div>
+      <div>
+        <dt><code>tag:</code></dt>
+        <dd>Pins carrying a tag. Categories are tags too (the old category: still works). Award names and the year of an awards body also work.</dd>
+        <dd>
+          <a href="/search?q=tag%3AAnime">tag:Anime</a>
+          <a href="/search?q=tag%3A%22Tokyo%20Anime%20Award%20Festival%202024%22">tag:"Tokyo Anime Award Festival 2024"</a>
+          <a href="/search?q=category%3AGaming">category:Gaming</a>
+        </dd>
+      </div>
+      <div>
+        <dt><code>-tag:</code></dt>
+        <dd>Leaves out pins carrying a tag. Only tags can be negated.</dd>
+        <dd>
+          <a href="/search?q=tag%3AAnime%20-tag%3APredicted">tag:Anime -tag:Predicted</a>
+        </dd>
+      </div>
+      <div>
+        <dt><code>person:</code></dt>
+        <dd>Pins linked to a person. Use the name shown on the person’s page.</dd>
+        <dd>
+          <a href="/search?q=person%3A%22Joe%20Biden%22">person:"Joe Biden"</a>
+        </dd>
+      </div>
+      <div>
+        <dt><code>name:</code></dt>
+        <dd>Add a label to a search you want to share. The label stays in the search URL and does not narrow your results.</dd>
+        <dd>
+          <a href="/search?q=pin%3A19661%2C19662%2C19663%2C19664%2C19665%2C19666%20name%3AVeo">pin:19661,19662,19663,19664,19665,19666 name:Veo</a>
+          <a href="/search?q=tag%3APredicted%20company%3ANintendo%20name%3A%22Nintendo%20bets%22">tag:Predicted company:Nintendo name:"Nintendo bets"</a>
+        </dd>
+      </div>
+      <div>
+        <dt><code>pin:</code></dt>
+        <dd>Open specific pins by ID. Separate multiple IDs with commas.</dd>
+        <dd>
+          <a href="/search?q=pin%3A1992%2C1991%2C1987">pin:1992,1991,1987</a>
+        </dd>
+      </div>
+      <div>
+        <dt><code>site:</code></dt>
+        <dd>Pins whose source is on a particular website or one of its subdomains.</dd>
+        <dd>
+          <a href="/search?q=site%3Aapple.com">site:apple.com</a>
+          <a href="/search?q=site%3Anasa.gov">site:nasa.gov</a>
+        </dd>
+      </div>
+    </dl>
+  </section>
+  <section>
+    <h2>When</h2>
+    <p>Use YYYY-MM-DD for a day or YYYY-MM for a month. Compare dates with &gt;, &gt;=, &lt;, &lt;= or =. Two dots mark a range. You can also use today, yesterday or tomorrow in your time zone.</p>
+    <dl>
+      <div>
+        <dt><code>date:</code></dt>
+        <dd>Pins starting on a day or in a month. All-day pins use the UTC date. Timed pins use your time zone.</dd>
+        <dd>
+          <a href="/search?q=date%3Atoday">date:today</a>
+          <a href="/search?q=date%3A2026-09-08">date:2026-09-08</a>
+          <a href="/search?q=date%3A2026-10">date:2026-10</a>
+          <a href="/search?q=date%3A%3E%3D2026-09-01">date:&gt;=2026-09-01</a>
+          <a href="/search?q=date%3A2026-09-01..2026-09-30">date:2026-09-01..2026-09-30</a>
+        </dd>
+      </div>
+      <div>
+        <dt><code>posted:</code></dt>
+        <dd>Pins posted on a day or in a span.</dd>
+        <dd>
+          <a href="/search?q=posted%3Atoday">posted:today</a>
+          <a href="/search?q=posted%3Ayesterday">posted:yesterday</a>
+          <a href="/search?q=posted%3A%3E%3D2026-10-01">posted:&gt;=2026-10-01</a>
+        </dd>
+      </div>
+      <div>
+        <dt><code>updated:</code></dt>
+        <dd>Pins with an update on a day or in a span.</dd>
+        <dd>
+          <a href="/search?q=updated%3Ayesterday">updated:yesterday</a>
+          <a href="/search?q=updated%3A%3E%3D2026-10-17">updated:&gt;=2026-10-17</a>
+        </dd>
+      </div>
+    </dl>
+  </section>
+  <section>
+    <h2>Where</h2>
+    <dl>
+      <div>
+        <dt><code>place:</code></dt>
+        <dd>Find a city, state, postal code or country in a pin’s address. Use the spelling or abbreviation in the address.</dd>
+        <dd>
+          <a href="/search?q=place%3AChicago">place:Chicago</a>
+          <a href="/search?q=place%3ATexas">place:Texas</a>
+          <a href="/search?q=place%3A60601">place:60601</a>
+          <a href="/search?q=place%3A%22New%20York%22">place:"New York"</a>
+          <a href="/search?q=place%3ATokyo">place:Tokyo</a>
+        </dd>
+      </div>
+    </dl>
+  </section>
+  <section>
+    <h2>Confidence and ratings</h2>
+    <dl>
+      <div>
+        <dt><code>confidence:</code></dt>
+        <dd>Find pins by date confidence, such as estimated or confirmed. For overall confidence, use low (under 50%), medium (50–74%) or high (75% and above).</dd>
+        <dd>
+          <a href="/search?q=confidence%3Aestimated">confidence:estimated</a>
+          <a href="/search?q=confidence%3Ahigh">confidence:high</a>
+        </dd>
+      </div>
+      <div>
+        <dt><code>rating:</code></dt>
+        <dd>The pin’s rating as a percentage. A bare number means “that or more”. Combine two comparisons to set a range.</dd>
+        <dd>
+          <a href="/search?q=rating%3A%3E80">rating:&gt;80</a>
+          <a href="/search?q=rating%3A%3E%3D80%20rating%3A%3C%3D90">rating:&gt;=80 rating:&lt;=90</a>
+          <a href="/search?q=rating%3A%3E%3D70%20rating%3A%3C90">rating:&gt;=70 rating:&lt;90</a>
+        </dd>
+      </div>
+      <div>
+        <dt><code>impact:</code></dt>
+        <dd>Find pins by their market impact weight.</dd>
+        <dd>
+          <a href="/search?q=impact%3A%3E%3D1">impact:&gt;=1</a>
+          <a href="/search?q=impact%3A%3E0">impact:&gt;0</a>
+        </dd>
+      </div>
+    </dl>
+  </section>
+  <section>
+    <h2>Games</h2>
+    <dl>
+      <div>
+        <dt><code>platform:</code></dt>
+        <dd>Games shipping on a platform.</dd>
+        <dd>
+          <a href="/search?q=platform%3A%22PlayStation%205%22">platform:"PlayStation 5"</a>
+          <a href="/search?q=platform%3Axbox-series">platform:xbox-series</a>
+        </dd>
+      </div>
+      <div>
+        <dt><code>rated:</code></dt>
+        <dd>Games with a maturity rating.</dd>
+        <dd>
+          <a href="/search?q=rated%3A%22ESRB%20Mature%2017%2B%22">rated:"ESRB Mature 17+"</a>
+        </dd>
+      </div>
+    </dl>
+  </section>
+  <section>
+    <h2>Power, cost and datacenters</h2>
+    <p>Enter numbers in the units shown below, without a unit suffix or commas. Use &gt;= for a lower bound and &lt;= for an upper bound.</p>
+    <dl>
+      <div>
+        <dt><code>mw:</code></dt>
+        <dd>Capacity in megawatts.</dd>
+        <dd>
+          <a href="/search?q=mw%3A%3E%3D500">mw:&gt;=500</a>
+          <a href="/search?q=mw%3A%3E%3D100%20mw%3A%3C%3D1000">mw:&gt;=100 mw:&lt;=1000</a>
+          <a href="/search?q=mw%3A1000">mw:1000</a>
+        </dd>
+      </div>
+      <div>
+        <dt><code>power:</code></dt>
+        <dd>Whether the megawatts are power made, drawn or stored.</dd>
+        <dd>
+          <a href="/search?q=power%3Ageneration">power:generation</a>
+          <a href="/search?q=power%3Ausage">power:usage</a>
+          <a href="/search?q=power%3Astorage">power:storage</a>
+        </dd>
+      </div>
+      <div>
+        <dt><code>cost:</code></dt>
+        <dd>The price listed on a pin.</dd>
+        <dd>
+          <a href="/search?q=cost%3A%3E%3D100">cost:&gt;=100</a>
+          <a href="/search?q=cost%3A%3E%3D50%20cost%3A%3C%3D200">cost:&gt;=50 cost:&lt;=200</a>
+        </dd>
+      </div>
+      <div>
+        <dt><code>energy:</code></dt>
+        <dd>Annual electricity use in gigawatt-hours.</dd>
+        <dd>
+          <a href="/search?q=energy%3A%3E%3D1000">energy:&gt;=1000</a>
+          <a href="/search?q=energy%3A%3E%3D775%20energy%3A%3C%3D825">energy:&gt;=775 energy:&lt;=825</a>
+        </dd>
+      </div>
+      <div>
+        <dt><code>water:</code></dt>
+        <dd>A datacenter’s water use in gallons per day.</dd>
+        <dd>
+          <a href="/search?q=water%3A%3E%3D1000000">water:&gt;=1000000</a>
+          <a href="/search?q=water%3A%3E%3D175000%20water%3A%3C%3D225000">water:&gt;=175000 water:&lt;=225000</a>
+        </dd>
+      </div>
+      <div>
+        <dt><code>chips:</code></dt>
+        <dd>AI chip count.</dd>
+        <dd>
+          <a href="/search?q=chips%3A%3E%3D100000">chips:&gt;=100000</a>
+          <a href="/search?q=chips%3A%3E%3D125000%20chips%3A%3C%3D175000">chips:&gt;=125000 chips:&lt;=175000</a>
+        </dd>
+      </div>
+      <div>
+        <dt><code>acres:</code></dt>
+        <dd>Site area in acres.</dd>
+        <dd>
+          <a href="/search?q=acres%3A%3E%3D500">acres:&gt;=500</a>
+          <a href="/search?q=acres%3A%3E%3D25%20acres%3A%3C%3D75">acres:&gt;=25 acres:&lt;=75</a>
+        </dd>
+      </div>
+      <div>
+        <dt><code>sqft:</code></dt>
+        <dd>Building floor area in square feet.</dd>
+        <dd>
+          <a href="/search?q=sqft%3A%3E%3D1000000">sqft:&gt;=1000000</a>
+          <a href="/search?q=sqft%3A%3E%3D475000%20sqft%3A%3C%3D525000">sqft:&gt;=475000 sqft:&lt;=525000</a>
+        </dd>
+      </div>
+      <div>
+        <dt><code>generators:</code></dt>
+        <dd>Backup generator count.</dd>
+        <dd>
+          <a href="/search?q=generators%3A%3E%3D50">generators:&gt;=50</a>
+          <a href="/search?q=generators%3A%3E%3D325%20generators%3A%3C%3D375">generators:&gt;=325 generators:&lt;=375</a>
+        </dd>
+      </div>
+    </dl>
+  </section>
+  <section>
+    <h2>Combining terms</h2>
+    <dl>
+      <div>
+        <dt>Different fields narrow</dt>
+        <dd>Use a space or AND to require a match for each field. For example, find pins with both a company and a tag.</dd>
+        <dd>
+          <a href="/search?q=company%3ANintendo%20tag%3AGaming">company:Nintendo tag:Gaming</a>
+        </dd>
+      </div>
+      <div>
+        <dt>The same field can widen the search</dt>
+        <dd>For companies, people, users, tickers, pin lists, sites, places and confidence, repeat a field to match either value.</dd>
+        <dd>
+          <a href="/search?q=company%3ANintendo%20company%3ASony">company:Nintendo company:Sony</a>
+        </dd>
+      </div>
+      <div>
+        <dt>Tags all apply</dt>
+        <dd>Pins must carry every tag listed together. Use OR to match either tag.</dd>
+        <dd>
+          <a href="/search?q=tag%3A%22AI%20Models%22%20tag%3APredicted">tag:"AI Models" tag:Predicted</a>
+          <a href="/search?q=tag%3A%22AI%20Models%22%20AND%20tag%3APredicted">tag:"AI Models" AND tag:Predicted</a>
+          <a href="/search?q=tag%3AAnime%20OR%20tag%3AGaming">tag:Anime OR tag:Gaming</a>
+        </dd>
+      </div>
+      <div>
+        <dt>OR joins groups</dt>
+        <dd>A standalone OR between two groups of terms returns what either group matches.</dd>
+        <dd>
+          <a href="/search?q=company%3AApple%20OR%20company%3ANintendo">company:Apple OR company:Nintendo</a>
+          <a href="/search?q=tag%3APredicted%20posted%3Atoday%20OR%20tag%3APredicted%20updated%3A%3E%3D2026-10-17">tag:Predicted posted:today OR tag:Predicted updated:&gt;=2026-10-17</a>
+        </dd>
+      </div>
+      <div>
+        <dt>Free text</dt>
+        <dd>Words outside a filter search the pin text. Combine them with filters to narrow the results.</dd>
+        <dd>
+          <a href="/search?q=iphone">iphone</a>
+          <a href="/search?q=company%3AApple%20iphone">company:Apple iphone</a>
+        </dd>
+      </div>
+      <div>
+        <dt>Pills</dt>
+        <dd>Click a search pill to edit it or its cross to remove it.</dd>
+        <dd>
+          <a href="/search?q=tag%3APredicted%20posted%3Atoday">tag:Predicted posted:today</a>
+          <a href="/search?q=pin%3A19661%2C19662%2C19663%2C19664%2C19665%2C19666">pin:19661,19662,19663,19664,19665,19666</a>
+        </dd>
+      </div>
+      <div>
+        <dt>Quoting</dt>
+        <dd>Quote names with spaces. Single quotes, whole-term quotes and smart quotes work too. An unclosed quote runs to the end of the query.</dd>
+        <dd>
+          <a href="/search?q=company%3A%22Electronic%20Arts%22">company:"Electronic Arts"</a>
+          <a href="/search?q=company%3A%27Electronic%20Arts%27">company:'Electronic Arts'</a>
+          <a href="/search?q=%22company%3AElectronic%20Arts%22">"company:Electronic Arts"</a>
+        </dd>
+      </div>
+    </dl>
+  </section>
 </div>

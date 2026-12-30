@@ -380,11 +380,19 @@ window.cpFilterTerm = (field, name, reserved) => {
       form.querySelector('[data-range="' + CSS.escape(restore) + '"] input[type=range]');
     if (!target || target.disabled) return;
     restore = '';
-    requestAnimationFrame(() => {
-      if (!controls.open) return;
+    function focusControl() {
+      if (!controls.open || !target.isConnected) return;
       target.focus({preventScroll:true});
       target.scrollIntoView({block:'nearest',behavior:'instant'});
-    });
+    }
+    requestAnimationFrame(focusControl);
+    // Chrome can reset early focus to the body when the new page finishes
+    // loading. Only retry if the reader hasn't moved to another control.
+    if (document.readyState !== 'complete') {
+      window.addEventListener('pageshow', () => requestAnimationFrame(() => {
+        if (document.activeElement === document.body) focusControl();
+      }), {once:true});
+    }
   }
   try {
     const previous = JSON.parse(sessionStorage.getItem(memory));
@@ -411,6 +419,17 @@ window.cpFilterTerm = (field, name, reserved) => {
     let within = form.elements.within;
     let centre = near?.value;
     let place = '';
+    // Clearing a radius removes both parameters. Reuse the previous page's
+    // centre for this slider so the next keyboard step still works offline.
+    if (!centre && restore === 'within' && document.referrer) {
+      const previous = new URL(document.referrer);
+      if (previous.origin === location.origin && previous.pathname === location.pathname) {
+        const raw = previous.searchParams.get('near');
+        const coords = raw?.split(',').map(Number);
+        if (coords?.length === 2 && Math.abs(coords[0]) <= 90 && Math.abs(coords[1]) <= 180)
+          centre = raw;
+      }
+    }
     if (!centre) {
       const res = await fetch('/api/place?tz=' + encodeURIComponent(zone));
       if (res.status !== 200) return;

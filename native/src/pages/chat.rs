@@ -42,10 +42,19 @@ pub(super) async fn page(
     if id == 0 {
         return Ok(Redirect::temporary("/login").into_response());
     }
-    let mut html = String::from(
-        r#"<section class="prose chat"><a href="/profile">My profile</a><h1><a href="/messages">Messages</a></h1>"#,
+    let peer = q
+        .get("with")
+        .and_then(|n| n.parse::<i32>().ok())
+        .filter(|n| *n > 0);
+    let images = image_url(&json!({"thumbName":"message/"})).unwrap_or_default();
+    // Keep the authorized view available until the interactive list or thread
+    // can take over. Shared navigation assets never carry conversation data.
+    let mut html = format!(
+        r#"<section class="prose chat" data-messages-page data-viewer="{id}" data-user="{}" data-images="{}"><div data-chat-fallback><a href="/profile">My profile</a><h1><a href="/messages">Messages</a></h1>"#,
+        peer.unwrap_or_default(),
+        esc(&images)
     );
-    if let Some(other) = q.get("with").and_then(|s| s.parse::<i32>().ok()) {
+    if let Some(other) = peer {
         let data = thread_data(&app, id, other, &q).await?;
         let name = esc(field(&data["with"], "userName"));
         html.push_str(&format!(
@@ -66,7 +75,6 @@ pub(super) async fn page(
                     first["id"]
                 ));
             }
-            let images = image_url(&json!({"thumbName":"message/"})).unwrap_or_default();
             html.push_str(&format!(
                 r#"</span><div id="conversation" data-user="{other}" data-images="{}"><div id="chat-list" aria-live="polite">"#,
                 esc(&images)
@@ -108,7 +116,7 @@ pub(super) async fn page(
                 }
                 html.push_str("</article>");
             }
-            html.push_str(r#"</div><form method="post" id="compose"><div hidden id="reply-preview"><span></span><button type="button">Cancel reply</button></div><label>New message<textarea rows="3" maxlength="4000"></textarea></label><label>Attach up to 10 photos<input type="file" accept="image/*" multiple></label><button type="submit">Send</button></form><output role="status"></output></div><script src="/assets/chat.js" defer></script>"#);
+            html.push_str(r#"</div><form method="post" id="compose"><div hidden id="reply-preview"><span></span><button type="button">Cancel reply</button></div><label>New message<textarea rows="3" maxlength="4000"></textarea></label><label>Attach up to 10 photos<input type="file" accept="image/*" multiple></label><button type="submit">Send</button></form><output role="status"></output></div>"#);
         }
     } else {
         html.push_str(r#"<form action="/messages"><label>Find a person<input type="search" required name="q" maxlength="80" placeholder="@handle"></label><button>Search</button></form>"#);
@@ -147,9 +155,9 @@ pub(super) async fn page(
                 preview(&c["lastMessage"])
             ));
         }
-        html.push_str(r#"</div><script src="/assets/chat.js" defer></script>"#);
+        html.push_str(r#"</div>"#);
     }
-    html.push_str("</section>");
+    html.push_str("</div></section>");
     Ok((
         [(header::CACHE_CONTROL, "private, no-store")],
         doc("Messages", "", &html),

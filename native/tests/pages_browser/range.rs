@@ -148,6 +148,13 @@ async fn sliders_and_switches() -> Result<()> {
     c.wait("!new URLSearchParams(location.search).has('within')")?;
     applied(&mut c, DISTANCE, &[("created_within", "12h")])?;
     assert_eq!(c.eval("!new URLSearchParams(location.search).has('near') && !new URLSearchParams(location.search).has('within')")?,true);
+    // Re-enabling distance after All must keep the selected centre.
+    key(&mut c, "Home", 36)?;
+    applied(&mut c, DISTANCE, &[("near", "37.7,-122.4")])?;
+    assert_eq!(
+        c.eval("!!new URLSearchParams(location.search).get('within')")?,
+        true
+    );
 
     println!("Map: defaults, keyboard, Now, All and marketplace");
     // Keep the actual Leaflet instance in this isolated test tab so we can

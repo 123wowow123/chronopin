@@ -234,6 +234,7 @@ pub(crate) fn direct(actor: i32, peer: i32, mid: i32, kind: &'static str) {
     }
 }
 async fn counts(app: App, headers: HeaderMap, user: i32, send: mpsc::Sender<Event>) {
+    let _presence = crate::messages::Presence::connected(user);
     let zone = crate::cookie(&headers, "tz").unwrap_or_else(|| "UTC".into());
     let mut alerts = ALERTS.subscribe();
     let mut direct = DIRECT.subscribe();

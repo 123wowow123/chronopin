@@ -171,6 +171,8 @@ if((detailViews||hasMarketCards||marketPin||stockPin||document.getElementById('i
     live.addEventListener('stock',event=>quote(JSON.parse(event.data)));
     live.addEventListener('odds',event=>odds(JSON.parse(event.data)));
     live.addEventListener('messages',event=>document.dispatchEvent(new CustomEvent('cp-messages',{detail:JSON.parse(event.data)})));
+    live.addEventListener('dm',event=>document.dispatchEvent(new CustomEvent('cp-dm',{detail:JSON.parse(event.data)})));
+    live.addEventListener('open',()=>document.dispatchEvent(new CustomEvent('cp-live-open')));
     live.addEventListener('notifications',event=>document.dispatchEvent(new CustomEvent('cp-inbox',{detail:JSON.parse(event.data)})));
     live.addEventListener('pin:view',event=>updateViews(JSON.parse(event.data)));
   }
@@ -783,6 +785,8 @@ function syncPinBlock(group,id,blocked) {
   const base='/api/'+group+'/'+id;
   for(const block of document.querySelectorAll('[data-pin-main-end] [data-relation="'+base+'/block"]')) {
     const row=block.closest('.relation');
+    const contact=row.querySelector('.chat-contact');
+    if(contact)contact.hidden=blocked;
     block.dataset.method=blocked?'DELETE':'PUT';
     block.setAttribute('aria-pressed',blocked);
     block.textContent=cpLabel(blocked?'Unblock':'Block');

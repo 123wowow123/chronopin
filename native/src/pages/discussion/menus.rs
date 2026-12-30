@@ -137,7 +137,36 @@ fn menu_content(
         }
         let _ = write!(out, r#"<ul aria-label="{} items">"#, esc(cat));
         for item in &dishes {
-            let _ = write!(out, "<li><div>{}", esc(field(item, "name")));
+            let name = field(item, "name").trim();
+            out.push_str("<li><div>");
+            if compact || name.is_empty() || name.encode_utf16().count() > 500 {
+                out.push_str(&esc(name));
+            } else {
+                let _ = write!(
+                    out,
+                    r#"<button type="button" data-rate-dish="{}" aria-haspopup="dialog" aria-controls="dish-reviews">{} <span>☆</span></button>"#,
+                    esc(name),
+                    esc(name)
+                );
+                let mut seen = std::collections::HashSet::new();
+                for image in std::iter::once(&item["image"]).chain(items(item, "images")) {
+                    let src = field(image, "src");
+                    if !(safe_url(src) || src.starts_with("/restaurant-images/"))
+                        || !seen.insert(src)
+                    {
+                        continue;
+                    }
+                    let _ = write!(
+                        out,
+                        r#"<template data-dish-photo><figure><img src="{}" loading="lazy" referrerpolicy="no-referrer" alt="{}"><figcaption>{} "#,
+                        esc(src),
+                        esc(name),
+                        esc(field(image, "caption"))
+                    );
+                    source(out, field(image, "sourceUrl"), field(image, "credit"));
+                    out.push_str("</figcaption></figure></template>");
+                }
+            }
             if !field(item, "note").is_empty() {
                 let _ = write!(out, "<small>{}</small>", esc(field(item, "note")));
             }
@@ -149,8 +178,27 @@ fn menu_content(
                     reviews.len()
                 );
                 for review in reviews {
-                    let _ = write!(out, "<small>{} ", esc(field(review, "quote")));
-                    source(out, field(review, "sourceUrl"), field(review, "provider"));
+                    let _ = write!(
+                        out,
+                        r#"<small class="dish-source"><b>{}</b> <time>{}</time> "#,
+                        esc(field(review, "provider")),
+                        esc(field(review, "publishedDate"))
+                    );
+                    if let Some(score) = review["inferredRating"]
+                        .as_f64()
+                        .filter(|s| (0.0..=5.0).contains(s))
+                    {
+                        let _ = write!(
+                            out,
+                            r#"<span data-estimate="{score}" title="Estimated from the review text">☆ ≈ {score:.1}/5</span>"#
+                        );
+                    }
+                    let _ = write!(out, "<q>{}</q> ", esc(field(review, "quote")));
+                    let title = match field(review, "title") {
+                        "" => field(review, "provider"),
+                        title => title,
+                    };
+                    source(out, field(review, "sourceUrl"), title);
                     out.push_str("</small>");
                 }
                 out.push_str("</details>");
@@ -294,7 +342,7 @@ pub(in crate::pages) fn card(out: &mut String, data: &Value, offer: &Value, pref
     };
     render(out, menus, prefer, discount, None, &[]);
 }
-pub(super) fn pin(out: &mut String, base: &Value, venue: &Value) {
+pub(super) fn pin(out: &mut String, base: &Value, venue: &Value) -> Vec<String> {
     let mut menus: Vec<&Value> = vec![];
     for menu in items(base, "menus").iter().chain(items(venue, "menus")) {
         if items(menu, "items").is_empty()
@@ -319,8 +367,19 @@ pub(super) fn pin(out: &mut String, base: &Value, venue: &Value) {
                     || field(s, "validThrough") >= today.as_str())
         })
         .collect::<Vec<_>>();
+    // Use exactly the displayed menus, including a venue's replacements.
+    let mut seen = std::collections::HashSet::new();
+    let names = menus
+        .iter()
+        .flat_map(|menu| items(menu, "items"))
+        .map(|item| field(item, "name").trim())
+        .filter(|name| !name.is_empty() && name.encode_utf16().count() <= 120 && seen.insert(*name))
+        .map(str::to_owned)
+        .collect();
     render(out, menus, false, false, Some(profile), &specials);
+    names
 }
+
 #[cfg(test)]
 mod tests {
     use super::*;

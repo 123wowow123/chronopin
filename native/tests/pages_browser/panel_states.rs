@@ -540,8 +540,10 @@ fn pin_extras(c: &mut Chrome) -> Result<()> {
         println!("Restaurant menu tab navigation passed");
     }
     if c.eval("!!document.querySelector('#photos .reader-grid button')")? == true {
-        c.eval("document.querySelector('#photos .reader-grid button').scrollIntoView({block:'center',behavior:'instant'})")?;
-        click(c, "#photos .reader-grid button")?;
+        c.eval("document.querySelector('#photos .reader-show').scrollIntoView({block:'center',behavior:'instant'})")?;
+        click(c, "#photos .reader-show")?;
+        c.wait("document.querySelector('.reader-library').open")?;
+        click(c, ".reader-library-grid button")?;
         c.wait("document.querySelector('.reader-viewer').open")?;
         if c.eval("!!document.querySelector('.reader-viewer .photo-flag')")? == true {
             click(c, ".reader-viewer .photo-flag")?;
@@ -554,6 +556,8 @@ fn pin_extras(c: &mut Chrome) -> Result<()> {
         }
         key(c, "Escape", 27)?;
         c.wait("!document.querySelector('.reader-viewer').open")?;
+        key(c, "Escape", 27)?;
+        c.wait("!document.querySelector('.reader-library').open")?;
     }
     Ok(())
 }

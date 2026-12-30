@@ -75,7 +75,13 @@ pub(super) fn routes() -> Router<App> {
         (
             "/contact",
             "Contact",
-            r#"<p>Questions, press enquiries, partnerships or a problem with your account: email us and we usually reply within two working days.</p><dl><dt>Email</dt><dd><a href="mailto:contact@chronopin.com">contact@chronopin.com</a></dd><dt>Based in</dt><dd>California, United States</dd></dl>"#,
+            r#"<p>Questions, press enquiries, partnerships or a problem with your account? Email us and we usually reply within two working days.</p>
+            <dl class="contact-details">
+              <dt>Email</dt><dd><a href="mailto:contact@chronopin.com">contact@chronopin.com</a></dd>
+              <dt>Based in</dt><dd>California, United States</dd>
+            </dl>
+            <p>To suggest a correction, email us the pin link, the detail to change and a source we can check.</p>
+            <p class="about-start"><a class="btn" href="/about">About</a><a class="btn" href="/privacy">Privacy policy</a><a class="btn" href="/terms">Terms of use</a></p>"#,
         ),
         (
             "/search-guide",
@@ -685,26 +691,72 @@ async fn history(
 ) -> Result<Html<String>> {
     let date: NaiveDate = format!("2024-{day}").parse().map_err(|_| MISSING)?;
     let tz = zone(&headers);
-    let title = format!("On this day, {}", date.format("%B %-d"));
+    let label = date.format("%B %-d");
+    let title = format!("On this day, {label}");
+    let prev = date.pred_opt().ok_or(MISSING)?;
+    let next = date.succ_opt().ok_or(MISSING)?;
     let mut out = format!(
-        r#"<div class="results"><h1>{title}</h1><nav><a href="/on-this-day/{}">← Previous day</a><a href="/on-this-day/{}">Next day →</a></nav>"#,
-        date.pred_opt().unwrap().format("%m-%d"),
-        date.succ_opt().unwrap().format("%m-%d")
+        r#"<div class="results history">
+        <nav aria-label="Breadcrumb"><a href="/">Chronopin</a><span aria-hidden="true">/</span><a href="/on-this-day">On this day</a><span aria-hidden="true">/</span><span aria-current="page">{label}</span></nav>
+        <div class="history-intro"><h1>{title}</h1>"#,
     );
     let db = app.db().await?;
-    let rows=db.query(r#"SELECT id FROM (SELECT id,"utcStartDateTime",row_number() OVER (PARTITION BY extract(year FROM "utcStartDateTime") ORDER BY id) n FROM "Pin" WHERE "utcDeletedDateTime" IS NULL AND to_char("utcStartDateTime" AT TIME ZONE 'UTC','MM-DD')=$1 AND "utcStartDateTime"<date_trunc('year',now())) p WHERE n<=4 ORDER BY "utcStartDateTime" DESC LIMIT 60"#,&[&day]).await.map_err(db_error)?;
+    let rows = db.query(
+        r#"WITH dates AS (
+            SELECT id, "utcStartDateTime", extract(year FROM "utcStartDateTime" AT TIME ZONE 'UTC')::integer AS yr
+            FROM "Pin" WHERE "utcDeletedDateTime" IS NULL
+            AND to_char("utcStartDateTime" AT TIME ZONE 'UTC','MM-DD')=$1
+            AND "utcStartDateTime"<date_trunc('year',now())
+        ), ranked AS (
+            SELECT *, row_number() OVER (PARTITION BY yr ORDER BY id) AS n,
+                count(*) OVER () AS total, min(yr) OVER () AS first_year
+            FROM dates
+        )
+        SELECT id,total,first_year FROM ranked WHERE n<=4 ORDER BY "utcStartDateTime" DESC,id LIMIT 60"#,
+        &[&day],
+    ).await.map_err(db_error)?;
     drop(db);
+    if let Some(row) = rows.first() {
+        let count: i64 = row.get("total");
+        let year: i32 = row.get("first_year");
+        let noun = if count == 1 { "pin" } else { "pins" };
+        let _ = write!(
+            out,
+            "<p>Chronopin has {count} {noun} for {label} going back to {year}.</p>"
+        );
+    } else {
+        let _ = write!(
+            out,
+            "<p>No pins from earlier years fall on {label} yet.</p>"
+        );
+    }
+    let _ = write!(
+        out,
+        r#"<p><a href="/on-this-day/{}">← {}</a><a href="/on-this-day/{}">{} →</a></p></div>"#,
+        prev.format("%m-%d"),
+        prev.format("%B %-d"),
+        next.format("%m-%d"),
+        next.format("%B %-d")
+    );
     let ids = rows.into_iter().map(|row| row.get(0)).collect::<Vec<_>>();
     let viewer = crate::auth::viewer(&app, &headers).await?;
     let pins = search::cards(&app, &ids, viewer, None).await?;
-    if pins.is_empty() {
-        out.push_str("<p>No pins from earlier years fall on this date yet.</p>");
+    let year = |pin: &Value| {
+        field(pin, "utcStartDateTime")
+            .get(..4)
+            .and_then(|year| year.parse::<i32>().ok())
+    };
+    for group in pins.chunk_by(|a, b| year(a) == year(b)) {
+        if let Some(year) = year(&group[0]) {
+            let _ = write!(out, r#"<h2 id="y{year}">{year}</h2>"#);
+        }
+        out.push_str(r#"<div class="results-grid">"#);
+        for pin in group {
+            out.push_str(&card(pin, tz, false));
+        }
+        out.push_str("</div>");
     }
-    out.push_str(r#"<div class="results-grid">"#);
-    for pin in pins {
-        out.push_str(&card(&pin, tz, false))
-    }
-    out.push_str("</div></div>");
+    out.push_str("</div>");
     Ok(doc(&title, "", &out))
 }
 fn map_filters(p: &Params, now: DateTime<Utc>, viewer: i32) -> String {
