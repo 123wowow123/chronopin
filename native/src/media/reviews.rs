@@ -51,11 +51,14 @@ async fn input(req: Request) -> Result<(V, Vec<(Option<String>, Media)>)> {
                 nonce = Some(value);
             }
             "photos" => {
-                if pictures.len() >= 5 || !f.content_type().is_some_and(|t| t.starts_with("image/"))
-                {
+                if pictures.len() >= 5 {
                     return Err(BAD);
                 }
+                let mime = f.content_type().unwrap_or_default().to_owned();
                 let data = f.bytes().await.map_err(|_| BAD)?;
+                if !photo_mime(&mime, &data) {
+                    return Err(BAD);
+                }
                 if data.len() > 15 * MB {
                     return Err(LARGE);
                 }
@@ -96,7 +99,7 @@ pub(super) async fn save(
 ) -> Result<Response> {
     let id = actor(&app, req.headers(), true).await?;
     let menu = item(&query)?;
-    let _permit = SLOTS.try_acquire().map_err(|_| S::TOO_MANY_REQUESTS)?;
+    let _permit = SLOTS.try_acquire().map_err(|_| OFF)?;
     let (v, pictures) = input(req).await?;
     let stars = v["stars"]
         .as_i64()

@@ -1,4 +1,58 @@
 'use strict';
+// Shared by the listing, review and photo-tagging forms in this bundle.
+const cpPhotoFiles=(()=>{
+  const t=key=>window.cpLabel?.(key)||key;
+  const maxBytes=15*1024*1024;
+  // Byte limits are checked before sending. A 413 for an accepted file can
+  // also mean that its decoded dimensions exceeded the server's limits.
+  const dimensions=()=>t('Choose a smaller photo (up to 40 MP and 16,000 px per side).');
+  function heic(file){
+    return /^image\/hei[cf]$/i.test(file.type) ||
+      (!file.type||file.type==='application/octet-stream')&&/\.hei[cf]$/i.test(file.name);
+  }
+  const accepts=file=>file.type.startsWith('image/')||heic(file);
+  function validate(files){
+    if(files.some(file=>!accepts(file)||!file.size))return t('Choose an image file.');
+    if(files.some(file=>file.size>maxBytes))return t('Photos can be up to 15 MB.');
+    return '';
+  }
+  function selection(file){
+    return {file,url:URL.createObjectURL(file),controller:new AbortController()};
+  }
+  function release(entry){
+    entry.controller.abort();
+    URL.revokeObjectURL(entry.url);
+  }
+  // Prefer the device's decoder. Only browsers unable to display a selected
+  // HEIC need a temporary JPEG. Serialize these requests for multi-photo picks.
+  let previews=Promise.resolve();
+  function preview(entry,status,img=document.createElement('img')){
+    const {file,url,controller:{signal}}=entry;
+    if(!img.hasAttribute('alt'))img.alt='';
+    const fail=code=>{
+      if(!signal.aborted)status.textContent=code===413?dimensions():
+        t(code===503||code===429?'The photo could not be uploaded. Please try again.':'Choose an image file.');
+    };
+    img.onerror=()=>{
+      img.onerror=fail;
+      if(!heic(file))return fail();
+      previews=previews.then(async()=>{
+        if(signal.aborted||img.src!==url)return;
+        const data=new FormData();
+        data.set('file',file);
+        const response=await fetch('/api/media/photo-preview',{method:'POST',mode:'same-origin',redirect:'error',body:data,signal});
+        if(!response.ok||response.headers.get('content-type')!=='image/jpeg')return fail(response.status);
+        const jpeg=await response.blob();
+        if(signal.aborted||img.src!==url)return;
+        URL.revokeObjectURL(url);
+        img.src=entry.url=URL.createObjectURL(jpeg);
+      }).catch(fail);
+    };
+    img.src=url;
+    return img;
+  }
+  return {accepts,validate,selection,release,preview,dimensions};
+})();
 // Only server-rendered account forms can select an operation. Avoid taking
 // destination URLs from query strings or redirects in API responses.
 for(const form of document.querySelectorAll('form[data-request]')){
@@ -8,6 +62,7 @@ for(const form of document.querySelectorAll('form[data-request]')){
   const button=form.querySelector('button:not([type=button])');
   if(!status||!button)continue;
   button.disabled=false;
+  for(const field of form.querySelectorAll('input[type=file][accept="image/*"]'))field.accept='image/*,.heic,.heif';
   if(form.dataset.request==='listing') configureListing(form);
   form.querySelector('[data-locate]')?.addEventListener('click',()=>{
     if(!navigator.geolocation){status.textContent='Location is unavailable.';return;}
@@ -104,7 +159,7 @@ for(const form of document.querySelectorAll('form[data-request]')){
       body.video=form.querySelector('[data-video]:checked')?.dataset.video||null;
       const files=Array.from(form.querySelectorAll('[data-files],[data-listing-video]')).flatMap(field=>Array.from(field.files));
       const max={item:10,home:50,vehicle:20,job:1}[body.kind];
-      const pictures=files.filter(file=>file.type.startsWith('image/'));
+      const pictures=files.filter(cpPhotoFiles.accepts);
       const videos=files.filter(file=>file.type.startsWith('video/'));
       if(videos.length+pictures.length!==files.length||pictures.length+body.photos.length>max||videos.length+Number(!!body.video)>(body.kind==='job'?0:1)){
         status.textContent='Check the file types and number of uploads.';
@@ -120,6 +175,11 @@ for(const form of document.querySelectorAll('form[data-request]')){
             const formData=new FormData();
             formData.append('file',file);
             const res=await fetch('/api/listings/media',{method:'POST',mode:'same-origin',body:formData});
+            if(res.status===413&&cpPhotoFiles.accepts(file)){
+              status.textContent=cpPhotoFiles.dimensions();
+              button.disabled=false;
+              return;
+            }
             if(!res.ok)throw Error();
             uploaded.set(file,await res.json());
           }
@@ -182,6 +242,7 @@ for(const form of document.querySelectorAll('form[data-request]')){
       const res=await fetch(form.action,{method:form.dataset.method||'POST',mode:'same-origin',...payload});
       const result=await res.json().catch(()=>null);
       if(!res.ok){
+        if(mode==='review'&&res.status===413){status.textContent=cpPhotoFiles.dimensions();return}
         status.textContent=result?.message||(res.status===429?'Try again later.':res.status===401?'Please sign in again.':res.status===403?'This action is unavailable for your account.':'Unable to save changes. Check the form and try again.');
         return;
       }
@@ -417,7 +478,21 @@ function configureListing(form) {
     }
   }
   form.addEventListener('input',preview);
-  let url;
+  configureListingMedia(form,card);
+  const back=editor.querySelector('[data-listing-back]');
+  if(form.dataset.create==='true' && document.referrer===back.href){
+    back.addEventListener('click',event=>{
+      if(event.button||event.shiftKey||event.altKey||event.ctrlKey||event.metaKey||history.length<2)return;
+      event.preventDefault();
+      history.back();
+    });
+  }
+  restore();
+  preview();
+}
+
+function configureListingMedia(form,card){
+  let selectedMedia;
   const uploads=Array.from(form.querySelectorAll('[data-files],[data-listing-video]'));
   const picture=card.querySelector('.listing-picture');
   const placeholder=Array.from(picture.children);
@@ -439,25 +514,22 @@ function configureListing(form) {
       const files=uploads.flatMap(node=>Array.from(node.files));
       const file=files[0];
       info.textContent=files.length?files.map(f=>f.name).join(', '):hint;
-      if(url)URL.revokeObjectURL(url);
+      if(selectedMedia)cpPhotoFiles.release(selectedMedia);
+      selectedMedia=null;
       picture.replaceChildren(...placeholder);
-      if(!file||!file.type.match(/^(image|video)\//))return;
-      const media=document.createElement(file.type.startsWith('video/')?'video':'img');
-      if(media.tagName==='VIDEO'){media.controls=true;media.muted=true;}
-      else media.alt='';
-      url=URL.createObjectURL(file);
-      media.src=url;
-      picture.replaceChildren(media);
+      if(!file)return;
+      if(file.type.startsWith('video/')){
+        const video=document.createElement('video');
+        video.controls=video.muted=true;
+        selectedMedia=cpPhotoFiles.selection(file);
+        video.src=selectedMedia.url;
+        picture.replaceChildren(video);
+      }else{
+        const error=cpPhotoFiles.validate([file]);
+        if(error){info.textContent=error;return}
+        selectedMedia=cpPhotoFiles.selection(file);
+        picture.replaceChildren(cpPhotoFiles.preview(selectedMedia,info));
+      }
     });
   }
-  const back=editor.querySelector('[data-listing-back]');
-  if(form.dataset.create==='true' && document.referrer===back.href){
-    back.addEventListener('click',event=>{
-      if(event.button||event.shiftKey||event.altKey||event.ctrlKey||event.metaKey||history.length<2)return;
-      event.preventDefault();
-      history.back();
-    });
-  }
-  restore();
-  preview();
 }

@@ -260,6 +260,24 @@ fn desktop(c: &mut Chrome, role: &str) -> Result<()> {
         escape(c, WEATHER)?;
     } else {
         c.wait("!!document.querySelector('.nav-account [data-username]') && document.querySelector('.nav-account [data-username]').textContent!=='Account'")?;
+        // A slow profile response must not move the bell out from under a press.
+        assert_eq!(
+            c.eval(
+                r#"(() => {
+                    const name = document.querySelector('.nav-account [data-username]');
+                    const bell = document.querySelector('#inbox > summary');
+                    const original = name.textContent;
+                    const x = bell.getBoundingClientRect().x;
+                    try {
+                        return ['Account', '@x', '@a_very_long_display_name'].every(value => {
+                            name.textContent = value;
+                            return bell.getBoundingClientRect().x === x;
+                        });
+                    } finally { name.textContent = original; }
+                })()"#
+            )?,
+            true
+        );
         pointer(c, MESSAGES, true)?;
         visible(c, "#messages-menu .inbox-panel")?;
         pointer(c, BELL, true)?;
@@ -316,6 +334,13 @@ fn drawer(c: &mut Chrome, role: &str) -> Result<()> {
         !document.querySelector('#site-menu').getAnimations().length"#,
     )?;
     visible(c, "#site-menu")?;
+    c.wait(
+        r#"(() => {
+            const links = document.querySelectorAll('#site-menu :is([data-view-switch],.nav-topics,.nav-curated) a');
+            return links.length >= 5 && [...links].every(link =>
+                link.ariaLabel && link.ariaLabel === link.textContent.trim());
+        })()"#,
+    )?;
     c.wait(
         r#"!!document.querySelector('#site-menu [data-view="timeline"][aria-current="page"]') &&
         !document.querySelector('[data-navbar] nav').getClientRects().length"#,

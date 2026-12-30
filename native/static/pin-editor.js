@@ -182,7 +182,7 @@
     });
     async function upload(file,url){
       if(!file&&!url)return;
-      if(file&&(!file.type.startsWith('image/')||file.size>15*1024*1024))return void(status.textContent=t('Choose an image up to 15 MB.'));
+      if(file&&cpPhotoFiles.validate([file]))return void(status.textContent=t('Choose an image up to 15 MB.'));
       if(url&&!safe(url))return void(status.textContent=t('Check the URL.'));
       remember();uploading++;status.textContent=t('Uploading image…');
       try{
@@ -197,7 +197,7 @@
       }catch{status.textContent=t('Image upload failed.');}
       finally{uploading--;}
     }
-    const picker=make('input');picker.type='file';picker.accept='image/*';picker.hidden=true;
+    const picker=make('input');picker.type='file';picker.accept='image/*,.heic,.heif';picker.hidden=true;
     picker.onchange=()=>{upload(picker.files[0]);picker.value='';};
     button('Image',()=>{remember();picker.click();});
     button('Image URL',()=>upload(null,prompt(t('Image URL'),'https://')));

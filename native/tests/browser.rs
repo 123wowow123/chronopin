@@ -255,6 +255,7 @@ impl Chrome {
         let mut parts = path.split('?').next().unwrap_or_default().split('/');
         let positive = |s: &str| s.parse::<i32>().is_ok_and(|id| id > 0);
         match (parts.next(), parts.next(), parts.next(), parts.next()) {
+            (Some("api"), Some("media"), Some("photo-preview"), None) => method == "POST",
             (Some("api"), Some("messages"), Some("media"), None) => method == "POST",
             (Some("api"), Some("messages"), Some(id), _) => {
                 positive(id) && matches!(method, "POST" | "DELETE")

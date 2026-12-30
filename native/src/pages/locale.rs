@@ -177,6 +177,7 @@ const PHOTO_LABELS: &[&str] = &[
     "Cancel",
     "Caption (optional)",
     "Choose a menu item",
+    "Choose a smaller photo (up to 40 MP and 16,000 px per side).",
     "Choose a star rating first.",
     "Choose an image file.",
     "Comment (optional)",
@@ -303,6 +304,13 @@ pub(super) fn script_labels(body: &str) -> String {
     }
     if body.contains(r#"id="photos""#) || body.contains(r#"id="reviews""#) {
         keys.extend_from_slice(PHOTO_LABELS);
+    } else if body.contains("data-file-info") {
+        keys.extend([
+            "Choose an image file.",
+            "Choose a smaller photo (up to 40 MP and 16,000 px per side).",
+            "Photos can be up to 15 MB.",
+            "The photo could not be uploaded. Please try again.",
+        ]);
     }
     if body.contains("/assets/map-tools.js") {
         keys.extend([

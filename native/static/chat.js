@@ -12,6 +12,9 @@
   const number=n=>Number.isSafeInteger(n)&&n>0;
   const notify=()=>document.dispatchEvent(new Event('cp-chat-updated'));
   const failedText=()=>t('That didn’t go through. Try again.');
+  // Queue across open chats: the server has a small shared decode pool.
+  // Draft controls stay live while each attachment waits for its turn.
+  let photoUploads=Promise.resolve();
   const icons={
     back:'M19 12H5m6-6-6 6 6 6',
     next:'m9 18 6-6-6-6',
@@ -526,7 +529,7 @@
     input.rows=1;
     input.maxLength=4000;
     input.disabled=true;
-    picker.type='file';picker.accept='image/*';picker.multiple=true;picker.hidden=true;
+    picker.type='file';picker.accept='image/*,.heic,.heif';picker.multiple=true;picker.hidden=true;
     row.append(picker,attach,input,submit,smilies);
     form.append(output,preview,tray,row);
     const blocked=el('div','chat-blocked',t('You can’t message this person.'));
@@ -873,7 +876,11 @@
       drafts.splice(idx,1);
       updateComposer();
     }
-    async function attachFile(file){
+    function isPhoto(file){
+      return file.type.startsWith('image/') ||
+        (!file.type||file.type==='application/octet-stream')&&/\.hei[cf]$/i.test(file.name);
+    }
+    function attachFile(file){
       const src=URL.createObjectURL(file);
       const node=el('div','chat-draft');
       const draft={src,node,request:new AbortController()};
@@ -881,28 +888,39 @@
       node.setAttribute('aria-busy','true');
       const remove=button(t('Remove photo'),'close',()=>discard(draft));
       remove.dataset.removePhoto='';
-      node.append(image(src),remove);
+      const preview=image(src);
+      preview.onerror=()=>{
+        preview.onerror=null;
+        if(draft.name)preview.src=imageURL(draft.name);
+      };
+      node.append(preview,remove);
       tray.append(node);
       updateComposer();
-      const payload=new FormData();
-      payload.append('file',file);
-      try{
+      photoUploads=photoUploads.then(async()=>{
+        if(draft.request.signal.aborted)return;
+        const payload=new FormData();
+        payload.append('file',file);
         const {name}=await request('/api/messages/media',{method:'POST',body:payload,signal:draft.request.signal});
+        if(draft.request.signal.aborted)return;
         if(!imageURL(name))throw Error();
         draft.name=name;
+        if(preview.complete&&!preview.naturalWidth){
+          preview.onerror=null;
+          preview.src=imageURL(name);
+        }
         node.setAttribute('aria-busy','false');
         updateComposer();
-      }catch(error){
+      }).catch(error=>{
         if(draft.request.signal.aborted)return;
         discard(draft);
         output.textContent=error.code==='emailUnverified'?t('Confirm your email address to send messages.'):t('That photo didn’t upload. Try again.');
-      }
+      });
     }
     function attachFiles(items){
       if(!ready||!active)return;
       output.textContent='';
       for(const file of items){
-        if(!file.type.startsWith('image/'))continue;
+        if(!isPhoto(file))continue;
         if(drafts.length===10){output.textContent=t('Up to {count} photos per message.',{count:10});break;}
         if(file.size>15*1024*1024){output.textContent=t('Photos can be up to 15 MB.');continue;}
         attachFile(file);
@@ -911,7 +929,7 @@
     }
     picker.onchange=()=>{attachFiles([...picker.files]);picker.value='';};
     input.onpaste=e=>{
-      const files=Array.from(e.clipboardData.files).filter(f=>f.type.startsWith('image/'));
+      const files=Array.from(e.clipboardData.files).filter(isPhoto);
       if(!files.length||e.clipboardData.getData('text/plain'))return;
       e.preventDefault();
       attachFiles(files);

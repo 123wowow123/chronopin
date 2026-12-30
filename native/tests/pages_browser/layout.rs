@@ -135,6 +135,26 @@ async fn responsive_pages() -> Result<()> {
                     if rtl { "/ar/" } else { "/" }
                 );
             }
+            if matches!(path.as_str(), "/login" | "/signup") {
+                c.resize(320, 568)?;
+                // A wrapped inline link can have a bounding box whose center misses the link.
+                let tappable = c.eval(
+                    r#"(async () => {
+                    await document.fonts.ready;
+                    const link = document.querySelector('.auth-switch a');
+                    if (!link) return false;
+                    link.scrollIntoView({block:'center', behavior:'instant'});
+                    const {x,y,width,height} = link.getBoundingClientRect();
+                    return width >= 24 && height >= 24 &&
+                        link.contains(document.elementFromPoint(x + width / 2, y + height / 2));
+                })()"#,
+                )?;
+                if tappable != true {
+                    errors.push(format!(
+                        "{path} 320px account switch link is too small or misses center taps"
+                    ));
+                }
+            }
             for width in [1440, 390] {
                 c.resize(width, 844)?;
                 if c.eval(&format!(

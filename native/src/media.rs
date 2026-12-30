@@ -23,6 +23,8 @@ const OFF: S = S::SERVICE_UNAVAILABLE;
 const MISSING: S = S::NOT_FOUND;
 const MB: usize = 1024 * 1024;
 const LARGE: S = S::PAYLOAD_TOO_LARGE;
+const MAX_PIXELS: u64 = 40_000_000;
+mod heic;
 pub(crate) mod import;
 mod outcomes;
 mod products;
@@ -42,6 +44,10 @@ pub fn routes() -> Router<App> {
         .route(
             "/api/listings/media",
             post(upload).layer(DefaultBodyLimit::max(101 * MB)),
+        )
+        .route(
+            "/api/media/photo-preview",
+            post(upload).layer(DefaultBodyLimit::max(16 * MB)),
         )
         .route(
             "/api/messages/media",
@@ -126,19 +132,27 @@ pub(crate) struct Media {
     pub(crate) w: i32,
     pub(crate) h: i32,
 }
-pub(crate) fn image_data(bytes: Vec<u8>, purpose: &str) -> Result<Media> {
+pub(crate) fn photo_mime(mime: &str, bytes: &[u8]) -> bool {
+    mime.starts_with("image/")
+        || matches!(mime, "" | "application/octet-stream") && heic::is_still(bytes)
+}
+fn check_dimensions(w: u32, h: u32) -> Result<()> {
+    if w == 0 || h == 0 || w > 16000 || h > 16000 || u64::from(w) * u64::from(h) > MAX_PIXELS {
+        return Err(LARGE);
+    }
+    Ok(())
+}
+fn decode_image(bytes: Vec<u8>) -> Result<DynamicImage> {
+    if heic::is_still(&bytes) {
+        return heic::decode(&bytes);
+    }
     let reader = ImageReader::new(Cursor::new(bytes))
         .with_guessed_format()
         .map_err(|_| BAD)?;
     let mut decoder = reader.into_decoder().map_err(|_| BAD)?;
     let (w, h) = decoder.dimensions();
-    if w == 0
-        || h == 0
-        || w > 16000
-        || h > 16000
-        || u64::from(w) * u64::from(h) > 40_000_000
-        || decoder.total_bytes() > 192 * 1024 * 1024
-    {
+    check_dimensions(w, h)?;
+    if decoder.total_bytes() > 192 * 1024 * 1024 {
         return Err(LARGE);
     }
     let orientation = decoder.orientation().ok();
@@ -146,9 +160,13 @@ pub(crate) fn image_data(bytes: Vec<u8>, purpose: &str) -> Result<Media> {
     if let Some(o) = orientation {
         decoded.apply_orientation(o)
     }
+    Ok(decoded)
+}
+pub(crate) fn image_data(bytes: Vec<u8>, purpose: &str) -> Result<Media> {
+    let decoded = decode_image(bytes)?;
+    let (w, h) = decoded.dimensions();
     let max = if purpose == "listing" { 1600 } else { 2048 };
     let img = if matches!(purpose, "avatar" | "ad" | "person") {
-        let (w, h) = decoded.dimensions();
         let side = w.min(h);
         let size = if purpose == "avatar" { 256 } else { 480 };
         decoded
@@ -362,6 +380,7 @@ async fn upload(
         "/api/users/me/picture" => "avatar",
         "/api/listings/media" => "listing",
         "/api/messages/media" => "message",
+        "/api/media/photo-preview" => "preview",
         _ => "photo",
     };
     let mut db = app.db().await?;
@@ -369,7 +388,7 @@ async fn upload(
     let admin = rights(&tx, id, purpose != "avatar").await?;
     tx.commit().await.map_err(db_error)?;
     drop(db);
-    let _permit = SLOTS.try_acquire().map_err(|_| S::TOO_MANY_REQUESTS)?;
+    let _permit = SLOTS.try_acquire().map_err(|_| OFF)?;
     let mut fields = HashMap::new();
     let mut file = None;
     while let Some(field) = form.next_field().await.map_err(|_| BAD)? {
@@ -399,7 +418,13 @@ async fn upload(
         }
     }
     let (mime, bytes) = file.ok_or(BAD)?;
-    let media = if mime.starts_with("image/") {
+    if purpose == "preview" {
+        if !heic::is_still(&bytes) {
+            return Err(BAD);
+        }
+        crate::auth::limit(format!("photo-preview:{id}"), 60, 60)?;
+    }
+    let media = if photo_mime(&mime, &bytes) {
         if bytes.len() > (if purpose == "avatar" { 5 } else { 15 }) * MB {
             return Err(LARGE);
         }
@@ -428,6 +453,16 @@ async fn upload(
     } else {
         return Err(BAD);
     };
+    if purpose == "preview" {
+        return Ok((
+            [
+                (axum::http::header::CONTENT_TYPE, media.mime),
+                (axum::http::header::CACHE_CONTROL, "private, no-store"),
+            ],
+            media.bytes,
+        )
+            .into_response());
+    }
     let mut opts = PutOptions::default();
     opts.attributes
         .insert(Attribute::ContentType, media.mime.into());

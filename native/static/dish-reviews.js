@@ -124,7 +124,7 @@
         });
         if(!response.ok)throw Error(response.status);
       }catch(error){
-        status.textContent=t(error.message==='413'?'Photos can be up to 15 MB.':'The review could not be saved. Please try again.');
+        status.textContent=error.message==='413'?cpPhotoFiles.dimensions():t('The review could not be saved. Please try again.');
         lock(false);
         return;
       }

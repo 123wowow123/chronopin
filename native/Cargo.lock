@@ -474,6 +474,7 @@ dependencies = [
  "deadpool-postgres",
  "flate2",
  "futures-util",
+ "heic-rs",
  "hex",
  "hmac 0.12.1",
  "html-escape",
@@ -1385,6 +1386,12 @@ name = "hashbrown"
 version = "0.17.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "735eaa21a6a5ffb2e84362faaeb90c05ba8e19797ca30428478cb6ea3a4921bc"
+
+[[package]]
+name = "heic-rs"
+version = "0.2.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "545f30bc5ab60c8736ec3acaa706f9c54115098af0875a61be083473132b1edd"
 
 [[package]]
 name = "hex"

@@ -134,7 +134,7 @@
     if(editable){
       control(bar,'Edit',()=>edit(ad));
       const label=create('label',bar,ad.imageName?'Replace picture':'Add picture');
-      const file=create('input',label);file.type='file';file.accept='image/jpeg,image/png,image/webp';
+      const file=create('input',label);file.type='file';file.accept='image/jpeg,image/png,image/webp,image/heic,image/heif,.heic,.heif';
       control(bar,'Upload',async()=>{
         const pic=file.files[0];
         if(!pic||pic.size>5*1024*1024)throw Error('Choose an image up to 5 MB.');

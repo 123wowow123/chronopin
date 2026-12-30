@@ -95,7 +95,8 @@
 }
 .nav-account {gap:8px; padding-inline-end:10px; font-size:14px; font-weight:500; box-shadow:inset 0 0 0 1px var(--color-line)}
 .nav-account > .nav-icon {width:14px; height:14px; color:var(--color-subtle)}
-.nav-account [data-username] {max-width:10rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+/* Reserve space while the name loads so the message and bell targets stay put. */
+.nav-account [data-username] {width:clamp(5.25rem,8vw,10rem); white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
 .nav-avatar {
   display:grid; flex:none; place-items:center; width:28px; height:28px; overflow:hidden;
   background:var(--color-raised-2); color:var(--color-ink); border-radius:50%; font:600 12px/1 var(--font-sans);

@@ -21,7 +21,12 @@
     input.files=dt.files;
     input.dispatchEvent(new Event('change'));
   }
-  window.camera=async()=>{
+  window.camera=async heic=>{
+    if(heic){
+      // Some desktop file pickers supply no MIME for camera photos.
+      attach(q('#reader-files'),new File([Uint8Array.from(heic)],'camera.HEIC'));
+      return;
+    }
     // EXIF orientation 6 turns the red left half into the top half.
     const cv=document.createElement('canvas');
     cv.width=2304;cv.height=1152;

@@ -272,6 +272,60 @@ async fn restored_badges_and_idle_presence() -> Result<()> {
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 #[ignore = "requires Chrome"]
+async fn queued_camera_attachments() -> Result<()> {
+    let photo = heic_rs::Image::zeroed(64, 32, heic_rs::PixelLayout::Rgb8, 2048).unwrap();
+    let bytes = heic_rs::encode(&photo, &heic_rs::EncodeOptions::lossless()).unwrap();
+    for (width, touch) in [(1440, false), (390, true)] {
+        let mut c = fixture(width, touch).await?;
+        visit(&mut c, "messages?with=2")?;
+        c.wait("q('.chat-compose textarea')?.disabled===false")?;
+        c.eval(&format!(
+            "window.cameraBytes=new Uint8Array({})",
+            json!(bytes)
+        ))?;
+        c.eval(r#"(()=>{
+          const original=window.fetch;
+          window.fetch=async (url,init)=>{
+            if(url!=='/api/messages/media')return original(url,init);
+            const file=init.body.get('file');
+            mock.uploads.push(file.name);
+            if(mock.uploads.length===1)await new Promise(done=>mock.resume=done);
+            return Response.json({name:'message/'+file.name.split('.')[0]+'.jpg'},{status:201});
+          };
+          const pick=q('.chat-compose input[type=file]'), dt=new DataTransfer();
+          for(let i=0;i<10;i++)dt.items.add(new File([cameraBytes],i+'.HEIC',{type:i%2?'image/heic':''}));
+          pick.files=dt.files;
+          pick.dispatchEvent(new Event('change'));
+        })()"#)?;
+        c.wait(
+            "!!mock.resume && document.querySelectorAll('.chat-draft[aria-busy=true]').length===10",
+        )?;
+        assert_eq!(c.eval("mock.uploads")?, json!(["0.HEIC"]));
+        c.eval("q('.chat-compose').requestSubmit()")?;
+        assert_eq!(c.eval("mock.posts.length")?, 0);
+        press(
+            &mut c,
+            ".chat-draft:nth-child(2) [data-remove-photo]",
+            touch,
+        )?;
+        assert_eq!(c.eval("q('.chat-compose [type=submit]').disabled")?, true);
+        c.eval("mock.resume()")?;
+        c.wait("mock.uploads.length===9 && !q('.chat-compose [type=submit]').disabled")?;
+        assert_eq!(c.eval("mock.uploads.includes('1.HEIC')")?, false);
+        press(&mut c, ".chat-compose [type=submit]", touch)?;
+        c.wait("mock.posts.length===1 && !q('.chat-draft')")?;
+        let expected: Vec<_> = (0..10)
+            .filter(|i| *i != 1)
+            .map(|i| format!("message/{i}.jpg"))
+            .collect();
+        assert_eq!(c.eval("mock.posts[0].images")?, json!(expected));
+        check(&mut c)?;
+    }
+    Ok(())
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+#[ignore = "requires Chrome"]
 async fn compose_and_reply() -> Result<()> {
     let mut c = fixture(1440, false).await?;
     visit(&mut c, "messages?with=2")?;

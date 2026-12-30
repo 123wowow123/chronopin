@@ -68,6 +68,10 @@ fn translation_switches() -> Result<()> {
         c.eval(include_str!("../../static/advertiser.js"))?;
         c.wait("document.querySelectorAll('#ad-list input[role=switch]').length===5")?;
         assert_eq!(c.eval("!!editControl(2)")?, admin);
+        assert_eq!(
+            c.eval(r#"['.heic','.heif','image/jpeg','image/png','image/webp'].every(type=>document.querySelector('#ad-list input[type=file]').accept.split(',').includes(type))"#)?,
+            true
+        );
         assert_eq!(c.eval("setting(1).checked&&!setting(2).checked")?, true);
         c.eval("editControl(1).click();toggles.hold=true;setting(1).click();setting(1).click();submitCampaign.click()")?;
         c.wait("setting(1).disabled && creativeSwitch.disabled && submitCampaign.disabled && !!toggles.release")?;

@@ -394,10 +394,11 @@ async fn picture(
         if f.name() != Some("picture") {
             continue;
         }
-        if !f.content_type().is_some_and(|s| s.starts_with("image/")) {
+        let mime = f.content_type().unwrap_or_default().to_owned();
+        let b = f.bytes().await.map_err(|_| BAD)?;
+        if !media::photo_mime(&mime, &b) {
             return Err(BAD);
         }
-        let b = f.bytes().await.map_err(|_| BAD)?;
         if b.len() > 5 * 1024 * 1024 {
             return Err(StatusCode::PAYLOAD_TOO_LARGE);
         }

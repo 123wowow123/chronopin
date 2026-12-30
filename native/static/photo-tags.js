@@ -1,16 +1,12 @@
 'use strict';
 (()=>{
   const t=key=>window.cpLabel?.(key)||key;
-  const maxBytes=15*1024*1024;
+  const {validate,preview,release}=cpPhotoFiles;
+  const selection=file=>({...cpPhotoFiles.selection(file),id:uploadId()});
   // Keep one id per selected file, even when the server committed the
   // upload but the browser lost its response and the reader retries.
   function uploadId(){
     return Array.from(crypto.getRandomValues(new Uint8Array(16)),byte=>byte.toString(16).padStart(2,'0')).join('');
-  }
-  function validate(files){
-    if(files.some(file=>!file.type.startsWith('image/')||!file.size))return t('Choose an image file.');
-    if(files.some(file=>file.size>maxBytes))return t('Photos can be up to 15 MB.');
-    return '';
   }
   function button(label,text,click){
     const node=document.createElement('button');
@@ -19,12 +15,6 @@
     node.textContent=text;
     node.onclick=click;
     return node;
-  }
-  function preview(src){
-    const img=document.createElement('img');
-    img.src=src;
-    img.alt='';
-    return img;
   }
   function rating(form,status){
     const field=form.elements.stars;
@@ -196,14 +186,16 @@
       frame.focus({preventScroll:true});
     };
     cancel.onclick=()=>{clear();frame.focus({preventScroll:true})};
-    image.onerror=()=>{status.textContent=t('Choose an image file.')};
     return {
-      reset(src){
+      reset(entry){
         clear();
         tags.length=0;
         draw();
-        if(src)image.src=src;
-        else image.removeAttribute('src');
+        if(entry)preview(entry,status,image);
+        else{
+          image.onerror=null;
+          image.removeAttribute('src');
+        }
       },
       cancel(){
         if(!draft)return false;
@@ -231,6 +223,7 @@
     const pick=dialog.querySelector('[data-pick-photos]');
     const close=dialog.querySelector('[data-reader-close]');
     const input=dialog.querySelector('input[type=file]');
+    input.accept='image/*,.heic,.heif';
     const choices=form.querySelector('.photo-choices');
     const upload=form.querySelector('[type=submit]');
     const fields=form.querySelector('fieldset');
@@ -247,12 +240,12 @@
       if(host){
         host.hidden=!single;
         fields.querySelector('[data-tag-many]').hidden=single;
-        tags.reset(single?queue[0].url:null);
+        tags.reset(single?queue[0]:null);
       }
-      if(!host||!single)for(const entry of queue)choices.append(preview(entry.url));
+      if(!host||!single)for(const entry of queue)choices.append(preview(entry,status));
     }
     function discard(){
-      for(const entry of queue)URL.revokeObjectURL(entry.url);
+      for(const entry of queue)release(entry);
       queue=[];
       caption.value='';
       resetRating();
@@ -267,7 +260,7 @@
       status.textContent=validate(files);
       if(status.textContent)return;
       discard();
-      queue=files.map(file=>({file,url:URL.createObjectURL(file),id:uploadId()}));
+      queue=files.map(selection);
       show();
       form.scrollIntoView({block:'nearest',behavior:'instant'});
     });
@@ -299,10 +292,11 @@
           if(single&&tags?.tags.length)data.set('tags',JSON.stringify(tags.tags));
           const response=await fetch(form.action,{method:'POST',mode:'same-origin',redirect:'error',body:data});
           if(!response.ok){
-            const message=({413:'Photos can be up to 15 MB.',429:'That is as many photos as one day allows. Please try again tomorrow.',401:'Please sign in again.',403:'Verify your email address.'})[response.status];
+            if(response.status===413)throw new Error(cpPhotoFiles.dimensions());
+            const message=({429:'That is as many photos as one day allows. Please try again tomorrow.',401:'Please sign in again.',403:'Verify your email address.'})[response.status];
             throw new Error(t(message||'The photo could not be uploaded. Please try again.'));
           }
-          URL.revokeObjectURL(queue.shift().url);
+          release(queue.shift());
         }
         dialog.close();
         if(location.protocol==='http:'||location.protocol==='https:'){
@@ -326,9 +320,10 @@
     const field=form.querySelector('input[name=photos]');
     const grid=form.querySelector('.review-attachments');
     if(!field||!grid)return;
+    field.accept='image/*,.heic,.heif';
     const status=form.querySelector('[role=status]');
     const saved=[...grid.querySelectorAll('[data-attached]')];
-    const pending=new Map();
+    const pending=new Set();
     rating(form,status);
     const picker=button(t('Add photos'),t('Add photos'),()=>field.click());
     const pickerRow=document.createElement('div');
@@ -354,16 +349,16 @@
       const error=validate(files) || (count()+files.length>5?'Choose up to five photos per review.':'');
       if(error){status.textContent=t(error);return}
       for(const file of files){
-        const url=URL.createObjectURL(file);
+        const entry=selection(file);
         const box=document.createElement('div');
         const remove=button(t('Remove')+' '+file.name,'×',()=>{
-          pending.delete(url);
-          URL.revokeObjectURL(url);
+          pending.delete(entry);
+          release(entry);
           box.remove();
           update();
         });
-        pending.set(url,{file,id:uploadId()});
-        box.append(preview(url),remove);
+        pending.add(entry);
+        box.append(preview(entry,status),remove);
         grid.append(box);
       }
       update();
@@ -379,7 +374,7 @@
     });
     update();
     return ()=>{
-      for(const url of pending.keys())URL.revokeObjectURL(url);
+      for(const entry of pending)release(entry);
       pending.clear();
     };
   }

@@ -58,6 +58,9 @@ main:has(> .auth-entry) { padding:40px 16px; min-height:0 }
 .auth-divider::before, .auth-divider::after { content:""; height:1px; flex:1; background:var(--color-line) }
 .auth-providers { display:grid; gap:10px }
 .auth-entry .auth-switch { margin-top:24px; text-align:center; color:var(--color-subtle) }
+.auth-entry .auth-switch a {
+  display:inline-block; max-width:100%; overflow-wrap:anywhere; line-height:24px;
+}
 .auth-entry .auth-terms { color:var(--color-subtle) }
 .auth-entry p a {
   text-decoration:underline; text-underline-offset:2px;

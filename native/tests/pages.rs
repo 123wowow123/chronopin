@@ -52,6 +52,10 @@ async fn render_legacy_pages() {
         INSERT INTO "CompanyProduct"(id,"companyId",name) VALUES(994001,994001,'Example') ON CONFLICT DO NOTHING;
         INSERT INTO "CompanyProductPin"("productId","pinId") VALUES (994001,994001) ON CONFLICT DO NOTHING;
         INSERT INTO "Person"(id,slug,name) VALUES(994001,'page-person','Page Person') ON CONFLICT DO NOTHING;
+        -- The guest menu shows only filings from the last day.
+        INSERT INTO "PersonTrade"(id,"personId",chamber,"filingId",asset,ticker,"txType","txDate","filedDate","sourceUrl")
+        OVERRIDING SYSTEM VALUE VALUES(994001,994001,'house','test-pages','Page Works','TEST','purchase',current_date,current_date,'https://example.invalid/filing')
+        ON CONFLICT(id) DO UPDATE SET "filedDate"=current_date,"txDate"=current_date;
         INSERT INTO "PinTag"(id,"pinId",name,kind,source) VALUES(994001,994001,'Page Guide','topic','user') ON CONFLICT DO NOTHING;
         INSERT INTO "IndustryForecast"(id,industry,slug,title,tags) VALUES(994001,'Pages','pages','Sample report',ARRAY['Page Guide']) ON CONFLICT DO NOTHING;"#).await.unwrap();
     let client = Client::builder()

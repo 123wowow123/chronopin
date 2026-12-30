@@ -277,3 +277,49 @@ fn item_review_dialog() -> Result<()> {
     }
     Ok(())
 }
+
+#[test]
+#[ignore = "requires Chrome"]
+fn camera_preview_in_listings_and_photo_error_messages() -> Result<()> {
+    let photo = heic_rs::Image::zeroed(32, 64, heic_rs::PixelLayout::Rgb8, 2048).unwrap();
+    let bytes = heic_rs::encode(&photo, &heic_rs::EncodeOptions::lossless()).unwrap();
+    for width in [390, 1440] {
+        let mut c = Chrome::launch(0)?;
+        fixture(&mut c, width, true)?;
+        c.eval(&format!(
+            "window.cameraBytes=new Uint8Array({})",
+            json!(bytes)
+        ))?;
+        c.eval(r#"(()=>{
+          const form=document.createElement('form');
+          form.innerHTML='<label><input data-files type=file></label><small data-file-info></small><div class=listing-picture></div>';
+          document.body.append(form);
+          configureListingMedia(form,form);
+          const api=window.fetch;
+          window.previewCalls=[];
+          window.fetch=async(url,opts)=>{
+            if(url!=='/api/media/photo-preview')return api(url,opts);
+            previewCalls.push(opts.body.get('file').name);
+            const cv=document.createElement('canvas');
+            cv.width=32;cv.height=64;
+            return new Response(await new Promise(done=>cv.toBlob(done,'image/jpeg')));
+          };
+          const dt=new DataTransfer();
+          dt.items.add(new File([cameraBytes],'listing.HEIC',{type:'application/octet-stream'}));
+          q('[data-files]').closest('label').dispatchEvent(new DragEvent('drop',{dataTransfer:dt}));
+        })()"#)?;
+        c.wait("q('.listing-picture img')?.naturalHeight===64")?;
+        assert_eq!(c.eval("previewCalls")?, json!(["listing.HEIC"]));
+        c.eval("sendFiles('[data-files]','cover.png')")?;
+        c.wait("q('.listing-picture img')?.naturalWidth===650")?;
+        assert_eq!(c.eval("previewCalls.length")?, 1);
+        c.eval("tap('.reader-show');sendFiles('#reader-files','plate.png');results.push(503,413,429);tap('.photo-submit button')")?;
+        c.wait("q('.photo-status').textContent.includes('Please try again.')")?;
+        c.eval("tap('.photo-submit button')")?;
+        c.wait("q('.photo-status').textContent.includes('40 MP')")?;
+        c.eval("tap('.photo-submit button')")?;
+        c.wait("q('.photo-status').textContent.includes('tomorrow')")?;
+        assert!(c.errors.is_empty(), "{:?}", c.errors);
+    }
+    Ok(())
+}

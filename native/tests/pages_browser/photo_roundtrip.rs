@@ -64,8 +64,18 @@ async fn photo_and_review_delivery() -> Result<()> {
         );
     }
     open(&mut c, 390)?;
+    // A browser without a HEIC codec needs the authenticated JPEG preview
+    // before it can place tags. Build a portrait without any external media.
+    let portrait = heic_rs::Image::zeroed(32, 64, heic_rs::PixelLayout::Rgb8, 2048).unwrap();
+    let heic = heic_rs::encode(&portrait, &heic_rs::EncodeOptions::lossless()).unwrap();
+    c.eval(&format!("tap('.reader-show');camera({})", json!(heic)))?;
+    c.wait("q('[data-region-editor] img').naturalHeight===64")?;
+    assert_eq!(c.eval("q('[data-region-editor] img').naturalWidth")?, 32);
+    c.eval("tap('[data-photo-cancel]')")?;
     let caption = format!("orientation-{}", rand::random::<u32>());
-    c.eval(&format!("tap('.reader-show');camera().then(()=>{{q('input[name=caption]').value='{caption}';return true}})"))?;
+    c.eval(&format!(
+        "camera().then(()=>{{q('input[name=caption]').value='{caption}';return true}})"
+    ))?;
     c.wait("q('[data-region-editor] img').naturalHeight===2304")?;
     assert_eq!(c.eval("q('[data-region-editor] img').naturalWidth")?, 1152);
     c.eval("q('.reader-library .photo-stage').dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true}));const select=q('.photo-tag-actions select');select.value='Soup';select.dispatchEvent(new Event('change'));tap('[data-tag-add]');dropNext();tap('.photo-submit button')")?;

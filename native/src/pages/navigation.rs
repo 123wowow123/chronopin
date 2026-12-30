@@ -50,24 +50,26 @@ pub(super) fn contact(id: i64, name: &str, picture: &str, member: bool) -> Strin
 
 fn rows(items: &[(&str, &str, &str)]) -> String {
     let mut html = String::new();
+    // Give each link its own name. Orca otherwise joins adjacent link text
+    // into a single word when it announces the newly opened dialog.
     for &(url, label, symbol) in items {
+        let name = text(label, label);
         let _ = write!(
             html,
-            r#"<a class="nav-row" href="{url}">{}{}</a>"#,
-            icon(symbol),
-            text(label, label)
+            r#"<a class="nav-row" href="{url}" aria-label="{name}">{}{name}</a>"#,
+            icon(symbol)
         );
     }
     html
 }
 
 fn views() -> String {
+    let timeline = text("Timeline", "Timeline");
+    let map = text("Map", "Map");
     format!(
-        r#"<div data-view-switch><a data-view="timeline" href="/">{}{}</a><a data-view="map" href="/map">{}{}</a></div>"#,
+        r#"<div data-view-switch><a data-view="timeline" href="/" aria-label="{timeline}">{}{timeline}</a><a data-view="map" href="/map" aria-label="{map}">{}{map}</a></div>"#,
         icon(TIMELINE),
-        text("Timeline", "Timeline"),
-        icon(MAP),
-        text("Map", "Map")
+        icon(MAP)
     )
 }
 
@@ -282,8 +284,8 @@ fn drawer(languages: &str, action: &str, member: bool) -> String {
 pub(super) fn header(query: &str, languages: &str, bell: &str) -> String {
     let member = !bell.is_empty();
     let login = format!(
-        r#"<a href="/login" class="nav-action" data-login>{}</a>"#,
-        text("Log in", "Sign in")
+        r#"<a href="/login" class="nav-action" data-login aria-label="{name}">{name}</a>"#,
+        name = text("Log in", "Sign in")
     );
     let (action, tools, trigger) = if member {
         (
