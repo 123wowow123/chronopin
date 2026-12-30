@@ -4,7 +4,7 @@ addEventListener('unhandledrejection',event=>errors.push(String(event.reason)));
 L.map=(...args)=>{const m=mapFactory(...args);maps.push(m);return m;};
 window.confirm=()=>true;
 window.prompt=text=>text==='Image URL'?'https://example.invalid/media':'Alt text';
-let markedRead=false;
+let markedRead=false,readAttempts=0;
 let movement=null,push=false,symbols=[];
 const fakePush={endpoint:'https://example.invalid/test',toJSON(){return {endpoint:this.endpoint,keys:{p256dh:'test',auth:'test'}};},unsubscribe:async()=>true};
 const fakeSW={pushManager:{getSubscription:async()=>null,subscribe:async()=>fakePush}};
@@ -51,7 +51,11 @@ window.fetch=async(url,options)=>{
   if(url==='/api/stocks/QRS')return Response.json({price:4,closes:[{day:'2026-02-02',close:4},{day:'2026-02-01',close:3}]});
   if(url==='/notifications/preview')return new Response(document.getElementById('notice-fixture').innerHTML);
   if(url.startsWith('/api/traders/recent?since='))return Response.json({locked:true,positions:[]});
-  if(url==='/api/notifications/read'&&options.method==='POST'){markedRead=true;return new Response(null,{status:204});}
+  if(url==='/api/notifications/read'&&options.method==='POST'){
+    if(++readAttempts===1)return new Response(null,{status:503});
+    markedRead=true;
+    return new Response(null,{status:204});
+  }
   if(url==='/api/pins/123/series')return Response.json([{label:'Gasoline stocks',marked:'2026-01-01',units:'barrels',points:[{day:'2026-01-01',value:15},{day:'2026-01-08',value:20}],sourceUrl:'javascript:x'}]);
   if(url==='/api/pins/123/site-shape'){
     const features=[{type:'Feature',properties:{kind:'route',profile:[[0,1],[2,33]]},geometry:{type:'LineString',coordinates:[[0,45],[1,46]]}}];

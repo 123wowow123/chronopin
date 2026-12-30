@@ -1,0 +1,196 @@
+//! Offline browser fixtures. No provider is contacted and the media doubles
+//! never play a sound. CDP drives the browser's real range controls.
+use super::*;
+
+fn key(c: &mut Chrome, key: &str, code: u8) -> Result<()> {
+    for kind in ["keyDown", "keyUp"] {
+        c.call(
+            "Input.dispatchKeyEvent",
+            json!({"type":kind, "key":key, "code":key,"windowsVirtualKeyCode":code}),
+        )?;
+    }
+    Ok(())
+}
+
+fn fixture() -> Result<Chrome> {
+    let mut c = Chrome::launch(0)?;
+    c.eval(
+        r#"(()=>{
+      document.documentElement.lang='en';
+      window.q=s=>document.querySelector(s);
+      window.tap=s=>q(s).click();
+      window.cpLabel=k=>k;
+      window.pagePath=k=>k;
+      // Never set a real iframe source, even with Chrome's network block.
+      Object.defineProperty(HTMLIFrameElement.prototype,'src',{
+        set(url){this.dataset.requested=url},get(){return this.dataset.requested}
+      });
+    })()"#,
+    )?;
+    for css in [
+        include_str!("../../static/catalog.css"),
+        include_str!("../../static/cards.css"),
+    ] {
+        c.eval(&format!(
+            "document.head.appendChild(document.createElement('style')).textContent={}",
+            json!(css)
+        ))?;
+    }
+    Ok(c)
+}
+
+#[test]
+#[ignore = "requires Chrome"]
+fn playback() -> Result<()> {
+    let mut c = fixture()?;
+    c.resize(390, 844)?;
+    c.eval(r##"(()=>{
+      const song=name=>`<article><figure class="catalog-gallery"><div class="catalog-track"><a href="#"></a></div></figure>
+        <div class="song-actions" data-song="${name}" data-artist="Test">
+        <button hidden data-preview>Preview</button><audio controls preload="none"></audio>
+        <a class="song-full" href="#" data-clip="abcdefghijk">Full song</a></div></article>`;
+      document.body.innerHTML='<div class="catalog">'+song('One')+song('One')+song('Two')+'</div>';
+      window.tracks=[...document.querySelectorAll('audio')];
+      for(const audio of tracks){
+        Object.defineProperties(audio,{
+          src:{value:audio.closest('.song-actions').dataset.song},
+          duration:{value:30},currentTime:{value:0,writable:true},
+          paused:{value:true,writable:true},ended:{value:false,writable:true}
+        });
+        audio.play=async()=>{if(audio.fail)throw Error();audio.paused=false;audio.ended=false;audio.dispatchEvent(new Event('play'))};
+        audio.pause=()=>{audio.paused=true;audio.dispatchEvent(new Event('pause'))};
+        audio.finish=()=>{audio.paused=audio.ended=true;audio.dispatchEvent(new Event('ended'))};
+      }
+    })()"##)?;
+    c.eval(include_str!("../../static/catalog.js"))?;
+    c.eval("tap('[data-preview]')")?;
+    c.wait("!tracks[0].paused && q('[data-play]').ariaLabel==='Pause' && q('[data-locate]').textContent==='One'")?;
+    for width in [390, 1280] {
+        c.resize(width, 844)?;
+        c.wait("[...q('.music-dock').querySelectorAll('input,button')].every(e=>{const r=e.getBoundingClientRect();return r.width>0&&r.left>=0&&r.right<=innerWidth&&r.bottom<=innerHeight})")?;
+    }
+    c.eval("q('[data-seek]').focus()")?;
+    key(&mut c, "ArrowRight", 39)?;
+    c.wait("tracks[0].currentTime===0.1")?;
+    c.eval("q('[data-volume]').focus()")?;
+    key(&mut c, "ArrowLeft", 37)?;
+    c.wait("tracks[0].volume===0.84")?;
+    c.eval("tap('[data-mute]')")?;
+    c.wait("tracks[0].muted && q('[data-volume]').value==='0'")?;
+    c.eval("tap('[data-mute]');tap('[data-play]')")?;
+    c.wait("!tracks[0].muted && q('[data-volume]').value==='84' && tracks[0].paused")?;
+    c.eval("tap('[data-next]')")?;
+    c.wait("tracks[0].paused && !tracks[2].paused && tracks[2].volume===0.84")?;
+    c.eval("tap('[data-prev]');tap('[data-continue]');tracks[0].finish()")?;
+    c.wait("tracks.every(a=>a.paused) && q('[data-continue]').ariaPressed==='false'")?;
+    c.eval("tap('[data-continue]');tap('[data-play]');tracks[0].finish()")?;
+    c.wait("!tracks[2].paused")?;
+    c.eval("tracks[0].fail=true;tap('[data-preview]')")?;
+    c.wait("tracks.every(a=>a.paused) && q('.music-title [role=status]').textContent.includes('retry')")?;
+    c.eval("tracks[0].fail=false;tap('[data-play]')")?;
+    c.wait("!tracks[0].paused")?;
+    c.eval("tap('.song-full')")?;
+    c.wait("tracks[0].paused && q('.music-dock').hidden && q('.catalog-player iframe').src.includes('abcdefghijk') && q('.catalog-track').inert")?;
+    c.eval("q('.catalog-player iframe').dispatchEvent(new Event('error'));tap('.catalog-retry')")?;
+    c.wait("!!q('.catalog-player iframe')")?;
+    key(&mut c, "Escape", 27)?;
+    c.wait("!q('.catalog-player') && !q('.catalog-track').inert && document.activeElement===q('.song-full')")?;
+    c.eval("tap('[data-preview]');tap('[data-dismiss]')")?;
+    c.wait("tracks.every(a=>a.paused) && q('.music-dock').hidden && document.activeElement===q('[data-preview]')")?;
+    assert!(c.errors.is_empty(), "{:?}", c.errors);
+    Ok(())
+}
+
+#[test]
+#[ignore = "requires Chrome"]
+fn video_breakpoints() -> Result<()> {
+    let mut c = fixture()?;
+    c.resize(639, 800)?;
+    c.eval(r##"(()=>{
+      document.body.dataset.videoDesktop='';
+      document.body.innerHTML=`<main id="timeline"><article class="pin-card">
+       <div class="card-media" data-media-carousel style="--media-ratio:1.6">
+        <a href="#" class="card-photo" data-video="YouTube" data-video-id="abcdefghijk" data-start-seconds="15">Play</a>
+        <a href="#" class="card-photo" hidden>Next</a>
+        <div class="card-dots"><button data-slide="0" aria-pressed="true"></button><button data-slide="1"></button></div>
+       </div></article></main>`;
+      window.frame=q('.card-media');
+      window.shadow=s=>frame.shadowRoot?.querySelector(s);
+    })()"##)?;
+    c.eval(include_str!("../../static/cards.js"))?;
+    c.eval(
+        "new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve(true))))",
+    )?;
+    assert_eq!(c.eval("!!shadow('iframe')")?, false);
+    c.resize(640, 800)?;
+    c.wait(
+        "shadow('iframe')?.src.includes('autoplay=0') && shadow('iframe').src.includes('start=15')",
+    )?;
+    c.resize(390, 800)?;
+    c.wait("!shadow('iframe')")?;
+    c.eval("tap('.card-photo')")?;
+    c.wait("shadow('iframe')?.src.includes('autoplay=1')")?;
+    c.eval(
+        "shadow('iframe').dispatchEvent(new Event('error'));shadow('[part=video-failed]').click()",
+    )?;
+    c.wait("!!shadow('iframe')")?;
+    c.eval("shadow('[aria-label=Next]').click()")?;
+    c.wait("!shadow('iframe') && q('[data-slide]:last-child').ariaPressed==='true'")?;
+    c.eval("tap('[data-slide]:first-child');tap('.card-photo')")?;
+    key(&mut c, "Escape", 27)?;
+    c.wait("!shadow('iframe') && document.activeElement===q('.card-photo')")?;
+    c.eval("document.body.dataset.videoMobile='';delete document.body.dataset.videoDesktop; q('.pin-card').replaceWith(q('.pin-card').cloneNode(true));window.frame=q('.card-media');true")?;
+    c.wait("shadow('iframe')?.src.includes('autoplay=0')")?;
+    c.resize(1200, 800)?;
+    c.wait("!shadow('iframe')")?;
+    assert!(c.errors.is_empty(), "{:?}", c.errors);
+    Ok(())
+}
+
+#[test]
+#[ignore = "requires Chrome"]
+fn chart_controls() -> Result<()> {
+    let mut c = fixture()?;
+    c.eval(r#"(()=>{
+      document.body.innerHTML=`
+        <section data-earnings="24" hidden></section>
+        <section class="insight" data-series="24"><button>Load</button><span role="status"></span></section>
+        <section class="model-plot" data-model-pin="24" data-models="[]">
+        <select></select><select></select><input type="checkbox" checked><button>Load</button><div data-graph></div><output></output></section>`;
+      window.fetch=async(path)=>{
+        if (path.endsWith('/earnings-trends'))return Response.json({trends:{symbol:'AAA',eps:[
+          {label:'Jan',end:'2025-01',actual:2,estimate:1.9},{label:'Feb',end:'2025-02',estimate:1}],
+          quarterly:[{label:'Q1',revenue:100,earnings:25},{label:'Q2',revenue:20,earnings:-5}],
+          annual:[{label:'2025',revenue:150,earnings:30}]}});
+        if (path.endsWith('/series'))return Response.json([{label:'Cost',marked:'2024-01-01',points:[
+          {day:'2025-01-01',value:90},{day:'2024-01-01',value:60}]}]);
+        if (path.endsWith('/time-horizon'))return Response.json({pinned:'b',points:[
+          {date:'2024-01-01',name:'First',key:'a',p80:{minutes:1},thread:true},
+          {date:'2025-01-02',name:'Second',key:'b',p80:{minutes:2},p50:{minutes:3}}]});
+        return new Response(null,{status:503});
+      };
+      window.chartButton=label=>[...document.querySelectorAll('.model-plot button')].find(b=>b.textContent===label);
+    })()"#)?;
+    c.eval(include_str!("../../static/series.js"))?;
+    c.wait("q('[data-earnings] output')?.textContent.includes('Beat') && q('[data-earnings]>div:last-of-type output').textContent.includes('-25.00%')")?;
+    c.eval("q('[data-earnings] g').focus()")?;
+    key(&mut c, "ArrowRight", 39)?;
+    c.wait("q('[data-earnings] output').textContent.includes('Upcoming')")?;
+    c.eval("tap('[data-earnings] button')")?;
+    c.wait("q('[data-earnings] button').ariaPressed==='true' && q('[data-earnings]>div:last-of-type output').textContent.includes('20.00%')")?;
+    c.eval("tap('[data-earnings] button:last-child');tap('[data-series] button')")?;
+    c.wait("q('[data-earnings] button').ariaPressed==='false' && q('[data-series] input')?.value==='0'")?;
+    c.eval("q('[data-series] input').focus()")?;
+    key(&mut c, "ArrowRight", 39)?;
+    c.wait("q('[data-series] output').textContent.includes('90')")?;
+    c.eval("const m=q('.model-plot select');m.value=[...m.options].find(o=>o.text.includes('80%')).value;m.onchange();tap('.model-plot button')")?;
+    c.wait("chartButton('2025+').ariaPressed==='true' && document.querySelectorAll('[data-graph] circle').length===1")?;
+    c.eval("chartButton('2025+').click();chartButton('Thread names').click()")?;
+    c.wait("q('[data-thread-label]')?.textContent==='First'")?;
+    c.eval("chartButton('50%').click();tap('.model-plot input');tap('[aria-haspopup=dialog]')")?;
+    c.wait("!!q('dialog[open]') && !q('.model-plot input').checked && chartButton('50%').ariaPressed==='true' && document.querySelectorAll('[data-graph] circle').length===1")?;
+    key(&mut c, "Escape", 27)?;
+    c.wait("!q('dialog[open]') && !q('.model-plot input').checked")?;
+    assert!(c.errors.is_empty(), "{:?}", c.errors);
+    Ok(())
+}

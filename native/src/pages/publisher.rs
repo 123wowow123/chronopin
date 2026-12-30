@@ -64,14 +64,26 @@ async fn create(
     headers: HeaderMap,
     Query(p): Query<Params>,
 ) -> Result<Response> {
-    if p.get("type").is_some_and(|t| t == "listing") {
-        return Ok(Redirect::temporary("/listings").into_response());
-    }
-    if crate::auth::viewer(&app, &headers).await? <= 0 {
+    let user = crate::auth::viewer(&app, &headers).await?;
+    if user <= 0 {
         return Ok(Redirect::temporary("/login").into_response());
     }
+    if p.get("type").is_some_and(|t| t == "listing") {
+        if let Some(kind) = p
+            .get("kind")
+            .filter(|k| matches!(k.as_str(), "item" | "vehicle" | "job" | "home"))
+        {
+            let params = Params::from([
+                ("new".to_owned(), kind.clone()),
+                ("type".to_owned(), "listing".to_owned()),
+            ]);
+            return market::editor(&app, user, &params).await;
+        }
+        return Ok(doc("Create listing", "", &market::picker(true)).into_response());
+    }
     let html = format!(
-        r#"<section class="prose account"><nav><a href="/profile">My profile</a><a href="/listings">Marketplace</a></nav><h1>Create a pin</h1>{}</section>"#,
+        r#"<section class="prose account">{}<h1>Create a pin</h1>{}</section>"#,
+        market::tabs(false),
         pin_form(&Value::Null, zone(&headers), None)
     );
     Ok(doc("Create a pin", "", &html).into_response())
@@ -145,7 +157,7 @@ async fn listings(
        WHERE "rateeId"=$1 ORDER BY "utcCreatedDateTime" DESC LIMIT 100) r"#,&[&user]).await.map_err(db_error)?;
     let mut out = format!(
         r#"<section class="prose account"><nav><a href="/profile">My profile</a><a href="/map?show=market">Marketplace</a></nav><h1>My listings</h1>{FORMS}{}"#,
-        market::MENU
+        market::picker(false)
     );
     if records.is_empty() {
         out.push_str("<p>You have no listings.</p>");

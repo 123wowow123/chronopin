@@ -189,7 +189,7 @@ fn link(item: &Value) -> String {
         "/restaurants?browse=1".into()
     }
 }
-fn tile(out: &mut String, item: &Value, page: &Value, badge: &str, featured: bool) {
+fn tile(out: &mut String, item: &Value, page: &Value, badge: &str, featured: bool, drinks: bool) {
     let name = esc(field(item, "name"));
     let url = link(item);
     let sub = ["neighborhood", "cuisine"]
@@ -234,7 +234,7 @@ fn tile(out: &mut String, item: &Value, page: &Value, badge: &str, featured: boo
     }
     let _ = write!(
         out,
-        "<small>{}</small></div></article>",
+        "<small>{}</small>",
         ["priceRange", "dateLabel", "address"]
             .into_iter()
             .map(|k| field(item, k))
@@ -243,6 +243,8 @@ fn tile(out: &mut String, item: &Value, page: &Value, badge: &str, featured: boo
             .collect::<Vec<_>>()
             .join(" · ")
     );
+    discussion::menus::card(out, data, &item["menu"], drinks);
+    out.push_str("</div></article>");
 }
 fn total(page: &Value) -> usize {
     page["total"].as_u64().unwrap_or_default() as usize
@@ -331,7 +333,7 @@ pub(super) async fn restaurants(
             .iter()
             .max_by_key(|r| items(&page["details"][r["id"].to_string()], "photos").len())
         {
-            tile(&mut out, first, page, label, true);
+            tile(&mut out, first, page, label, true, false);
             break;
         }
     }
@@ -419,7 +421,14 @@ pub(super) async fn restaurants(
             "upcoming" => "UPCOMING",
             _ => heading,
         };
-        tile(&mut out, item, &result, label, false)
+        tile(
+            &mut out,
+            item,
+            &result,
+            label,
+            false,
+            get("sort") == "drink-price",
+        )
     }
     if total(&result) == 0 {
         out.push_str("<p>No restaurants matched these filters.</p>");

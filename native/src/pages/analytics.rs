@@ -508,6 +508,16 @@ pub(super) fn render(pin: &Value, signals: &Value) -> String {
     if auth && (!markets.is_empty() || !stocks.is_empty()) {
         out.push_str(r#"<script defer src="/assets/alerts.js"></script>"#);
     }
+    let earnings = items(pin, "tags")
+        .iter()
+        .any(|tag| field(tag, "name").eq_ignore_ascii_case("Earnings"));
+    if earnings {
+        let _ = write!(
+            out,
+            r#"<section hidden data-earnings="{}" aria-labelledby="earnings-heading"></section>"#,
+            id(pin)
+        );
+    }
     if !items(pin, "series").is_empty() {
         let _ = write!(
             out,
@@ -530,10 +540,24 @@ pub(super) fn render(pin: &Value, signals: &Value) -> String {
             esc(&json!(items(data, "comparison")).to_string())
         );
     }
-    if compare || !stocks.is_empty() || !items(pin, "series").is_empty() {
-        out.push_str(r#"<script defer src="/assets/series.js"></script>"#);
+    if earnings || compare || !stocks.is_empty() || !items(pin, "series").is_empty() {
+        let _ = write!(
+            out,
+            r#"<script defer src="/assets/series.js?v={}"></script>"#,
+            asset_version()
+        );
     }
     out
+}
+
+#[test]
+fn earnings_widgets_load_only_on_earnings_pins() {
+    let earnings = render(&json!({"id":23,"tags":[{"name":"Earnings"}]}), &json!({}));
+    assert!(earnings.contains(r#"data-earnings="23""#));
+    assert!(earnings.contains("/assets/series.js?v="));
+    let other = render(&json!({"id":24,"tags":[{"name":"Business"}]}), &json!({}));
+    assert!(!other.contains("data-earnings"));
+    assert!(!other.contains("/assets/series.js"));
 }
 
 #[test]

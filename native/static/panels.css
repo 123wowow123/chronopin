@@ -405,7 +405,7 @@ dialog.panel-cloud {
 .panel-range small {display:block; font:400 11px/16px var(--font-sans,sans-serif); color:var(--color-subtle); margin-top:3px}
 .panel-range .panel-ticks {margin-top:4px}
 .panel-range input[type=range] {
-  appearance:none; --track-height:6px; --thumb:20px;
+  appearance:none; --track-height:6px; --thumb:20px; touch-action:none; height:36px;
   background:linear-gradient(to right,currentColor var(--amount),var(--color-raised-2) var(--amount)) center/100% var(--track-height) no-repeat;
 }
 .panel-range input[type=range]::-webkit-slider-thumb {
@@ -429,17 +429,34 @@ dialog.panel-cloud {
 [data-event-span] {display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); padding:10px 14px 12px; margin:0; border:0; border-top:1px solid var(--color-line); min-width:0}
 [data-event-span] legend {float:inline-start; grid-column:1/-1; padding:0; margin-bottom:8px; font-size:14px; color:var(--color-muted); font-weight:600}
 [data-event-span] .panel-range {border:0; padding:0}
-[data-event-span] [data-range=past] {direction:ltr}
+[data-event-span][data-sliders] {direction:ltr; align-items:center}
+[data-sliders] [data-range] {display:contents}
+[data-sliders] .range-heading {grid-row:2}
+[data-sliders] [data-range=past] .range-heading,[data-sliders] [data-range=past] input[type=range] {grid-column:1}
+[data-sliders] [data-range=future] .range-heading,[data-sliders] [data-range=future] input[type=range] {grid-column:2}
+[data-sliders] input[type=range] {grid-row:4}
+[data-sliders] .range-exact {grid-column:1/-1; grid-row:5}
+[data-event-span] [data-span-now] {grid-row:3; font-size:12px; margin:0}
+[data-event-span] [data-span-reset] {grid-row:6}
+[data-sliders] legend {grid-row:1}
+.timeline-controls [data-sliders] .range-heading button:nth-child(2) {display:none}
+.panel-range input[type=range]:focus-visible {outline:2px solid var(--color-link); outline-offset:1px; border-radius:4px}
+.panel-range input[type=range]:hover::-webkit-slider-thumb {transform:scale(1.1)}
+.panel-range input[type=range]:hover::-moz-range-thumb {transform:scale(1.1)}
+.range-heading button:first-child:hover {background:var(--color-raised)}
+.range-exact > div button[aria-pressed=true] {border-color:var(--color-link);color:var(--color-link)}
+.range-exact > button:hover {filter:brightness(1.1)}
+.range-exact > button:active {filter:brightness(.9)}
+@media (prefers-reduced-motion:no-preference) {
+  .range-exact:not([hidden]) {animation:open-range .14s ease-out}
+  @keyframes open-range {from {opacity:0; translate:0 -4px}}
+}
 [data-event-span] [data-range=past] input[type=range] {direction:rtl; background-image:linear-gradient(to left,currentColor var(--amount),var(--color-raised-2) var(--amount))}
 [data-event-span] [data-range=future] {color:var(--color-future)}
 [data-event-span] [data-range=future] .range-heading {flex-direction:row-reverse}
 [data-event-span] [data-range=future] .range-heading button:first-child {text-align:end}
 [data-event-span] .range-heading output {display:block; margin:0; font-size:12px; line-height:16px}
 [data-event-span] .range-heading {gap:0}
-[data-event-span] .panel-ticks {justify-content:center}
-[data-event-span] .panel-ticks button:last-child,.timeline-controls [data-event-span] .range-heading button:nth-child(2) {display:none}
-[data-event-span] .range-exact {grid-column:1/-1; width:200%; position:relative}
-[data-event-span] [data-range=future] .range-exact {margin-inline-start:-100%}
 [data-event-span] > button {grid-column:1/-1; justify-self:center; margin-top:0}
 @media(width < 64rem) {
   .timeline-controls .panel-body {overflow:visible}
@@ -447,7 +464,7 @@ dialog.panel-cloud {
   [data-drawer-panels] .panel-body > a {padding:18px 8px}
   [data-drawer-panels] .panel-switch,[data-drawer-panels] .panel-range {padding:12px 8px}
   [data-drawer-panels] [data-event-span] .panel-range {padding:0}
-  .panel-range input[type=range] {--track-height:8px; --thumb:28px}
+  .panel-range input[type=range] {--track-height:8px; --thumb:28px; height:44px}
   .range-heading button:not(:first-child),[data-event-span] > button {padding:8px}
   .range-exact > div button {font-size:14px; padding:8px 14px}
 }

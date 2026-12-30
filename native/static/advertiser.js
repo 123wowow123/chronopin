@@ -3,7 +3,14 @@
   const el=id=>document.getElementById(id), admin=el('campaigns').dataset.admin==='true',
     api=admin?'/api/admin/sponsored-ads':'/api/advertise/ads',filter=el('ad-filter'),
     form=el('creative'),fields=form.elements,status=el('ad-message'),list=el('ad-list');
-  let current=null,version=0;
+  const submit=form.querySelector('button'), switching=new Map();
+  let current=null,version=0,revision=0;
+  function syncEditor(){
+    // A full save includes autoTranslate. It must not race a pending switch.
+    const pending=switching.has(current?.id);
+    fields.autoTranslate.disabled=pending;
+    submit.disabled=pending;
+  }
   function create(tag,parent,text){
     const node=document.createElement(tag);
     if(text!=null)node.textContent=text;
@@ -11,7 +18,7 @@
     return node;
   }
   async function request(path,method='GET',body){
-    const init={method,mode:'same-origin'};
+    const init={method,mode:'same-origin',redirect:'error',cache:'no-store'};
     if(body instanceof FormData)init.body=body;
     else if(body){init.body=JSON.stringify(body);init.headers={'Content-Type':'application/json'};}
     const res=await fetch(api+path,init);
@@ -36,6 +43,7 @@
     current=ad;form.reset();form.hidden=false;
     for(const key of ['title','url','body'])fields.namedItem(key).value=ad?.[key]||'';
     fields.autoTranslate.checked=ad?.autoTranslate??true;
+    syncEditor();
     if(admin){
       fields.userId.disabled=!!ad;
       fields.userId.value=ad?.userId||'';
@@ -52,10 +60,10 @@
   }
   el('ad-new').onclick=()=>edit(null);
   if(!admin)fields.package.onchange=()=>fields.impressions.parentElement.hidden=fields.package.value!=='custom';
-  form.querySelector('button').disabled=false;
+  syncEditor();
   form.onsubmit=event=>{
     event.preventDefault();
-    run(form.querySelector('button'),async()=>{
+    run(submit,async()=>{
       const v=Object.fromEntries(new FormData(form));
       v.autoTranslate=fields.autoTranslate.checked;
       if(admin){
@@ -66,8 +74,14 @@
         else if(v.package!=='custom')v.impressions=Number(v.package);
         delete v.package;
       }
-      await request(current?'/'+current.id:'',current?'PATCH':'POST',v);
-      form.hidden=true;await load();
+      const edited=current;
+      const toggle=edited&&list.querySelector('[data-translation-switch="'+edited.id+'"]');
+      if(toggle)toggle.disabled=true;
+      try{
+        await request(edited?'/'+edited.id:'',edited?'PATCH':'POST',v);
+        if(current===edited)form.hidden=true;
+        await load();
+      }finally{if(toggle)toggle.disabled=false;}
     });
   };
   async function checkout(path){
@@ -127,7 +141,36 @@
       const cap=create('input',label);cap.type='number';cap.min=1;cap.max=1000000;cap.value=ad.dailyLimit??'';
       control(bar,'Save limit',async()=>{if(cap.reportValidity())await act('PATCH',{dailyLimit:cap.value===''?null:cap.valueAsNumber});});
     }
-    control(bar,ad.autoTranslate?'Disable translations':'Enable translations',()=>act('PATCH',{autoTranslate:!ad.autoTranslate}));
+    const translation=create('label',bar,'Automatic translations');
+    const toggle=create('input',translation);
+    toggle.type='checkbox';
+    toggle.setAttribute('role','switch');
+    toggle.checked=ad.autoTranslate===true;
+    toggle.dataset.translationSwitch=ad.id;
+    toggle.setAttribute('aria-label','Automatic translations for '+ad.title);
+    toggle.addEventListener('change',async()=>{
+      if(toggle.disabled||switching.has(ad.id))return;
+      toggle.disabled=true;
+      const update=request(path,'PATCH',{autoTranslate:toggle.checked});
+      switching.set(ad.id,update);
+      if(current?.id===ad.id)syncEditor();
+      status.textContent='Saving…';
+      try{
+        const updated=await update;
+        if(updated?.id!==ad.id||typeof updated.autoTranslate!=='boolean')throw Error('Refresh to check this setting.');
+        revision++;
+        ad.autoTranslate=toggle.checked=updated.autoTranslate;
+        if(current?.id===ad.id)fields.autoTranslate.checked=ad.autoTranslate;
+        status.textContent='Saved.';
+      }catch(error){
+        toggle.checked=ad.autoTranslate===true;
+        status.textContent=error.message;
+      }finally{
+        switching.delete(ad.id);
+        toggle.disabled=false;
+        if(current?.id===ad.id)syncEditor();
+      }
+    });
     if(admin){
       const stats=create('div',box);
       control(bar,'Show metrics',async()=>{const data=await request(path);stats.replaceChildren();metrics(stats,data.stats);});
@@ -148,8 +191,12 @@
     const requestId=++version;
     const params=new URLSearchParams();
     if(filter)for(const [k,v] of new FormData(filter))if(v)params.set(k,v);
+    if(switching.size)await Promise.allSettled(switching.values());
+    if(requestId!==version)return;
+    const before=revision;
     const ads=await request('?'+params);
     if(requestId!==version)return;
+    if(switching.size||revision!==before)return load();
     list.replaceChildren();
     if(!ads.length)create('p',list,'No matching campaigns.');
     ads.forEach(card);

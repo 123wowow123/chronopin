@@ -139,11 +139,14 @@ fn music_actions(song: &Value) -> String {
     if let Some(id) = youtube_id(field(song, "youtubeId")) {
         let _ = write!(
             tools,
-            r#"<a class="song-full" href="https://www.youtube.com/watch?v={id}" target="_blank" rel="noopener noreferrer" aria-label="Play {title} full song">▶ Full song</a>"#
+            r#"<a class="song-full" data-clip="{id}" href="https://www.youtube.com/watch?v={id}" target="_blank" rel="noopener noreferrer" aria-label="Play {title} full song">▶ Full song</a>"#
         );
     }
     if !tools.is_empty() {
-        tools = format!(r#"<div class="song-actions">{tools}</div>"#)
+        tools = format!(
+            r#"<div class="song-actions" data-song="{title}" data-artist="{}">{tools}</div>"#,
+            esc(field(song, "artist"))
+        )
     }
     tools
 }

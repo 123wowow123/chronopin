@@ -50,19 +50,21 @@ pub(super) fn subjects(query: &str) -> Vec<(Subject, String)> {
         .collect()
 }
 
-// Project only fields visible on public search cards. Block checks apply in
-// both directions, even when none of the account's pins matched the filters.
+// Outgoing blocks keep only the name and ID the viewer can already see on
+// their block list. Incoming blocks never return a profile.
 const SEARCH_USER: &str = r#"
-SELECT jsonb_build_object(
+SELECT CASE WHEN EXISTS(SELECT FROM "UserBlock" WHERE "blockerId"=$1 AND "blockedId"=u.id)
+    THEN jsonb_build_object('id',u.id,'name',u."userName",'blocked',true)
+    ELSE jsonb_build_object(
     'id',u.id,'name',u."userName",'description',left(u.about,1000),
     'followers',(SELECT count(*) FROM "Follow" f JOIN "User" a ON a.id=f."followerId"
         WHERE f."followeeId"=u.id AND f."utcDeletedDateTime" IS NULL AND a."utcDeletedDateTime" IS NULL),
     'following',(SELECT count(*) FROM "Follow" f JOIN "User" a ON a.id=f."followeeId"
         WHERE f."followerId"=u.id AND f."utcDeletedDateTime" IS NULL AND a."utcDeletedDateTime" IS NULL),
     'followed',EXISTS(SELECT FROM "Follow" WHERE "followerId"=$1 AND "followeeId"=u.id AND "utcDeletedDateTime" IS NULL)
-) FROM "User" u
+) END FROM "User" u
 WHERE u."userName" IN ($2::text::citext, ('@'||$2)::citext) AND u."utcDeletedDateTime" IS NULL
-AND NOT EXISTS(SELECT FROM "UserBlock" WHERE ("blockerId","blockedId") IN (($1,u.id),(u.id,$1)))"#;
+AND NOT EXISTS(SELECT FROM "UserBlock" WHERE "blockerId"=u.id AND "blockedId"=$1)"#;
 
 const SEARCH_COMPANY: &str = r#"
 WITH matches AS MATERIALIZED (
@@ -141,6 +143,7 @@ pub(super) fn subject_card(data: &Value, kind: Subject, viewer: i32) -> String {
     }
     let user = kind == Subject::User;
     let own = user && n == i64::from(viewer);
+    let blocked = user && data["blocked"] == true;
     let group = if user { "users" } else { "companies" };
     let info = &data["insights"];
     let mut html = parents(data);
@@ -165,7 +168,8 @@ pub(super) fn subject_card(data: &Value, kind: Subject, viewer: i32) -> String {
         if viewer > 0 && !own {
             let _ = write!(
                 html,
-                r#"<details><summary aria-label="Menu">•••</summary><button type="button" data-relation="/api/users/{n}/block" data-method="PUT">Block</button></details>"#
+                r#"<button type="button" class="user-menu" data-user-action="/api/users/{n}/block" data-author-id="{n}" data-author-name="{label}" data-blocked="{blocked}" aria-haspopup="menu" aria-expanded="false" aria-label="More actions" title="More actions">{}</button>"#,
+                pin_card::dots()
             );
         }
     } else {
@@ -197,6 +201,10 @@ pub(super) fn subject_card(data: &Value, kind: Subject, viewer: i32) -> String {
         }
     }
     html.push_str("</h2>");
+    if blocked {
+        html.push_str("<p>Blocked</p></section>");
+        return html;
+    }
     let description = field(data, "description").trim();
     if !description.is_empty() {
         let tag = if user { "blockquote" } else { "p" };
@@ -300,4 +308,23 @@ fn stock(html: &mut String, symbol: &str) {
     <div><button type="button" data-days="31">1M</button><button type="button" data-days="183">6M</button><button type="button" data-days="366">1Y</button></div>
     </figure>"#
     );
+}
+
+#[cfg(test)]
+mod user_menu_tests {
+    use super::*;
+
+    #[test]
+    fn only_other_members_see_user_actions_and_blocked_profiles_are_minimal() {
+        let row = json!({"id":43,"name":"@Jo","description":"private-bio","blocked":true});
+        let result = subject_card(&row, Subject::User, 1);
+        assert!(result.contains(r#"data-blocked="true""#));
+        assert!(result.contains(r#"aria-haspopup="menu""#));
+        for private in ["private-bio", "/messages", "/follow", "followers"] {
+            assert!(!result.contains(private));
+        }
+        for viewer in [0, 43] {
+            assert!(!subject_card(&row, Subject::User, viewer).contains("user-menu"));
+        }
+    }
 }

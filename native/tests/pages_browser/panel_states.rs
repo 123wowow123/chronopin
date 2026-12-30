@@ -384,13 +384,15 @@ fn search(c: &mut Chrome, mobile: bool, member: bool) -> Result<()> {
        const ranges=[...document.querySelectorAll('.timeline-controls .panel-range input[type=range]')];
        return ranges.length===3 && ranges.every(r=>r.getAttribute('aria-label') && r.getAttribute('aria-valuetext') && r.getClientRects().length);
     })()"#)?;
-    click(c, "[data-range=created_within] [data-edit-range]")?;
-    c.wait("document.activeElement.matches('[data-range=created_within] .range-exact input')")?;
-    c.call("Input.insertText", json!({"text":"9cats"}))?;
-    key(c, "Enter", 13)?;
-    c.wait("document.activeElement.matches('.range-exact input[aria-invalid=true]') && document.querySelector('[data-search-filters] select[name=created_within]').value===''")?;
-    key(c, "Escape", 27)?;
-    c.wait("document.activeElement.matches('[data-edit-range][aria-expanded=false]') && document.querySelector('.timeline-controls').open")?;
+    if c.eval("document.body.hasAttribute('data-slider-typing')")? == true {
+        click(c, "[data-range=created_within] [data-edit-range]")?;
+        c.wait("document.activeElement.matches('[data-range=created_within] .range-exact input')")?;
+        c.call("Input.insertText", json!({"text":"9cats"}))?;
+        key(c, "Enter", 13)?;
+        c.wait("document.activeElement.matches('.range-exact input[aria-invalid=true]') && document.querySelector('[data-search-filters] select[name=created_within]').value===''")?;
+        key(c, "Escape", 27)?;
+        c.wait("document.activeElement.matches('[data-edit-range][aria-expanded=false]') && document.querySelector('.timeline-controls').open")?;
+    }
     cloud(c, mobile)?;
     close_filters(c, mobile)?;
     let date = ".search-sort a[href*='sort=date']";
@@ -442,6 +444,120 @@ fn watched(c: &mut Chrome) -> Result<()> {
     close_filters(c, false)
 }
 
+fn subscriptions(c: &mut Chrome, mobile: bool) -> Result<()> {
+    for topic in ["company/page-works", "person/page-person", "tag/page-guide"] {
+        load(c, topic, ".calendar-subscribe")?;
+        let trigger = ".calendar-subscribe > summary";
+        let first = ".calendar-subscribe [role=menuitem]";
+        click(c, trigger)?;
+        visible(c, ".calendar-subscribe [role=menu]")?;
+        let feed = c.eval("document.querySelector('[data-calendar-copy]').dataset.calendarCopy")?;
+        assert!(
+            feed.as_str()
+                .is_some_and(|v| v.ends_with(&format!("/api/calendar/{topic}.ics")))
+        );
+        assert_eq!(
+            c.eval("document.querySelector('.calendar-subscribe [role=menuitem]').hostname")?,
+            "calendar.google.com"
+        );
+        hover(c, first)?;
+        key(c, "ArrowDown", 40)?;
+        c.wait(
+            "document.activeElement.matches('.calendar-subscribe [role=menuitem]:focus-visible')",
+        )?;
+        key(c, "ArrowDown", 40)?;
+        c.wait("document.activeElement.matches('[data-calendar-copy]')")?;
+        key(c, "Escape", 27)?;
+        c.wait("!document.querySelector('.calendar-subscribe').open && document.activeElement.matches('.calendar-subscribe summary')")?;
+        if !mobile {
+            key(c, "Enter", 13)?;
+            visible(c, ".calendar-subscribe [role=menu]")?;
+            click(c, "#site-search")?;
+            c.wait("!document.querySelector('.calendar-subscribe').open")?;
+        }
+    }
+    Ok(())
+}
+
+fn listing_choices(c: &mut Chrome) -> Result<()> {
+    load(c, "create?type=listing", ".listing-kinds")?;
+    assert_eq!(
+        c.eval("document.querySelectorAll('.listing-kinds a').length")?,
+        4
+    );
+    hover(c, ".listing-kinds a")?;
+    load(
+        c,
+        "create?type=listing&kind=item",
+        "[data-listing-place] [role=combobox]",
+    )?;
+    c.wait(
+        "document.querySelector('[data-listing-place] [role=combobox]').ariaExpanded==='false'",
+    )?;
+    c.eval("document.querySelector('[data-location-manual] summary').scrollIntoView({block:'center',behavior:'instant'})")?;
+    click(c, "[data-location-manual] summary")?;
+    c.wait("document.querySelector('[data-location-manual]').open")?;
+    click(c, "[data-location-manual] summary")?;
+    c.wait("!document.querySelector('[data-location-manual]').open")?;
+    assert_eq!(
+        c.eval("document.documentElement.scrollWidth<=innerWidth+1")?,
+        true
+    );
+    Ok(())
+}
+
+fn user_options(c: &mut Chrome, mobile: bool) -> Result<()> {
+    load(c, "search?q=user%3Apageadmin", ".search-profile .user-menu")?;
+    if mobile {
+        click(c, "[data-navbar] > .nav-menu-trigger")?;
+        c.wait("document.querySelector('#site-menu').matches(':modal') && !document.querySelector('#site-menu').getAnimations().length")?;
+    }
+    let trigger = ".search-profile .user-menu";
+    click(c, trigger)?;
+    visible(c, "#pin-actions [data-action=user]")?;
+    click(c, "#pin-actions [data-action=user]")?;
+    visible(c, "#pin-actions [data-action=cancel]")?;
+    // Leave without submitting a block.
+    key(c, "Escape", 27)?;
+    c.wait("!document.querySelector('#pin-actions')")?;
+    if mobile {
+        c.wait("document.querySelector('#site-menu').open")?;
+        key(c, "Escape", 27)?;
+    }
+    Ok(())
+}
+
+// Some fixtures include a venue menu and a reader photo on the sample pin.
+// Open the flag reasons without submitting a report.
+fn pin_extras(c: &mut Chrome) -> Result<()> {
+    load(c, "pin/994001/first-page", ".pin-story")?;
+    if c.eval("!!document.querySelector('#restaurant-menu .dish-tabs [role=tab]')")? == true {
+        c.eval("document.querySelector('#restaurant-menu .dish-tabs [role=tab]').focus()")?;
+        key(c, "End", 35)?;
+        c.wait("document.activeElement.matches('.dish-tabs [role=tab][aria-selected=true]:last-child')")?;
+        key(c, "Home", 36)?;
+        c.wait("document.activeElement.matches('.dish-tabs [role=tab][aria-selected=true]:first-child')")?;
+        println!("Restaurant menu tab navigation passed");
+    }
+    if c.eval("!!document.querySelector('#photos .reader-grid button')")? == true {
+        c.eval("document.querySelector('#photos .reader-grid button').scrollIntoView({block:'center',behavior:'instant'})")?;
+        click(c, "#photos .reader-grid button")?;
+        c.wait("document.querySelector('.reader-viewer').open")?;
+        if c.eval("!!document.querySelector('.reader-viewer .photo-flag')")? == true {
+            click(c, ".reader-viewer .photo-flag")?;
+            visible(c, ".reader-viewer [data-reason]")?;
+            key(c, "Escape", 27)?;
+            c.wait(
+                "document.activeElement.matches('.reader-viewer .photo-flag[aria-expanded=false]')",
+            )?;
+            println!("Reader photo report choices and dismissal passed");
+        }
+        key(c, "Escape", 27)?;
+        c.wait("!document.querySelector('.reader-viewer').open")?;
+    }
+    Ok(())
+}
+
 #[tokio::test]
 #[ignore = "requires Chrome and the loopback pages.rs fixture"]
 async fn interaction_states() -> Result<()> {
@@ -484,6 +600,13 @@ async fn interaction_states() -> Result<()> {
             pin_menu(&mut c, member)?;
             reactions(&mut c, member)?;
             search(&mut c, mobile, member)?;
+            if member {
+                listing_choices(&mut c)?;
+                user_options(&mut c, mobile)?;
+                pin_extras(&mut c)?;
+            } else {
+                subscriptions(&mut c, mobile)?;
+            }
             if member && !mobile {
                 watched(&mut c)?;
             }

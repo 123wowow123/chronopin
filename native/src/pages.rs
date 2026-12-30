@@ -27,6 +27,7 @@ mod metrics;
 mod operations;
 mod threads;
 pub(crate) use browse::topic_name;
+mod calendar;
 mod catalog;
 mod chat;
 mod conflicts;
@@ -34,6 +35,7 @@ mod connections;
 mod dashboard;
 mod digest;
 mod discussion;
+pub(crate) mod display;
 mod explore;
 mod forecasts;
 mod people;
@@ -180,6 +182,8 @@ pub fn routes() -> Router<App> {
                         include_str!("../static/panels.css"),
                         include_str!("../static/signin.css"),
                         include_str!("../static/profile.css"),
+                        include_str!("../static/market.css"),
+                        include_str!("../static/calendar.css"),
                         include_str!("../static/sections.css"),
                         include_str!("../static/projects.css"),
                         include_str!("../static/catalog.css"),
@@ -208,6 +212,8 @@ pub fn routes() -> Router<App> {
                         include_str!("../static/navigation.js"),
                         "\n",
                         include_str!("../static/notices.js"),
+                        "\n;",
+                        include_str!("../static/calendar.js"),
                         "\n",
                         include_str!("../static/chat-preview.js"),
                         "\n;",
@@ -445,11 +451,28 @@ fn rendered(
     let languages = locale::selector();
     let bell = notices::bell(signin::has_credentials());
     let labels = locale::script_labels(body);
+    let display = display::attributes();
     let version = asset_version();
+    // These optional scripts hydrate controls whose markup changes with a
+    // release. Keep a cached older script from handling the new controls.
+    let mut body = std::borrow::Cow::Borrowed(body);
+    for src in [
+        r#"src="/assets/forms.js""#,
+        r#"src="/assets/chat.js""#,
+        r#"src="/assets/dashboard.js""#,
+        r#"src="/assets/advertiser.js""#,
+        r#"src="/assets/map-tools.js""#,
+    ] {
+        if body.contains(src) {
+            body = std::borrow::Cow::Owned(
+                body.replace(src, &format!("{}?v={version}\"", src.trim_end_matches('"'))),
+            );
+        }
+    }
     let header = navigation::header(&query, &languages, &bell);
     let footer = navigation::footer(&Utc::now().format("%Y").to_string());
     locale::render(format!(
-        r##"<!doctype html><html lang="en"><head><meta charset="utf-8">{labels}<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>{title} · Chronopin</title>{social}<link rel="icon" href="/assets/logo.svg"><link rel="preload" href="/assets/fonts/NotoSans-latin.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="/assets/chronopin.css?v={version}"><script defer src="/assets/timeline.js?v={version}"></script></head><body>
+        r##"<!doctype html><html lang="en"><head><meta charset="utf-8">{labels}<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>{title} · Chronopin</title>{social}<link rel="icon" href="/assets/logo.svg"><link rel="preload" href="/assets/fonts/NotoSans-latin.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="/assets/chronopin.css?v={version}"><script defer src="/assets/timeline.js?v={version}"></script></head><body{display}>
 <a class="skip" href="#content">Skip to content</a>
 {header}
 <main id="content">{body}</main>{footer}</body></html>"##
@@ -687,6 +710,7 @@ async fn home(
     let tz = zone(&headers);
     let viewer = crate::auth::viewer(&app, &headers).await?;
     let mut params = params;
+    search::posted_span(&mut params);
     params.retain(|key, val| key != "around" || !val.is_empty());
     if params.get("f").is_some_and(|s| s == "watch") {
         params.insert("hasFavorite".into(), "1".into());
@@ -762,7 +786,7 @@ async fn pin(
         return Ok(Redirect::permanent(&canonical).into_response());
     }
     let ((admin, discussion, signals), controls, directory) = tokio::try_join!(
-        discussion::load(&app, n, viewer),
+        discussion::load(&app, n, viewer, field(&p, "sourceUrl")),
         connections::pin_controls(&app, viewer, &p),
         hub::directory(&app, n)
     )?;
@@ -773,7 +797,7 @@ async fn pin(
             let _ = write!(links, r#"<a href="/update/{n}">Edit</a>"#);
         }
     }
-    let thread = threads::render(&signals, n, zone(&headers));
+    let thread = threads::render(&signals, n, zone(&headers), &app.origin);
     let map = if p["latitude"].is_number() && p["longitude"].is_number()
         || p["flightPath"].is_object()
         || signals["siteShape"] == true

@@ -593,6 +593,62 @@ async fn ad_cycle(client: &Client, admin: &str, user: &str, db: &tokio_postgres:
         404
     );
     let send = |v: Value| client.patch(&url).bearer_auth(user).json(&v);
+    let translate = |endpoint: &str, token: &str, enabled: bool| {
+        client
+            .patch(endpoint)
+            .bearer_auth(token)
+            .json(&json!({"autoTranslate":enabled}))
+    };
+    assert_eq!(
+        translate(&manage, user, false)
+            .send()
+            .await
+            .unwrap()
+            .status(),
+        403
+    );
+    assert_eq!(
+        translate(&url, admin, false).send().await.unwrap().status(),
+        404
+    );
+    assert_eq!(
+        send(json!({"autoTranslate":"false"}))
+            .send()
+            .await
+            .unwrap()
+            .status(),
+        422
+    );
+    // Translation switches must leave a pending draft checkout intact.
+    db.execute(
+        r#"UPDATE "SponsoredAd" SET "stripeSessionId"='fixture-session' WHERE id=$1"#,
+        &[&(id as i32)],
+    )
+    .await
+    .unwrap();
+    for (endpoint, token, enabled) in [(&url, user, false), (&manage, admin, true)] {
+        let ad = translate(endpoint, token, enabled)
+            .send()
+            .await
+            .unwrap()
+            .error_for_status()
+            .unwrap()
+            .json::<Value>()
+            .await
+            .unwrap();
+        assert_eq!(ad["status"], "draft");
+        assert_eq!(ad["autoTranslate"], enabled);
+        assert_eq!(ad["priceCents"], 500);
+        let row = db
+            .query_one(
+                r#"SELECT "autoTranslate","stripeSessionId" FROM "SponsoredAd" WHERE id=$1"#,
+                &[&(id as i32)],
+            )
+            .await
+            .unwrap();
+        assert_eq!(row.get::<_, bool>(0), enabled);
+        assert_eq!(row.get::<_, Option<&str>>(1), Some("fixture-session"));
+    }
     assert_eq!(
         send(json!({"dailyLimit":0})).send().await.unwrap().status(),
         422
@@ -649,6 +705,31 @@ async fn ad_cycle(client: &Client, admin: &str, user: &str, db: &tokio_postgres:
     };
     assert_eq!(approve().send().await.unwrap().status(), 200);
     assert_eq!(approve().send().await.unwrap().status(), 409);
+    for (endpoint, token, enabled) in [(&manage, admin, false), (&url, user, true)] {
+        let ad = translate(endpoint, token, enabled)
+            .send()
+            .await
+            .unwrap()
+            .error_for_status()
+            .unwrap()
+            .json::<Value>()
+            .await
+            .unwrap();
+        assert_eq!(ad["status"], "active");
+        assert_eq!(ad["autoTranslate"], enabled);
+        let stored = client
+            .get(&manage)
+            .bearer_auth(admin)
+            .send()
+            .await
+            .unwrap()
+            .error_for_status()
+            .unwrap()
+            .json::<Value>()
+            .await
+            .unwrap();
+        assert_eq!(stored["autoTranslate"], enabled);
+    }
     for paused in [true, false] {
         assert_eq!(
             send(json!({"paused":paused}))
@@ -918,6 +999,82 @@ async fn translation_cycle(client: &Client, admin: &str, user: &str, db: &tokio_
 
 async fn operations_cycle(client: &Client, admin: &str, user: &str, db: &tokio_postgres::Client) {
     let base = format!("{SERVER}/api/admin");
+    // Fill the anonymous home cache before each change, then exercise real
+    // admin writes and fresh renders with both cached and uncached routes.
+    for (key, enabled, disabled, attribute) in [
+        (
+            "slider-typing",
+            json!({"enabled":true}),
+            json!({"enabled":false}),
+            "data-slider-typing",
+        ),
+        (
+            "timeline-video",
+            json!({"mobile":true,"desktop":false}),
+            json!({"mobile":false,"desktop":true}),
+            "data-video-mobile",
+        ),
+    ] {
+        let url = format!("{base}/{key}");
+        let original = client
+            .get(&url)
+            .bearer_auth(admin)
+            .send()
+            .await
+            .unwrap()
+            .error_for_status()
+            .unwrap()
+            .json::<Value>()
+            .await
+            .unwrap();
+        for setting in [enabled, disabled, original] {
+            let saved = client
+                .put(&url)
+                .bearer_auth(admin)
+                .json(&setting)
+                .send()
+                .await
+                .unwrap()
+                .error_for_status()
+                .unwrap();
+            assert_eq!(saved.json::<Value>().await.unwrap(), setting);
+            for path in ["/", "/es/map", "/search?q=Page"] {
+                let html = client
+                    .get(format!("{SERVER}{path}"))
+                    .send()
+                    .await
+                    .unwrap()
+                    .error_for_status()
+                    .unwrap()
+                    .text()
+                    .await
+                    .unwrap();
+                let attrs = html
+                    .split_once("<body")
+                    .unwrap()
+                    .1
+                    .split_once('>')
+                    .unwrap()
+                    .0;
+                let field = if key == "timeline-video" {
+                    "mobile"
+                } else {
+                    "enabled"
+                };
+                assert_eq!(
+                    attrs.contains(attribute),
+                    setting[field] == true,
+                    "{path} {key} {attrs}"
+                );
+                if key == "timeline-video" {
+                    assert_eq!(
+                        attrs.contains("data-video-desktop"),
+                        setting["desktop"] == true
+                    );
+                }
+            }
+        }
+    }
     let post = |name: &str, body: Value| {
         client
             .post(format!("{base}/{name}"))

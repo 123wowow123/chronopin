@@ -32,7 +32,10 @@ fn anonymous(headers: &HeaderMap) -> bool {
         })
 }
 
-pub async fn render(State(app): State<App>, req: Request, next: Next) -> Response {
+#[derive(Clone, Copy)]
+pub(crate) struct HomeGeneration(pub u64);
+
+pub async fn render(State(app): State<App>, mut req: Request, next: Next) -> Response {
     let private = req.headers().contains_key(header::AUTHORIZATION)
         || cookie(req.headers(), "token").is_some();
     let eligible = req.method() == Method::GET
@@ -57,6 +60,7 @@ pub async fn render(State(app): State<App>, req: Request, next: Next) -> Respons
                 )
                     .into_response();
             }
+            req.extensions_mut().insert(HomeGeneration(generation));
             Some((db, key))
         } else {
             None

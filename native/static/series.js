@@ -10,7 +10,8 @@
     const el=document.createElement(name);el.textContent=text;parent.append(el);return el;
   };
   function chart(parent,s){
-    const pts=s.points.filter(p=>Number.isFinite(p.value)&&Number.isFinite(Date.parse(p.day)));
+    const pts=s.points.filter(p=>Number.isFinite(p.value)&&Number.isFinite(Date.parse(p.day)))
+      .sort((a,b)=>Date.parse(a.day)-Date.parse(b.day));
     if(!pts.length)return;
     const title=s.label||s.seriesId;
     const plot=add(parent,'figure');
@@ -37,7 +38,7 @@
     mark('polyline',{points:pts.map(p=>x(p)+','+y(p)).join(' '),fill:'none',stroke:'var(--link)','stroke-width':2});
     const dot=mark('circle',{r:5,fill:'currentColor'});
     const seek=add(plot,'input');seek.type='range';seek.min=0;seek.max=pts.length-1;
-    seek.setAttribute('aria-label',title);
+    seek.setAttribute('aria-label',title);seek.disabled=pts.length<2;
     function show(index){
       const p=pts[index];
       seek.value=index;live.textContent=display(p);seek.setAttribute('aria-valuetext',live.textContent);
@@ -45,7 +46,7 @@
     }
     show(current?pts.indexOf(current):pts.length-1);
     seek.oninput=()=>show(seek.valueAsNumber);
-    svg.onpointermove=e=>{
+    svg.onpointerdown=svg.onpointermove=e=>{
       const bounds=svg.getBoundingClientRect(),pos=540*(e.clientX-bounds.left)/bounds.width;
       let start=0,end=pts.length-1;
       while(start<end){
@@ -149,11 +150,34 @@
   modes.forEach(([,name],i)=>metric.add(new Option(name,i)));
   const cache=new Map([['',{points:saved}]]);
   const fmt=v=>Number(v.toPrecision(4)).toString();
+  function toggle(label,action) {
+    const button=document.createElement('button');
+    button.type='button';button.textContent=label;button.onclick=action;
+    expand.before(button);
+    return button;
+  }
+  const recent=toggle('2025+',()=>{
+    year.value='';
+    recent.setAttribute('aria-pressed',recent.getAttribute('aria-pressed')!=='true');
+    draw();
+  });
+  const names=toggle('Thread names',()=>{
+    names.setAttribute('aria-pressed',names.getAttribute('aria-pressed')!=='true');
+    draw();
+  });
+  const readings=['p50','p80'].map(key=>toggle(key.slice(1)+'%',()=>{
+    metric.value=modes.findIndex(([k])=>k===key);
+    draw();
+  }));
   function draw(reset=false){
     const [key,name,api]=modes[metric.value];
     const data=cache.get(api),cost=key==='elo';
+    const previous=reset?null:plot.querySelector('select')?.selectedOptions[0]?.text;
     plot.replaceChildren();info.textContent='';
     year.hidden=!data;load.hidden=!!data;
+    log.disabled=!data;
+    names.hidden=recent.hidden=true;
+    for(const b of readings)b.hidden=true;
     if(!data)return;
     const all=data.points.map(p=>{
       const v=p[key];
@@ -171,11 +195,24 @@
         best=Math.max(best,q.y);
       }
     }
+    const cut=api==='eci-chart'||params||horizon;
+    const canNarrow=cut && all.some(q=>q.yr<'2025') &&
+      all.some(q=>q.yr>='2025'&&(!data.pinned||q.p.key===data.pinned));
+    recent.hidden=!canNarrow;
+    readings.forEach((button,i)=>{
+      button.hidden=!horizon;
+      button.setAttribute('aria-pressed',key===(i?'p80':'p50'));
+    });
     if(reset){
+      names.setAttribute('aria-pressed','false');
+      recent.setAttribute('aria-pressed',canNarrow);
       year.replaceChildren(new Option('All years',''));
-      for(const y of Array.from(new Set(all.map(q=>String(q.yr)))).sort().reverse())year.add(new Option(y,y));
+      for(const y of Array.from(new Set(all.map(q=>String(q.yr)).filter(y=>/^\d{4}$/.test(y)))).sort().reverse())year.add(new Option(y,y));
+      if(cost && year.options.length>1)year.selectedIndex=1;
     }
-    const rows=all.filter(q=>!year.value||String(q.yr)===year.value).sort((a,b)=>Number(!!a.own)-Number(!!b.own)||a.x-b.x);
+    const narrow=canNarrow && recent.getAttribute('aria-pressed')==='true';
+    const rows=all.filter(q=>year.value ? (String(q.yr)===year.value || (cost&&q.own)) : (!narrow || q.yr>='2025')).sort((a,b)=>Number(!!a.own)-Number(!!b.own)||a.x-b.x);
+    names.hidden=!rows.some(q=>q.p.thread&&!q.own);
     if(!rows.length){info.textContent='No comparable data.';return;}
     const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
     svg.setAttribute('viewBox','0 0 600 312');svg.setAttribute('aria-label',name);
@@ -232,10 +269,14 @@
       picker.value=String(i);
     }
     rows.forEach(({p,x:u,y:v,own},i)=>{
-      const color=own?'#e3565e':rows[i].frontier?'#17a287':'var(--link)';
-      const circle=add('circle',{cx:x(u),cy:y(v),r:own?7:4,fill:color,'stroke-width':2});
+      const color=own||p.thread?'#e3565e':rows[i].frontier?'#17a287':'var(--link)';
+      const circle=add('circle',{cx:x(u),cy:y(v),r:own?7:p.thread?5:4,fill:color,'stroke-width':2,'data-point':'',role:'img','aria-label':p.name+' · '+fmt(v)});
       rows[i].circle=circle;
       circle.onpointerenter=circle.onclick=()=>show(i);
+      if(p.thread&&!own&&names.getAttribute('aria-pressed')==='true'){
+        const end=x(u)>320;
+        add('text',{x:x(u)+(end?-8:8),y:y(v)+4,'text-anchor':end?'end':'start',fill:'currentColor','font-size':11,'pointer-events':'none','data-thread-label':''},p.name);
+      }
       picker.add(new Option(p.name+(own?' ★':''),i));
     });
     picker.onchange=()=>show(Number(picker.value));
@@ -246,7 +287,8 @@
       plot.append(legend);
     }
     plot.append(picker);
-    show(Math.max(0,rows.findIndex(q=>q.own)));
+    const prior=Array.from(picker.options).findIndex(o=>o.text===previous);
+    show(prior>=0?prior:Math.max(0,rows.findIndex(q=>q.own)));
   }
   load.onclick=async()=>{
     const api=modes[metric.value][2];
@@ -262,7 +304,178 @@
     finally{load.disabled=false;}
   };
   metric.onchange=()=>draw(true);
-  log.onchange=()=>draw(true);
-  year.onchange=()=>draw();
+  log.onchange=()=>draw();
+  year.onchange=()=>{recent.setAttribute('aria-pressed','false');draw();};
   draw(true);
+})();
+
+// The pin is cacheable. Resolve current earnings separately, as for prices.
+;(() => {
+  const panel = document.querySelector('[data-earnings]');
+  if (!panel) return;
+  const t = window.cpLabel || (key => key);
+  const lang = document.documentElement.lang || 'en';
+  const finite = Number.isFinite;
+  function add(parent, tag, text) {
+    const node = document.createElement(tag);
+    if (text) node.textContent = text;
+    parent.append(node);
+    return node;
+  }
+  function mark(parent, tag, attrs, text) {
+    const node = document.createElementNS('http://www.w3.org/2000/svg',tag);
+    for (const [key,value] of Object.entries(attrs)) node.setAttribute(key,value);
+    if (text) node.textContent = text;
+    parent.append(node);
+    return node;
+  }
+  function search(parent, label, field, value) {
+    const a = add(parent,'a',t(label));
+    const term = /\s/.test(value) ? '"'+value+'"' : value;
+    const href = '/search?q='+encodeURIComponent(field+':'+term);
+    a.href = typeof pagePath === 'function' ? pagePath(href) : href;
+    a.title = t('View pins')+' · '+value;
+  }
+  const color = key => 'var(--color-'+key+')';
+  const digits = {minimumFractionDigits:2,maximumFractionDigits:2};
+  const number = new Intl.NumberFormat(lang,digits);
+  const signed = new Intl.NumberFormat(lang,{...digits,signDisplay:'exceptZero'});
+  const percent = new Intl.NumberFormat(lang,{...digits,style:'percent'});
+  const margin = p => finite(p.earnings) && p.revenue > 0 ? p.earnings/p.revenue : null;
+  function axis(svg,values,format,right = false) {
+    const low = Math.min(0,...values), high = Math.max(0,...values);
+    const raw = (high-low || 1)/3, mag = 10**Math.floor(Math.log10(raw));
+    const step = ([1,2,2.5,5,10].find(n => n*mag >= raw) || 10)*mag;
+    const floor = Math.floor(low/step), top = Math.max(floor+1,Math.ceil(high/step));
+    const y = value => 14+152*(top-value/step)/(top-floor);
+    for (let i = floor; i <= top; i++) {
+      const at = y(i*step);
+      if (!right) mark(svg,'line',{x1:66,x2:396,y1:at,y2:at,stroke:color('line'),'stroke-dasharray':i ? '3 4' : 'none'});
+      mark(svg,'text',{x:right ? 404 : 58,y:at+4,'text-anchor':right ? 'start' : 'end',fill:color('muted')},format(i*step));
+    }
+    return y;
+  }
+  function plot(host, rows, eps, money) {
+    host.replaceChildren();
+    const live = add(host,'output');
+    const svg = mark(host,'svg',{viewBox:'0 0 440 220','text-anchor':'middle','font-size':11,fill:'currentColor',role:'group'});
+    const values = rows.flatMap(p => eps ? [p.actual,p.estimate] : [p.revenue,p.earnings]).filter(finite);
+    const y = axis(svg,values,eps ? number.format : money.format);
+    const slot = 330/rows.length, x = i => 66+(i+.5)*slot;
+    if (!eps && rows.some(p => finite(margin(p)))) {
+      const ym = axis(svg,rows.map(margin).filter(finite),new Intl.NumberFormat(lang,{style:'percent',maximumFractionDigits:1}).format,true);
+      const points = rows.flatMap((p,i) => finite(margin(p)) ? [x(i)+','+ym(margin(p))] : []);
+      mark(svg,'polyline',{points:points.join(' '),stroke:color('success'),'stroke-width':2,fill:'none'});
+      rows.forEach((p,i) => {
+        if (finite(margin(p))) mark(svg,'circle',{cx:x(i),cy:ym(margin(p)),r:4,fill:color('success')});
+      });
+    }
+    const initial = eps ? Math.max(0,rows.findLastIndex(p => finite(p.actual))) : rows.length-1;
+    const guide = mark(svg,'line',{y1:14,y2:166,stroke:color('subtle'),'stroke-dasharray':'3 3'});
+    const groups = rows.map((p,i) => {
+      const g = mark(svg,'g',{tabindex:0,role:'img'});
+      const label = String(p.label || p.end);
+      const summary = [label];
+      mark(g,'rect',{x:x(i)-slot/2,y:0,width:slot,height:220,fill:'transparent'});
+      mark(g,'text',{x:x(i),y:184},label);
+      if (eps) {
+        const diff = finite(p.actual) && finite(p.estimate) ? Math.round((p.actual-p.estimate)*100)/100 : null;
+        const fill = color(diff < 0 ? 'danger' : 'success');
+        summary.push(t('Estimate')+' '+(finite(p.estimate) ? number.format(p.estimate) : '—'));
+        if (finite(p.estimate)) mark(g,'circle',{cx:x(i),cy:y(p.estimate),r:9,fill:'none',stroke:color('subtle'),'stroke-width':2});
+        if (finite(p.actual)) {
+          summary.push(t('Actual')+' '+signed.format(p.actual));
+          mark(g,'circle',{cx:x(i),cy:y(p.actual),r:8,fill});
+        } else {
+          summary.push(t('Upcoming'));
+          mark(g,'text',{x:x(i),y:202},t('Upcoming'));
+        }
+        if (finite(diff)) {
+          const verdict = t(diff > 0 ? 'Beat' : diff < 0 ? 'Miss' : 'Met');
+          mark(g,'text',{x:x(i),y:198,fill,'font-weight':600},verdict);
+          mark(g,'text',{x:x(i),y:211,fill},signed.format(diff));
+          summary.push(verdict+' '+signed.format(diff));
+        }
+      } else {
+        const width = Math.min(slot*.3,30);
+        for (const [value,label,offset,tone] of [[p.revenue,'Revenue',-width-1,'link'],[p.earnings,'Earnings',1,'warning']]) {
+          if (!finite(value)) continue;
+          mark(g,'rect',{x:x(i)+offset,y:Math.min(y(0),y(value)),width,height:Math.abs(y(value)-y(0)),rx:2,fill:color(tone),opacity:.84});
+          summary.push(t(label)+' '+money.format(value));
+        }
+        if (finite(margin(p))) {
+          summary.push(t('Profit Margin')+' '+percent.format(margin(p)));
+          mark(g,'text',{x:x(i),y:202,fill:color('success')},percent.format(margin(p)));
+        }
+      }
+      g.setAttribute('aria-label',summary.join(' · '));
+      g.onpointerenter = g.onfocus = g.onclick = () => show(i);
+      g.onkeydown = e => {
+        const j = {Home:0,End:rows.length-1,ArrowRight:i+1,ArrowLeft:i-1}[e.key];
+        if (!Number.isInteger(j)) return;
+        e.preventDefault();
+        groups[Math.max(0,Math.min(rows.length-1,j))].focus();
+      };
+      return g;
+    });
+    function show(i) {
+      live.textContent = groups[i].getAttribute('aria-label');
+      guide.setAttribute('x1',x(i));
+      guide.setAttribute('x2',x(i));
+    }
+    const reset = () => {
+      const focus = groups.indexOf(document.activeElement);
+      show(focus < 0 ? initial : focus);
+    };
+    svg.onpointerleave = e => { if (e.pointerType === 'mouse') reset(); };
+    svg.onfocusout = () => show(initial);
+    show(initial);
+  }
+  function display(data) {
+    if (!data?.symbol && !data?.company) return;
+    const valid = rows => Array.isArray(rows) ? rows.filter(p => p && (p.label || p.end)) : [];
+    const eps = valid(data.eps);
+    const reported = eps.filter(q => finite(q.actual)).slice(-4);
+    const upcoming = eps.find(q => !finite(q.actual) && finite(q.estimate) && q.end > (reported.at(-1)?.end || ''));
+    if (upcoming) reported.push(upcoming);
+    const quarterly = valid(data.quarterly).filter(p => finite(p.revenue));
+    const annual = valid(data.annual).filter(p => finite(p.revenue));
+    if (!reported.length && !quarterly.length && !annual.length) return;
+    const currency = /^[A-Z]{3}$/.test(data.currency) ? {style:'currency',currency:data.currency} : {};
+    const money = new Intl.NumberFormat(lang,{notation:'compact',maximumFractionDigits:1,...currency});
+    const top = add(panel,'header'), heading = add(top,'h2');
+    heading.id = 'earnings-heading';
+    search(heading,'Earnings Trends','tag','Earnings');
+    if (data.symbol) {
+      const a = add(top,'a',data.symbol+' · Yahoo Finance ↗');
+      a.href = 'https://finance.yahoo.com/quote/'+encodeURIComponent(data.symbol.replace('.','-'))+'/financials/';
+      a.target = '_blank'; a.rel = 'noopener nofollow';
+    }
+    function card(title,rows,eps) {
+      const box = add(panel,'div'), head = add(box,'header');
+      search(add(head,'h3'),title,data.symbol ? 'ticker' : 'company',data.symbol || data.company);
+      const host = add(box,'div');
+      if (!eps && quarterly.length && annual.length) {
+        const group = add(head,'div');
+        group.setAttribute('role','group');
+        group.setAttribute('aria-label',t(title));
+        for (const [name,items] of [['Annual',annual],['Quarterly',quarterly]]) {
+          const button = add(group,'button',t(name));
+          button.type = 'button';
+          button.setAttribute('aria-pressed',items === rows);
+          button.onclick = () => {
+            for (const b of group.children) b.setAttribute('aria-pressed',b === button);
+            plot(host,items,false,money);
+          };
+        }
+      }
+      plot(host,rows,eps,money);
+    }
+    if (reported.length) card('Earnings Per Share',reported,true);
+    if (quarterly.length || annual.length) card('Revenue vs. Earnings',quarterly.length ? quarterly : annual,false);
+    add(panel,'small',data.source ? [data.source === 'wikidata' ? 'Wikidata' : 'Company reports',data.currency].filter(Boolean).join(' · ') : 'Nasdaq · '+t('Fiscal period end'));
+    panel.hidden = false;
+  }
+  fetch('/api/pins/'+panel.dataset.earnings+'/earnings-trends',{mode:'same-origin'})
+    .then(res => res.ok && res.json()).then(data => display(data?.trends)).catch(() => {});
 })();

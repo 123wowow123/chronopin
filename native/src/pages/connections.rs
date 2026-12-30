@@ -132,7 +132,7 @@ fn controls(ident: i32, name: &str, company: bool, follows: bool, blocked: bool)
         };
         let _ = write!(
             out,
-            r#"<button data-relation="{base}/follow" data-method="{verb}">{label}</button>"#
+            r#"<button data-relation="{base}/follow" data-method="{verb}" aria-pressed="{follows}">{label}</button>"#
         );
     }
     let (verb, label) = if blocked {
@@ -142,7 +142,7 @@ fn controls(ident: i32, name: &str, company: bool, follows: bool, blocked: bool)
     };
     let _ = write!(
         out,
-        r#"<button data-relation="{base}/block" data-method="{verb}">{label}</button><span role="status"></span></div>"#
+        r#"<button data-relation="{base}/block" data-method="{verb}" aria-pressed="{blocked}">{label}</button><span role="status"></span></div>"#
     );
     out
 }

@@ -328,6 +328,13 @@ fn row(out: &mut String, n: &Value, guest: bool) {
     } else {
         ""
     };
+    if !subject.is_empty() {
+        let _ = write!(
+            out,
+            r#"<a href="{href}" class="notice-face-link" aria-label="{}" tabindex="-1">"#,
+            esc(subject)
+        );
+    }
     let _ = write!(
         out,
         r#"<span class="notice-face{shape}" aria-hidden="true">"#
@@ -338,19 +345,29 @@ fn row(out: &mut String, n: &Value, guest: bool) {
         .next()
         .unwrap_or('•');
     out.push_str(&esc(&initial.to_string()));
-    if safe_url(photo)
-        || (photo.starts_with('/') && !photo.starts_with("//") && !photo.contains('\\'))
+    if !photo.is_empty()
+        && (safe_url(photo)
+            || (photo.starts_with('/') && !photo.starts_with("//") && !photo.contains('\\'))
+            || (!photo.contains("..")
+                && photo
+                    .bytes()
+                    .all(|c| c.is_ascii_alphanumeric() || b"_-./".contains(&c))))
+        && let Some(photo) = image_url(&json!({"thumbName":photo}))
     {
         let _ = write!(
             out,
             r#"<img src="{}" alt="" loading="lazy" referrerpolicy="no-referrer">"#,
-            esc(photo)
+            esc(&photo)
         );
     }
     if group > 1 {
         let _ = write!(out, "<b>{group}</b>");
     }
-    out.push_str(r#"</span><div class="notice-body">"#);
+    out.push_str("</span>");
+    if !subject.is_empty() {
+        out.push_str("</a>");
+    }
+    out.push_str(r#"<div class="notice-body">"#);
     let mut pin = String::new();
     if let Some(id) = n["pinId"].as_i64() {
         let anchor = n["commentId"]

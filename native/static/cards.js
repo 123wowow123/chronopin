@@ -191,6 +191,8 @@
   let pack;
   function mount(card) {
     pack?.observe(card);
+    for (const b of card.querySelectorAll('button[data-toggle]')) pinToggles.sync(b);
+    for (const frame of card.querySelectorAll('.card-media:has(.card-photo[data-video])')) videoObserver?.observe(frame);
     card.querySelector('[data-media-carousel]')?.addEventListener('wheel',wheelGallery,{passive:false});
     const body = card.querySelector('.card-body');
     if (body) sizes.observe(body);
@@ -260,7 +262,11 @@
     new MutationObserver(changes => {
       for (const change of changes) {
         for (const node of change.removedNodes) cardsWithin(node, card => {
-          if (playing && card.contains(playing.frame)) stopVideo();
+          for (const frame of card.querySelectorAll('.card-media')) {
+            videoObserver?.unobserve(frame);
+            visibleVideo.delete(frame);
+            stopVideo(frame);
+          }
           const body = card.querySelector('.card-body');
           if (body) sizes.unobserve(body);
           locations?.unobserve(card);
@@ -290,22 +296,51 @@
       return 'https://clips.twitch.tv/embed?clip=' + id + '&autoplay=true&parent=' + encodeURIComponent(location.hostname);
   }
 
-  let playing;
-  function stopVideo(restoreFocus = false) {
-    if (!playing) return;
-    const {frame,poster,observer} = playing;
-    playing = null;
-    observer?.disconnect();
+  // The admin switch controls whether a card loads its player or waits
+  // for a click on the poster. Neither setting starts a video on its own.
+  const mobileVideo = matchMedia('(width < 40rem)');
+  const players = new Map(), visibleVideo = new Set(), dismissed = new WeakSet();
+  function syncVideo(frame) {
+    const key = mobileVideo.matches ? 'videoMobile' : 'videoDesktop';
+    const enabled = !!story || (Object.hasOwn(document.body.dataset,key) && document.body.dataset[key] !== 'false');
+    if (!enabled || document.hidden) {
+      if (players.get(frame)?.preview || document.hidden) stopVideo(frame);
+      return;
+    }
+    const poster = frame.querySelector('.card-photo[data-video]:not([hidden])');
+    if (poster && !dismissed.has(poster) && !players.has(frame)) playVideo(poster,true);
+  }
+  const videoObserver = 'IntersectionObserver' in window ? new IntersectionObserver(entries => {
+    for (const {target:frame,isIntersecting} of entries) {
+      if (isIntersecting && frame.isConnected) {
+        visibleVideo.add(frame);
+        syncVideo(frame);
+      } else {
+        visibleVideo.delete(frame);
+        stopVideo(frame);
+      }
+    }
+  }) : null;
+  mobileVideo.addEventListener('change',() => visibleVideo.forEach(syncVideo));
+  function stopVideo(frame, restoreFocus = false) {
+    const active = players.get(frame);
+    if (!active) return;
+    const {poster} = active;
+    players.delete(frame);
+    if (restoreFocus) dismissed.add(poster);
     // Removing the browsing context also stops playback in providers with
     // no JS API. An empty default slot reveals the original poster and dots.
     frame.shadowRoot.replaceChildren(document.createElement('slot'));
     if (restoreFocus && poster.isConnected) poster.focus({preventScroll:true});
   }
-  function playVideo(poster) {
+  function playVideo(poster,preview = false) {
     const src = playerSource(poster);
     const frame = poster.closest('.card-media');
     if (!src || !frame?.attachShadow || poster.hidden) return false;
-    stopVideo();
+    if (!preview) {
+      for (const [other,player] of players) if (!player.preview) stopVideo(other);
+    }
+    stopVideo(frame);
     // The timeline virtualizer saves slot.innerHTML. Shadow contents are
     // excluded, so restoring a card never reloads a third-party frame.
     const root = frame.shadowRoot || frame.attachShadow({mode:'open'});
@@ -335,16 +370,14 @@
       control('‹','Previous',() => step(frame,-1));
       control('›','Next',() => step(frame,1));
     }
-    const close = control('×',cpLabel('Close'),() => stopVideo(true));
-    const observer = 'IntersectionObserver' in window ? new IntersectionObserver(entries => {
-      if (playing?.observer === observer && !entries.at(-1).isIntersecting) stopVideo();
-    }) : null;
-    playing = {frame,poster,observer};
+    const close = control('×',cpLabel('Close'),() => stopVideo(frame,true));
+    const active = {poster,preview};
+    players.set(frame,active);
     root.replaceChildren(toolbar);
     // A blocked cross-origin frame may fire "load" instead of "error".
     // Keep the provider link and close control visible in either case.
     const failed = () => {
-      if (playing?.observer !== observer || playing?.poster !== poster) return;
+      if (players.get(frame) !== active) return;
       const retry = element('button','video-failed',cpLabel('Try again'));
       retry.type = 'button';
       retry.addEventListener('click',() => playVideo(poster));
@@ -359,15 +392,18 @@
       player.allow = 'autoplay; encrypted-media; fullscreen; picture-in-picture';
       player.allowFullscreen = true;
       player.addEventListener('error', failed, {once:true});
-      player.src = src;
+      player.src = preview ? src.replace('autoplay=1','autoplay=0').replace('autoplay=true','autoplay=false') : src;
       root.append(player);
     }
-    close.focus({preventScroll:true});
-    observer?.observe(frame);
+    if (!preview) close.focus({preventScroll:true});
     return true;
   }
-  document.addEventListener('visibilitychange', () => { if (document.hidden) stopVideo(); });
-  window.addEventListener('pagehide', () => stopVideo());
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) players.forEach((_,frame) => stopVideo(frame));
+    else visibleVideo.forEach(syncVideo);
+  });
+  window.addEventListener('pagehide', () => players.forEach((_,frame) => stopVideo(frame)));
+  window.addEventListener('pageshow', () => visibleVideo.forEach(syncVideo));
 
   function show(frame, to) {
     const photos = frame.querySelectorAll('.card-photo');
@@ -375,9 +411,13 @@
     const index = (to + photos.length) % photos.length;
     const active = document.activeElement;
     const focused = active === frame || active?.closest('.card-photo')?.parentElement === frame;
-    if (playing?.frame === frame && photos[index] !== playing.poster) stopVideo();
+    if (players.has(frame) && photos[index] !== players.get(frame).poster) stopVideo(frame);
     photos.forEach((slide, i) => slide.hidden = i !== index);
-    if (focused && playing?.frame !== frame) photos[index].focus({preventScroll:true});
+    if (visibleVideo.has(frame)) syncVideo(frame);
+    if (focused) {
+      const target = players.has(frame) ? frame.shadowRoot.querySelector('button') : photos[index];
+      target.focus({preventScroll:true});
+    }
     frame.querySelectorAll('[data-slide]').forEach((dot, i) => {
       dot.dataset.slide = String(i);
       dot.setAttribute('aria-pressed', String(i === index));
@@ -438,7 +478,7 @@
   });
   host.addEventListener('keydown', event => {
     if (event.key === 'Escape') {
-      if (playing?.frame === event.target) { stopVideo(true); return; }
+      if (players.has(event.target)) { stopVideo(event.target,true); return; }
     }
     const frame = event.target.closest('[data-media-carousel]');
     if (!frame || !['ArrowLeft','ArrowRight'].includes(event.key)) return;
@@ -473,7 +513,7 @@
   host.addEventListener('pointerdown', event => {
     swiped = null;
     const photo = event.target.closest('[data-media-carousel] .card-photo')
-      || (playing?.frame === event.target && event.target.hasAttribute('data-media-carousel')
+      || (players.has(event.target) && event.target.hasAttribute('data-media-carousel')
         && event.composedPath()[0].getAttribute('part') === 'video-tools' && event.target);
     if (!photo || !event.isPrimary || event.button !== 0) return;
     drag = {photo, id:event.pointerId, x:event.clientX, y:event.clientY};
@@ -498,7 +538,7 @@
 // One floating menu for the page. A card may sit inside a clipped description,
 // a transformed grid, or a virtualized slot that disappears while it is open.
 ;(() => {
-  if (!document.querySelector('#timeline,.results-grid,.pin-story,#comments,.pin-card')) return;
+  if (!document.querySelector('#timeline,.results-grid,.pin-story,#comments,.pin-card,.user-menu')) return;
   const el = (tag, cls, text) => {
     const node = document.createElement(tag);
     if (cls) node.className = cls;
@@ -598,7 +638,7 @@
     button.setAttribute('aria-expanded','true');
     button.setAttribute('aria-controls',menu.id);
     menu.append(inner);
-    document.body.append(menu);
+    (button.closest('dialog[open]') || document.body).append(menu);
     const signal = s.listeners.signal;
     const follow = e => {
       if (e.target instanceof Node && menu.contains(e.target)) return;
@@ -721,6 +761,126 @@
     if (!response.ok) throw Error(String(response.status));
     return response.status===204?null:response.json();
   }
+  function setupPhotos(host) {
+    const photos=[...host.querySelectorAll('article[data-photo-endpoint]')];
+    if (!photos.length) return;
+    const grid=el('div','reader-grid'), viewer=el('dialog','reader-viewer');
+    viewer.setAttribute('aria-label','Reader photos');
+    const nav=el('div','reader-nav'), status=el('span'), panel=el('div');
+    status.setAttribute('role','status');
+    let index=0;
+    function control(label,text,run) {
+      const b=el('button','',text);
+      b.type='button';
+      b.setAttribute('aria-label',label);
+      b.onclick=run;
+      return b;
+    }
+    function collapse(photo,focus=false) {
+      const flag=photo.querySelector('.photo-flag');
+      if (!flag) return;
+      photo.querySelector('[role=menu]').hidden=true;
+      flag.setAttribute('aria-expanded','false');
+      if (focus) flag.focus();
+    }
+    function show(i) {
+      collapse(photos[index]);
+      index=(i+photos.length)%photos.length;
+      photos.forEach((photo,i)=>photo.hidden=index!==i);
+      status.textContent=(index+1)+' / '+photos.length;
+      if (!viewer.open) viewer.showModal();
+      viewer.scrollTop=0;
+    }
+    if (photos.length>1) nav.append(control('Previous photo','‹',()=>show(index-1)),control('Next photo','›',()=>show(index+1)));
+    nav.append(status,control('Close','×',()=>viewer.close()));
+    viewer.append(nav,panel);
+    viewer.addEventListener('keydown',e=>{
+      if (e.target.closest('input,textarea,select')) return;
+      if (e.key==='ArrowLeft'||e.key==='ArrowRight') {
+        e.preventDefault();
+        show(index+(e.key==='ArrowLeft'?-1:1));
+        nav.querySelector('button').focus();
+      }
+    });
+    // Keep the current photo open after saving. The generic page form
+    // handler reloads on success, so handle just this form before it runs.
+    viewer.addEventListener('submit',async event=>{
+      const form=event.target;
+      if (!form.matches('form[data-request=reaction]')) return;
+      event.preventDefault();
+      event.stopPropagation();
+      const photo=form.closest('[data-photo-endpoint]'), path=photo.dataset.photoEndpoint;
+      const select=form.elements.reaction, submit=form.querySelector('button');
+      if (submit.disabled||!/^pins\/[1-9]\d*\/photos\/[1-9]\d*$/.test(path)) return;
+      const status=form.querySelector('[role=status]');
+      select.disabled=submit.disabled=true;
+      status.textContent=t('Saving…');
+      try {
+        const data=await api(path+'/reaction','PUT',{reaction:select.value||null});
+        const counts=photo.querySelector('.photo-counts');
+        counts.replaceChildren();
+        for (const [name,emoji] of reactions) {
+          if (data.reactions?.[name]) counts.append(el('small','',emoji+' '+data.reactions[name]+' '));
+        }
+        select.value=data.myReaction||'';
+        for (const option of select.options) option.defaultSelected=option.selected;
+        status.textContent=t('Saved.');
+      } catch {
+        form.reset();
+        status.textContent=t('Try again');
+      } finally {select.disabled=submit.disabled=false}
+    },true);
+    viewer.addEventListener('cancel',e=>{
+      if (photos[index].querySelector('[role=menu]:not([hidden])')) {
+        e.preventDefault();
+        collapse(photos[index],true);
+      }
+    });
+    viewer.addEventListener('click',e=>{if(e.target===viewer)viewer.close()});
+    photos.forEach((photo,i)=>{
+      const image=photo.querySelector('img');
+      const tile=control('Open photo '+(i+1)+' · '+image.alt,'',()=>show(i));
+      tile.append(image.cloneNode());
+      grid.append(tile);
+      panel.append(photo);
+      const flag=photo.querySelector('.photo-flag'), choices=photo.querySelector('[role=menu]');
+      if (!flag) return;
+      const options=[...choices.querySelectorAll('button')];
+      flag.onclick=()=>{
+        if (!choices.hidden) return collapse(photo,true);
+        choices.hidden=false;
+        flag.setAttribute('aria-expanded','true');
+        options[0].focus();
+      };
+      choices.addEventListener('keydown',e=>{
+        const n=options.length, i=options.indexOf(e.target);
+        const next={Home:0,End:n-1,ArrowUp:i-1,ArrowDown:i+1}[e.key];
+        if (typeof next!=='number') return;
+        e.preventDefault();
+        options[(next+n)%n].focus();
+      });
+      choices.addEventListener('focusout',e=>{
+        if (e.relatedTarget && e.relatedTarget!==flag && !choices.contains(e.relatedTarget)) collapse(photo);
+      });
+      for (const b of options) b.onclick=async()=>{
+        const path=photo.dataset.photoEndpoint;
+        if (flag.disabled||!/^pins\/[1-9]\d*\/photos\/[1-9]\d*$/.test(path)) return;
+        collapse(photo);
+        flag.disabled=true;
+        try {
+          const data=await api(path+'/flag','POST',{reason:b.dataset.reason});
+          if (data?.hidden) return location.reload();
+          const done=el('span','','Flagged');
+          done.setAttribute('role','status');
+          flag.replaceWith(done);
+          choices.remove();
+        } catch {flag.disabled=false;flag.textContent='Try flagging again'}
+        if (index===i&&viewer.open) nav.querySelector('button').focus();
+      };
+    });
+    host.append(grid,viewer);
+  }
+  document.querySelectorAll('#photos').forEach(setupPhotos);
   function preferences() {
     if (!account || Date.now()>expires) {
       expires=Date.now()+30000;
@@ -761,7 +921,7 @@
         if (item.dataset.authorId===id) item.closest('article')?.remove();
       }
     }
-    const timeline=document.querySelector('#timeline');
+    const timeline=document.querySelector('#timeline,.results-grid');
     if (timeline && !watching) {
       watching=new MutationObserver(changes=>{
         for (const change of changes) for (const node of change.addedNodes) {
@@ -773,14 +933,27 @@
       watching.observe(timeline,{childList:true,subtree:true});
     }
   }
+  document.addEventListener('cp-block',event=>{
+    account=null;
+    const {group,id,blocked}=event.detail;
+    const key=group==='companies'?'companyId':'authorId';
+    if (blocked) exclude(key,id);
+    else removed[key].delete(id);
+  });
   function blockAction(s,company,id,name,blocked=false) {
-    const icon=company?'company':'user', dataKey=company?'companyId':'authorId';
+    const icon=company?'company':'user';
     const title=t(blocked?'Unblock':'Block')+' '+name;
     const hint=company?"You won't see pins about "+name:"You won't see their pins or comments";
     const run=()=>save(s,(company?'companies/':'users/')+id+'/block',blocked?'DELETE':'PUT',null,()=>{
       close(s);
-      if (blocked) removed[dataKey].delete(id);
-      else exclude(dataKey,id);
+      // Refresh the server-filtered profile and counts after following ends.
+      if (!company && [...document.querySelectorAll('.user-menu')].some(b=>b.dataset.authorId===id)) {
+        location.reload();
+        return;
+      }
+      const group=company?'companies':'users';
+      syncPinBlock(group,id,!blocked);
+      document.dispatchEvent(new CustomEvent('cp-block',{detail:{group,id,blocked:!blocked}}));
     });
     const confirm=()=>{
       const detail=company?"Its pins leave your timeline and search, and you'll stop following it.":
@@ -857,6 +1030,7 @@
   }
   function updateReaction(button) {
     const key=chosen(button);
+    if (button.matches('.comment-react')) button.setAttribute('aria-pressed',!!key);
     const emoji=reactions.find(r=>r[0]===key)?.[1];
     const icon=button.querySelector('svg');
     button.querySelector('[data-emoji]')?.remove();
@@ -867,28 +1041,24 @@
     node.setAttribute('aria-hidden','true');
     button.prepend(node);
   }
-  function pick(s,key) {
+  async function pick(s,key) {
+    if (s.busy || current!==s) return;
     const b=s.button, reaction=chosen(b)===key?null:key;
-    const path=s.comment?commentPath(s.comment)+'/reaction':b.dataset.toggle?.slice(5);
-    if (!s.comment && !/^pins\/\d+\/like$/.test(path)) return;
-    const method=s.comment?'PUT':reaction?'POST':'DELETE';
-    save(s,path,method,{reaction},data=>{
+    if (!s.comment) {
+      s.busy=true;
+      for (const choice of s.inner.querySelectorAll('button')) choice.disabled=true;
+      try {await pinToggles.change(b,reaction);close(s)}
+      catch {message(s,"Couldn't save that. Try again.")}
+      finally {s.busy=false}
+      return;
+    }
+    save(s,commentPath(s.comment)+'/reaction','PUT',{reaction},data=>{
       close(s);
-      if (s.comment) {
-        b.dataset.mine=data.myReaction||'';
-        const area=b.closest('article').querySelector('.comment-fallback');
-        area.querySelectorAll('small').forEach(n=>n.remove());
-        for (const [name,emoji] of reactions) {
-          if (data.reactions?.[name]) area.append(el('small','',emoji+' '+data.reactions[name]));
-        }
-      } else {
-        b.dataset.likePicker=data.myReaction||'';
-        b.setAttribute('aria-pressed',!!reaction);
-        const counter=b.querySelector('[data-count]');
-        if (counter && Number.isInteger(data.likeCount)) {
-          counter.dataset.count=String(data.likeCount);
-          counter.textContent=compactViews.format(data.likeCount);
-        }
+      b.dataset.mine=data.myReaction||'';
+      const area=b.closest('article').querySelector('.comment-fallback');
+      area.querySelectorAll('small').forEach(n=>n.remove());
+      for (const [name,emoji] of reactions) {
+        if (data.reactions?.[name]) area.append(el('small','',emoji+' '+data.reactions[name]));
       }
       updateReaction(b);
     });
@@ -908,6 +1078,7 @@
     }));
     return true;
   }
+  document.addEventListener('cp-reaction',e=>updateReaction(e.target));
   document.querySelectorAll('[data-like-picker][aria-pressed=true],.comment-react').forEach(updateReaction);
   let timer, held;
   function cancelHold(){clearTimeout(timer)}
@@ -946,7 +1117,7 @@
     if (e.key==='ArrowUp' && picker(b)) e.preventDefault();
   });
   document.addEventListener('click',e=>{
-    const b=e.target.closest('button.card-menu,.address-share,.comment-menu,.comment-react,[data-like-picker]');
+    const b=e.target.closest('button.card-menu,.address-share,.user-menu,.comment-menu,.comment-react,[data-like-picker]');
     if (!b) return;
     if (b.hasAttribute('data-like-picker')) {
       if (held===b || current?.button===b) {
@@ -956,15 +1127,6 @@
         held=null;
         return;
       }
-      // Normal clicks still use the site's existing like request. Mirror the
-      // committed state once the generic handler releases the button.
-      const watch=new MutationObserver(()=>{
-        if (b.disabled) return;
-        watch.disconnect();
-        if (b.getAttribute('aria-pressed')==='false') b.dataset.likePicker='';
-        updateReaction(b);
-      });
-      watch.observe(b,{attributes:true,attributeFilter:['disabled']});
       return;
     }
     e.preventDefault();
@@ -979,7 +1141,63 @@
     }
     const s=open(b);
     if (s.address) share(s);
+    else if (b.matches('.user-menu')) {
+      const {authorId,authorName,blocked}=b.dataset;
+      if (!valid(authorId) || b.dataset.userAction!=='/api/users/'+authorId+'/block') return close(s);
+      reveal(s,blockAction(s,false,authorId,authorName,blocked==='true'));
+    }
     else if (s.comment) commentActions(s);
     else actions(s);
   },true);
+})();
+
+// Enhance the server-rendered menu. All sections stay readable without JS.
+;(() => {
+  document.querySelectorAll('.dish-tabs').forEach((list,group)=>{
+    const buttons=[...list.children], panels=[...list.parentElement.children].filter(node=>node.matches('.dish-panel'));
+    if (buttons.length!==panels.length) return;
+    const tabs=list.getAttribute('role')==='tablist', attr=tabs?'aria-selected':'aria-pressed';
+    function select(index) {
+      buttons.forEach((b,i)=>{
+        b.setAttribute(attr,i===index);
+        if (tabs) b.tabIndex=i===index?0:-1;
+        panels[i].hidden=i!==index;
+        if (!tabs) panels[i].querySelector('.dish-expand[aria-expanded=true]')?.click();
+      });
+    }
+    buttons.forEach((b,i)=>{
+      const id='dish-'+group+'-'+i;
+      b.id=id;
+      panels[i].id=id+'-panel';
+      b.setAttribute('aria-controls',panels[i].id);
+      b.onclick=()=>select(i);
+      if (!tabs) return;
+      panels[i].setAttribute('role','tabpanel');
+      panels[i].setAttribute('aria-labelledby',id);
+      panels[i].tabIndex=0;
+      b.onkeydown=e=>{
+        const dir=document.documentElement.dir==='rtl'?-1:1;
+        const next={ArrowRight:i+dir,ArrowLeft:i-dir,Home:0,End:buttons.length-1}[e.key];
+        if (typeof next!=='number') return;
+        e.preventDefault();
+        const index=(next+buttons.length)%buttons.length;
+        select(index);
+        buttons[index].focus();
+      };
+    });
+    select(Math.max(0,buttons.findIndex(b=>b.getAttribute(attr)==='true')));
+  });
+  document.querySelectorAll('.dish-expand').forEach((button,i)=>{
+    const list=button.previousElementSibling;
+    list.id='dish-list-'+i;
+    button.setAttribute('aria-controls',list.id);
+    const label=button.textContent;
+    function expand(value) {
+      button.setAttribute('aria-expanded',value);
+      button.textContent=value?'Show fewer items':label;
+      for (const row of [...list.children].slice(6)) row.hidden=!value;
+    }
+    button.onclick=()=>expand(button.getAttribute('aria-expanded')!=='true');
+    expand(false);
+  });
 })();

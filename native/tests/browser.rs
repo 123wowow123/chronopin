@@ -1,12 +1,22 @@
 // Run only against disposable localhost servers. Chrome uses a temporary
 // profile and a private pipe. Never connect to an existing browser session.
 #![cfg(unix)]
+#[path = "pages_browser/ad_switch.rs"]
+mod ad_switch;
+#[path = "pages_browser/card_toggles.rs"]
+mod card_toggles;
 #[path = "pages_browser/layout.rs"]
 mod layout;
+#[path = "pages_browser/media_controls.rs"]
+mod media_controls;
 #[path = "pages_browser/menus.rs"]
 mod menus;
 #[path = "pages_browser/panel_states.rs"]
 mod panel_states;
+#[path = "pages_browser/range.rs"]
+mod range;
+#[path = "pages_browser/settings.rs"]
+mod settings;
 #[path = "pages_browser/volume.rs"]
 mod volume;
 

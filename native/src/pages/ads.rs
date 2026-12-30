@@ -257,7 +257,9 @@ async fn patch(
     let keys = body.as_object().ok_or(BAD)?;
     let status = field(&row, "status");
     let mut ack = false;
-    if !admin && keys.len() == 1 && keys.contains_key("autoTranslate") {
+    // A translation-only change never edits campaign terms or clears a
+    // pending checkout. Both roles have already passed the access checks.
+    if keys.len() == 1 && keys.contains_key("autoTranslate") {
         let auto = body["autoTranslate"].as_bool().ok_or(INVALID)?;
         tx.execute(
             r#"UPDATE "SponsoredAd" SET "autoTranslate"=$2,"utcUpdatedDateTime"=now() WHERE id=$1"#,

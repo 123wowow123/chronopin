@@ -240,3 +240,64 @@ async fn interaction_states() -> Result<()> {
     }
     Ok(())
 }
+
+#[test]
+#[ignore = "requires Chrome"]
+fn people_menu() -> Result<()> {
+    let mut c = Chrome::launch(0)?;
+    c.resize(390, 844)?;
+    c.eval(r##"(()=>{
+      document.documentElement.lang='en';
+      document.body.innerHTML='<div id="inbox"></div><main class="people-page"><div class="people-main">'+
+       '<form class="people-controls"><input><select><option value="complete">Complete</option></select><button></button></form>'+
+       '<div class="people-tabs"><button data-key="all">All</button><button data-key="science">Science</button></div>'+
+       '<div class="people-facets"></div><div id="people-panel"><p></p><ul></ul></div><button class="people-more"></button>'+
+       '<button class="people-watch"><span></span></button><div class="people-alert"></div></div>'+
+       '<aside hidden></aside><script id="people-index" type="application/json"></script></main>';
+      document.querySelector('#people-index').textContent=JSON.stringify(['science','business'].map((tab,i)=>({
+         id:i+1,name:'Person '+i,tab,role:tab,slug:tab,line:'Test',radar:[],trades:0,axes:0,pins:0})));
+      window.calls=[];
+      window.fetch=async(path,opts)=>{
+        calls.push(opts.method+' '+path);
+        return {ok:true,status:200,json:async()=>path.endsWith('sidebar')?{
+          watchingAll:false,watchedTrades:[],recentTrades:[{personId:1,personName:'Test A',tradeCount:1,tradeBuyTickers:['ABC']}],
+          traderMoves:{locked:false,positions:[{traderSlug:'science',traderName:'Test A',action:'buy',ticker:'ABC'}],
+            people:{science:{id:1,watching:false}}}
+        }:{watching:opts.method==='POST'}};
+      };
+    })()"##)?;
+    c.eval(&format!(
+        "document.head.appendChild(document.createElement('style')).textContent={}",
+        json!(include_str!("../../static/people.css"))
+    ))?;
+    c.eval(include_str!("../../static/people.js"))?;
+    c.wait("document.querySelectorAll('[data-person-menu]').length===2")?;
+    c.eval("document.querySelector('.people-facets button:nth-child(2)').click()")?;
+    c.wait("document.querySelectorAll('#people-panel li').length===1")?;
+    c.eval("document.querySelector('.people-tabs button').focus()")?;
+    key(&mut c, "ArrowRight", 39)?;
+    c.wait("document.activeElement.dataset.key==='science' && document.activeElement.ariaSelected==='true'")?;
+    for (row, action) in [
+        (".people-trade", "POST"),
+        ("aside section:first-child", "DELETE"),
+    ] {
+        c.eval(&format!(
+            "document.querySelector('{row} [data-person-menu]').scrollIntoView({{block:'center'}})"
+        ))?;
+        pointer(&mut c, &format!("{row} [data-person-menu]"), false)?;
+        visible(&mut c, "#people-watch-menu")?;
+        c.wait("document.activeElement.matches('[role=menuitem]')")?;
+        key(&mut c, "Escape", 27)?;
+        c.wait("document.activeElement.matches('[data-person-menu][aria-expanded=false]')")?;
+        key(&mut c, "Enter", 13)?;
+        c.wait("document.activeElement.matches('[role=menuitem]')")?;
+        assert_eq!(
+            c.eval("document.activeElement.classList.contains('danger')")?,
+            action == "DELETE"
+        );
+        key(&mut c, "Enter", 13)?;
+        c.wait(&format!("calls.at(-1)==='{action} /api/people/1/trade-watch' && document.querySelector('#people-watch-menu').hidden"))?;
+    }
+    assert!(c.errors.is_empty(), "{:?}", c.errors);
+    Ok(())
+}

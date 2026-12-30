@@ -57,7 +57,7 @@
   const badge=inbox.querySelector('summary > [data-unread-badge]');
   const trigger=inbox.querySelector('summary');
   const title=trigger.getAttribute('aria-label');
-  let loading=false,updated=0,generation=0,premiumTime=0;
+  let loading=false,updated=0,generation=0,premiumTime=0,openedByReader=false;
   async function premium(){
     const target=inbox.querySelector('[data-premium-preview]');
     if(!target||Date.now()-premiumTime<60000)return;
@@ -114,6 +114,10 @@
       dates(list);
       preview.replaceChildren(list);
       updated=Date.now();
+      if(openedByReader && inbox.open) {
+        openedByReader=false;
+        markRead(list.querySelector('[data-read-all]'),true);
+      }
     }catch{
       const error=document.createElement('p'),again=document.createElement('button');
       error.className='notice-empty';
@@ -133,19 +137,30 @@
   });
   const existing=document.querySelector('main .notices');
   if(existing)count(Number(existing.dataset.unread));
+  // Only acknowledge a deliberate opening, never a hover, background poll,
+  // live count update or a response that arrived after the panel closed.
+  trigger.addEventListener('click',()=>{openedByReader=!inbox.open;});
   inbox.addEventListener('toggle',()=>{
-    if(inbox.open){dates(preview);update();premium();}
+    if(!inbox.open){openedByReader=false;return;}
+    if(openedByReader && Date.now()-updated<30000) {
+      openedByReader=false;
+      markRead(preview.querySelector('[data-read-all]'),true);
+    }
+    dates(preview);update();premium();
   });
   document.addEventListener('visibilitychange',update);
   document.addEventListener('keydown',e=>{
     if(e.key==='Escape'&&inbox.open){inbox.open=false;trigger.focus();}
   });
-  document.addEventListener('click',async e=>{
+  document.addEventListener('click',e=>{
     if(!inbox.contains(e.target))inbox.open=false;
-    const button=e.target.closest('[data-read-all]');
+    markRead(e.target.closest('[data-read-all]'),false);
+  });
+  async function markRead(button,automatic){
     if(!button||button.disabled)return;
     const status=button.nextElementSibling;
-    button.disabled=true;status.textContent=t('Saving…');
+    button.disabled=true;
+    if(!automatic)status.textContent=t('Saving…');
     try{
       const response=await fetch('/api/notifications/read',{method:'POST',mode:'same-origin',redirect:'error'});
       if(!response.ok)throw Error();
@@ -153,8 +168,11 @@
       count(0);
       document.querySelectorAll('.notices [data-new],.notices [data-read-all]').forEach(el=>el.remove());
       document.querySelectorAll('.notices').forEach(el=>el.dataset.unread='0');
-      status.textContent=t('Saved.');
-      setTimeout(()=>document.querySelectorAll('.notice-controls:not(:has(button))').forEach(el=>el.remove()),1500);
-    }catch{button.disabled=false;status.textContent=t('Unable to save changes.');}
-  });
+      if(!automatic)status.textContent=t('Saved.');
+      setTimeout(()=>document.querySelectorAll('.notice-controls:not(:has(button))').forEach(el=>el.remove()),automatic?0:1500);
+    }catch{
+      button.disabled=false;
+      if(!automatic)status.textContent=t('Unable to save changes.');
+    }
+  }
 })();

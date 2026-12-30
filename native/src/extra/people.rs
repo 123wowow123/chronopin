@@ -106,9 +106,20 @@ async fn prices(mut data: Vec<V>, full: bool) -> Vec<V> {
         .filter(|p| full || p["entryPrice"].as_f64().is_some_and(|x| x > 0.))
         .filter_map(|p| p["ticker"].as_str().map(String::from))
         .collect::<HashSet<_>>();
+    // Quotes in the navbar and sidebar are optional. A slow provider should
+    // never hold the whole menu open for a separate timeout per ticker.
+    let deadline = tokio::time::Instant::now() + std::time::Duration::from_secs(3);
     let quotes = stream::iter(symbols)
         .map(|ticker| async move {
-            let quote = stocks::identify(&ticker).await;
+            let quote = if full {
+                stocks::identify(&ticker).await
+            } else if tokio::time::Instant::now() < deadline {
+                tokio::time::timeout_at(deadline, stocks::identify(&ticker))
+                    .await
+                    .unwrap_or_default()
+            } else {
+                None
+            };
             let mut bars = vec![];
             let mut price = None;
             if let Some((class, q)) = quote {

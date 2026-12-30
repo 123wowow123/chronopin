@@ -461,7 +461,11 @@ fn event_span<'a>(p: &'a Params, side: &str) -> &'a str {
         .unwrap_or_default()
 }
 
-fn event_bound(span: &str, now: DateTime<Utc>, future: bool) -> Result<Option<DateTime<Utc>>> {
+pub(super) fn event_bound(
+    span: &str,
+    now: DateTime<Utc>,
+    future: bool,
+) -> Result<Option<DateTime<Utc>>> {
     if span.is_empty() {
         return Ok(None);
     }
@@ -819,11 +823,19 @@ pub(super) async fn api(
     }
     Ok(res)
 }
+// Bookmarked links from the original site call this filter "posted".
+pub(super) fn posted_span(p: &mut Params) {
+    if let Some(span) = p.remove("posted") {
+        p.entry("created_within".into())
+            .or_insert_with(|| if span == "all" { String::new() } else { span });
+    }
+}
 pub(super) async fn page(
     State(app): State<App>,
     headers: HeaderMap,
-    Query(p): Query<Params>,
+    Query(mut p): Query<Params>,
 ) -> Result<Html<String>> {
+    posted_span(&mut p);
     let viewer = crate::auth::viewer(&app, &headers).await?;
     let title = if q(&p).is_empty() {
         "Search pins".to_owned()
@@ -838,7 +850,7 @@ use context::search_context;
 
 // Search pages share the timeline's filters, drawer and date rail. The
 // relevance view instead packs cards in their original result order.
-fn event_controls(p: &Params, ranked: bool) -> String {
+pub(super) fn event_controls(p: &Params, ranked: bool) -> String {
     let mut html = String::new();
     if ranked {
         html.push_str(r#"<fieldset data-event-span><legend>Time span</legend>"#);
@@ -1088,7 +1100,11 @@ pub(super) async fn listing(
     }
     let page = results(app, p, tz, viewer, extra, 25, false).await?;
     let SearchPage { pins, links, .. } = page;
-    let mut body = format!(r#"<div class="results"><h1>{}</h1>"#, esc(title));
+    let mut body = format!(
+        r#"<div class="results"><div class="topic-heading"><h1>{}</h1>{}</div>"#,
+        esc(title),
+        calendar::menu(&app.origin, path)
+    );
     if path.starts_with("/company/") {
         let links = guides::product_links(app, title).await?;
         let _ = write!(body, "<nav>{links}</nav>");

@@ -17,7 +17,7 @@ pub(crate) fn controls(admin: bool) -> String {
  <form id="creative" hidden><h2>Campaign details</h2><label>Headline<input name="title" required maxlength="60"></label>
  <label>Description<textarea name="body" maxlength="140"></textarea></label>
  <label>Destination<input name="url" type="url" required placeholder="https://"></label>
- {detail}<label><input type="checkbox" name="autoTranslate" checked> Enable translations</label><button disabled>{button}</button></form>
+ {detail}<label><input type="checkbox" role="switch" name="autoTranslate" checked> Enable translations</label><button disabled>{button}</button></form>
  <p role="status" id="ad-message"></p><div id="ad-list"></div>
  </div><script defer src="/assets/advertiser.js"></script>"#
     )

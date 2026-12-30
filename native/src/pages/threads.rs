@@ -13,15 +13,16 @@ pub(super) const SUMMARY: &str = concat!(
     ORDER BY (t.id=$1) DESC, t.start,t.id LIMIT 250
 ) AS entry)"#
 );
-pub(super) fn render(signals: &Value, current: i32, tz: Tz) -> String {
+pub(super) fn render(signals: &Value, current: i32, tz: Tz, origin: &str) -> String {
     let pins = items(signals, "thread");
     if pins.len() < 2 {
         return String::new();
     }
     let watching = pins.iter().any(|n| n["watching"] == true);
     let mut out = format!(
-        r#"<section class="insight thread"><h2>Thread</h2><button type="button" aria-pressed="{watching}" data-toggle="/api/pins/{current}/thread-watch">Watch this thread</button>
+        r#"<section class="insight thread"><h2>Thread</h2><button type="button" aria-pressed="{watching}" data-toggle="/api/pins/{current}/thread-watch">Watch this thread</button> {}
     <details><summary>View pins ({})</summary><ol>"#,
+        calendar::menu(origin, &format!("/thread/{current}")),
         pins.len()
     );
     for p in pins {
@@ -62,10 +63,11 @@ pub(super) fn render(signals: &Value, current: i32, tz: Tz) -> String {
 #[test]
 fn show_only_located_stops() {
     let signals = json!({"thread":[{"id":12,"latitude":10,"longitude":30,"title":"<one>"},{"id":13,"title":"two","watching":true}]});
-    let html = render(&signals, 12, chrono_tz::UTC);
+    let html = render(&signals, 12, chrono_tz::UTC, "https://example.org");
+    assert!(html.contains("/api/calendar/thread/12.ics"));
     assert!(html.contains(r#"data-stop="12""#));
     assert!(html.contains(r#"aria-current="page">&lt;one&gt;"#));
     assert!(html.contains(r#"aria-pressed="true""#));
     assert!(!html.contains(r#"data-stop="13""#));
-    assert!(render(&Value::Null, 12, chrono_tz::UTC).is_empty());
+    assert!(render(&Value::Null, 12, chrono_tz::UTC, "https://example.org").is_empty());
 }

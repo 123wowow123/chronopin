@@ -165,32 +165,51 @@ window.cpFilterTerm = (field, name, reserved) => {
   }
   const filterOff = 'M3 3l18 18M6 4h15l-7 8m0 4v4l-4 1v-8L3 5V4';
   const exact = 'M15 5l4 4m-16 12 5-1L21 7a3 3 0 0 0-4-4L4 16z';
-  function readExact(text, radius, event) {
+  const typing = document.body.hasAttribute('data-slider-typing');
+  const dayUnits = {m:1/1440,h:1/24,d:1,w:7,mo:365.2425/12,y:365.2425};
+  const aliases = {min:'m', mins:'m', hr:'h', hrs:'h', wk:'w', wks:'w', mon:'mo', mons:'mo',
+    yr:'y', yrs:'y', kilometre:'km', kilometres:'km'};
+  function readExact(text, distanceUnit, event) {
     const value = text.trim().toLowerCase();
     if (!value || value === all.toLowerCase()) return '';
     if (event && value === cpLabel('Now').toLowerCase()) return '0d';
     const match = /^(\d+(?:\.\d+)?)\s*([a-z]*)$/.exec(value);
     if (!match) return null;
     const n = Number(match[1]);
-    let unit = match[2] || (radius ? 'km' : 'd');
+    let unit = match[2] || distanceUnit || 'd';
+    unit = aliases[unit] || unit;
     for (const [abbr,name] of Object.entries(units)) {
       if (unit === name || unit === name + 's') unit = abbr;
     }
-    if (radius) {
+    if (distanceUnit) {
       const km = n * (unit === 'mi' ? 1.609344 : 1);
       if (!(km > 0 && km <= 20100 && ['km','mi'].includes(unit))) return null;
     } else {
-      const days = n * ({m:1/1440,h:1/24,d:1,w:7,mo:365.2425/12,y:365.2425})[unit];
+      const days = n * dayUnits[unit];
       if (event && days === 0) return '0d';
       if (!(days > 0 && days <= 7300) || (['mo','y'].includes(unit) && !Number.isInteger(n))) return null;
     }
-    return n + unit;
+    // Do not send exponent notation to the server's decimal parser.
+    return String(n).includes('e') ? null : n + unit;
   }
 
-  // Keep a successful form control for each range. An uncommon typed value
-  // gets its own slider step so the current selection stays exact.
+  // Keep the original select as the successful control. Insert any custom
+  // value in ascending order so the next arrow key always advances one step.
+  let lastControl = '';
+  function applyFilter(name) {
+    lastControl = name;
+    form.requestSubmit();
+  }
   function slider(host, source, steps, caption, event = false) {
     const radius = host.hasAttribute('data-radius');
+    const distanceUnit = radius ? steps[0].slice(-2) : '';
+    const suggested = radius ? steps[3] : source.name === 'future' ? '1d' : steps[0];
+    function size(value) {
+      if (!value) return Infinity;
+      const unit = value.match(/[a-z]+$/i)?.[0].toLowerCase();
+      return parseFloat(value) * (radius ? (/^mi/.test(unit) ? 1.609344 : 1) : dayUnits[unit]);
+    }
+    steps.sort((a,b) => size(a)-size(b));
     const heading = document.createElement('div');
     heading.className = 'range-heading';
     const title = control(caption);
@@ -212,13 +231,16 @@ window.cpFilterTerm = (field, name, reserved) => {
     const typed = document.createElement('input');
     typed.setAttribute('aria-label',caption);
     typed.type = 'text';
-    typed.placeholder = radius ? '10 km' : '10 days';
+    typed.placeholder = radius ? label(steps[2]) : label('10d');
     typed.maxLength = 32;
     const set = control(cpLabel('Set'));
     const presets = document.createElement('div');
     box.append(typed,set,presets);
     function update(value) {
-      if (!steps.includes(value)) steps.splice(steps.length - 1,0,value);
+      if (!steps.includes(value)) {
+        steps.push(value);
+        steps.sort((a,b) => size(a)-size(b));
+      }
       if (source.options && !Array.from(source.options).some(o=>o.value===value)) source.add(new Option(label(value),value));
       source.value = value;
       const i = steps.indexOf(value);
@@ -230,30 +252,44 @@ window.cpFilterTerm = (field, name, reserved) => {
       reset.hidden = !value;
       typed.value = value;
       typed.removeAttribute('aria-invalid');
+      for (const button of presets.children) {
+        button.setAttribute('aria-pressed', String(button.dataset.value === value));
+      }
     }
     function choose(value) {
       update(value);
       source.dispatchEvent(new Event('change',{bubbles:true}));
-      if (!filteringMap) form.requestSubmit();
+      applyFilter(source.name);
     }
-    title.addEventListener('click', () => choose(source.value ? '' : steps[0]));
+    title.addEventListener('click', () => choose(source.value || (!event && !radius) ? '' : suggested));
     reset.addEventListener('click', () => choose(''));
     range.addEventListener('input', () => update(steps[range.value]));
     range.addEventListener('change', () => choose(source.value));
+    // The left thumb grows toward the past. Native vertical arrows do not
+    // invert consistently across engines when the slider is right-to-left.
+    if (source.name === 'past') range.addEventListener('keydown',event => {
+      const delta = {ArrowUp:-1,ArrowDown:1,ArrowLeft:1,ArrowRight:-1}[event.key];
+      if (!delta || event.altKey || event.metaKey || event.ctrlKey) return;
+      event.preventDefault();
+      const next = steps[range.valueAsNumber + delta];
+      if (next != null) choose(next);
+    });
     function preset(value) {
       const button = control(label(value));
+      button.dataset.value = value;
       button.addEventListener('click', () => choose(value));
       return button;
     }
-    for (const step of [steps[0],'']) ticks.append(preset(step));
+    if (!event) for (const step of [steps[0],'']) ticks.append(preset(step));
     for (const step of steps) presets.append(preset(step));
     edit.addEventListener('click', () => {
+      if (box.hidden) form.querySelector('[data-edit-range][aria-expanded=true]')?.click();
       box.hidden = !box.hidden;
       edit.setAttribute('aria-expanded',String(!box.hidden));
       if (!box.hidden) { typed.focus(); typed.select(); }
     });
     set.addEventListener('click', () => {
-      const value = readExact(typed.value,radius,event);
+      const value = readExact(typed.value,distanceUnit,event);
       if (value == null) {
         typed.setAttribute('aria-invalid','true');
         typed.focus();
@@ -268,10 +304,15 @@ window.cpFilterTerm = (field, name, reserved) => {
         edit.focus();
       }
     });
-    heading.append(title,reset,edit);
-    host.replaceChildren(source,heading,ticks,range,box);
+    heading.append(title,reset);
+    if (typing) heading.append(edit);
+    host.replaceChildren(source,heading);
+    if (!event) host.append(ticks);
+    host.append(range);
+    if (typing) host.append(box);
     host.dataset.range = source.name;
     update(source.value);
+    return update;
   }
   function enhance(target, event) {
     const host = document.createElement('div');
@@ -281,18 +322,26 @@ window.cpFilterTerm = (field, name, reserved) => {
     const caption = target.parentElement.firstChild.textContent.trim();
     target.hidden = true;
     target.parentElement.replaceWith(host);
-    slider(host,target,steps,caption,event);
+    return slider(host,target,steps,caption,event);
   }
   if (select) enhance(select,false);
   const events = form.querySelector('[data-event-span]');
   if (events) {
-    for (const target of events.querySelectorAll('select')) enhance(target,true);
+    const [past,future] = Array.from(events.querySelectorAll('select'), target => enhance(target,true));
+    events.dataset.sliders = '';
+    function setBoth(a,b) {
+      past(a);
+      future(b);
+      for (const side of ['past','future']) form.elements[side].dispatchEvent(new Event('change',{bubbles:true}));
+      applyFilter('past');
+    }
+    const now = control(cpLabel('Now'));
+    now.dataset.spanNow = '';
+    now.addEventListener('click', () => setBoth('0d','1d'));
     const clear = glyph('M3 12h18m-5-5 5 5-5 5M8 7l-5 5 5 5',cpLabel('Reset'));
-    clear.addEventListener('click', () => {
-      form.elements.past.value = form.elements.future.value = '';
-      form.requestSubmit();
-    });
-    events.append(clear);
+    clear.dataset.spanReset = '';
+    clear.addEventListener('click', () => setBoth('',''));
+    events.append(now,clear);
   }
   const watch = form.elements.f;
   const predictions = form.elements.predicted;
@@ -306,7 +355,7 @@ window.cpFilterTerm = (field, name, reserved) => {
     row.addEventListener('click', () => {
       predictions.checked = !predictions.checked;
       row.setAttribute('aria-checked',String(!predictions.checked));
-      form.requestSubmit();
+      applyFilter('predicted');
     });
   }
   // Keep secondary links and explicit date entry available without adding a
@@ -321,16 +370,37 @@ window.cpFilterTerm = (field, name, reserved) => {
     details.append(summary,options);
     details.open = !!(form.elements.around?.value || form.elements.hasFavorite?.checked);
   }
-  // Reopen a filter only when that filter caused this navigation.
+  // A GET navigation replaces the form. Keep the active slider reachable
+  // for another keyboard step, including when it lives in the phone drawer.
   const memory = 'chronopin-reopen-filters';
+  let restore = '';
+  function restoreControl() {
+    if (!restore) return;
+    const target = restore === 'predicted' ? form.querySelector('.panel-switch') :
+      form.querySelector('[data-range="' + CSS.escape(restore) + '"] input[type=range]');
+    if (!target || target.disabled) return;
+    restore = '';
+    requestAnimationFrame(() => {
+      if (!controls.open) return;
+      target.focus({preventScroll:true});
+      target.scrollIntoView({block:'nearest',behavior:'instant'});
+    });
+  }
   try {
-    const returnTo = sessionStorage.getItem(memory);
+    const previous = JSON.parse(sessionStorage.getItem(memory));
     sessionStorage.removeItem(memory);
-    if (returnTo === location.pathname && wide.matches) controls.open = true;
+    if (previous?.path === location.pathname && Date.now()-previous.time < 30000) {
+      restore = previous.control;
+      if (mobile.matches && drawer) document.querySelector('[data-navbar] > .nav-menu-trigger')?.click();
+      controls.open = true;
+      restoreControl();
+    }
   } catch {}
   form.addEventListener('submit', () => {
     try {
-      if (controls.open && wide.matches) sessionStorage.setItem(memory,location.pathname);
+      if (controls.open && (lastControl || wide.matches)) {
+        sessionStorage.setItem(memory,JSON.stringify({path:location.pathname,time:Date.now(),control:lastControl}));
+      }
     } catch {}
   });
 
@@ -376,6 +446,7 @@ window.cpFilterTerm = (field, name, reserved) => {
       row.querySelector('.range-heading').after(city);
     }
     form.querySelector('.panel-more').before(row);
+    restoreControl();
   }
   controls.addEventListener('toggle',function loadPlace() {
     if (!controls.open || filteringSearch) return;
@@ -428,7 +499,13 @@ window.cpFilterTerm = (field, name, reserved) => {
     if (select?.value) values.set('created_within',select.value);
     if (form.elements.hasFavorite?.checked || form.elements.f?.checked) values.set('f','watch');
     if (form.elements.predicted?.checked) values.set('predicted','0');
-    const keys = filteringMap ? ['show','from','to'] : ['sort','past','future'];
+    if (filteringMap) {
+      for (const [date,side] of [['from','past'],['to','future']]) {
+        if (form.elements[date].hasAttribute('data-absolute')) values.set(date,form.elements[date].value);
+        else values.set(side,form.elements[side].value || 'all');
+      }
+    }
+    const keys = filteringMap ? ['show'] : ['sort','past','future'];
     for (const key of keys) {
       const field = form.elements[key];
       if (field?.value && !field.disabled) values.set(key,field.value);

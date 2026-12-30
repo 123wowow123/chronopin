@@ -1,4 +1,5 @@
 use super::*;
+pub(super) mod menus;
 use crate::{
     api::public::{COMMENTS, PHOTOS, REVIEWS},
     db_error,
@@ -26,13 +27,18 @@ static SQL: LazyLock<String> = LazyLock::new(|| {
           'config',(SELECT value FROM "AppSetting" WHERE key='multilingual'),
           'chars',(SELECT "textLength" FROM "PinSearchQuality" WHERE "pinId"=$1),
           'sources',(SELECT "sourceCount" FROM "PinSearchQuality" WHERE "pinId"=$1),
-          'translations',ARRAY(SELECT locale::text FROM "PinTranslation" WHERE "pinId"=$1 AND btrim(title)<>''))"#
+          'translations',ARRAY(SELECT locale::text FROM "PinTranslation" WHERE "pinId"=$1 AND btrim(title)<>'')),
+        (SELECT profile->'menu' FROM "RestaurantContent" WHERE enabled AND "sourceKey"=$3::text),
+        (SELECT profile FROM "RestaurantSpecialVenue" WHERE enabled AND "sourceKey"=$3::text)"#
     )
 });
 
 fn controls(endpoint: &str, item: &Value, photo: bool, viewer: i32, admin: bool) -> String {
     let mut out = String::new();
-    let mine = item["userId"] == viewer;
+    let mine = item["userId"] == viewer || item["mine"] == true;
+    if photo {
+        out.push_str(r#"<span class="photo-counts" aria-live="polite">"#);
+    }
     if let Some(counts) = item["reactions"].as_object() {
         for (key, n) in counts {
             let _ = write!(
@@ -42,6 +48,9 @@ fn controls(endpoint: &str, item: &Value, photo: bool, viewer: i32, admin: bool)
                 n.as_i64().unwrap_or_default()
             );
         }
+    }
+    if photo {
+        out.push_str("</span>");
     }
     if viewer == 0 {
         return out;
@@ -69,12 +78,31 @@ fn controls(endpoint: &str, item: &Value, photo: bool, viewer: i32, admin: bool)
             out,
             r#"<form method="post" action="{endpoint}" data-method="DELETE" data-request="remove"><button disabled>Delete {label}</button><span role="status"></span></form>"#
         );
-    } else if item["flagged"] != true {
-        let (suffix, reasons) = if photo {
-            ("flag", "wrong inappropriate spam private other")
+    } else if photo {
+        if item["flagged"] == true {
+            out.push_str("<small>Flagged</small>");
         } else {
-            ("report", "spam harassment misleading other")
-        };
+            let n = id(item);
+            let _ = write!(
+                out,
+                r#"<button class="photo-flag" type="button" aria-controls="flag-{n}" aria-haspopup="menu" aria-expanded="false">Flag this photo</button><div role="menu" aria-label="What is wrong with it?" id="flag-{n}" hidden><p>What is wrong with it?</p>"#
+            );
+            for (reason, label) in [
+                ("wrong", "Not this place or thing"),
+                ("inappropriate", "Inappropriate"),
+                ("spam", "Spam or advert"),
+                ("private", "Shows a person or private information"),
+                ("other", "Something else"),
+            ] {
+                let _ = write!(
+                    out,
+                    r#"<button type="button" role="menuitem" data-reason="{reason}">{label}</button>"#
+                );
+            }
+            out.push_str("</div>");
+        }
+    } else if item["flagged"] != true {
+        let (suffix, reasons) = ("report", "spam harassment misleading other");
         let _ = write!(
             out,
             r#"<details><summary>Report</summary><form method="post" action="{endpoint}/{suffix}" data-request="report"><label>Reason<select name="reason">"#
@@ -185,9 +213,15 @@ fn gallery(pin: i32, viewer: i32, admin: bool, rows: &Value) -> String {
             continue;
         };
         let caption = esc(field(p, "caption"));
+        let photo = id(p);
+        let alt = if caption.is_empty() {
+            format!("Photo by {}", esc(field(p, "userName")))
+        } else {
+            caption.clone()
+        };
         let _ = write!(
             html,
-            r#"<article><img loading="lazy" src="{}" alt="{caption}"><strong>{}</strong><p>{caption}</p>"#,
+            r#"<article data-photo-endpoint="pins/{pin}/photos/{photo}"><img loading="lazy" src="{}" alt="{alt}"><strong>{}</strong><p>{caption}</p>"#,
             esc(&url),
             esc(field(p, "userName"))
         );
@@ -248,16 +282,25 @@ fn reviews(pin: i32, viewer: i32, rows: &Value) -> String {
     html.push_str("</section>");
     html
 }
-pub(super) async fn load(app: &App, pin: i32, viewer: i32) -> Result<(bool, String, Value)> {
+pub(super) async fn load(
+    app: &App,
+    pin: i32,
+    viewer: i32,
+    source: &str,
+) -> Result<(bool, String, Value)> {
     let db = app.db().await?;
     let stmt = db.prepare_cached(SQL.as_str()).await.map_err(db_error)?;
     let row = db
-        .query_one(&stmt, &[&pin, &viewer])
+        .query_one(
+            &stmt,
+            &[&pin, &viewer, &crate::admin_reads::source_key(source)],
+        )
         .await
         .map_err(db_error)?;
     let data = |i: usize| row.get::<_, Option<Value>>(i).unwrap_or_default();
     let admin = row.get::<_, bool>(3);
     let mut html = String::from(r#"<div class="discussion">"#);
+    menus::pin(&mut html, &data(5), &data(6));
     html.push_str(&comments(pin, viewer, admin, &data(0)));
     html.push_str(&reviews(pin, viewer, &data(2)));
     html.push_str(&gallery(pin, viewer, admin, &data(1)));
@@ -271,6 +314,20 @@ pub(super) async fn load(app: &App, pin: i32, viewer: i32) -> Result<(bool, Stri
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn reader_photo_menus_follow_the_viewer_permissions() {
+        let mut photo =
+            json!([{"id":7,"blobName":"reader.png","userId":6,"userName":"Sam","caption":"<bad>"}]);
+        let menu = gallery(19, 3, false, &photo);
+        assert_eq!(menu.matches("data-reason=").count(), 5);
+        assert!(menu.contains("pins/19/photos/7") && !menu.contains("<bad>"));
+        for viewer in [0, 6] {
+            assert!(!gallery(19, viewer, false, &photo).contains("photo-flag"));
+        }
+        assert!(gallery(19, 6, false, &photo).contains("Delete photo"));
+        photo[0]["flagged"] = json!(true);
+        assert!(!gallery(19, 3, false, &photo).contains("photo-flag"));
+    }
     #[test]
     fn moderation_and_escaping() {
         let data = json!([{"id":3,"text":"<script>bad</script>","userId":6},{"id":4,"text":"secret","hidden":true,"userId":12}]);

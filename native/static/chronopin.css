@@ -218,3 +218,27 @@ html:has(.comparison-dialog[open]){overflow:hidden}
 .comparison-dialog .model-plot{margin:0;padding:16px}
 .comparison-dialog .model-plot svg{max-height:calc(96dvh - 15rem);min-height:160px}
 .model-plot [data-graph] small{display:block;margin:4px 0 10px;color:var(--muted)}
+/* Retain native keyboard, drag and touch handling for switches and ranges. */
+input[type=range] {cursor:pointer; accent-color:var(--accent); touch-action:pan-y}
+input[type=range]:disabled {cursor:default; opacity:.55}
+.setting-grid .confidence-range {display:flex; align-items:center; gap:8px; font-variant-numeric:tabular-nums}
+.setting-grid .confidence-range input[type=range] {flex:1; min-width:0; max-width:none; width:auto; padding:0; margin:0; border:none; height:36px; accent-color:var(--color-warning)}
+.setting-grid .confidence-range input[type=number] {width:5.5rem}
+.setting-grid .confidence-range input:invalid {border-color:var(--color-danger)}
+.setting-grid output {display:block; font-size:13px; margin-top:10px; color:var(--subtle)}
+.setting-grid label:has([role=switch]), #campaigns label:has([role=switch]) {cursor:pointer}
+.setting-grid label:has([role=switch]:enabled):hover, #campaigns label:has([role=switch]:enabled):hover {color:var(--link)}
+:is(.setting-grid,#campaigns) input[type=checkbox][role=switch] {
+  appearance:none; padding:0; flex:none; margin:0 4px; width:38px; height:22px; border:0;
+  border-radius:999px; background:var(--rail); box-shadow:inset 0 0 0 1px var(--line); cursor:pointer;
+}
+:is(.setting-grid,#campaigns) [role=switch]::before {content:""; display:block; margin:3px; width:16px; height:16px; border-radius:50%; background:white; box-shadow:0 1px 2px #0003}
+:is(.setting-grid,#campaigns) input[type=checkbox][role=switch]:checked {background:var(--accent)}
+:is(.setting-grid,#campaigns) [role=switch]:checked::before {translate:16px 0}
+:is(.setting-grid,#campaigns) [role=switch]:checked:dir(rtl)::before {translate:-16px 0}
+:is(.setting-grid,#campaigns) [role=switch]:disabled {opacity:.55; cursor:wait}
+:is(.setting-grid,#campaigns) [role=switch]:enabled:active {scale:.96}
+@media (forced-colors:active) {
+  :is(.setting-grid,#campaigns) input[type=checkbox][role=switch] {appearance:auto}
+  :is(.setting-grid,#campaigns) [role=switch]::before {display:none}
+}

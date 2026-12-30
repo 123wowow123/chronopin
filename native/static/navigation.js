@@ -9,6 +9,7 @@
   const params = new URLSearchParams(location.search);
   const map = path === '/map';
   const timeline = path === '/' || path === '/search';
+  if (path === '/' && params.get('hasFavorite')) params.set('f','watch');
   const watched = (map || timeline) && params.get('f') === 'watch';
   const wide = matchMedia('(min-width:64rem)');
 
@@ -17,7 +18,7 @@
   function scope(keys) {
     const values = new URLSearchParams();
     if (map || timeline) {
-      for (const key of keys) if (params.get(key)) values.set(key, params.get(key));
+      for (const key of keys) if (params.get(key) || (key === 'created_within' && params.has(key))) values.set(key, params.get(key));
     }
     return values;
   }
@@ -38,7 +39,10 @@
   }
   for (const watch of document.querySelectorAll('[data-watched]')) {
     const values = scope([...shared, 'sort']);
-    if (watched) values.delete('f');
+    if (watched) {
+      values.delete('f');
+      values.delete('predicted');
+    }
     else values.set('f', 'watch');
     watch.href = localPath(map ? '/map' : values.has('q') || !watched ? '/search' : '/', values);
     watch.setAttribute('aria-checked', String(watched));
@@ -346,7 +350,7 @@
     form.action = pagePath('/map');
     input.value = params.get('q') || '';
   }
-  for (const [name,value] of scope(map ? ['f', 'from', 'to', 'past', 'future', 'show'] : ['f', 'sort', 'posted', 'past', 'future', 'created_within', 'predicted'])) {
+  for (const [name,value] of scope(map ? ['f', 'from', 'to', 'past', 'future', 'show','created_within','posted'] : ['f', 'sort', 'posted', 'past', 'future', 'created_within', 'predicted'])) {
     const field = document.createElement('input');
     field.type = 'hidden';
     field.name = name;

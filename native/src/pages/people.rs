@@ -178,7 +178,7 @@ fn fold(s: &str) -> String {
 fn render(people: &[Value], query: &str, start: usize) -> String {
     let mut out = format!(
         r#"<div class="people-page"><div class="people-main"><div class="people-head">
-<div class="people-title"><h1>People</h1><button type="button" class="people-watch" aria-pressed="false" title="Get a notification for every new stock trade anyone here discloses"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12Q12 -3 22 12Q12 27 2 12Z"/><circle cx="12" cy="12" r="3"/></svg><span>Notify me of all trades</span></button></div>
+<div class="people-title"><h1>People</h1><button type="button" class="people-watch" aria-pressed="false" title="Get a notification for every new stock trade anyone here discloses"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12Q12 -3 22 12Q12 27 2 12Z"/><circle cx="12" cy="12" r="3"/></svg><span>Notify me of all trades</span><span class="people-stop">Stop watching</span></button></div>
 <form class="people-controls" role="search"><input name="q" type="search" value="{}" autocomplete="off" placeholder="Filter by name" aria-label="Filter by name">
 <div><label>Sort<span><select><option value="complete">Most complete profile</option><option value="recent">Most recent</option><option value="name">Name</option><option value="education">Education</option><option value="wealth">Wealth</option><option value="position">Position</option><option value="standing">Public standing</option><option value="health">Health</option><option value="misconduct">Misconduct</option><option value="social">Social good</option><option value="economic">Economic good</option></select><svg aria-hidden="true" viewBox="0 0 12 12"><path d="M2.5 4.5 6 8l3.5-3.5"/></svg></span></label><button type="button" title="Sort descending" aria-label="Sort descending"><svg aria-hidden="true" viewBox="0 0 12 12"><path d="M6 10V2M2.5 5.5 6 2l3.5 3.5"/></svg></button></div></form></div>
 <p class="people-intro">Presidents, senators, governors and other political figures, and other famous people, on Chronopin, with their earnings, record and sources.</p><div class="people-alert" role="status"></div>
@@ -200,7 +200,7 @@ fn render(people: &[Value], query: &str, start: usize) -> String {
     }
     out.push_str(
         r#"</div><div class="people-facets" role="group" aria-label="Filter" hidden></div>
-<div id="people-panel"><p role="status" hidden></p><ul>"#,
+<div id="people-panel" tabindex="0"><p role="status" hidden></p><ul>"#,
     );
     let needle = fold(query);
     let matches: Vec<_> = people
@@ -258,7 +258,7 @@ fn render(people: &[Value], query: &str, start: usize) -> String {
         .replace('&', "\\u0026");
     let _ = write!(
         out,
-        r#"</noscript></div></div><aside hidden></aside><script type="application/json" id="people-index">{data}</script></div>"#
+        r#"</noscript></div></div><aside aria-label="Following" hidden></aside><script type="application/json" id="people-index">{data}</script></div>"#
     );
     out
 }

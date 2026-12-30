@@ -707,25 +707,44 @@ async fn history(
     out.push_str("</div></div>");
     Ok(doc(&title, "", &out))
 }
-fn map_filters(p: &Params, today: NaiveDate, viewer: i32) -> String {
+fn map_filters(p: &Params, now: DateTime<Utc>, viewer: i32) -> String {
     let show = p.get("show").map(String::as_str).unwrap_or("");
     let market = show == "market" || p.contains_key("listing") || p.contains_key("listings");
     let choice = |v: bool| if v { " selected" } else { "" };
-    let date = |name: &str, scope: &str, default: NaiveDate| {
-        if p.contains_key("pin") || p.get(scope).is_some_and(|v| v == "all") {
-            return String::new();
-        }
-        match p.get(name) {
-            Some(raw) => raw
+    // Sliders use relative windows around the same instant. Explicit dates
+    // continue to work for bookmarked links and the non-script form.
+    let mut spans = Params::new();
+    let mut date = |name: &str, side: &str| {
+        if let Some(raw) = p.get(name) {
+            let day = raw
                 .get(..10)
                 .and_then(|s| s.parse::<NaiveDate>().ok())
                 .map(|v| v.to_string())
-                .unwrap_or_default(),
-            None => default.to_string(),
+                .unwrap_or_default();
+            return (day, String::from("data-absolute"));
+        }
+        let default = if p.contains_key("pin") { "all" } else { "1y" };
+        let value = p
+            .get(side)
+            .map(String::as_str)
+            .filter(|raw| !raw.is_empty())
+            .unwrap_or(default);
+        let relative = if value == "all" { "" } else { value };
+        let Ok(bound) = search::event_bound(relative, now, side == "future") else {
+            return (String::new(), String::new());
+        };
+        spans.insert(side.to_owned(), relative.to_owned());
+        match bound {
+            Some(t) => (
+                t.date_naive().to_string(),
+                format!(r#"data-boundary="{}""#, t.to_rfc3339()),
+            ),
+            None => (String::new(), String::new()),
         }
     };
-    let from = date("from", "past", today);
-    let to = date("to", "future", today + chrono::Duration::days(90));
+    let (from, start) = date("from", "past");
+    let (to, end) = date("to", "future");
+    let windows = search::event_controls(&spans, true);
     let q = esc(p.get("q").map(String::as_str).unwrap_or(""));
     let mut watch = String::new();
     if viewer > 0 {
@@ -749,10 +768,11 @@ fn map_filters(p: &Params, today: NaiveDate, viewer: i32) -> String {
     let form = format!(
         r#"<form id="map-filter" action="/map" data-map-filters>
 <label class="panel-range">Refreshed within <select name="created_within">{}</select></label>
+<div data-map-span hidden>{windows}</div>
 <div class="panel-options">
 <select name="show" aria-label="Map layer"><option value="">Pins</option><option value="restaurants"{}>Restaurants</option><option value="market"{}>Marketplace</option></select>
 <input type="search" name="q" value="{q}" aria-label="Filter map" placeholder="Search pins">
-<div id="map-dates"><label>From <input type="date" name="from" value="{from}"></label><label>To <input type="date" name="to" value="{to}"></label>{watch}</div>
+<div id="map-dates"><label>From <input type="date" name="from" value="{from}" {start}></label><label>To <input type="date" name="to" value="{to}" {end}></label>{watch}</div>
 <div><button>Update</button><a href="/map">Reset</a></div>
 </div></form>"#,
         refresh_options(span),
@@ -798,6 +818,8 @@ fn map_filters(p: &Params, today: NaiveDate, viewer: i32) -> String {
     // normal paginated HTML listing, with accessible links to the full pins.
     let mut fallback = p.clone();
     fallback.insert("view".into(), "list".into());
+    fallback.remove("past");
+    fallback.remove("future");
     fallback.insert("from".into(), from);
     fallback.insert("to".into(), to);
     if market {
@@ -833,6 +855,7 @@ async fn map_page(
     headers: HeaderMap,
     Query(mut p): Query<Params>,
 ) -> Result<Response> {
+    search::posted_span(&mut p);
     let viewer = crate::auth::viewer(&app, &headers).await?;
     if viewer == 0 && p.get("f").is_some_and(|s| s == "watch") {
         return Ok(Redirect::temporary("/login").into_response());
@@ -903,8 +926,7 @@ async fn map_page(
             .await?
             .into_response());
     }
-    let today = Utc::now().with_timezone(&tz).date_naive();
-    let html = map_filters(&p, today, viewer);
+    let html = map_filters(&p, Utc::now(), viewer);
     Ok(doc("Map", p.get("q").map(String::as_str).unwrap_or(""), &html).into_response())
 }
 #[cfg(test)]
@@ -912,7 +934,7 @@ mod map_tests {
     use super::*;
     #[test]
     fn map_links_preserve_scope() {
-        let today = NaiveDate::from_ymd_opt(2028, 2, 29).unwrap();
+        let today = "2028-02-29T11:30:00Z".parse::<DateTime<Utc>>().unwrap();
         let form = map_filters(
             &Params::from([
                 ("listing".into(), "123".into()),
@@ -932,7 +954,25 @@ mod map_tests {
             today,
             123,
         );
-        assert!(form.contains("name=\"from\" value=\"2028-02-29\""));
+        assert!(form.contains("name=\"from\" value=\"2027-03-01\""));
+        assert!(form.contains(r#"data-event-span"#));
+        assert!(form.contains(r#"value="1y" selected"#));
+        let exact = map_filters(
+            &Params::from([
+                ("past".into(), "12h".into()),
+                ("future".into(), "3d".into()),
+            ]),
+            today,
+            0,
+        );
+        assert!(exact.contains("data-boundary=\"2028-02-28T23:30:00+00:00\""));
+        assert!(exact.contains("data-boundary=\"2028-03-03T11:30:00+00:00\""));
+        let manual = map_filters(
+            &Params::from([("from".into(), "2026-01-10".into())]),
+            today,
+            0,
+        );
+        assert!(manual.contains(r#"name="from" value="2026-01-10" data-absolute"#));
         assert!(form.contains("name=\"to\" value=\"\""));
         assert!(form.contains("value=\"watch\" checked"));
         assert!(form.contains("data-map-filters"));

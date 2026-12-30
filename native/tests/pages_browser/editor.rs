@@ -30,7 +30,7 @@ fn edit_and_preview() {
         )
         .replace("<script defer src=", "<script type='text/plain' data-src="),
     );
-    doc.push_str(&threads::render(&serde_json::json!({"thread":[{"id":123,"latitude":45,"longitude":0,"title":"Start"},{"id":124,"latitude":46,"longitude":1,"title":"Finish"}]}),123,chrono_tz::UTC));
+    doc.push_str(&threads::render(&serde_json::json!({"thread":[{"id":123,"latitude":45,"longitude":0,"title":"Start"},{"id":124,"latitude":46,"longitude":1,"title":"Finish"}]}),123,chrono_tz::UTC,"https://www.chronopin.com"));
     doc.push_str(
         &account::notification_controls()
             .replace("<script defer src=", "<script type='text/plain' data-src="),

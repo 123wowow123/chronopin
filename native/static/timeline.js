@@ -622,44 +622,105 @@ loginForm?.addEventListener('submit',async ev=>{
   } catch {error.textContent='Unable to connect. Please try again.';}
   finally {form.querySelector('button').disabled=false;}
 });
-document.addEventListener('click', async e=>{
-  const button=e.target.closest('button[data-toggle]');
-  if(!button) return;
-  const wasOn=button.getAttribute('aria-pressed')==='true';
-  button.disabled=true;
-  try {
-    const res=await fetch(button.dataset.toggle,{
-      method:wasOn?'DELETE':'POST',
-      headers:{'content-type':'application/json'},body:'{}'
-    });
-    if(res.status===401){ promptLogin(); return; }
-    if(!res.ok) throw Error(res.status);
-    button.setAttribute('aria-pressed',String(!wasOn));
-    if(button.dataset.toggle.endsWith('/thread-watch')){
-      const current=document.querySelector('.thread [aria-current=page]')?.closest('li')?.dataset.stop;
-      const pin=button.dataset.toggle.split('/')[3];
-      if(!current||current===pin)document.querySelector('button[data-toggle="/api/pins/'+pin+'/favorite"]')?.setAttribute('aria-pressed',String(!wasOn));
+// Pin buttons can be repeated or serialized as the reader scrolls. Keep
+// committed changes in this page only, and restore any remounted button.
+const pinToggles=(()=>{
+  const saved=new Map(), pending=new Set();
+  const buttons=path=>document.querySelectorAll('button[data-toggle="'+path+'"]');
+  function sync(button) {
+    const path=button.dataset.toggle, state=saved.get(path);
+    if(pending.has(path)) {
+      button.dataset.toggleSaving='';
+      button.disabled=true;
+    } else if(button.hasAttribute('data-toggle-saving')) {
+      button.disabled=false;
+      delete button.dataset.toggleSaving;
+    }
+    const before=button.getAttribute('aria-pressed')==='true', on=state?.on??before;
+    if(before!==on)button.setAttribute('aria-pressed',on);
+    if(button.hasAttribute('data-like-picker')) {
+      if(state)button.dataset.likePicker=state.reaction;
+      if(on!==before||on&&button.querySelector('[data-emoji]')?.dataset.emoji!==button.dataset.likePicker)
+        button.dispatchEvent(new Event('cp-reaction',{bubbles:true}));
     }
     const metric=button.querySelector('[data-count]');
-    if(metric){
+    if(metric&&state) {
       const count=Number(metric.dataset.count || metric.textContent || 0);
-      const next=Math.max(0,count+(wasOn?-1:1));
-      metric.dataset.count=String(next);
-      metric.textContent=compactViews.format(next);
-    }else if(button.dataset.toggle.endsWith('/like')){
-      const count=button.previousElementSibling;
-      if(!count || !/^\d+ likes?$/.test(count.textContent.trim()))return;
-      const next=Math.max(0,parseInt(count.textContent,10)+(wasOn?-1:1));
-      count.textContent=next+' likes';
+      const next=Number.isInteger(state.count)?state.count:count+Number(on)-Number(before);
+      if(Number.isFinite(next)) {
+        metric.dataset.count=String(Math.max(0,next));
+        metric.textContent=compactViews.format(Math.max(0,next));
+      }
     }
-  } catch {
+    if(root.lang!=='en')return;
+    if(path.endsWith('/thread-watch')) {
+      button.title=button.textContent=on?'Stop watching this thread':'Watch this thread';
+    }else if(metric&&button.closest('.pin-story,.pin-card')) {
+      const like=path.endsWith('/like'), count=Number(metric.dataset.count||metric.textContent);
+      const label=like?(on?'Unlike this pin':'Like this pin'):(on?'Stop watching':'Watch this pin');
+      button.title=label;
+      button.setAttribute('aria-label',label+' ('+count+(like?' likes)':' watching)'));
+    }
+  }
+  function commit(path,state) {
+    saved.set(path,state);
+    for(const b of buttons(path))sync(b);
+  }
+  async function change(button,reaction) {
+    const path=button.dataset.toggle;
+    const parsed=/^\/api\/pins\/([1-9]\d*)\/(like|favorite|thread-watch)$/.exec(path);
+    if(!parsed || button.disabled || pending.has(path))return;
+    const [,id,key]=parsed;
+    const on=reaction===undefined?button.getAttribute('aria-pressed')!=='true':!!reaction;
+    const paths=[path];
+    if(key!=='like')paths.push('/api/pins/'+id+'/'+(key==='favorite'?'thread-watch':'favorite'));
+    for(const url of paths) {
+      pending.add(url);
+      for(const b of buttons(url))sync(b);
+    }
+    try {
+      const res=await fetch(path,{
+        method:on?'POST':'DELETE',mode:'same-origin',redirect:'error',cache:'no-store',
+        signal:AbortSignal.timeout(15000),headers:{'content-type':'application/json'},
+        body:JSON.stringify(key==='like' && on?{reaction:reaction||'love'}:{})
+      });
+      if(res.status===401){promptLogin();return}
+      if(!res.ok) throw Error(res.status);
+      const data=await res.json();
+      if(key==='thread-watch'){
+        const watching=data.watching??on;
+        commit(path,{on:watching});
+        const ids=new Set(data.pinIds||[Number(id)]);
+        for(const b of document.querySelectorAll('button[data-toggle$="/favorite"]')) {
+          if(!ids.has(Number(b.dataset.toggle.split('/')[3])))continue;
+          saved.set(b.dataset.toggle,{on:watching});
+          sync(b);
+        }
+      }else if(key==='like'){
+        const liked=data.hasLike??on;
+        commit(path,{on:liked,count:data.likeCount,reaction:liked?(data.myReaction||reaction||'love'):''});
+      }else commit(path,{on:data.hasFavorite??on,count:data.favoriteCount});
+    }finally{
+      for(const url of paths) {
+        pending.delete(url);
+        for(const b of buttons(url))sync(b);
+      }
+    }
+  }
+  for(const b of document.querySelectorAll('button[data-toggle$="/thread-watch"]'))sync(b);
+  return {sync,change};
+})();
+document.addEventListener('click',async e=>{
+  const button=e.target.closest('button[data-toggle]');
+  if(!button || button.disabled)return;
+  try {await pinToggles.change(button)}
+  catch {
     const message=document.createElement('span');
     message.setAttribute('role','alert');
     message.textContent=cpLabel('Please retry');
     button.after(message);
     setTimeout(()=>message.remove(),2000);
   }
-  finally {button.disabled=false;}
 });
 
 for(const form of document.querySelectorAll('form[data-settings]')){
@@ -714,26 +775,80 @@ for(const form of document.querySelectorAll('form[data-settings]')){
   });
 }
 
+for (const b of document.querySelectorAll('button[data-relation$="/follow"]')) b.setAttribute('aria-pressed',b.dataset.method==='DELETE');
+// A successful block ends a follow, including when it was initiated
+// from the pin or comment menu instead of the account controls.
+function syncPinBlock(group,id,blocked) {
+  if(!['users','companies'].includes(group)||!/^[1-9]\d*$/.test(id))return;
+  const base='/api/'+group+'/'+id;
+  for(const block of document.querySelectorAll('[data-pin-main-end] [data-relation="'+base+'/block"]')) {
+    const row=block.closest('.relation');
+    block.dataset.method=blocked?'DELETE':'PUT';
+    block.setAttribute('aria-pressed',blocked);
+    block.textContent=cpLabel(blocked?'Unblock':'Block');
+    let follow=row.querySelector('[data-relation$="/follow"]');
+    if(blocked)follow?.remove();
+    else if(!follow) {
+      follow=document.createElement('button');
+      follow.type='button';
+      follow.dataset.relation=base+'/follow';
+      follow.dataset.method='POST';
+      follow.setAttribute('aria-pressed','false');
+      follow.textContent=cpLabel('Follow');
+      block.before(follow);
+    }
+  }
+}
 document.addEventListener('click',async event=>{
   const action=event.target.closest('button[data-relation]');
-  if(!action)return;
+  if(!action||action.disabled)return;
   const row=action.closest('.relation');
-  const status=row.querySelector('[role=status]');
-  const method=action.dataset.method;
+  const status=row?.querySelector('[role=status]');
+  const method=action.dataset.method, url=action.dataset.relation;
+  const parsed=/^\/api\/(users|companies)\/([1-9]\d*)\/(follow|block)$/.exec(url);
+  if(!parsed||!status)return;
+  const [,group,id,kind]=parsed;
   if(method==='PUT'&&!confirm('Block '+row.querySelector('a').textContent+'? This also ends existing follows.'))return;
-  for(const b of row.querySelectorAll('button'))b.disabled=true;
-  status.textContent='Saving…';
+  const locked=row.querySelectorAll('button:is([data-relation],.user-menu):not(:disabled)');
+  for(const b of locked)b.disabled=true;
+  status.textContent=cpLabel('Saving…');
   try{
-    const response=await fetch(action.dataset.relation,{method,mode:'same-origin'});
+    const response=await fetch(url,{method,mode:'same-origin',redirect:'error',cache:'no-store',signal:AbortSignal.timeout(15000)});
     if(response.status===401){promptLogin();return;}
     if(!response.ok){
       const body=await response.json().catch(()=>({}));
       status.textContent=body.message||'Could not update this account.';
       return;
     }
-    location.reload();
+    if(kind==='follow' && action.closest('.profile-page')) {
+      location.reload();
+      return;
+    }
+    if(kind==='follow'){
+      const data=await response.json();
+      const following=data.following??(method==='POST');
+      for(const b of document.querySelectorAll('[data-relation="'+url+'"]')){
+        b.dataset.method=following?'DELETE':'POST';
+        b.setAttribute('aria-pressed',following);
+        b.textContent=cpLabel(following?'Unfollow':'Follow');
+        const totals=b.closest('.search-social')?.querySelector('span');
+        if(totals && Number.isInteger(data.followerCount)) {
+          const n=data.followerCount;
+          totals.textContent=n+(n===1?' follower':' followers')+
+            (Number.isInteger(data.followingCount)?' · '+data.followingCount+' following':'');
+        }
+      }
+    }else if(action.closest('[data-pin-main-end]')){
+      const blocked=method==='PUT';
+      syncPinBlock(group,id,blocked);
+      document.dispatchEvent(new CustomEvent('cp-block',{detail:{group,id,blocked}}));
+    }else {
+      // Profile lists need the next matching record and updated pagination.
+      location.reload();
+    }
+    status.textContent='';
   }catch{status.textContent='Could not confirm this change. Please refresh.';}
-  finally{for(const b of row.querySelectorAll('button'))b.disabled=false;}
+  finally{for(const b of locked)b.disabled=false;}
 });
 
 // Begin loading each ad group only when the reader reaches it. Serialize

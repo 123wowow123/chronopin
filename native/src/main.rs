@@ -145,6 +145,10 @@ async fn start() -> Result<(), Box<dyn std::error::Error>> {
     shutdown::serve(
         listener,
         router()
+            .layer(from_fn_with_state(
+                pages::display::DisplaySettings::new(app.clone()),
+                pages::display::render,
+            ))
             .layer(from_fn_with_state(app.clone(), home_cache::render))
             .layer(from_fn_with_state(app.clone(), region_limit::check))
             .layer(CompressionLayer::new())

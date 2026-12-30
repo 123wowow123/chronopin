@@ -116,8 +116,11 @@
     find('[data-push] button').click();await wait();check(push,'mock push opt in');
     find('[data-push] button').click();await wait();check(!push,'mock push opt out');
     find('#inbox').open=true;await wait();
-    check(find('#inbox .notice-premium').getAttribute('href')==='/premium'&&!markedRead,'open without clearing unread notifications');
+    check(find('#inbox .notice-premium').getAttribute('href')==='/premium'&&!readAttempts,'programmatic preview must not clear alerts');
     check(find('#inbox summary > [data-unread-badge]').textContent==='1'&&find('#inbox-items .notice-body a').textContent==='Example','unread preview');
+    find('#inbox > summary').click();await wait();
+    find('#inbox > summary').click();await wait();
+    check(readAttempts===1&&!markedRead&&!find('[data-read-all]').disabled&&find('[data-new]'),'failed automatic acknowledgement keeps unread status and manual retry');
     find('[data-read-all]').click();await wait();
     check(markedRead&&find('#inbox summary > [data-unread-badge]').hidden&&!find('[data-new]'),'mark read');
     document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape'}));

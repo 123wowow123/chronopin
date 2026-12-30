@@ -102,7 +102,7 @@ window.cpMaps=(()=>{
     building:['#7c3aed',.45],cooling:['#0891b2',.45],generator:['#ea580c',.55],substation:['#ca8a04',.5],
     power:['#16a34a',.5],pipeline:['#78350f',0],powerline:['#475569',0,'2 5'],route:['#e11d48',0]
   };
-  function draw(map,tools,point,track,shape){
+  function draw(map,tools,point,track,shape,initialFit){
     const layer=L.featureGroup().addTo(map);
     const selection=el('div');selection.className='map-key';
     const redraws=shape?.geojson?.districtRedraws||[];
@@ -117,7 +117,7 @@ window.cpMaps=(()=>{
     button(tools,'Fit map',()=>fit(map,layer));
     tools.append(selection);
     const link=(p,label)=>{const node=el('span',label);p.bindTooltip(node);};
-    function render(){
+    function render(recenter){
       selection.replaceChildren();layer.clearLayers();
       const plan=redraws.find(r=>r.id===choose.value);
       version.hidden=!plan;
@@ -166,10 +166,10 @@ window.cpMaps=(()=>{
           key.style.borderBottom='3px solid '+(v==='before'?'#b45309':(style[kind]||style.site)[0]);selection.append(key);
         }
       }
-      fit(map,layer);
+      if(recenter)fit(map,layer);
     }
-    choose.onchange=version.onchange=render;
-    render();
+    choose.onchange=version.onchange=()=>render(true);
+    render(initialFit);
   }
   async function read(path){
     const res=await fetch(path);
@@ -177,15 +177,18 @@ window.cpMaps=(()=>{
     if(!res.ok)throw Error(res.status);
     return res.json();
   }
-  async function decorate(map,tools,id,point,track,hasShape=true){
+  async function decorate(map,tools,id,point,track,hasShape=true,initialFit=true){
     ruler(map,tools,point);
     if(!(id>0))return;
+    // Detail requests may finish after the reader has panned or zoomed.
+    const center=map.getCenter(),zoom=map.getZoom();
     const [details,shape]=await Promise.allSettled([
       track===undefined?read('/api/pins/'+id):null,
       hasShape?read('/api/pins/'+id+'/site-shape'):null
     ]);
     if(details.status==='rejected'||shape.status==='rejected')tools.append(el('span',t('Some map layers could not be loaded.')));
-    draw(map,tools,point,track??details.value?.flightPath,shape.value);
+    const recenter=initialFit && map.getZoom()===zoom && center.equals(map.getCenter());
+    draw(map,tools,point,track??details.value?.flightPath,shape.value,recenter);
   }
   function stops(map,tools,id){
     const rows=Array.from(document.querySelectorAll('.thread li'));

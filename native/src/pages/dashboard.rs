@@ -138,7 +138,10 @@ const REPORTS: &[Report] = &[
 const SETTINGS: &[(&str, &str)] = &[
     ("timeline-confidence", "Timeline confidence"),
     ("timeline-video", "Timeline video"),
-    ("slider-typing", "Typing animation"),
+    (
+        "slider-typing",
+        "Exact values and presets on filter sliders",
+    ),
     ("auto-translate", "Automatic translation"),
     ("multilingual", "Languages"),
     ("personal-bag", "Personal bag"),
@@ -330,6 +333,14 @@ async fn page(
         args.push(&severity);
     }
     let rows = tx.query(&sql(report), &args).await.map_err(db_error)?;
+    // The preview must not depend on the 50 pins on the current report page.
+    let mut distribution = Vec::new();
+    if report.path == "pins" {
+        let scores=tx.query(r#"SELECT c.score::int,count(*) FROM "Pin" p LEFT JOIN "PinConfidence" c ON c."pinId"=p.id WHERE p."utcDeletedDateTime" IS NULL GROUP BY c.score"#,&[]).await.map_err(db_error)?;
+        for row in scores {
+            distribution.push((row.get::<_, Option<i32>>(0), row.get::<_, i64>(1)));
+        }
+    }
     tx.commit().await.map_err(db_error)?;
     let total = rows.first().map(|r| r.get::<_, i64>(1)).unwrap_or(0);
     let values = rows
@@ -351,6 +362,17 @@ async fn page(
     }
     out.push_str(r#"<a href="/admin/restaurants">Restaurants</a>"#);
     let _ = write!(out, "</nav><h1>{}</h1>", report.title);
+    if report.path == "pins" {
+        let distribution = esc(&json!(distribution).to_string());
+        let _ = write!(
+            out,
+            r#"<div class="setting-grid"><form data-setting="timeline-confidence" data-scores="{distribution}" method="post">
+        <fieldset disabled><legend>Timeline confidence filter</legend>
+        <p>This setting affects the home timeline and the default pins map. Search and watched lists are unchanged. Pins without a score remain eligible.</p>
+        <div></div><button disabled>Save</button></fieldset><p role="status">Loading…</p>
+        </form></div><script defer src="/assets/dashboard.js"></script>"#
+        );
+    }
     if report.path == "sponsored" {
         out.push_str(&ads::controls(true));
     }

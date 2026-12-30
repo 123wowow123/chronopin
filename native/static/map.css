@@ -154,3 +154,28 @@ main:has(.map-screen) { min-height:0 }
 }
 
 .map-list .list-retry { display:block; padding:8px 12px }
+.map-layers a:not([aria-current]):hover,.map-steps button:hover,.map-list summary:hover {background:var(--color-raised)}
+.map-layers a:not([aria-current]):active,.map-steps button:active,.map-list summary:active,.map-location:active {background:var(--color-raised-2)}
+.map-steps {
+  position:absolute; top:10px; inset-inline-start:10px; z-index:2;
+  display:flex; align-items:center; min-height:34px; border-radius:999px;
+  background:var(--color-panel); color:var(--color-ink); border:1px solid var(--color-line);
+  box-shadow:0 12px 28px -8px #0003; font-weight:500;
+}
+.map-steps button {width:32px; height:32px; border-radius:50%; font-size:24px; color:var(--color-link)}
+[dir=rtl] .map-steps button {transform:scaleX(-1)}
+.map-steps output {padding:0 4px; font-variant-numeric:tabular-nums}
+.map-screen:has(.map-steps) .leaflet-top {padding-top:40px}
+.map-screen:has(.map-steps) .map-list {top:52px}
+.map-screen:has(.map-return) .map-steps {inset-inline-start:145px}
+.map-screen:has(.map-steps) [data-map-tools]:not(:empty) {top:130px}
+#map .map-pin b {
+  position:absolute; left:3px; top:3px; width:18px; height:18px;
+  display:grid; place-items:center; background:white; color:#111; border-radius:50%; line-height:1;
+}
+@media(width < 64rem) {
+  .map-steps button {height:40px; width:40px}
+  .map-screen:has(.map-steps) .leaflet-top {padding-top:50px}
+  .map-screen:has(.map-steps) .map-list {top:60px}
+  .map-screen:has(.map-steps) [data-map-tools]:not(:empty) {top:164px}
+}
