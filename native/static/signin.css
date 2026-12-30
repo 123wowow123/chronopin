@@ -1,0 +1,84 @@
+/* Login and signup have their own narrow surfaces inside the account pages. */
+main:has(> .auth-entry) { padding:40px 16px }
+.account.auth-entry {
+  max-width:448px; margin:0 auto; padding:24px;
+  border:1px solid var(--color-line); border-radius:12px; background:var(--color-panel);
+  box-shadow:0 25px 50px -12px color-mix(in oklab,var(--color-shade) 30%,transparent);
+  font-size:14px; line-height:20px; color:var(--color-muted);
+}
+.account.auth-signup { max-width:512px }
+.auth-entry h1 {
+  font:600 24px/32px var(--font-display); letter-spacing:-.025em; margin:0; color:var(--color-ink);
+}
+.auth-entry p { margin:0 }
+.auth-entry .auth-intro { margin:4px 0 24px; color:var(--color-subtle) }
+.auth-entry form { display:grid; grid-template-columns:minmax(0,1fr); gap:16px }
+.auth-entry form > * { grid-column:1/-1 }
+.auth-entry form label, .auth-entry #login label { display:block; margin:0; min-width:0; font-weight:500 }
+.auth-entry form input:not([type=checkbox]), .auth-entry #login input {
+  box-sizing:border-box; min-width:0; width:100%; height:40px; margin:6px 0 0; padding:8px 12px;
+  font:400 16px/24px var(--font-sans); border:none; background:var(--color-field);
+  color:var(--color-ink); border-radius:8px; box-shadow:inset 0 0 0 1px var(--color-line);
+}
+.auth-entry form input:focus, .auth-entry #login input:focus {
+  outline:0; box-shadow:inset 0 0 0 2px var(--color-link);
+}
+.auth-entry form label:has([name=userName]) { position:relative }
+.auth-entry .handle-prefix {
+  position:absolute; inset-inline-start:12px; top:34px; color:var(--color-subtle);
+  font-size:16px; line-height:24px; pointer-events:none;
+}
+.auth-entry form input[name=userName]:not([type=checkbox]) { padding-inline-start:29px }
+.auth-entry form small:not(:empty) {
+  display:block; color:var(--color-subtle); font-size:14px; line-height:20px; font-weight:400; margin-top:6px;
+}
+.auth-entry form button, .auth-entry .oauth {
+  display:flex; justify-content:center; align-items:center; gap:8px;
+  font-size:14px; line-height:20px; font-weight:600; min-height:36px; border:none;
+  border-radius:8px; padding:8px; text-align:center; white-space:nowrap;
+  color:white; transition:background-color .15s;
+}
+.auth-entry form button { width:100%; margin:0; min-height:40px; background:var(--color-accent) }
+.auth-entry form button:enabled:hover { background:var(--color-accent-hover); text-decoration:none }
+.auth-entry :is(button:enabled,.oauth):active { scale:.97 }
+.auth-entry .oauth:hover { text-decoration:none }
+.auth-entry .oauth svg { width:16px; height:16px; flex:none }
+.auth-entry .oauth[href="/auth/google"] { background:white; color:#171717; box-shadow:inset 0 0 0 1px var(--color-line) }
+.auth-entry .oauth[href="/auth/google"]:hover { background:#e5e5e5 }
+.auth-entry .oauth[href="/auth/facebook"] { background:#1466d8 }
+.auth-entry .oauth[href="/auth/facebook"]:hover { background:#1259bd }
+.auth-entry .oauth[href="/auth/apple"] { background:black }
+.auth-entry .oauth[href="/auth/apple"]:hover { background:#262626 }
+.auth-entry .oauth[href^="/auth/alibaba"] { background:#ff6a00 }
+.auth-entry .oauth[href^="/auth/alibaba"]:hover { background:#e65f00 }
+.auth-entry .auth-divider {
+  display:flex; align-items:center; gap:12px; color:var(--color-subtle);
+  text-transform:uppercase; font-size:12px; line-height:16px; letter-spacing:.05em; margin:16px 0;
+}
+.auth-divider::before, .auth-divider::after { content:""; height:1px; flex:1; background:var(--color-line) }
+.auth-providers { display:grid; gap:10px }
+.auth-entry .auth-switch { margin-top:24px; text-align:center; color:var(--color-subtle) }
+.auth-entry .auth-terms { color:var(--color-subtle) }
+.auth-entry p a {
+  text-decoration:underline; text-underline-offset:2px;
+  text-decoration-color:color-mix(in oklab,var(--color-link) 40%,transparent);
+}
+.auth-entry p a:hover { text-decoration-color:var(--color-link) }
+.auth-entry [role=alert]:empty, .auth-entry [role=status]:empty { display:none }
+.auth-entry p[role=alert], .auth-entry form p[role=status] {
+  padding:8px 12px; border-radius:8px; color:var(--color-danger-soft);
+  background:color-mix(in oklab,var(--color-danger) 10%,transparent);
+}
+.auth-entry > p[role=alert] { margin-bottom:16px }
+.auth-entry #login p[role=status] {
+  color:var(--color-ink); background:color-mix(in oklab,var(--color-accent) 10%,transparent);
+}
+@media (width >= 40rem) {
+  main:has(> .auth-entry) { padding-block:64px }
+  .account.auth-entry { padding:32px }
+  .auth-signup form { grid-template-columns:repeat(2,minmax(0,1fr)) }
+  .auth-signup label:has(:is([name=firstName],[name=lastName],[name=password],[name=confirm])) { grid-column:auto }
+  .auth-providers[data-columns="2"] { grid-template-columns:repeat(2,minmax(0,1fr)) }
+  .auth-providers[data-columns="3"] { grid-template-columns:repeat(3,minmax(0,1fr)) }
+  .auth-providers[data-columns="3"] .oauth { padding-inline:3px; gap:5px }
+}

@@ -28,7 +28,7 @@ pub fn routes() -> Router<App> {
 fn answer(code: S, body: V) -> Response {
     (code, [("cache-control", "private, no-store")], Json(body)).into_response()
 }
-async fn read(app: &App, viewer: i32, mode: &str, id: i32, q: Params) -> Result<Vec<V>> {
+pub(crate) async fn read(app: &App, viewer: i32, mode: &str, id: i32, q: Params) -> Result<Vec<V>> {
     let mut pins = vec![];
     if let Some(pin) = q.get("pin").and_then(|s| s.parse::<i32>().ok()) {
         pins.push(pin)

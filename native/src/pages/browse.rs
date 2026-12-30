@@ -155,41 +155,250 @@ pub(super) fn routes() -> Router<App> {
     }
     routes
 }
-// Keep only short summaries on the home page. Fetch images for the twelve
-// selected pins after ranking so the thumbnail join cannot inflate counts.
+fn panel_icon(path: &'static str) -> String {
+    format!(
+        r#"<svg viewBox="0 0 24 24" aria-hidden="true" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="{path}"/></svg>"#
+    )
+}
+
+pub(super) fn timeline_panels(status: &str, form: &str, active: bool) -> String {
+    let label = |key: &str| esc(locale::label(locale::current().unwrap_or("en"), key));
+    let all = label("All");
+    let tags = label("Tags");
+    let filter = label("Filter");
+    let filters = label("Filters");
+    let today = label("Today");
+    let countries = label("Countries");
+    let distance = label("Distance within");
+    let sliders = panel_icon("M4 7h10M18 7h2M4 17h2M10 17h10M14 5v4M6 15v4");
+    let chevron = panel_icon("m6 9 6 6 6-6");
+    let hash = panel_icon("M5 9h15M4 15h15M10 3 8 21M16 3l-2 18");
+    let target = panel_icon(
+        "M4 12a8 8 0 1 0 16 0 8 8 0 1 0-16 0M10 12a2 2 0 1 0 4 0 2 2 0 1 0-4 0M12 2v3M12 19v3M2 12h3M19 12h3",
+    );
+    let week = if signin::has_credentials() {
+        let title = label("Week");
+        let watched = label("Watched pins");
+        let eye = panel_icon(
+            "M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12zM9 12a3 3 0 1 0 6 0 3 3 0 1 0-6 0",
+        );
+        format!(
+            r#"<button type="button" data-week-ahead data-watched-label="{watched}" hidden><span>{title}</span>{eye}<span></span></button>"#
+        )
+    } else {
+        String::new()
+    };
+    format!(
+        r#"<details class="timeline-controls" id="timeline-controls">
+<summary>{sliders}<b>{filters}</b> <span data-active="{active}">{status}</span>{chevron}</summary>
+<div class="panel-body" data-distance="{distance}">
+<a href="/tags" data-cloud="tags"><b>{tags}</b> {all}{chevron}</a>
+<a href="/map" data-cloud="country"><b>{countries}</b> {all}{chevron}</a>
+{form}
+</div></details>
+<div data-today-bar>
+<a href="/tags" data-cloud="tags">{hash}<span>{tags} {all}</span></a>
+<button type="button" aria-controls="timeline-controls" aria-expanded="false">{sliders}<span>{filter} {status}</span></button>
+{week}<a href="/" data-go-today>{target}{today}</a>
+</div>
+<dialog class="panel-cloud" aria-labelledby="cloud-title">
+<div><h2 id="cloud-title">{tags}</h2><form method="dialog"><button aria-label="Close">×</button></form></div>
+<nav><button data-kind="tags">{tags}</button><button data-kind="country">Countries</button><button data-kind="city">Cities</button></nav>
+<input type="search" aria-label="Filter" placeholder="Filter"><p role="status"></p><div class="cloud-terms"></div>
+</dialog>"#
+    )
+}
+
+// Use the highlight feed's ranking, translation, confidence threshold and thumbnail
+// selection here too. No client request or additional image lookup per row.
 pub(super) async fn sidebar(app: &App) -> Result<String> {
-    let db = app.db().await?;
-    let sql = r#"WITH ranked AS (
-      (SELECT p.id, 1 AS group_id, count(*) AS hits FROM "PinView" v JOIN "Pin" p ON p.id=v."pinId"
-       WHERE p."utcDeletedDateTime" IS NULL AND v.day >= current_date - 2 GROUP BY p.id ORDER BY hits DESC, p.id DESC LIMIT 6)
-      UNION ALL
-      (SELECT p.id, 2, 0 FROM "Pin" p WHERE p."utcDeletedDateTime" IS NULL ORDER BY p."utcCreatedDateTime" DESC LIMIT 6))
-      SELECT p.id,p.title::text,r.group_id,
-        (SELECT m."thumbName" FROM "PinMedium" pm JOIN "Medium" m ON m.id=pm."mediumId"
-         WHERE pm."pinId"=p.id AND pm."utcDeletedDateTime" IS NULL ORDER BY pm.weight DESC,pm.id LIMIT 1)
-      FROM ranked r JOIN "Pin" p ON p.id=r.id ORDER BY r.group_id,r.hits DESC,p."utcCreatedDateTime" DESC"#;
-    let rows = db.query(sql, &[]).await.map_err(db_error)?;
-    let mut out = String::new();
-    for (group, title) in [(1, "Trending"), (2, "New pins")] {
-        let mut links = String::new();
-        for row in rows.iter().filter(|row| row.get::<_, i32>(2) == group) {
-            let title = row.get::<_, &str>(1);
-            let _ = write!(links, r#"<a href="{}">"#, pin_path(row.get(0), title));
-            if let Some(img) = image_url(&json!({"thumbName":row.get::<_,Option<&str>>(3)})) {
-                let _ = write!(
-                    links,
-                    r#"<img loading="lazy" src="{}" width="44" height="44" alt="">"#,
-                    esc(&img)
-                );
-            }
-            let _ = write!(links, "<span>{}</span></a>", esc(title));
-        }
-        if !links.is_empty() {
-            let _ = write!(out, "<section><h2>{title}</h2>{links}</section>");
-        }
+    let mut params = Params::new();
+    if let Some(lang) = locale::current() {
+        params.insert("lang".into(), lang.into());
     }
-    out.push_str(r#"<div data-placement="timeline-side"></div>"#);
-    Ok(out)
+    let Json(data) =
+        crate::extra::pins::highlights(State(app.clone()), HeaderMap::new(), Query(params)).await?;
+    Ok(highlight_panels(&data))
+}
+
+fn highlight_panels(data: &Value) -> String {
+    let mut out = String::from(r#"<div class="panel-highlights">"#);
+    let days = data["trending"]["days"].as_u64().unwrap_or(3);
+    let trending = format!("Last {days} days");
+    for (name, title, subtitle, icon, pins) in [
+        (
+            "trending",
+            "Trending",
+            trending.as_str(),
+            "m3 17 6-6 4 4 8-8M15 7h6v6",
+            items(&data["trending"], "pins"),
+        ),
+        (
+            "new-pins",
+            "New pins",
+            "Latest",
+            "M12 3.5 13.9 9 19.5 11l-5.6 2L12 18.5 10.1 13 4.5 11l5.6-2z",
+            items(data, "newPins"),
+        ),
+    ] {
+        if pins.is_empty() {
+            continue;
+        }
+        let lang = locale::current().unwrap_or("en");
+        let title = esc(locale::label(lang, title));
+        let subtitle = esc(locale::label(lang, subtitle));
+        let _ = write!(
+            out,
+            r#"<section aria-labelledby="{name}-heading"><h2 id="{name}-heading">{}{title}<small>{subtitle}</small></h2><ol>"#,
+            panel_icon(icon)
+        );
+        for pin in pins {
+            highlight_row(&mut out, pin);
+        }
+        out.push_str("</ol></section>");
+    }
+    out.push_str(r#"</div><div data-placement="timeline-side"></div>"#);
+    out
+}
+
+fn highlight_row(out: &mut String, p: &Value) {
+    let title = field(p, "title");
+    let category = field(p, "category");
+    let city = field(p, "city");
+    let seed = if category.is_empty() { title } else { category };
+    let hue = seed
+        .chars()
+        .fold(0i32, |n, c| n.wrapping_mul(31).wrapping_add(c as i32))
+        .unsigned_abs()
+        % 360;
+    let letter = title
+        .chars()
+        .find(|c| c.is_alphanumeric())
+        .map(|c| c.to_uppercase().to_string())
+        .unwrap_or_default();
+    let _ = write!(
+        out,
+        r#"<li><a href="{}"><span class="panel-thumb" aria-hidden="true" style="--hue:{hue}">{letter}"#,
+        href(p)
+    );
+
+    let thumb = field(p, "thumbName");
+    let small = (!thumb.is_empty() && !thumb.starts_with('/') && !safe_url(thumb))
+        .then(|| image_url(&json!({"thumbName":format!("s/{thumb}")})))
+        .flatten();
+    let full = image_url(p);
+    let original = field(p, "originalUrl");
+    let mut choices = [
+        small.as_deref(),
+        full.as_deref(),
+        safe_url(original).then_some(original),
+    ]
+    .into_iter()
+    .flatten();
+    if let Some(first) = choices.next() {
+        let _ = write!(
+            out,
+            r#"<img src="{}" loading="lazy" alt="" width="160" height="108" referrerpolicy="no-referrer""#,
+            esc(first)
+        );
+        if p["logo"] == true {
+            out.push_str(r#" class="panel-logo""#);
+        }
+        for (i, fallback) in choices.enumerate() {
+            let _ = write!(out, r#" data-fallback{i}="{}""#, esc(fallback));
+        }
+        out.push('>');
+    }
+    let title = esc(title);
+    let _ = write!(
+        out,
+        r#"</span><span class="panel-info"><span dir="auto" title="{title}">{title}</span><span class="panel-time">"#
+    );
+    if let Some(views) = p["viewCount"].as_u64() {
+        let _ = write!(
+            out,
+            r#"<span data-views="{}">{views} views</span> · "#,
+            id(p)
+        );
+        if let (Some(now), Some(before)) = (p["views"].as_u64(), p["previousViews"].as_u64())
+            && before > 0
+            && now > before
+        {
+            let percent = ((now - before) as f64 / before as f64 * 100.).round();
+            let _ = write!(out, r#"<b>+{percent}%</b> · "#);
+        }
+    } else if p["hasMarket"] == true {
+        let label = esc(locale::label(
+            locale::current().unwrap_or("en"),
+            "Live market odds",
+        ));
+        let _ = write!(out, r#"<span class="panel-live" title="{label}"></span>"#);
+    }
+    let date = field(p, "utcStartDateTime");
+    let _ = write!(
+        out,
+        r#"<time datetime="{}" data-all-day="{}">{}</time></span>"#,
+        esc(date),
+        p["allDay"] == true,
+        esc(date.get(..10).unwrap_or_default())
+    );
+    if !category.is_empty() || !city.is_empty() {
+        out.push_str(r#"<span class="panel-places">"#);
+        if !category.is_empty() {
+            let _ = write!(out, "<span>{}</span>", esc(category));
+        }
+        if !city.is_empty() {
+            let pin = panel_icon(
+                "M12 21s-7-6.2-7-11a7 7 0 1 1 14 0c0 4.8-7 11-7 11zM9.5 10a2.5 2.5 0 1 0 5 0 2.5 2.5 0 1 0-5 0",
+            );
+            let _ = write!(out, "<span>{pin}<span>{}</span></span>", esc(city));
+        }
+        out.push_str("</span>");
+    }
+    out.push_str("</span></a></li>");
+}
+
+#[cfg(test)]
+mod panel_tests {
+    use super::*;
+
+    #[test]
+    fn highlights_share_the_feed_and_escape_untrusted_content() {
+        let html = highlight_panels(&json!({
+            "trending":{"days":3,"pins":[{
+                "id":42,"title":"A <word>","originalTitle":"The old name","category":"Demo",
+                "city":"A & B","thumbName":"p.png","views":9,"previousViews":2,"viewCount":26,
+                "utcStartDateTime":"2027-03-01T00:00:00Z","allDay":true
+            }]},
+            "newPins":[{"id":7,"title":"\"><script>","originalUrl":"javascript:bad()","hasMarket":true}]
+        }));
+        for fragment in [
+            "Last 3 days",
+            "26 views",
+            "+350%",
+            "/pin/42/the-old-name",
+            "/s/p.png",
+            "A &amp; B",
+            "A &lt;word&gt;",
+            "panel-live",
+            "new-pins-heading",
+        ] {
+            assert!(html.contains(fragment), "missing {fragment}");
+        }
+        assert!(!html.contains("<script>"));
+        assert!(!html.contains("javascript:"));
+    }
+
+    #[test]
+    fn empty_highlights_do_not_leave_blank_panels() {
+        let html = highlight_panels(&json!({"trending":{"pins":[]},"newPins":[]}));
+        assert!(!html.contains("<section"));
+        assert!(html.contains("data-placement"));
+        let controls = timeline_controls(&Params::new());
+        assert!(controls.contains("data-today-bar"));
+        assert!(controls.contains("value=\"\" selected"));
+        assert!(!controls.contains("data-week-ahead"));
+    }
 }
 
 pub(super) struct Entry {
@@ -432,30 +641,173 @@ fn map_filters(p: &Params, today: NaiveDate, viewer: i32) -> String {
         );
     }
     let media = image_url(&json!({"thumbName":"listing/"})).unwrap_or_default();
-    format!(
-        r#"<h1 class="sr">Map</h1><link rel="stylesheet" href="/assets/leaflet.css"><script src="/assets/leaflet.js" defer></script><script src="/assets/map-tools.js" defer></script><script src="/assets/map.js" defer></script>
-<form id="map-filter" class="filter" action="/map"><select name="show" aria-label="Map layer"><option value="">Pins</option><option value="restaurants"{}>Restaurants</option><option value="market"{}>Marketplace</option></select>
-<input type="search" name="q" value="{q}" aria-label="Filter map" placeholder="Search pins"><span id="map-dates"><label>From <input type="date" name="from" value="{from}"></label> <label>To <input type="date" name="to" value="{to}"></label> {watch}</span>
-<button>Update</button><a href="/map">Reset</a><span id="map-status" role="status">Loading pins…</span></form>
-<div id="map" aria-label="Map of pins" data-media="{}"></div>
-<div data-map-tools></div><details class="map-list"><summary>Show results as a list</summary><ol></ol><button type="button" hidden>Load more</button></details>"#,
+    let lang = locale::current().unwrap_or("en");
+    let span = p.get("created_within").map(String::as_str).unwrap_or("");
+    let status = if span.is_empty() {
+        locale::label(lang, "All")
+    } else {
+        span
+    };
+    let form = format!(
+        r#"<form id="map-filter" action="/map" data-map-filters>
+<label class="panel-range">Refreshed within <select name="created_within">{}</select></label>
+<div class="panel-options">
+<select name="show" aria-label="Map layer"><option value="">Pins</option><option value="restaurants"{}>Restaurants</option><option value="market"{}>Marketplace</option></select>
+<input type="search" name="q" value="{q}" aria-label="Filter map" placeholder="Search pins">
+<div id="map-dates"><label>From <input type="date" name="from" value="{from}"></label><label>To <input type="date" name="to" value="{to}"></label>{watch}</div>
+<div><button>Update</button><a href="/map">Reset</a></div>
+</div></form>"#,
+        refresh_options(span),
         choice(!market && show == "restaurants"),
-        choice(market),
-        esc(&media)
+        choice(market)
+    );
+    let controls = timeline_panels(&esc(status), &form, !span.is_empty() || !q.is_empty());
+    let pin = panel_icon(
+        "M12 21s-7-6.2-7-11a7 7 0 1 1 14 0c0 4.8-7 11-7 11zM9.5 10a2.5 2.5 0 1 0 5 0 2.5 2.5 0 1 0-5 0",
+    );
+    let cart = panel_icon(
+        "M3 4h2l2.5 11h10L20 7H6.2M7.7 19a1.3 1.3 0 1 0 2.6 0 1.3 1.3 0 1 0-2.6 0M15.7 19a1.3 1.3 0 1 0 2.6 0 1.3 1.3 0 1 0-2.6 0",
+    );
+    let mut layers = String::new();
+    let mut scope = p.clone();
+    scope.retain(|k, _| {
+        matches!(
+            k.as_str(),
+            "q" | "from" | "to" | "past" | "future" | "f" | "created_within" | "lang"
+        )
+    });
+    let layer = if market { "market" } else { show };
+    for (value, label, icon) in [
+        ("", "Pins", &pin),
+        ("market", "Marketplace", &cart),
+        ("restaurants", "Restaurants", &pin),
+    ] {
+        scope.insert("show".into(), value.into());
+        let selected = if value == layer {
+            r#" aria-current="page""#
+        } else {
+            ""
+        };
+        let _ = write!(
+            layers,
+            r#"<a href="/map?{}"{selected}>{icon}{}</a>"#,
+            esc(&query(&scope)),
+            esc(locale::label(lang, label))
+        );
+    }
+
+    // No script or failed map library: keep the requested pin scope in a
+    // normal paginated HTML listing, with accessible links to the full pins.
+    let mut fallback = p.clone();
+    fallback.insert("view".into(), "list".into());
+    fallback.insert("from".into(), from);
+    fallback.insert("to".into(), to);
+    if market {
+        fallback.insert("show".into(), "market".into());
+    }
+    let list_url = format!("/map?{}", query(&fallback));
+    let back = p
+        .get("pin")
+        .and_then(|raw| raw.parse::<u32>().ok())
+        .filter(|_| !market)
+        .map(|id| format!(r#"<a class="map-return" href="/pin/{id}">← Back to pin</a>"#))
+        .unwrap_or_default();
+    let version = asset_version();
+    let list_icon = panel_icon("M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01");
+    format!(
+        r#"<h1 class="sr">Map</h1><link rel="stylesheet" href="/assets/leaflet.css"><script src="/assets/leaflet.js" defer></script><script src="/assets/map-tools.js" defer></script><script src="/assets/map.js?v={version}" defer></script>
+<div class="map-screen" data-fullscreen>
+<div id="map" class="pins-map" aria-label="Map of pins" data-media="{}"></div>
+{back}<aside class="timeline-side map-side">{controls}</aside>
+<nav class="map-layers" aria-label="Map layer">{layers}</nav>
+<div data-map-tools></div>
+<details class="map-list"><summary>{list_icon}<span class="sr">Show results as a list</span><span id="map-status" role="status">Loading pins…</span></summary>
+<ol></ol><button type="button" hidden>Load more</button></details>
+<a class="map-fallback" href="{}">Show results as a list</a>
+</div>"#,
+        esc(&media),
+        esc(&list_url)
     )
 }
+
 async fn map_page(
     State(app): State<App>,
     headers: HeaderMap,
-    Query(p): Query<Params>,
+    Query(mut p): Query<Params>,
 ) -> Result<Response> {
     let viewer = crate::auth::viewer(&app, &headers).await?;
     if viewer == 0 && p.get("f").is_some_and(|s| s == "watch") {
         return Ok(Redirect::temporary("/login").into_response());
     }
-    let today = Utc::now().with_timezone(&zone(&headers)).date_naive();
+    let tz = zone(&headers);
+    if p.get("view").is_some_and(|v| v == "list") {
+        if p.get("show").is_some_and(|v| v == "market") {
+            if let Some(pin) = p.remove("listings") {
+                p.insert("pin".into(), pin);
+            }
+            let selected = p.get("listing").and_then(|s| s.parse::<i64>().ok());
+            let text = p.get("q").map(String::as_str).unwrap_or("");
+            let needle = if text.contains(':') {
+                String::new()
+            } else {
+                text.to_lowercase()
+            };
+            let rows = crate::listings::read(&app, viewer, "map", 0, p.clone()).await?;
+            let mut body = String::from(r#"<section class="prose"><h1>Marketplace</h1><ol>"#);
+            let mut shown = 0;
+            for row in rows {
+                let title = field(&row, "title");
+                let place = field(&row["location"], "name");
+                let desc = field(&row, "description");
+                if selected.is_some_and(|n| n != id(&row))
+                    || ![title, place, desc, field(&row, "kind")]
+                        .iter()
+                        .any(|s| s.to_lowercase().contains(&needle))
+                {
+                    continue;
+                }
+                let _ = write!(
+                    body,
+                    r#"<li><strong>{}</strong> · {}<p>{}</p>"#,
+                    esc(title),
+                    esc(place),
+                    esc(desc)
+                );
+                if let Some(n) = row["pinId"].as_i64() {
+                    let _ = write!(body, r#"<a href="/pin/{n}">View pin</a>"#);
+                }
+                body.push_str("</li>");
+                shown += 1;
+            }
+            body.push_str("</ol>");
+            if shown == 0 {
+                body.push_str("<p>No matching results.</p>");
+            }
+            body.push_str("</section>");
+            return Ok(doc("Marketplace", text, &body).into_response());
+        }
+        let mut terms = p.remove("q").unwrap_or_default();
+        if let Some(id) = p.remove("pin").and_then(|s| s.parse::<u32>().ok()) {
+            terms = format!("pin:{id}");
+        }
+        for (key, op) in [("from", ">="), ("to", "<=")] {
+            if let Some(date) = p.remove(key).and_then(|s| s.parse::<NaiveDate>().ok()) {
+                let _ = write!(terms, " date:{op}{date}");
+            }
+        }
+        p.insert("q".into(), terms.trim().into());
+        let extra = if p.get("show").is_some_and(|v| v == "restaurants") {
+            r#"p.location IS NOT NULL AND EXISTS(SELECT 1 FROM "PinTag" t WHERE t."pinId"=p.id AND t.name IN ('Restaurant','Restaurants','Restaurant Opening'))"#
+        } else {
+            "p.location IS NOT NULL"
+        };
+        return Ok(search::listing(&app, &p, tz, viewer, "Map", "/map", extra)
+            .await?
+            .into_response());
+    }
+    let today = Utc::now().with_timezone(&tz).date_naive();
     let html = map_filters(&p, today, viewer);
-    Ok(doc("Map", "", &html).into_response())
+    Ok(doc("Map", p.get("q").map(String::as_str).unwrap_or(""), &html).into_response())
 }
 #[cfg(test)]
 mod map_tests {
@@ -485,5 +837,8 @@ mod map_tests {
         assert!(form.contains("name=\"from\" value=\"2028-02-29\""));
         assert!(form.contains("name=\"to\" value=\"\""));
         assert!(form.contains("value=\"watch\" checked"));
+        assert!(form.contains("data-map-filters"));
+        assert!(form.contains("class=\"map-layers\""));
+        assert!(form.contains("view=list"));
     }
 }

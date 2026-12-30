@@ -556,21 +556,48 @@ fn chart_units_and_untrusted_inputs() {
     assert_eq!(render(&Value::Null, &Value::Null), "");
 }
 
-pub(super) fn market_panels(pin: &Value, auth: bool) -> String {
+fn cited_markets(pin: &Value) -> impl Iterator<Item = (String, Url)> + '_ {
     let mut seen = std::collections::HashSet::new();
-    let mut out = String::new();
-    for raw in std::iter::once(field(pin, "sourceUrl"))
+    std::iter::once(field(pin, "sourceUrl"))
         .chain(items(pin, "references").iter().map(|r| field(r, "url")))
-    {
-        let Some(key) = crate::extra::market_key(raw) else {
-            continue;
+        .filter_map(move |raw| {
+            let key = crate::extra::market_key(raw)?;
+            if !seen.insert(key.clone()) {
+                return None;
+            }
+            Some((key, Url::parse(raw.trim()).ok()?))
+        })
+}
+
+// Reserve two rows per exchange so the live updates do not move the next card.
+pub(super) fn card_markets(out: &mut String, pin: &Value) {
+    let mut refs = cited_markets(pin).take(2).peekable();
+    if refs.peek().is_none() {
+        return;
+    }
+    let _ = write!(
+        out,
+        r#"<div class="card-markets" data-market-pin="{}">"#,
+        id(pin)
+    );
+    for (key, url) in refs {
+        let source = match key.split_once(':').map(|k| k.0) {
+            Some("k") => "Kalshi",
+            Some("u") => "Polymarket US",
+            _ => "Polymarket",
         };
-        if !seen.insert(key.clone()) {
-            continue;
-        }
-        let Ok(url) = Url::parse(raw.trim()) else {
-            continue;
-        };
+        let _ = write!(
+            out,
+            r#"<a class="card-market" data-odds-url="{0}" href="{0}" target="_blank" rel="noopener nofollow"><span class="market-label"><svg width="12" height="12" viewBox="0 0 24 24" aria-hidden="true"><path d="m3 17 6-6 4 4 8-8M15 7h6v6" stroke="currentColor" stroke-width="2" fill="none"/></svg><span></span><b>{source}</b></span><span class="leaders"></span></a>"#,
+            esc(url.as_str())
+        );
+    }
+    out.push_str("</div>");
+}
+
+pub(super) fn market_panels(pin: &Value, auth: bool) -> String {
+    let mut out = String::new();
+    for (key, url) in cited_markets(pin).take(4) {
         if out.is_empty() {
             let _ = write!(
                 out,
@@ -592,14 +619,28 @@ pub(super) fn market_panels(pin: &Value, auth: bool) -> String {
             );
         }
         out.push_str("</div>");
-        if seen.len() == 4 {
-            break;
-        }
     }
     if !out.is_empty() {
         out.push_str("</section>");
     }
     out
+}
+#[test]
+fn card_markets_reserve_space_only_for_two_distinct_supported_references() {
+    let mut html = String::new();
+    card_markets(
+        &mut html,
+        &json!({"id":45,"sourceUrl":"javascript:alert(1)"}),
+    );
+    assert!(html.is_empty());
+    card_markets(
+        &mut html,
+        &json!({"id":45,"sourceUrl":"https://kalshi.com/markets/test","references":[{"url":"https://kalshi.com/markets/test"},{"url":"https://polymarket.com/event/final?one=1&two=2"},{"url":"https://polymarket.us/event/another"}]}),
+    );
+    assert_eq!(html.matches("data-odds-url").count(), 2);
+    assert!(html.contains("Kalshi") && html.contains("Polymarket"));
+    assert!(html.contains("one=1&amp;two=2") && !html.contains("another"));
+    assert!(html.ends_with("</a></div>"));
 }
 #[test]
 fn scoped_market_controls() {

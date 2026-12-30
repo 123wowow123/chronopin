@@ -360,7 +360,16 @@ pub(crate) async fn load_for(
             .map(|l| format!("SRID=4326;POINT({} {})", l.lon, l.lat)),
         meters: loc.map(|l| l.km * 1000.),
         size,
-        focus: 0,
+        // A pin link can fall in the middle of many pins at one timestamp.
+        // Other representations and cursor pages retain normal filtering.
+        focus: if view == View::Html && cur.is_none() {
+            opt(q, "pin")
+                .and_then(|id| id.parse().ok())
+                .filter(|id| *id > 0)
+                .unwrap_or(0)
+        } else {
+            0
+        },
     };
     let rows = if cur.is_some() {
         let last = opt(q, "last_pin_id")
@@ -369,8 +378,11 @@ pub(crate) async fn load_for(
             .unwrap_or(if backward { i32::MAX } else { 0 });
         cfg.query(&c, date, last, !backward).await?
     } else {
-        let (mut prev, next) =
-            tokio::try_join!(cfg.query(&c, date, 0, false), cfg.query(&c, date, 0, true))?;
+        // Both predicates are strict: < focus followed by >= focus.
+        let (mut prev, next) = tokio::try_join!(
+            cfg.query(&c, date, cfg.focus, false),
+            cfg.query(&c, date, (cfg.focus - 1).max(0), true)
+        )?;
         prev.reverse();
         prev.extend(next);
         prev

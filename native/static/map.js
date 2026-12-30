@@ -3,6 +3,12 @@
   const status=document.getElementById('map-status');
   const element=document.getElementById('map');
   const form=document.getElementById('map-filter');
+  const screen=element.closest('.map-screen');
+  const tools=screen.querySelector('[data-map-tools]');
+  const layers=screen.querySelector('.map-layers');
+  const drawer=document.querySelector('[data-drawer-panels]');
+  const mobile=matchMedia('(width < 64rem)');
+  const labels=window.cpLabel || (text=>text);
   const list=document.querySelector('.map-list');
   const more=list.querySelector('button');
   const params=new URLSearchParams(location.search);
@@ -13,12 +19,30 @@
     const dates=form.querySelector('#map-dates');
     dates.hidden=listings;
     dates.querySelectorAll('input').forEach(field=>field.disabled=listings);
-    form.elements.q.placeholder=listings?'Search listings':'Search pins';
+    form.elements.q.placeholder=labels(listings?'Search listings':'Search pins');
   }
   form.elements.show.addEventListener('change',switchLayer);
   switchLayer();
   if(!window.L||!window.cpMaps){status.textContent='Map unavailable.';return;}
   const map=window.cpMaps.create(element);
+  const home=[39.8283,-98.5795];
+  map.setView(home,4,{animate:false});
+  if (document.documentElement.dir==='rtl') map.zoomControl.setPosition('topright');
+  screen.dataset.ready='';
+  function positionLayers(){
+    if (mobile.matches && drawer) drawer.prepend(layers);
+    else screen.append(layers);
+  }
+  positionLayers();
+  mobile.addEventListener('change',positionLayers);
+  new ResizeObserver(()=>map.invalidateSize({pan:false})).observe(element);
+  function closeList(){
+    list.open=false;
+    list.querySelector('summary').focus({preventScroll:true});
+  }
+  document.addEventListener('keydown',event=>{
+    if(event.key==='Escape' && list.open && !document.querySelector('dialog[open]')) closeList();
+  });
   const layer=L.featureGroup().addTo(map);
   const link=(title,path)=>{
     const a=document.createElement('a');
@@ -54,6 +78,61 @@
     }
     return div;
   }
+  function popup(p) {
+    const box=document.createElement('div');
+    const content=describe(p);
+    if(!market && Array.isArray(p.media)) {
+      const media=p.media.find(m=>Number(m.type)===3) || p.media[0];
+      const thumb=media?.thumbName;
+      let image;
+      if(thumb && /^https?:\/\//i.test(thumb)) image=thumb;
+      else if(thumb && element.dataset.media && /^[\w./-]+$/.test(thumb) && !thumb.startsWith('/') && !thumb.includes('..')) {
+        image=element.dataset.media.replace(/listing\/$/,'')+thumb;
+      } else if (Number(media?.type)===1 && /^https?:\/\//i.test(media.originalUrl)) image=media.originalUrl;
+      if(image){
+        const link=content.querySelector('a').cloneNode(false);
+        const photo=document.createElement('img');
+        photo.src=image;
+        photo.alt=p.title;
+        photo.referrerPolicy='no-referrer';
+        photo.onerror=()=>link.remove();
+        link.append(photo);
+        box.append(link);
+      }
+    }
+    box.append(content);
+    return box;
+  }
+  const pinIcon=past=>L.divIcon({
+    className:past?'map-pin past':'map-pin',
+    html:'<svg width="24" height="36" viewBox="0 0 24 36" aria-hidden="true"><path fill="currentColor" stroke="#0005" d="M12 0C5.373 0 0 5.373 0 12c0 9 12 24 12 24s12-15 12-24C24 5.373 18.627 0 12 0z"/><circle cx="12" cy="12" r="5" fill="white"/></svg>',
+    iconSize:[24,36],iconAnchor:[12,36],popupAnchor:[0,-32]
+  });
+  const pins=[pinIcon(false),pinIcon(true)];
+  function listingIcon(row) {
+    const mark=document.createElement('span');
+    mark.textContent=price(row)||row.kind||'Marketplace';
+    return L.divIcon({html:mark,iconSize:[42,26],iconAnchor:[21,26],popupAnchor:[0,-24],className:'map-price'});
+  }
+  function placeTools() {
+    const [measure,,,location]=tools.querySelectorAll('button');
+    if (!measure || !location) return;
+    location.className='map-location';
+    location.setAttribute('aria-label',location.textContent);
+    location.title=location.textContent;
+    location.innerHTML='<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>';
+    screen.append(location);
+    function measureIcon() {
+      const label=measure.textContent;
+      measure.setAttribute('aria-label',label);
+      measure.title=label;
+      if (measure.getAttribute('aria-pressed')!=='true') {
+        measure.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="m3 15 12-12 6 6L9 21zM7 11l3 3M11 7l3 3M15 3l3 3"/></svg>';
+      }
+    }
+    measureIcon();
+    measure.addEventListener('click',measureIcon);
+  }
   async function get(url){
     const response=await fetch(url);
     if(!response.ok)throw Error(response.status);
@@ -83,15 +162,28 @@
       rows=(await get('/api/pins/map?'+params)).pins;
     }
     const markers=new Map();
+    const now=Date.now();
+    // Large unbounded searches use the existing canvas renderer so thousands
+    // of DOM icons don't crowd keyboard navigation or slow map panning.
+    const dense=rows.length>1500;
+    const palette=getComputedStyle(element);
     for(const p of rows){
       const {latitude,longitude}=market?p.location||{}:p;
       if(!Number.isFinite(latitude)||!Number.isFinite(longitude))continue;
-      const marker=L.circleMarker([latitude,longitude],{radius:7,color:'#154078',weight:1,fillColor:market?'#ffc460':'#3374d0',fillOpacity:.9});
-      marker.bindPopup(()=>describe(p),{maxHeight:260});
+      const past=!market && Date.parse(p.utcStartDateTime)<=now;
+      const point=[latitude,longitude];
+      const marker=dense && selected!==p.id
+        ? L.circleMarker(point,{radius:6,color:'#0006',weight:1,fillColor:palette.getPropertyValue(past?'--color-past':'--color-future').trim(),fillOpacity:.9})
+        : L.marker(point,{icon:market?listingIcon(p):pins[Number(past)],title:p.title,riseOnHover:true});
+      marker.bindPopup(()=>popup(p),{maxHeight:260,minWidth:200,maxWidth:200,className:'pin-popup'});
       layer.addLayer(marker);
       markers.set(p.id,marker);
     }
-    if(layer.getBounds().isValid())map.fitBounds(layer.getBounds(),{padding:[30,30],maxZoom:13});
+    const fit=params.get('fit');
+    const fitResults=fit!=='view' && (fit==='results'||selected>0||params.has('q')||form.elements.show.value==='restaurants');
+    if(fitResults && layer.getBounds().isValid()){
+      map.fitBounds(layer.getBounds(),{padding:[30,30],maxZoom:13,animate:false});
+    }
     if(!market){
       const visiblePins=()=>{
         const ids=[],bounds=map.getBounds();
@@ -106,8 +198,9 @@
     }
     const focusId=selected>0?selected:!market&&rows.length===1?rows[0].id:0;
     const latlng=markers.get(focusId)?.getLatLng();
-    window.cpMaps.decorate(map,document.querySelector('[data-map-tools]'),market?0:focusId,latlng?[latlng.lat,latlng.lng]:null)
+    window.cpMaps.decorate(map,tools,market?0:focusId,latlng?[latlng.lat,latlng.lng]:null)
       .catch(()=>status.textContent='Some map layers could not be loaded.');
+    placeTools();
     let offset=0;
     function append(){
       for(const p of rows.slice(offset,offset+30)){
@@ -118,7 +211,8 @@
           const button=document.createElement('button');
           button.textContent='Locate';
           button.onclick=()=>{
-            element.scrollIntoView({block:'center'});
+            closeList();
+            element.focus({preventScroll:true});
             map.setView(marker.getLatLng(),14);
             marker.openPopup();
           };
@@ -137,5 +231,11 @@
       else list.open=true;
     }
     status.textContent=rows.length?rows.length.toLocaleString()+(market?' listings':' pins'):'No matching results.';
-  }catch{status.textContent='Could not load results. Check the filters and try again.';}
+  }catch{
+    status.textContent='Could not load results. Check the filters and try again.';
+    const fallback=screen.querySelector('.map-fallback');
+    fallback.className='list-retry';
+    list.append(fallback);
+    list.open=true;
+  }
 })();

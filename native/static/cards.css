@@ -1,0 +1,329 @@
+/* Only ranked search cards have a tense tint. The timeline has its own day rail. */
+.pin-card {
+  --card-bg:var(--panel);
+  position:relative; min-width:0; overflow:hidden; container-type:inline-size;
+  background:var(--card-bg); border:1px solid var(--line); border-radius:12px;
+  padding:0 0 6px; transition:border-color .2s, filter .2s, opacity .2s;
+}
+.results-grid:has(> .pin-card) { position:relative; grid-template-columns:repeat(auto-fill,minmax(min(22rem,100%),1fr)); gap:10px }
+.results-grid > .pin-card[data-tense=past] { --event-color:var(--past) }
+.results-grid > .pin-card[data-tense=future] { --event-color:var(--future) }
+.results-grid > .pin-card:is([data-tense=past],[data-tense=future]) {
+  --card-bg:color-mix(in oklab,var(--event-color) 12%,var(--panel));
+  border-color:color-mix(in oklab,var(--event-color) 60%,transparent);
+}
+@media (hover:hover) {
+  .pin-card:hover { filter:brightness(1.1); border-color:var(--color-raised-2,var(--raised)) }
+  .results-grid > .pin-card[data-tense]:hover { border-color:var(--event-color,var(--raised)) }
+}
+.pin-card button { cursor:pointer }
+.pin-card svg { display:block; flex:none }
+.pin-card :is(button,a):hover { text-decoration:none }
+.card-clip { position:relative }
+.card-body { display:flow-root; padding-top:10px }
+.card-more { display:none }
+@media (scripting:enabled) {
+  .card-clip { max-height:600px; overflow:hidden }
+}
+.card-clip.truncated { max-height:600px; overflow:hidden }
+.card-clip.truncated .card-more {
+  position:absolute; inset-inline:0; bottom:0; display:block; padding:34px 12px 0;
+  background:linear-gradient(transparent,var(--card-bg) 32px); text-align:end;
+  font-size:14px; font-weight:500; line-height:20px;
+}
+.card-clip:has(.card-copy :focus-visible) { max-height:none }
+.card-clip:has(.card-copy :focus-visible) .card-more { display:none }
+.card-meta,.card-posted,.card-badges,.card-counts,.card-date { display:flex; align-items:center }
+.card-meta { justify-content:space-between; margin:0 12px; gap:4px; color:var(--subtle); font-size:11px; line-height:1.5 }
+.card-posted { flex:1; min-width:0; white-space:nowrap }
+.card-posted a { min-width:0; overflow:hidden; text-overflow:ellipsis; color:inherit }
+.card-posted a:not(:has(time),.card-location) { font-weight:500; color:var(--muted) }
+.card-posted .card-location { flex:1 10 0 }
+.card-posted a + a::before { content:'·'; padding-inline:6px; color:var(--color-faint,var(--subtle)) }
+.card-badges { gap:4px; flex:none }
+.card-thread { color:inherit }
+.card-thread svg { width:14px; height:14px }
+.card-menu { position:relative; margin:-6px; margin-inline-start:0 }
+.card-menu summary { display:grid; place-items:center; width:28px; height:28px; list-style:none; border-radius:50%; color:var(--muted) }
+.card-menu summary::-webkit-details-marker { display:none }
+.card-menu summary:hover,.card-menu[open] summary { background:var(--raised); color:var(--ink) }
+.card-menu > div {
+  position:absolute; inset-inline-end:0; top:100%; z-index:4; width:min(220px,85cqw); max-height:260px;
+  display:grid; padding:6px; background:var(--panel); box-shadow:0 8px 28px #0005; overflow:auto;
+  border:1px solid var(--line); border-radius:12px; font-size:14px;
+}
+.card-body:has(.card-menu[open]) { min-height:305px }
+.card-menu :is(a,button) { display:block; text-align:start; color:var(--ink); padding:8px 12px; border-radius:6px }
+.card-menu :is(a,button):hover { background:var(--raised) }
+.pin-card h2 {
+  margin:10px 12px; font-family:var(--font-display,inherit); font-size:19px;
+  font-weight:500; letter-spacing:-.025em; line-height:1.375; text-wrap:pretty;
+}
+.pin-card h2 a { color:var(--ink); transition:color .15s }
+.pin-card h2 a:hover,.card-posted a:hover,.card-date > a:first-child:hover { color:var(--link) }
+
+/* Keep each slide at its natural ratio, cropping only the portion over 260px tall. */
+.card-media { position:relative; margin:0 0 12px; overflow:hidden; background:#000 }
+.card-photo:not([hidden]) { display:grid; position:relative; align-items:center; width:100%; aspect-ratio:var(--media-ratio); max-height:260px; overflow:hidden }
+.card-photo[hidden] { display:none }
+.card-play {
+  pointer-events:none; position:absolute; inset:0; margin:auto; display:grid; place-items:center;
+  width:56px; height:56px; border-radius:50%; background:#0000008c; color:white;
+  box-shadow:0 0 0 1px #ffffff66; transition:background .15s;
+}
+.card-play svg { transform:translateX(2px) }
+.card-photo:is(:hover,:focus-visible) .card-play { background:#000b }
+.card-photo:focus-visible { outline-offset:-3px }
+.card-photo[data-video]:not(:has(img)) { background:linear-gradient(145deg,#303c53,#151a24) }
+.card-photo img:not([hidden]) { display:block; width:100%; height:auto; max-height:260px; object-fit:cover; transition:transform .4s ease-out }
+.card-photo:hover img { transform:scale(1.025) }
+.card-media[data-media-carousel] .card-photo { touch-action:pan-y pinch-zoom; user-select:none; -webkit-user-select:none }
+.card-place { display:flex; align-items:center; flex-wrap:wrap; gap:4px 8px; margin:0 12px 6px; color:var(--muted); font-size:12px; line-height:16px }
+.card-place:empty { display:none }
+.card-place .card-company { order:-1; font-weight:500; background:var(--raised); box-shadow:inset 0 0 0 1px color-mix(in oklab,var(--ink) 15%,transparent) }
+.card-company,.card-company a { display:inline-flex; align-items:center; min-width:0; max-width:100%; color:inherit }
+.card-company { border-radius:999px; padding:2px 10px; font-size:12px; line-height:16px }
+.card-company a { gap:4px }
+.card-company img { flex:none; border-radius:4px }
+.card-company a span,.card-media .card-address,.card-company [data-quote-pin] { overflow:hidden; white-space:nowrap; text-overflow:ellipsis }
+.card-address { color:inherit }
+.card-company [data-quote-pin] { flex:none; max-width:60%; font-size:12px; margin:0; font-weight:500; color:inherit }
+.card-company [data-quote-pin]:not(:empty)::before { content:'·'; margin:0 6px; opacity:.6 }
+.card-media :is(.card-address,.card-company) {
+  position:absolute; z-index:1; background:#0009; color:white; font-size:12px; line-height:16px; box-shadow:0 0 0 1px #ffffff1a;
+  backdrop-filter:blur(4px); -webkit-backdrop-filter:blur(4px);
+}
+.card-media .card-address { top:8px; right:8px; max-width:70%; border-radius:999px; padding:2px 10px }
+.card-media .card-company { bottom:8px; left:8px; max-width:calc(100% - 16px) }
+.card-media > [data-quote-pin] { position:absolute; bottom:8px; left:8px; color:white; text-shadow:0 1px 4px black }
+.card-dots { display:flex; align-items:center; justify-content:center; gap:2px; position:absolute; inset-inline:4px; bottom:20px; pointer-events:none }
+.card-dots button { pointer-events:auto; min-width:0; padding:6px; display:grid; place-items:center; line-height:1; border-radius:50%; color:white }
+.card-dots [data-slide]::before { content:''; width:8px; height:8px; border-radius:50%; background:#fff6 }
+.card-dots [data-slide]:hover::before { background:#fffb }
+.card-dots [aria-pressed=true]::before { background:white }
+.card-dots [data-step] { display:none; padding:0; width:24px; height:24px; font-size:22px; opacity:0; transition:opacity .15s; text-shadow:0 1px 4px #000 }
+@media (pointer:fine) {
+  .card-dots [data-step] { display:grid }
+  .card-media:hover [data-step],.card-dots [data-step]:focus-visible { opacity:1 }
+  .card-dots [data-step]:hover { background:#ffffff26 }
+}
+@media (max-width:1023px) { .card-dots button { padding:10px } }
+
+.card-date { margin:0 12px 8px; gap:8px; color:var(--muted); font-size:12px; line-height:16px; white-space:nowrap }
+.card-date > a:first-child { flex:0 1 auto; min-width:0; overflow:hidden; text-overflow:ellipsis; color:inherit }
+.card-weather:not([hidden]) { display:inline-flex; flex:none; align-items:center; gap:4px }
+.card-weather svg {
+  width:14px; height:14px; color:var(--color-warning);
+  fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round;
+}
+.card-weather[data-kind=typical] svg { color:var(--subtle) }
+@media (scripting:enabled) {
+  .card-weather:empty { width:36px; height:16px }
+}
+@media (scripting:none) {
+  .card-weather:empty { display:none }
+}
+.card-badge,.card-status,.card-distance {
+  display:inline-flex; flex:none; align-items:center; position:relative; border-radius:999px;
+  font-size:10px; line-height:15px; font-weight:600; letter-spacing:.05em;
+  background:color-mix(in oklab,var(--base,var(--tone)) 15%,transparent); color:var(--tone);
+  box-shadow:inset 0 0 0 1px color-mix(in oklab,var(--base,var(--tone)) 30%,transparent);
+  padding:1px 8px; text-transform:uppercase;
+}
+.card-badge::after,.card-status::after { position:absolute; content:''; inset:-6px 0 }
+.card-badge:hover { box-shadow:inset 0 0 0 1px currentColor }
+.card-badge:has(span) { flex-shrink:20; min-width:4.5em }
+.card-badge span { white-space:pre; overflow:hidden; text-overflow:ellipsis; min-width:0 }
+.card-status { padding:2px 6px; box-shadow:none; letter-spacing:.025em }
+.card-badge.impact { gap:2px; padding:1px 6px; letter-spacing:0 }
+.card-badge.impact svg { width:12px; height:12px }
+:is(.pin-card,.pin-story) [data-tone=info] { --base:#0ea5e9; --tone:var(--color-info-soft,#7dd3fc) }
+:is(.pin-card,.pin-story) [data-tone=success] { --base:#10b981; --tone:var(--color-success-soft,#6ee7b7) }
+:is(.pin-card,.pin-story) [data-tone=warning] { --base:#f59e0b; --tone:var(--color-warning-soft,#fcd34d) }
+:is(.pin-card,.pin-story) [data-tone=danger] { --base:#ef4444; --tone:var(--color-danger-soft,#fca5a5) }
+:is(.pin-card,.pin-story) [data-tone=muted] { --tone:var(--muted); background:color-mix(in oklab,var(--ink) 5%,transparent); box-shadow:inset 0 0 0 1px color-mix(in oklab,var(--ink) 10%,transparent) }
+:is(.pin-card,.pin-story) [data-tone=curated] { --tone:var(--color-curated,#ffc400); font-family:var(--font-luxe,Georgia,serif); font-style:italic }
+:is(.pin-card,.pin-story) [data-tone=seasonal] { --tone:var(--color-seasonal,#f472b6) }
+:is(.pin-card,.pin-story) [data-tone=predicted] { --tone:var(--color-tags,#2dd4bf) }
+:is(.pin-card,.pin-story) [data-tone=new] { --tone:var(--link) }
+.card-distance { display:none; --tone:var(--event-color,var(--today)); text-transform:none; letter-spacing:0; font-size:11px }
+.results-grid .card-distance { display:inline-flex }
+.results-grid .card-date { flex-wrap:wrap; row-gap:4px }
+.card-reason { margin:-4px 12px 8px; font-size:12px; line-height:1.625; font-style:italic; color:var(--subtle) }
+.card-copy { margin:0 12px; color:color-mix(in oklab,var(--ink) 90%,transparent); font-size:15px; line-height:1.625 }
+.card-copy :is(ul,ol,p) { margin:0 }
+.card-copy :is(ol,ul) { padding-inline-start:20px }
+.card-copy li + li { margin-top:4px }
+.card-copy p + :is(p,ul,ol) { margin-top:16px }
+.card-copy :is(ul,ol) + p { margin-top:20px }
+.card-copy a { text-decoration:underline; text-underline-offset:2px }
+.card-copy img { max-width:100% }
+.card-copy table { display:block; overflow-x:auto; max-width:100%; border-collapse:collapse; font-size:14px }
+.card-actions {
+  display:grid; grid-template-columns:minmax(0,1fr) auto minmax(0,1fr); align-items:center;
+  gap:4px; margin:10px 12px 0; border-top:1px solid var(--line); padding-top:6px; font-size:14px; line-height:20px;
+  font-variant-numeric:tabular-nums; color:var(--subtle)
+}
+.card-price { grid-column:1; color:var(--color-success,var(--color-success-soft,#6ee7b7)); font-weight:500 }
+.card-price [data-money^="-"] { color:var(--color-danger,var(--color-danger-soft,#fca5a5)) }
+.card-score { display:inline-flex; align-items:center; gap:6px; grid-column:2; font-size:12px }
+.card-score meter { display:block; width:48px; height:8px }
+.card-counts { grid-column:3; justify-self:end; gap:4px }
+.card-counts > * {
+  display:inline-flex; align-items:center; gap:6px; min-width:0; white-space:nowrap;
+  padding:4px 8px; border-radius:6px; color:inherit; font:inherit; font-variant-numeric:tabular-nums;
+}
+.card-counts button:hover { color:var(--ink); background:color-mix(in oklab,var(--ink) 10%,transparent) }
+.card-counts button[aria-pressed=true] { color:var(--link); background:color-mix(in oklab,var(--link) 15%,transparent) }
+.card-counts button[aria-pressed=true][data-toggle$="/like"] { color:var(--color-danger-soft,#fca5a5); background:#ef444426 }
+.card-counts button[aria-pressed=true][data-toggle$="/like"] svg { fill:currentColor }
+@container (max-width:460px) {
+  .card-actions { grid-template-columns:minmax(0,1fr) auto auto }
+  .card-score meter { display:none }
+}
+@container (max-width:380px) {
+  .card-counts { gap:0 }
+  .card-counts > * { padding-inline:6px }
+}
+@container (max-width:320px) {
+  .card-badge span { display:none }
+  .card-date { flex-wrap:wrap; row-gap:4px }
+  .card-badges { gap:2px }
+  .card-counts > * { padding-inline:4px; gap:4px }
+  .card-score { display:none }
+}
+@media (prefers-reduced-motion:reduce) {
+  .pin-card,.card-photo img:not([hidden]) { transition:none }
+  .card-photo:hover img { transform:none }
+}
+@media (scripting:none) { .card-dots { display:none } }
+.card-rating { display:inline-flex; align-items:center; gap:4px; background:#f59e0b19; box-shadow:inset 0 0 0 1px #f59e0b4d; padding:2px 8px; border-radius:999px; color:var(--ink); font-weight:600 }
+.card-rating span { color:#f59e0b }
+.card-date:has(.card-rating,.card-episodes) { flex-wrap:wrap; row-gap:4px }
+
+/* A pin's supporting material sits beside it on desktop. On phones the
+   references come after its map, facts and discussion, just as in the DOM. */
+.detail[data-pin-page] { max-width:1280px; margin:0 auto; padding:24px 24px 80px; line-height:1.5 }
+[data-pin-grid] { display:grid; grid-template-columns:minmax(0,1fr); gap:32px }
+[data-pin-grid] > * { min-width:0 }
+[data-pin-main-end] nav:empty,.story-address:empty,[data-pin-side] .tags:empty { display:none }
+[data-pin-main-end] > nav { margin-bottom:12px }
+@media (min-width:1024px) {
+  [data-pin-grid] { grid-template-columns:minmax(0,7fr) minmax(0,5fr); grid-template-rows:auto 1fr; gap:40px }
+  [data-pin-grid] > article { grid-column:1; grid-row:1 }
+  [data-pin-side] { grid-column:2; grid-row:1 / span 2 }
+  [data-pin-main-end] { grid-column:1; grid-row:2; margin-top:-16px }
+}
+.detail .pin-story { background:none; margin:0; padding:0; border:0; border-radius:0; overflow:visible }
+.story-meta,.story-meta nav,.story-address,.story-chip,.story-clock { display:flex; align-items:center; gap:8px }
+.story-meta { flex-wrap:wrap; font-size:12px; color:var(--subtle); margin:0 0 12px }
+.story-meta nav { margin-inline-start:auto }
+.story-meta a,.story-address a { color:inherit }
+.story-meta button { color:var(--muted); padding:4px 6px; border-radius:8px }
+.story-meta button:hover { color:var(--ink); text-decoration:none; background:var(--raised) }
+.story-author::before { content:'·'; margin-inline-end:8px; color:var(--faint) }
+.detail .story-chip { display:inline-flex; flex:none; font-size:12px; line-height:16px; font-weight:500; gap:4px; border-radius:999px; background:var(--raised); color:var(--muted); padding:2px 10px; box-shadow:inset 0 0 0 1px var(--line) }
+.story-chip svg { width:14px; height:14px; color:var(--link) }
+.detail .story-chip:hover { background:var(--raised-2); color:var(--ink); text-decoration:none }
+.pin-story .card-place { margin-inline:0 }
+.pin-story .card-media { border-radius:12px; border:1px solid var(--line); margin-bottom:16px }
+.pin-story .card-media .card-company { bottom:12px; left:12px }
+.pin-story .card-media .card-address { top:12px; right:12px }
+.pin-story .card-media:has(.card-dots) { padding-bottom:32px }
+.pin-story .card-media:has(.card-dots) .card-company { bottom:44px }
+.pin-story .card-dots { bottom:4px }
+.pin-story .card-photo:not([hidden]),.pin-story .card-photo img:not([hidden]) { max-height:416px; object-fit:contain; transform:none }
+.pin-story .card-date { margin:0; flex-wrap:wrap; row-gap:4px; font-size:14px; line-height:20px }
+.pin-story .card-reason { margin:4px 0 0 }
+.story-clock[hidden] { display:none }
+.story-clock { --clock:var(--future); margin:12px 0; border-radius:8px; padding:6px 12px; font-size:12px; gap:12px; color:var(--clock); border:1px solid color-mix(in oklab,var(--clock) 30%,transparent); background:color-mix(in oklab,var(--clock) 10%,transparent) }
+.story-clock.started { --clock:var(--past) }
+.story-clock.started b { display:none }
+.story-clock b { text-transform:uppercase; font-weight:700; letter-spacing:.05em }
+.story-clock progress { flex:1; min-width:20px; height:6px; border:none; border-radius:999px; background:var(--raised-2); color:var(--clock); accent-color:var(--clock); overflow:hidden; appearance:none }
+.story-clock progress::-webkit-progress-bar { background:var(--raised-2) }
+.story-clock progress::-webkit-progress-value { background:var(--clock) }
+.story-clock progress::-moz-progress-bar { background:var(--clock) }
+.story-clock time { font:14px/20px ui-monospace,monospace; font-variant-numeric:tabular-nums }
+.story-clock.started time { font:inherit; color:var(--subtle) }
+.pin-story h1 { margin:12px 0 16px; font:600 30px/1.25 var(--font-display); letter-spacing:-.025em; text-wrap:pretty }
+.pin-story h1 a { color:inherit }
+.pin-story h1 a:hover { color:var(--link); text-decoration:none }
+.pin-story h1 svg { color:var(--subtle); vertical-align:middle }
+.story-original { margin:-8px 0 16px; color:var(--subtle); font-size:12px }
+.pin-story .copy { line-height:1.625; margin:0 }
+.pin-story .story-intro { font-weight:500; font-size:16px; margin-bottom:20px }
+.pin-story .story-summary { font-size:15px; color:color-mix(in oklab,var(--ink) 90%,transparent) }
+.pin-story .copy > :first-child { margin-top:0 }
+.pin-story .copy > :last-child { margin-bottom:0 }
+.pin-story .copy :is(ol,ul) { padding-inline-start:20px }
+.pin-story .copy li + li { margin-top:4px }
+.pin-story .copy table { display:block; overflow-x:auto; max-width:100%; border-collapse:collapse; font-size:14px }
+.pin-story .copy :is(th,td) { border:1px solid var(--line); padding:6px 10px; text-align:start }
+.pin-story .copy h3 { margin:20px 0 8px; font-size:16px }
+.pin-story .copy pre { white-space:pre-wrap }
+.pin-story .card-actions { grid-template-columns:minmax(0,1fr) auto auto; margin:0; padding:12px 0; border:0 }
+.pin-story .card-price { font-size:16px; font-weight:600 }
+.story-address { font-size:14px; color:var(--muted); margin-bottom:8px; gap:12px; justify-content:space-between }
+.story-address > .story-chip { margin-inline-start:auto }
+[data-pin-side] .pin-map { padding:0; margin:0; background:none; border:none }
+[data-pin-side] .pin-map summary { font-size:13px; color:var(--muted) }
+[data-pin-side] .map-viewport { border:1px solid var(--line); border-radius:12px; height:clamp(260px,36vh,400px) }
+[data-pin-side] [data-map-tools] { padding:8px 0; display:flex; gap:6px; flex-wrap:wrap; font-size:12px }
+[data-pin-side] [data-map-tools] button { font-size:12px; padding:4px 10px; border-radius:999px }
+[data-pin-side] .tags { margin-top:16px; gap:8px }
+[data-pin-side] .tags a { background:var(--field); border:1px solid var(--line); font-size:12px; font-weight:500 }
+[data-pin-side] .tags a:hover { text-decoration:none; background:var(--raised); color:var(--ink) }
+[data-pin-side] .discussion > section,.story-sources,[data-pin-side] .insight {
+  margin:16px 0 0; border-radius:12px; background:var(--panel); border:1px solid var(--line); padding:20px; font-size:14px;
+}
+[data-pin-side] :is(.discussion,.insight) h2,.story-sources h2 { margin:0 0 12px; font:600 16px/24px var(--font-display) }
+[data-pin-side] .thread details > summary { color:var(--muted) }
+[data-pin-side] .thread li { padding:8px 10px; border-radius:8px }
+[data-pin-side] .thread li:has([aria-current=page]) { background:var(--raised); box-shadow:inset 0 0 0 1px var(--line) }
+[data-pin-side] .thread a { color:var(--ink); text-decoration:none; font-weight:500 }
+[data-pin-side] .thread time { font-size:12px; color:var(--subtle); margin-inline-end:6px }
+[data-pin-side] .discussion article { padding:12px; margin:10px 0; background:var(--field) }
+[data-pin-side] .discussion form { max-width:100% }
+[data-pin-side] .discussion form > * { min-width:0 }
+[data-pin-main-end] .relation { padding:12px 16px; border-radius:12px; background:var(--panel); border:1px solid var(--line); margin-bottom:8px }
+[data-pin-main-end] .relation a { font-weight:600; color:var(--ink) }
+[data-pin-main-end] .story-sources:first-child,[data-pin-main-end] nav:empty + .story-sources { margin-top:0 }
+.story-sources ol { margin:0; padding-inline-start:22px; color:var(--subtle) }
+.story-sources li { padding:6px 4px }
+.story-sources li + li { border-top:1px solid var(--line) }
+@media (max-width:639px) {
+  .detail[data-pin-page] { padding-inline:6px }
+  .story-meta { gap:4px }
+  .story-meta time span,.story-author { display:none }
+  .story-meta nav { gap:4px }
+  .pin-story .card-dots { bottom:0 }
+  [data-pin-side] .discussion > section,.story-sources,[data-pin-side] .insight { padding-inline:12px }
+}
+
+/* Market sources on the card use two rows. The pin page shows all outcomes. */
+.card-markets { display:grid; gap:6px; margin:8px 12px; font-size:12px; line-height:16px }
+.card-market { display:block; min-width:0; color:var(--muted); padding:6px 8px; border-radius:8px; border:1px solid var(--line) }
+.card-market:hover { border-color:var(--link) }
+.market-label { display:flex; align-items:center; gap:6px; font-size:11px; color:var(--subtle) }
+.market-label svg { color:var(--link) }
+.market-label b { margin-inline-start:auto; text-transform:uppercase; font-weight:600; letter-spacing:.05em; white-space:nowrap }
+.market-label span,.card-market .leaders span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
+.card-market.closed .market-label b { color:var(--color-warning-soft) }
+.card-market .leaders:not([hidden]) {
+  display:grid; gap:4px 8px; grid-template-columns:minmax(0,1fr) auto; align-items:center;
+  margin-top:4px; height:44px; grid-template-rows:repeat(2,20px); font-variant-numeric:tabular-nums;
+}
+.card-market .leaders span {
+  padding:2px 6px; border-radius:4px;
+  background:linear-gradient(to right,color-mix(in oklab,var(--link) 20%,transparent) var(--probability,0%),transparent 0);
+}
+.card-market .leaders b { min-width:36px; text-align:end; font-weight:600 }
+@media (scripting:enabled) {
+  .market-label span:empty,.card-market .leaders:empty::before,.card-market .leaders:empty::after {
+    content:""; border-radius:4px; background:var(--raised); opacity:.6;
+  }
+  .market-label span:empty { height:14px; width:40% }
+  .card-market .leaders:empty::before,.card-market .leaders:empty::after { grid-column:1; height:20px; margin-inline-end:36px }
+}
+@media (scripting:none) { .card-market .leaders:empty { display:none } }

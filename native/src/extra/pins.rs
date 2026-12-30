@@ -295,7 +295,7 @@ async fn thumbnails(app: &App, list: &mut [V], lang: Option<&str>) -> Result<()>
     let db = app.db().await?;
     crate::timeline::translate(&db, list, &ids, lang).await
 }
-async fn highlights(
+pub(crate) async fn highlights(
     State(app): State<App>,
     h: HeaderMap,
     Query(q): Query<Params>,

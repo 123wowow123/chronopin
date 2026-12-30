@@ -269,6 +269,140 @@ fn same_day_prepend(c: &mut Chrome, width: i32, height: i32) -> Result<()> {
     println!("Same-day prepend at {width}px: pin {id} moved {drift}px");
     Ok(())
 }
+// Exercise the actual timeline, including its initial jump, the two-row
+// daily sample, and the transition to a full-day search.
+fn responsive_timeline(c: &mut Chrome) -> Result<()> {
+    const DAY: &str = "2040-06-01";
+    c.call(
+        "Page.navigate",
+        json!({"url":format!("{}?around={DAY}", c.base)}),
+    )?;
+    c.wait("location.search==='?around=2040-06-01' && !!document.querySelector('#timeline.enhanced #day-2040-06-01 .day-content.has-more')")?;
+    for (width, columns) in [
+        (1440, 2),
+        (390, 1),
+        (768, 2),
+        (1024, 2),
+        (1280, 2),
+        (1500, 3),
+        (2064, 4),
+        (2464, 5),
+        (2848, 6),
+    ] {
+        c.resize(width, 844)?;
+        let layout=c.eval(r#"(async()=>{
+          await document.fonts.ready;
+          for(let i=0;i<5;i++)await new Promise(requestAnimationFrame);
+          const box = selector => document.querySelector(selector).getBoundingClientRect();
+          const day = document.querySelector('#day-2040-06-01');
+          const cards = [...day.querySelectorAll('[data-start]:not([hidden])')].map(el=>el.getBoundingClientRect());
+          const tracks = new Set(cards.map(r=>Math.round(r.x)));
+          const gaps = [...tracks].map(x=>{
+            const col=cards.filter(r=>Math.round(r.x)===x).sort((a,b)=>a.top-b.top);
+            return col.length===2 && Math.abs(col[1].top-col[0].bottom-10)<1.1;
+          });
+          return {
+            width:innerWidth, columns:tracks.size, count:cards.length, gaps:gaps.every(Boolean),
+            day:day.getBoundingClientRect().top, overflow:document.documentElement.scrollWidth>innerWidth,
+            header:box('[data-navbar]').height, sidebar:box('.timeline-controls').width,
+            rail:box('#day-2040-06-01 .rail').width,
+            card:cards[0].width, left:Math.min(...cards.map(r=>r.left)),
+            hidden:day.querySelectorAll('[data-start][hidden] article').length
+          };
+        })()"#)?;
+        assert_eq!(layout["width"], width, "{layout}");
+        assert_eq!(layout["columns"], columns, "{layout}");
+        assert_eq!(layout["count"], columns * 2, "{layout}");
+        assert_eq!(layout["gaps"], true, "{layout}");
+        assert_eq!(layout["overflow"], false, "{layout}");
+        assert_eq!(layout["header"], 52, "{layout}");
+        assert!(
+            layout["day"]
+                .as_f64()
+                .is_some_and(|y| (y - 60.).abs() <= 1.),
+            "Requested day moved away from the header at {width}px: {layout}"
+        );
+        assert_eq!(layout["hidden"], 0, "{layout}");
+        assert_eq!(
+            layout["left"],
+            if width >= 1024 { 186 } else { 6 },
+            "{layout}"
+        );
+        if width >= 1024 {
+            assert_eq!(layout["rail"], 170, "{layout}");
+        }
+        assert_eq!(
+            layout["sidebar"],
+            if width >= 1280 { 256 } else { 0 },
+            "{layout}"
+        );
+        assert!(
+            layout["card"].as_f64().is_some_and(|n| n <= 448.),
+            "{layout}"
+        );
+    }
+    // Rotate after the initial 3.5 s date lock has expired. A second set
+    // of changes comes from cards remounted by the intersection observer.
+    sleep(Duration::from_millis(3600));
+    c.resize(390, 844)?;
+    let after = c.eval(
+        r#"(async()=>{
+      for(let i=0;i<10;i++)await new Promise(requestAnimationFrame);
+      return document.querySelector('#day-2040-06-01').getBoundingClientRect().top;
+    })()"#,
+    )?;
+    assert!(
+        after.as_f64().is_some_and(|y| (y - 60.).abs() <= 1.),
+        "Date drifted after rotation: {after}"
+    );
+    c.eval("document.querySelector('#day-2040-06-01 .day-more a').click()")?;
+    c.wait("location.pathname==='/search' && !!document.querySelector('#timeline[data-whole] #day-2040-06-01')")?;
+    let count =
+        c.eval("document.querySelectorAll('#timeline [data-start]:not([hidden])').length")?;
+    assert!(
+        count.as_u64().is_some_and(|n| n > 12),
+        "Only {count} cards on full-day search"
+    );
+    drag_search_pill(c)?;
+    Ok(())
+}
+
+// Exercise a real press and drag on the token's edit button. Dispatching a
+// synthetic drop directly would miss browsers that treated this as a click.
+fn drag_search_pill(c: &mut Chrome) -> Result<()> {
+    c.resize(1440, 844)?;
+    c.call(
+        "Page.navigate",
+        json!({"url":format!("{}search?q=company%3ASpaceX+tag%3ASpace", c.base)}),
+    )?;
+    c.wait("document.querySelectorAll('.search-tokens [data-pill]').length === 2 && document.querySelector('#site-search').value === 'company:SpaceX tag:Space'")?;
+    let coords = c.eval(r#"(async()=>{
+      await document.fonts.ready;
+      const [first,second] = [...document.querySelectorAll('.search-tokens [data-pill] button:first-child')].map(el=>el.getBoundingClientRect());
+      return [second.left+second.width/2,first.left+2,second.top+second.height/2];
+    })()"#)?;
+    let start = coords[0].as_f64().ok_or("No drag source")?;
+    let end = coords[1].as_f64().ok_or("No drop point")?;
+    let y = coords[2].as_f64().ok_or("No search pill")?;
+    c.call(
+        "Input.dispatchMouseEvent",
+        json!({"type":"mousePressed","button":"left","buttons":1,"clickCount":1,"x":start,"y":y}),
+    )?;
+    for step in 1..=8 {
+        let x = start + (end - start) * f64::from(step) / 8.;
+        c.call(
+            "Input.dispatchMouseEvent",
+            json!({"type":"mouseMoved","button":"left","buttons":1,"x":x,"y":y}),
+        )?;
+    }
+    c.call(
+        "Input.dispatchMouseEvent",
+        json!({"type":"mouseReleased","button":"left","clickCount":1,"x":end,"y":y}),
+    )?;
+    c.wait("new URLSearchParams(location.search).get('q') === 'tag:Space company:SpaceX' && document.querySelector('.search-tokens [data-pill] small')?.textContent === 'tag' && document.querySelector('#site-search').value === 'tag:Space company:SpaceX'")?;
+    Ok(())
+}
+
 #[test]
 #[ignore = "requires CHRONOPIN_BENCH_PORTS, Chrome and populated local servers"]
 fn timeline_browser() -> Result<()> {
@@ -324,6 +458,7 @@ fn timeline_browser() -> Result<()> {
         if env::var("CHRONOPIN_DENSE_DAY").as_deref() == Ok("1") {
             same_day_prepend(&mut c, 390, 844)?;
             same_day_prepend(&mut c, 1600, 900)?;
+            responsive_timeline(&mut c)?;
         }
         assert!(c.errors.is_empty(), "{:?}", c.errors);
     }

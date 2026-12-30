@@ -41,9 +41,11 @@ mod hub;
 mod locale;
 mod market;
 mod metadata;
+mod navigation;
 mod notices;
 mod profile;
 mod publisher;
+mod rail;
 mod restaurant_admin;
 mod signin;
 pub(crate) use signin::landing as login_landing;
@@ -63,6 +65,72 @@ type Result<T> = std::result::Result<T, StatusCode>;
 
 const BAD: StatusCode = StatusCode::BAD_REQUEST;
 const MISSING: StatusCode = StatusCode::NOT_FOUND;
+
+fn fonts() -> Router<App> {
+    let mut fonts = Router::new();
+    let files: &[(&str, &'static [u8])] = &[
+        (
+            "NotoSans-cyrillic-ext.woff2",
+            include_bytes!("../static/fonts/NotoSans-cyrillic-ext.woff2"),
+        ),
+        (
+            "NotoSans-cyrillic.woff2",
+            include_bytes!("../static/fonts/NotoSans-cyrillic.woff2"),
+        ),
+        (
+            "NotoSans-devanagari.woff2",
+            include_bytes!("../static/fonts/NotoSans-devanagari.woff2"),
+        ),
+        (
+            "NotoSans-greek-ext.woff2",
+            include_bytes!("../static/fonts/NotoSans-greek-ext.woff2"),
+        ),
+        (
+            "NotoSans-greek.woff2",
+            include_bytes!("../static/fonts/NotoSans-greek.woff2"),
+        ),
+        (
+            "NotoSans-vietnamese.woff2",
+            include_bytes!("../static/fonts/NotoSans-vietnamese.woff2"),
+        ),
+        (
+            "NotoSans-latin-ext.woff2",
+            include_bytes!("../static/fonts/NotoSans-latin-ext.woff2"),
+        ),
+        (
+            "NotoSans-latin.woff2",
+            include_bytes!("../static/fonts/NotoSans-latin.woff2"),
+        ),
+        (
+            "IBMPlexSans.woff2",
+            include_bytes!("../static/fonts/IBMPlexSans.woff2"),
+        ),
+        (
+            "AstronomicSigns.ttf",
+            include_bytes!("../static/fonts/AstronomicSigns.ttf"),
+        ),
+    ];
+    for &(file, bytes) in files {
+        let mime = if file.ends_with(".ttf") {
+            "font/ttf"
+        } else {
+            "font/woff2"
+        };
+        fonts = fonts.route(
+            &format!("/assets/fonts/{file}"),
+            get(move || async move {
+                (
+                    [
+                        (header::CONTENT_TYPE, mime),
+                        (header::CACHE_CONTROL, "public, max-age=604800"),
+                    ],
+                    bytes,
+                )
+            }),
+        );
+    }
+    fonts
+}
 
 pub fn routes() -> Router<App> {
     let pages = Router::new()
@@ -95,7 +163,16 @@ pub fn routes() -> Router<App> {
             get(|| async {
                 asset(
                     "text/css; charset=utf-8",
-                    include_str!("../static/chronopin.css"),
+                    concat!(
+                        include_str!("../static/theme.css"),
+                        include_str!("../static/chronopin.css"),
+                        include_str!("../static/timeline.css"),
+                        include_str!("../static/navigation.css"),
+                        include_str!("../static/cards.css"),
+                        include_str!("../static/panels.css"),
+                        include_str!("../static/signin.css"),
+                        include_str!("../static/map.css")
+                    ),
                 )
             }),
         )
@@ -104,7 +181,15 @@ pub fn routes() -> Router<App> {
             get(|| async {
                 asset(
                     "text/javascript; charset=utf-8",
-                    include_str!("../static/timeline.js"),
+                    concat!(
+                        include_str!("../static/timeline.js"),
+                        "\n;",
+                        include_str!("../static/navigation.js"),
+                        "\n;",
+                        include_str!("../static/cards.js"),
+                        "\n;",
+                        include_str!("../static/panels.js")
+                    ),
                 )
             }),
         )
@@ -155,6 +240,7 @@ pub fn routes() -> Router<App> {
         .merge(guides::routes())
         .merge(publisher::routes());
     locale::routes(pages.route_layer(axum::middleware::from_fn(signin::remember)))
+        .merge(fonts())
         .route("/api/horoscope", get(publisher::daily))
         .route("/api/horoscope/me", get(publisher::personal))
         .merge(ads::routes())
@@ -180,11 +266,22 @@ pub fn routes() -> Router<App> {
         ))
 }
 
+fn asset_version() -> &'static str {
+    option_env!("CHRONOPIN_REVISION").unwrap_or("classic")
+}
+
 fn asset(mime: &'static str, content: &'static str) -> Response {
     (
         [
             (header::CONTENT_TYPE, mime),
-            (header::CACHE_CONTROL, "public, max-age=3600"),
+            (
+                header::CACHE_CONTROL,
+                if cfg!(debug_assertions) {
+                    "no-cache"
+                } else {
+                    "public, max-age=3600"
+                },
+            ),
         ],
         content,
     )
@@ -307,176 +404,25 @@ fn rendered(
     let languages = locale::selector();
     let bell = notices::bell(signin::has_credentials());
     let labels = locale::script_labels(body);
-    let year = Utc::now().format("%Y").to_string();
+    let version = asset_version();
+    let header = navigation::header(&query, &languages, &bell);
+    let footer = navigation::footer(&Utc::now().format("%Y").to_string());
     locale::render(format!(
-        r##"<!doctype html><html lang="en"><head><meta charset="utf-8">{labels}<meta name="viewport" content="width=device-width,initial-scale=1"><title>{title} · Chronopin</title>{social}<link rel="icon" href="/assets/logo.svg"><link rel="stylesheet" href="/assets/chronopin.css"><script defer src="/assets/timeline.js"></script></head><body>
+        r##"<!doctype html><html lang="en"><head><meta charset="utf-8">{labels}<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>{title} · Chronopin</title>{social}<link rel="icon" href="/assets/logo.svg"><link rel="preload" href="/assets/fonts/NotoSans-latin.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="/assets/chronopin.css?v={version}"><script defer src="/assets/timeline.js?v={version}"></script></head><body>
 <a class="skip" href="#content">Skip to content</a>
-<header data-navbar><a href="/" class="brand" aria-label="Chronopin"><img width="31" height="31" src="/assets/logo.svg" alt=""><b>Chronopin</b></a>
-<form action="/search" role="search"><input name="q" type="search" maxlength="500" placeholder="Search" aria-label="Search pins" value="{query}"><button aria-label="Search"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="M15 15l6 6"/></svg></button></form>
-<nav><a href="/">Timeline</a><a href="/map">Map</a><a href="/profile">Account</a></nav>
-{bell}<details class="menu"><summary aria-label="Menu">☰</summary><nav><a href="/">Timeline</a><a href="/map">Map</a><a href="/map?show=market">Marketplace</a><a href="/tags">All tags</a><a href="/companies">All companies</a><a href="/people">People</a><a href="/profile">My profile</a><a href="/profile/preferences">Preferences</a><a href="/messages">Messages</a><a href="/search?f=watch">Watched pins</a><a href="/profile/search-alerts">Search alerts</a><a href="/on-this-day">On this day</a><a href="/forecasts">Forecasts</a><a href="/predictions">Predictions</a><a href="/construction">Construction</a><a href="/products">Products</a><a href="/cars">Cars</a><a href="/music">Music</a><a href="/travel">Travel</a><a href="/restaurants">Restaurants</a><a href="/activities">Activities</a><a href="/trades">Trades</a><a href="/notifications">Notifications</a><a href="/create">Create</a><a href="/search-guide">Search guide</a>{languages}<button id="theme">Change theme</button></nav></details></header>
-<main id="content">{body}</main><footer>© {year} Chronopin <a href="/about">About</a><a href="/embed">Embed</a><a href="/advertise">Advertise</a><a href="/premium">Premium</a><a href="/heavy-use">Heavy use</a><a href="/privacy">Privacy policy</a><a href="/terms">Terms of use</a><a href="/contact">Contact</a><a href="/search-guide">Search guide</a></footer></body></html>"##
+{header}
+<main id="content">{body}</main>{footer}</body></html>"##
     ))
 }
 
+mod pin_card;
+
 fn card(p: &Value, tz: Tz, expanded: bool) -> String {
-    let mut out = String::new();
-    let link = href(p);
-    let title = esc(field(p, "title"));
-    let at = field(p, "utcStartDateTime");
-    let stamp = DateTime::parse_from_rfc3339(at)
-        .ok()
-        .map(|t| {
-            if p["allDay"] == true {
-                t.format("%b %-d, %Y").to_string()
-            } else {
-                t.with_timezone(&tz)
-                    .format("%b %-d, %Y · %-I:%M %p %Z")
-                    .to_string()
-            }
-        })
-        .unwrap_or_default();
-    let _ = write!(
-        out,
-        r#"<article><div class="meta"><time datetime="{}">{}</time>"#,
-        esc(at),
-        stamp
-    );
-    if let Some(category) = p["categories"][0].as_str() {
-        let _ = write!(
-            out,
-            r#"<a href="/tag/{}">{}</a>"#,
-            component(&topic_slug(category)),
-            esc(category)
-        );
-    }
-    let _ = write!(out, "</div>");
     if expanded {
-        let _ = write!(out, "<h1>{title}</h1>");
+        pin_card::story(p, tz)
     } else {
-        let _ = write!(out, r#"<h2><a href="{link}">{title}</a></h2>"#);
+        pin_card::render(p, tz)
     }
-    let company = field(p, "company");
-    if !company.is_empty() {
-        let _ = write!(
-            out,
-            r#"<a class="company" href="/company/{}">{}</a>"#,
-            component(&topic_slug(company)),
-            esc(company)
-        );
-    }
-    if let Some(address) = p["address"].as_str() {
-        let _ = write!(out, r#"<div class="address">{}</div>"#, esc(address));
-    }
-    if p["latitude"].is_number() && p["longitude"].is_number() {
-        let _ = write!(
-            out,
-            r#"<a class="map-link" href="/map?pin={}">View on map</a>"#,
-            id(p)
-        );
-    }
-    for m in items(p, "media")
-        .iter()
-        .filter_map(image_url)
-        .take(if expanded { 8 } else { 1 })
-    {
-        let _ = write!(
-            out,
-            r#"<a class="picture" href="{link}"><img loading="lazy" decoding="async" src="{}" alt="{}"></a>"#,
-            esc(&m),
-            title
-        );
-    }
-    if let Some(label) = p["dateConfidence"].as_str() {
-        let _ = write!(
-            out,
-            r#"<details class="confidence"><summary>{}</summary><p>{}</p></details>"#,
-            esc(label),
-            esc(field(p, "dateConfidenceReasoning"))
-        );
-    }
-    let sources = if expanded {
-        editor::sources(p)
-    } else {
-        Vec::new()
-    };
-    for key in if expanded {
-        &["description", "longFormSummary"][..]
-    } else {
-        &["description"][..]
-    } {
-        let raw = field(p, key);
-        if !raw.is_empty() {
-            let content = if expanded {
-                editor::display(raw, &sources)
-            } else {
-                ammonia::clean(raw)
-            };
-            let _ = write!(out, r#"<div class="copy">{content}</div>"#);
-        }
-    }
-    out.push_str(r#"<div class="tags">"#);
-    for t in items(p, "tags")
-        .iter()
-        .filter(|t| t["kind"] != "reserved")
-        .take(if expanded { 40 } else { 6 })
-    {
-        let name = field(t, "name");
-        let _ = write!(
-            out,
-            r#"<a href="/tag/{}">{}</a>"#,
-            component(&topic_slug(name)),
-            esc(name)
-        );
-    }
-    out.push_str("</div>");
-    if expanded {
-        for (index, url) in sources.into_iter().enumerate() {
-            let number = index + 1;
-            if index == 0 {
-                out.push_str("<h2>Sources</h2>");
-            }
-            let _ = write!(
-                out,
-                r#"<p id="ref-{number}">[{number}] <a rel="nofollow noreferrer" href="{}">{}</a></p>"#,
-                esc(url),
-                esc(url)
-            );
-        }
-        for m in items(p, "merchants") {
-            let url = field(m, "url");
-            if safe_url(url) {
-                let _ = write!(
-                    out,
-                    r#"<a rel="sponsored noreferrer" href="{}">{}</a>"#,
-                    esc(url),
-                    esc(field(m, "label"))
-                );
-            }
-        }
-    }
-    let n = id(p);
-    if !expanded {
-        for stock in items(p, "stocks").iter().take(3) {
-            if let Some(symbol) = crate::extra::stocks::normalize(field(stock, "symbol")) {
-                let _ = write!(
-                    out,
-                    r#"<span data-quote="{symbol}" data-quote-pin="{n}"></span>"#
-                );
-            }
-        }
-    }
-    let watched = p["hasFavorite"] == true;
-    let liked = p["hasLike"] == true;
-    let _ = write!(
-        out,
-        r#"<div class="stats"><a href="/search?q={}">{}</a><span data-views="{n}">{} views</span><span>{} likes</span><button type="button" aria-pressed="{liked}" data-toggle="/api/pins/{n}/like">Like</button><button type="button" aria-pressed="{watched}" data-toggle="/api/pins/{n}/favorite">Watch</button><button type="button" data-copy="{link}">Share</button></div></article>"#,
-        component(&format!("user:{}", field(&p["user"], "userName"))),
-        esc(field(&p["user"], "userName")),
-        p["viewCount"].as_u64().unwrap_or(0),
-        p["likeCount"].as_u64().unwrap_or(0)
-    );
-    out
 }
 
 fn groups(pins: &[Value], markers: &[Value], tz: Tz, show_today: bool) -> String {
@@ -498,45 +444,44 @@ fn groups(pins: &[Value], markers: &[Value], tz: Tz, show_today: bool) -> String
     let mut out = String::new();
     for (date, (cards, markers)) in days {
         let delta = (date - today).num_days();
-        let when = match delta {
-            0 => "Today".to_string(),
-            1 => "Tomorrow".to_string(),
-            -1 => "Yesterday".to_string(),
-            d if d < 0 => format!("{} days ago", -d),
-            d => format!("In {d} days"),
+        let tense = match delta.cmp(&0) {
+            std::cmp::Ordering::Equal => "today",
+            std::cmp::Ordering::Less => "past",
+            std::cmp::Ordering::Greater => "future",
         };
         let _ = write!(
             out,
-            r#"<section data-day="{date}" id="day-{date}" class="day {}"><div class="rail"><a href="/search?q=date%3A{date}">{}</a><strong>{when}</strong>"#,
-            if delta == 0 {
-                "today"
-            } else if delta < 0 {
-                "past"
-            } else {
-                "future"
-            },
-            date.format("%a, %b %-d, %Y")
+            r#"<section data-day="{date}" id="day-{date}" class="day {tense}" aria-label="{}">{}<div class="day-content"><div class="cards" role="list">"#,
+            date.format("%m/%d/%Y"),
+            rail::render(date, today, &markers, cards.is_empty())
         );
-        for m in markers {
-            let _ = write!(
-                out,
-                r#"<span data-marker="{}">{}</span>"#,
-                id(m),
-                esc(field(m, "title"))
-            );
+        if cards.is_empty() && !markers.is_empty() {
+            out.push_str(r#"<div class="day-notes">"#);
+            for m in &markers {
+                let _ = write!(
+                    out,
+                    r#"<p><strong>{}</strong><br>{}</p>"#,
+                    esc(field(m, "title")),
+                    esc(field(m, "description"))
+                );
+            }
+            out.push_str("</div>");
         }
-        out.push_str(r#"</div><div class="cards" role="list">"#);
         for p in cards {
             let _ = write!(
                 out,
-                r#"<div role="listitem" id="pin-{}" data-start="{}" aria-label="{}">{}</div>"#,
+                r#"<div role="listitem" id="pin-{}" data-start="{}" data-priority="{}" aria-label="{}">{}</div>"#,
                 id(p),
                 esc(field(p, "utcStartDateTime")),
+                rail::priority(p, today, date),
                 esc(field(p, "title")),
                 card(p, tz, false)
             );
         }
-        out.push_str("</div></section>");
+        let _ = write!(
+            out,
+            r#"</div><div class="day-more"><a href="/search?q=date%3A{date}">View all <span></span></a></div></div></section>"#
+        );
     }
     out
 }
@@ -607,25 +552,20 @@ async fn timeline_html(app: &App, mut params: Params, tz: Tz, viewer: i32) -> Re
     ));
     Ok(out)
 }
-fn timeline_controls(p: &Params) -> String {
-    let date = p
-        .get("around")
-        .and_then(|s| s.get(..10))
-        .and_then(|s| s.parse::<NaiveDate>().ok())
-        .map(|d| d.to_string())
-        .unwrap_or_default();
-    let span = p.get("created_within").map(String::as_str).unwrap_or("");
-    let watching = p.get("hasFavorite").is_some_and(|v| !v.is_empty());
-    let checked = if watching { " checked" } else { "" };
+fn refresh_options(span: &str) -> String {
     let mut choices = String::new();
     let mut matched = false;
     for (value, name) in [
-        ("", "All"),
         ("12h", "12 hours"),
-        ("1d", "24 hours"),
+        ("1d", "1 day"),
         ("3d", "3 days"),
+        ("5d", "5 days"),
         ("1w", "1 week"),
         ("1mo", "1 month"),
+        ("3mo", "3 months"),
+        ("6mo", "6 months"),
+        ("1y", "1 year"),
+        ("", "All"),
     ] {
         let selected = if value == span {
             matched = true;
@@ -645,6 +585,20 @@ fn timeline_controls(p: &Params) -> String {
             esc(span)
         );
     }
+    choices
+}
+
+fn timeline_controls(p: &Params) -> String {
+    let date = p
+        .get("around")
+        .and_then(|s| s.get(..10))
+        .and_then(|s| s.parse::<NaiveDate>().ok())
+        .map(|d| d.to_string())
+        .unwrap_or_default();
+    let span = p.get("created_within").map(String::as_str).unwrap_or("");
+    let watching = p.get("hasFavorite").is_some_and(|v| !v.is_empty());
+    let checked = if watching { " checked" } else { "" };
+    let choices = refresh_options(span);
     let mut active = vec![];
     if !date.is_empty() {
         active.push(date.as_str());
@@ -669,18 +623,20 @@ fn timeline_controls(p: &Params) -> String {
         active.push("Nearby");
     }
     let status = if active.is_empty() {
-        "Jump to date".into()
+        esc(locale::label(locale::current().unwrap_or("en"), "All"))
     } else {
         esc(&active.join(" · "))
     };
-    format!(
-        r#"<details class="timeline-controls"><summary>Filters · {status}</summary><form action="/">
+    let form = format!(
+        r#"<form action="/">
+<label class="panel-range">Refreshed within <select name="created_within">{choices}</select></label>
+<div class="panel-options">
 <label>Jump to date <input type="date" name="around" value="{date}"></label>
-<label>Refreshed within <select name="created_within">{choices}</select></label>
 <label><input type="checkbox" name="hasFavorite" value="1"{checked}> Watching</label>{preserved}
-<button>Apply</button><nav><a href="/">Today</a><a href="/tags">Tags</a><a href="/companies">Companies</a></nav>
-</form></details>"#
-    )
+<div><button>Apply</button><a href="/">Reset</a><a href="/companies">Companies</a></div>
+</div></form>"#
+    );
+    browse::timeline_panels(&status, &form, !active.is_empty())
 }
 async fn home(
     State(app): State<App>,
@@ -713,7 +669,7 @@ async fn home(
         title,
         "",
         &format!(
-            r#"<h1 class="sr">{title}</h1><div class="layout"><div id="timeline"{quotes}>{}</div><aside>{controls}{}</aside></div>"#,
+            r#"<h1 class="sr">{title}</h1><div class="layout"><div id="timeline"{quotes}>{}</div><aside class="timeline-side">{controls}{}</aside></div>"#,
             timeline?,
             aside.unwrap_or_default()
         ),
@@ -796,12 +752,19 @@ async fn pin(
         String::new()
     };
     let charts = analytics::render(&p, &signals);
+    let story = card(&p, zone(&headers), true);
+    let address = pin_card::address(&p);
+    let tags = pin_card::tags(&p);
+    let sources = pin_card::sources(&p);
     Ok(rendered(
         field(&p, "title"),
         "",
         &format!(
-            r#"<div class="detail"><nav><a href="/?pin={n}">← Timeline</a>{links}</nav>{}{map}{controls}{thread}{charts}{directory}<div data-placement="pin-strip" data-pin="{n}"></div>{discussion}</div>"#,
-            card(&p, zone(&headers), true),
+            r#"<div class="detail" data-pin-page><div data-pin-grid>
+{story}
+<aside data-pin-side>{address}{map}{thread}{charts}{directory}{tags}<div data-placement="pin-strip" data-pin="{n}"></div>{discussion}</aside>
+<div data-pin-main-end><nav>{links}</nav>{controls}{sources}</div>
+</div></div>"#
         ),
         Some((&p,&canonical,&sitemap::pin_policy(&signals,&p))),
     )

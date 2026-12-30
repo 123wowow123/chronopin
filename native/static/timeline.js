@@ -13,7 +13,7 @@ localeSelect?.addEventListener('change',()=>{
   location.assign(url);
 });
 const resolveTheme=theme=>theme==='system'?(matchMedia('(prefers-color-scheme: light)').matches?'light':'dark'):theme;
-try { root.dataset.theme = resolveTheme(localStorage.getItem('chronopin-theme') || 'dark'); } catch {}
+try { root.dataset.theme = resolveTheme(localStorage.getItem('chronopin-theme') || localStorage.getItem('theme') || 'dark'); } catch {}
 document.querySelector('#theme')?.addEventListener('click', () => {
   root.dataset.theme = ({dark:'light', light:'cream', cream:'dark'})[root.dataset.theme] || 'dark';
   try { localStorage.setItem('chronopin-theme',root.dataset.theme); } catch {}
@@ -38,11 +38,12 @@ function metrics(path, data) {
   if(data){options.headers={'Content-Type':'application/json'};options.body=JSON.stringify(data);}
   return fetch('/api/pins/'+path,options).then(r=>r.status===200?r.json():null).catch(()=>null);
 }
+const compactViews = new Intl.NumberFormat(root.lang, {notation:'compact',maximumFractionDigits:1});
 const detailViews=document.querySelector('.detail [data-views]');
 function updateViews({id,viewCount}){
   if(!Number.isInteger(id)||!Number.isInteger(viewCount))return;
   for(const el of document.querySelectorAll('[data-views="'+id+'"]')) {
-    el.textContent=el.textContent.replace(/^\d+/,String(viewCount));
+    el.textContent=el.closest('.pin-card')?compactViews.format(viewCount):el.textContent.replace(/^\d+/,String(viewCount));
   }
 }
 if(detailViews){
@@ -53,10 +54,11 @@ if(location.pathname===pagePath('/search')){
   const q=new URLSearchParams(location.search).get('q');
   if(q && q.length<=300 && /\s/.test(q)) metrics('popular-queries',{q});
 }
-const marketPin=document.querySelector('[data-market-pin]');
+const marketPin=document.querySelector('.insight[data-market-pin]');
+const hasMarketCards=timeline||document.querySelector('.card-markets');
 const stockPin=document.querySelector('[data-stock-alerts]');
-if((detailViews||timeline||marketPin||stockPin)&&window.EventSource){
-  let live,channel,timer,lastStocks='';
+if((detailViews||hasMarketCards||marketPin||stockPin)&&window.EventSource){
+  let live,channel,timer,lastStocks='',lastOdds='';
   const num=new Intl.NumberFormat(root.lang||'en',{maximumFractionDigits:4});
   function quote(q){
     if(!Number.isFinite(q.price)||typeof q.symbol!=='string')return;
@@ -67,10 +69,34 @@ if((detailViews||timeline||marketPin||stockPin)&&window.EventSource){
       slot.title=[q.marketStatus,q.asOf].filter(Boolean).join(' · ');
     }
   }
+  const percent=new Intl.NumberFormat(root.lang,{style:'percent',maximumFractionDigits:1});
+  function cardOdds(host,market){
+    const title=host.querySelector('.market-label span');
+    const leaders=host.querySelector('.leaders');
+    const rows=market?.outcomes?.slice(0,2)||[];
+    // A cited exchange still has a usable link if live figures are unavailable.
+    title.textContent=market?.title||(window.cpLabel('Source')+' ↗');
+    host.title=[title.textContent,market?.closed?'Closed':'',
+      market?.fetchedAt?new Date(market.fetchedAt).toLocaleString():''].filter(Boolean).join(' · ');
+    host.classList.toggle('closed',!!market?.closed);
+    leaders.hidden=!rows.length;
+    leaders.replaceChildren();
+    for(const row of rows){
+      const label=document.createElement('span'),score=document.createElement('b');
+      const p=row.probability;
+      label.textContent=row.label;
+      if(Number.isFinite(p)&&p>=0&&p<=1){
+        label.style.setProperty('--probability',100*p+'%');
+        score.textContent=percent.format(p);
+      }else score.textContent='—';
+      leaders.append(label,score);
+    }
+  }
   function odds({pinId,markets}){
-    if(!marketPin||Number(marketPin.dataset.marketPin)!==pinId||!Array.isArray(markets))return;
-    for(const host of marketPin.querySelectorAll('[data-odds-url]')){
+    if(!Number.isInteger(pinId)||!Array.isArray(markets))return;
+    for(const host of document.querySelectorAll('[data-market-pin="'+pinId+'"] [data-odds-url]')){
       const market=markets.find(m=>m.url===host.dataset.oddsUrl);
+      if(host.classList.contains('card-market')){cardOdds(host,market);continue;}
       if(!market){host.textContent=window.cpLabel('Data unavailable.');continue;}
       const title=document.createElement('h3');
       title.textContent=market.title;
@@ -110,9 +136,21 @@ if((detailViews||timeline||marketPin||stockPin)&&window.EventSource){
     }
     const key=Array.from(ids).join(',');
     if(lastStocks!==key){lastStocks=key;subscribe('stocks',Array.from(ids));}
+    // Include only the cards near the viewport, even on a long search page.
+    const markets=new Set();
+    if(marketPin)markets.add(Number(marketPin.dataset.marketPin));
+    if(hasMarketCards){
+      for(const slot of document.querySelectorAll('.card-markets')){
+        const rect=slot.getBoundingClientRect();
+        if(rect.height&&rect.bottom>=-300&&rect.top<=innerHeight+300)markets.add(Number(slot.dataset.marketPin));
+        if(markets.size>=40)break;
+      }
+    }
+    const nextOdds=Array.from(markets).join(',');
+    if(lastOdds!==nextOdds){lastOdds=nextOdds;subscribe('odds',Array.from(markets));}
   }
   function schedule(){clearTimeout(timer);timer=setTimeout(sync,400);}
-  if(timeline){window.addEventListener('scroll',schedule,{passive:true});window.addEventListener('resize',schedule);}
+  if(hasMarketCards){window.addEventListener('scroll',schedule,{passive:true});window.addEventListener('resize',schedule);}
   function disconnect(){
     live?.close();live=null;channel=null;lastStocks='';clearTimeout(timer);
   }
@@ -123,8 +161,7 @@ if((detailViews||timeline||marketPin||stockPin)&&window.EventSource){
     live.addEventListener('hello',event=>{
       const key=JSON.parse(event.data).id;
       if(!/^[\da-f-]{36}$/i.test(key))return;
-      channel=key;lastStocks='';
-      if(marketPin)subscribe('odds',[Number(marketPin.dataset.marketPin)]);
+      channel=key;lastStocks='';lastOdds='';
       sync();
     });
     live.addEventListener('stock',event=>quote(JSON.parse(event.data)));
@@ -182,11 +219,54 @@ if (timeline && 'IntersectionObserver' in window) {
   timeline.querySelectorAll('[data-start]').forEach(slot=>impressions.observe(slot));
 
   const initial = new URLSearchParams(location.search);
-  const date=initial.get('around')?.slice(0,10);
-  const days=Array.from(timeline.querySelectorAll('[data-day]'));
-  const nearest=date&&(days.find(day=>day.dataset.day>=date)||days.at(-1));
-  const target = (initial.get('pin')&&document.getElementById('pin-'+initial.get('pin'))) || nearest || timeline.querySelector('.today');
-  if (!location.hash && !initial.has('from_date_time') && !scrollY) target?.scrollIntoView();
+  const whole = timeline.hasAttribute('data-whole') || initial.has('from_date_time');
+  const focusId = initial.get('pin') ? 'pin-'+initial.get('pin') : location.hash.slice(1);
+  const columns = () => Number(getComputedStyle(timeline).getPropertyValue('--cols')) || 1;
+  let tracks = columns();
+  const dates = new Intl.DateTimeFormat(root.lang==='en'?'en-US':root.lang, {
+    day:'2-digit',month:'2-digit',year:'numeric',timeZone:'UTC'
+  });
+  let lunar;
+  try {
+    lunar = new Intl.DateTimeFormat('zh-CN-u-ca-chinese',{timeZone:'UTC',year:'numeric',month:'long',day:'numeric'});
+    if(lunar.resolvedOptions().calendar!=='chinese')lunar=null;
+  } catch {}
+  function localizeDay(day) {
+    const time=day.querySelector('.date time');
+    if(!time)return;
+    const date=new Date(day.dataset.day+'T12:00:00Z');
+    if(!Number.isFinite(date.getTime()))return;
+    time.textContent=dates.format(date);
+    day.setAttribute('aria-label',time.textContent);
+    const span=day.querySelector('[data-days]');
+    const delta=Number(span.dataset.days);
+    if(delta && root.lang!=='en'){
+      const years=Math.abs(delta)>=365;
+      span.textContent=new Intl.NumberFormat(root.lang,{style:'unit',unit:years?'year':'day',unitDisplay:'long',maximumFractionDigits:1}).format(years?delta/365.2425:delta);
+    }
+    if(!lunar || date.getUTCFullYear() < -103)return;
+    const parts=Object.fromEntries(lunar.formatToParts(date).map(p=>[p.type,p.value]));
+    const n=Number(parts.day);
+    if(!n || !parts.month)return;
+    const label=parts.month+({10:'初十',20:'二十',30:'三十'}[n]||'初十廿'[Math.floor(n/10)]+'〇一二三四五六七八九'[n%10]);
+    const link=document.createElement('a');
+    link.className='day-chip lunar';
+    link.lang='zh-CN';
+    link.textContent=label;
+    link.title='农历 '+(parts.yearName||'')+'年'+label;
+    link.href='https://www.google.com/search?q='+encodeURIComponent(link.title)+'&hl='+root.lang;
+    link.target='_blank';
+    link.rel='noopener nofollow';
+    span.after(link);
+  }
+
+  // Measure cards independently. Empty, detached slots keep their last height.
+  function spanRows(slot,height){
+    if(height>0)slot.style.setProperty('--rows',String(Math.ceil(height)+10));
+  }
+  const measures=new ResizeObserver(entries=>{
+    for(const entry of entries)spanRows(entry.target,entry.contentRect.height);
+  });
   // Keep measured anchor slots for restoration. Detached contents are held
   // as markup so offscreen media and layout objects can be reclaimed.
   const snippets = new WeakMap();
@@ -196,15 +276,149 @@ if (timeline && 'IntersectionObserver' in window) {
     snippets.delete(slot);
     slot.style.height = '';
   }
+  function stash(slot,height) {
+    if(snippets.has(slot))return;
+    snippets.set(slot,slot.innerHTML);
+    if(height)slot.style.height=height+'px';
+    slot.replaceChildren();
+  }
+  function arrange(day) {
+    const grid=day.querySelector('.cards');
+    const slots=Array.from(grid.querySelectorAll('[data-start]'));
+    if(!slots.length)return;
+    const ranked=slots.map((slot,index)=>{
+      const [sure,lift,key]=slot.dataset.priority.split(',').map(Number);
+      return {slot,index,rank:slot.id===focusId?2:sure,lift,key};
+    });
+    if(!whole){
+      ranked.sort((a,b)=>b.rank-a.rank||b.key-a.key);
+      const best=ranked.splice(0,12).sort((a,b)=>(b.rank===2)-(a.rank===2)||b.lift-a.lift);
+      // The first two stacks are always the same four pins. Keep phone order chronological.
+      const first=best.splice(0,Math.min(4,tracks*2)).sort((a,b)=>(tracks===1?0:b.lift-a.lift)||a.index-b.index);
+      ranked.unshift(...first,...best);
+    }
+    const limit=whole?slots.length:tracks*2;
+    ranked.forEach(({slot},i)=>{
+      const wasHidden=slot.hidden;
+      slot.hidden=i>=limit;
+      if(slot.hidden){
+        measures.unobserve(slot);
+        stash(slot);
+        return;
+      }
+      if(wasHidden)mount(slot);
+      const track=whole || i<4 ? i%(whole?tracks:Math.min(2,tracks))+1 : Math.floor(i/2)+1;
+      slot.style.setProperty('--track',String(track));
+      slot.style.order=String(i);
+      measures.observe(slot);
+    });
+    grid.classList.toggle('packed',tracks>1);
+    grid.parentElement.classList.toggle('has-more',slots.length>limit);
+    const more=day.querySelector('.day-more a');
+    more.querySelector('span').textContent='('+slots.length+')';
+    // A template fragment has an inert owner document until insertion.
+    const url=new URL(more.getAttribute('href'),location.href);
+    for(const key of ['created_within','created_since','near','within','f']){
+      if(initial.get(key))url.searchParams.set(key,initial.get(key));
+    }
+    if(initial.get('hasFavorite'))url.searchParams.set('f','watch');
+    more.href=url.href;
+  }
+  function measureDays(days){
+    const heights=[];
+    for(const day of days)for(const slot of day.querySelectorAll('[data-start]:not([hidden])')){
+      heights.push([slot,slot.getBoundingClientRect().height]);
+    }
+    for(const [slot,height] of heights)spanRows(slot,height);
+  }
+  function prepareDay(day) {
+    localizeDay(day);
+    arrange(day);
+  }
+  const days=Array.from(timeline.querySelectorAll('[data-day]'));
+  for(const day of days)prepareDay(day);
+  measureDays(days);
+  timeline.classList.add('enhanced');
+  // Remember the visible date before the viewport changes. Reading the first
+  // visible slot during resize would already see the new, unmeasured columns.
+  let reading, width=innerWidth, frame, alignStart;
+  function rememberDate(){
+    frame=0;
+    if(width!==innerWidth)return;
+    const day=visibleDay();
+    if(day)reading={day,top:day.getBoundingClientRect().top};
+  }
+  // Offscreen cards regain their natural heights when mounted. Keep the
+  // date in place through those extra layout passes, until the reader scrolls.
+  function followAnchor(position){
+    let top, timeout;
+    alignStart=()=>{
+      position();
+      top=scrollY;
+      rememberDate();
+    };
+    function release(){
+      clearTimeout(timeout);
+      alignStart=null;
+      observer.disconnect();
+      window.removeEventListener('scroll',check);
+    }
+    function check(){
+      if(width===innerWidth && Math.abs(scrollY-top)>2)release();
+    }
+    const observer=new ResizeObserver(()=>{check();alignStart?.();});
+    alignStart();
+    window.addEventListener('scroll',check,{passive:true});
+    observer.observe(timeline);
+    timeout=setTimeout(release,3500);
+  }
+  window.addEventListener('scroll',()=>{
+    if(!frame)frame=requestAnimationFrame(rememberDate);
+  },{passive:true});
+  window.addEventListener('resize',()=>{
+    if(width===innerWidth)return;
+    width=innerWidth;
+    const anchor=reading;
+    const next=columns();
+    const days=timeline.querySelectorAll('[data-day]');
+    if(next!==tracks){
+      tracks=next;
+      for(const day of days)arrange(day);
+    }
+    measureDays(days);
+    if(alignStart)alignStart();
+    else if(anchor)followAnchor(()=>scrollBy(0,anchor.day.getBoundingClientRect().top-anchor.top));
+    rememberDate();
+  });
+  let openMarker;
+  function closeMarker(){
+    openMarker?.setAttribute('aria-expanded','false');
+    openMarker=null;
+  }
+  document.addEventListener('click',event=>{
+    const marker=event.target.closest('.rail-marker');
+    const toggle=marker && marker!==openMarker;
+    closeMarker();
+    if(toggle){openMarker=marker;marker.setAttribute('aria-expanded','true');}
+  });
+  document.addEventListener('keydown',event=>{if(event.key==='Escape')closeMarker();});
+  window.addEventListener('scroll',closeMarker,{passive:true});
+
+  const date=initial.get('around')?.slice(0,10);
+  const nearest=date&&(days.find(day=>day.dataset.day>=date)||days.at(-1));
+  const target = (initial.get('pin')&&document.getElementById('pin-'+initial.get('pin'))) || nearest || timeline.querySelector('.today');
+  if (!location.hash && !whole && !scrollY && target){
+    target.closest('.day').classList.add('requested-day');
+    followAnchor(()=>target.scrollIntoView());
+  }
+  rememberDate();
   const windowing = new IntersectionObserver(entries => {
     for (const entry of entries) {
       const slot = entry.target;
       if (entry.isIntersecting) { mount(slot); continue; }
       if (snippets.has(slot) || !entry.boundingClientRect.height ||
           slot.matches(':focus-within') || slot.querySelector('details[open], video, audio')) continue;
-      snippets.set(slot, slot.innerHTML);
-      slot.style.height = entry.boundingClientRect.height + 'px';
-      slot.replaceChildren();
+      stash(slot,entry.boundingClientRect.height);
     }
   }, {rootMargin:'1600px 0px'});
   window.addEventListener('beforeprint',()=>timeline.querySelectorAll('[data-start]').forEach(mount));
@@ -216,18 +430,28 @@ if (timeline && 'IntersectionObserver' in window) {
   // Earlier pins can be inserted *inside* the first day, leaving its header
   // stationary. Measure a visible card after the fetch in case the reader
   // moved while waiting. Slots keep their IDs even while unmounted.
+  // The ordered collection stays live as pages are inserted. Avoid scanning
+  // every pin (including offscreen slots) in each scroll frame.
+  function visibleDay(){
+    const days=timeline.getElementsByClassName('day');
+    let lo=0, hi=days.length;
+    while(lo<hi){
+      const mid=(lo+hi)>>1;
+      if(days[mid].getBoundingClientRect().bottom<=60)lo=mid+1;
+      else hi=mid;
+    }
+    return days[lo];
+  }
   function visibleAnchor() {
-    let edge = document.querySelector('[data-navbar]')?.getBoundingClientRect().bottom || 0;
-    const controls = document.querySelector('.timeline-controls');
-    if (controls && getComputedStyle(controls).position === 'sticky') {
-      edge = Math.max(edge, controls.getBoundingClientRect().bottom);
+    const day=visibleDay();
+    if(!day)return;
+    const edge=day.querySelector('.rail').getBoundingClientRect();
+    const y=tracks===1 || innerWidth<1024 ? edge.bottom : 52;
+    for (const slot of day.querySelectorAll('[data-start]:not([hidden])')) {
+      const rect=slot.getBoundingClientRect();
+      if(rect.bottom>y && rect.top<innerHeight)return slot;
     }
-    for (const slot of timeline.querySelectorAll('[data-start]')) {
-      const rect = slot.getBoundingClientRect();
-      if (rect.top >= innerHeight) break;
-      if (rect.bottom > edge && rect.height) return slot;
-    }
-    return timeline.querySelector('[data-start]');
+    return day;
   }
   async function load(link) {
     if (!link.isConnected || busy.has(link)) return;
@@ -242,10 +466,14 @@ if (timeline && 'IntersectionObserver' in window) {
       const fragment = document.createElement('template');
       fragment.innerHTML = await response.text();
       const next = fragment.content.querySelector('a[rel="'+link.rel+'"]');
+      const nextUrl=next && new URL(next.getAttribute('href'),location.href).href;
       const anchor = before && visibleAnchor();
       const top = anchor && anchor.getBoundingClientRect().top;
+      const anchorDay = anchor && anchor.closest('[data-day]');
+      const dayTop = anchorDay && anchorDay.getBoundingClientRect().top;
       const insertion = document.createDocumentFragment();
       let count = 0;
+      const changed=[];
       for(const day of fragment.content.querySelectorAll('[data-day]')) {
         const prior = document.getElementById(day.id);
         const cards = document.createDocumentFragment();
@@ -260,19 +488,29 @@ if (timeline && 'IntersectionObserver' in window) {
           const grid = prior.querySelector('.cards');
           if(before) grid.prepend(cards); else grid.append(cards);
           for(const marker of day.querySelectorAll('[data-marker]')) {
-            if(!prior.querySelector('[data-marker="'+marker.dataset.marker+'"]')) prior.querySelector('.rail').append(marker);
+            if(!prior.querySelector('[data-marker="'+marker.dataset.marker+'"]')) prior.querySelector('.day-tags').append(marker);
           }
-        } else insertion.append(day);
+          arrange(prior);
+          changed.push(prior);
+        } else {
+          prepareDay(day);
+          insertion.append(day);
+          changed.push(day);
+        }
       }
       observer.unobserve(link);
       if (before) link.after(insertion); else link.before(insertion);
-      if (next && next.href !== oldHref && count) {
-        link.href = next.href;
+      measureDays(changed);
+      if (nextUrl && nextUrl !== oldHref && count) {
+        link.href = nextUrl;
         observer.observe(link);
       } else link.remove();
-      if (anchor) scrollBy(0, anchor.getBoundingClientRect().top - top);
+      if(alignStart)alignStart();
+      else if(anchor?.hidden)scrollBy(0,anchorDay.getBoundingClientRect().top-dayTop);
+      else if(anchor)scrollBy(0,anchor.getBoundingClientRect().top-top);
     } catch {
       // The ordinary link remains usable after a transient failure.
+      link.classList.add('retry');
       observer.unobserve(link);
     } finally {busy.delete(link);}
   }
@@ -317,7 +555,6 @@ document.addEventListener('click', async e=>{
   if(!button) return;
   const wasOn=button.getAttribute('aria-pressed')==='true';
   button.disabled=true;
-  const label=button.textContent;
   try {
     const res=await fetch(button.dataset.toggle,{
       method:wasOn?'DELETE':'POST',
@@ -331,12 +568,24 @@ document.addEventListener('click', async e=>{
       const pin=button.dataset.toggle.split('/')[3];
       if(!current||current===pin)document.querySelector('button[data-toggle="/api/pins/'+pin+'/favorite"]')?.setAttribute('aria-pressed',String(!wasOn));
     }
-    if(button.dataset.toggle.endsWith('/like')){
+    const metric=button.querySelector('[data-count]');
+    if(metric){
+      const count=Number(metric.dataset.count || metric.textContent || 0);
+      const next=Math.max(0,count+(wasOn?-1:1));
+      metric.dataset.count=String(next);
+      metric.textContent=compactViews.format(next);
+    }else if(button.dataset.toggle.endsWith('/like')){
       const count=button.previousElementSibling;
       const next=Math.max(0,parseInt(count.textContent,10)+(wasOn?-1:1));
       count.textContent=next+' likes';
     }
-  } catch {button.textContent='Please retry';setTimeout(()=>{button.textContent=label},2000);}
+  } catch {
+    const message=document.createElement('span');
+    message.setAttribute('role','alert');
+    message.textContent=cpLabel('Please retry');
+    button.after(message);
+    setTimeout(()=>message.remove(),2000);
+  }
   finally {button.disabled=false;}
 });
 
@@ -455,7 +704,12 @@ if ('IntersectionObserver' in window) {
     const slot = box.dataset.placement, pinId = Number(box.dataset.pin)||undefined;
     const q = new URLSearchParams({slot,placement:1,lang:document.documentElement.lang});
     if (pinId) q.set('pin',pinId);
-    if (slot==='map-strip') q.set('pins',document.getElementById('map')?.dataset.visiblePins || '');
+    const strip=slot==='map-strip';
+    if (strip) {
+      q.set('pins',document.getElementById('map')?.dataset.visiblePins || '');
+      const room=innerWidth-(innerWidth>=1280?524:88);
+      q.set('n',String(Math.max(1,Math.floor((room+8)/232))));
+    }
     if (box.dataset.count) q.set('n',box.dataset.count);
     const previous = seen.get(scope)||[];
     if (previous.length) q.set('not',previous.join(','));
@@ -465,6 +719,8 @@ if ('IntersectionObserver' in window) {
     if (unit) return googleUnit(box,unit);
     seen.set(scope,[...previous,...ads.map(a=>a.key)].slice(-100));
     const group = document.createDocumentFragment();
+    const row=strip?document.createElement('div'):group;
+    if(strip)row.className='map-ads';
     for (const ad of ads) {
       if (!/^https:\/\//i.test(ad.url)) continue;
       const link = document.createElement('a');
@@ -474,25 +730,32 @@ if ('IntersectionObserver' in window) {
         if (!value) return;
         const el = document.createElement(tag); el.textContent=value; link.append(el);
       }
-      line('small',labels?.label || 'Sponsored');
+      if(!strip)line('small',labels?.label || 'Sponsored');
       if (display.image && /^(https:\/\/|\/(?![/\\]))/i.test(display.image)) {
         const img=document.createElement('img');
         img.width=64;img.height=64;img.alt='';img.referrerPolicy='no-referrer';img.src=display.image;
         link.append(img);
       }
+      if(strip)line('small',labels?.label || 'Sponsored');
       line('strong',display.title||ad.title||ad.program);
       if (ad.price!=null && ad.currency==='USD')
         line('b',new Intl.NumberFormat(document.documentElement.lang,{style:'currency',currency:'USD'}).format(ad.price));
-      line('span',display.description||ad.body);
-      line('em',display.cta);
+      if(strip){
+        link.title=display.description||ad.body||display.cta||'';
+        if(ad.price==null||ad.currency!=='USD')line('span',display.cta||link.title);
+      }else{
+        line('span',display.description||ad.body);
+        line('em',display.cta);
+      }
       function report() {
         const body=JSON.stringify({key:ad.key,slot,pinId,page:location.pathname,store});
         fetch('/api/ads/click',{mode:'same-origin',keepalive:true,method:'POST',headers:{'Content-Type':'application/json'},body}).catch(()=>{});
       }
       link.onclick=report;
       link.onauxclick=e=>{if(e.button===1) report();};
-      group.append(link);
+      row.append(link);
     }
+    if(strip && row.childElementCount)group.append(row);
     if(group.childElementCount && labels?.disclosures?.length) {
       const text=document.createElement('small');text.textContent=labels.disclosures.join(' ');group.append(text);
     }
@@ -515,13 +778,14 @@ if ('IntersectionObserver' in window) {
   const strip=document.querySelector('[data-placement="pin-strip"]');
   if(strip) {
     const host=strip.closest('.detail');
-    const side=add(host,'pin-side',strip.dataset.pin);
+    const column=host.querySelector('[data-pin-side]');
+    const side=add(column || host,'pin-side',strip.dataset.pin);
     add(host,'pin-bottom',strip.dataset.pin);
     host.classList.add('ad-detail');
-    side.className='ad-rail';
+    if(!column)side.className='ad-rail';
   }
   const map=document.getElementById('map');
-  if(map){
+  if(map && !new URLSearchParams(location.search).get('show')){
     const strip=add(map.parentElement,'map-strip');
     map.after(strip);
     setInterval(()=>{
@@ -599,7 +863,7 @@ if ('IntersectionObserver' in window) {
   const existing=document.querySelector('main .notices');
   if(existing)count(Number(existing.dataset.unread));
   else setTimeout(update,800);
-  inbox.addEventListener('toggle',()=>{if(inbox.open){if(menu)menu.open=false;update();}});
+  inbox.addEventListener('toggle',()=>{if(inbox.open){if(menu?.open)menu.close();update();}});
   menu?.addEventListener('toggle',()=>{if(menu.open)inbox.open=false;});
   document.addEventListener('visibilitychange',update);
   document.addEventListener('keydown',e=>{

@@ -35,14 +35,19 @@ fn profile_form(profile: &Value, mode: &str) -> String {
     let mut out = format!(
         r#"<form method="post" action="{endpoint}" data-method="{method}" data-request="{mode}">"#
     );
-    for (name, label, kind, complete) in [
+    let mut fields = [
         ("userName", "Username", "text", "username"),
         ("firstName", "First name", "text", "given-name"),
         ("lastName", "Last name", "text", "family-name"),
         ("email", "Email", "email", "email"),
         ("birthday", "Birthday (optional)", "date", "bday"),
         ("phone", "Phone (optional)", "tel", "tel"),
-    ] {
+    ];
+    if signup {
+        // On the original form, email immediately precedes the two passwords.
+        fields[3..].rotate_left(1);
+    }
+    for (name, label, kind, complete) in fields {
         let optional = matches!(name, "birthday" | "phone");
         if !optional && details {
             continue;
@@ -62,15 +67,29 @@ fn profile_form(profile: &Value, mode: &str) -> String {
             "email" => r#"required maxlength="254""#,
             _ => "required",
         };
+        let prefix = if signup && name == "userName" {
+            r#"<span class="handle-prefix" aria-hidden="true">@</span>"#
+        } else {
+            ""
+        };
+        let hint = if signup && optional {
+            let words = locale::label(
+                locale::current().unwrap_or("en"),
+                "You can leave this blank and add it later in your profile.",
+            );
+            format!("<small>{}</small>", esc(words))
+        } else {
+            String::new()
+        };
         let _ = write!(
             out,
-            r#"<label>{label}<input {attr} name="{name}" type="{kind}" autocomplete="{complete}" value="{value}"></label>"#
+            r#"<label>{label}{prefix}<input {attr} name="{name}" type="{kind}" autocomplete="{complete}" value="{value}">{hint}</label>"#
         );
     }
     if signup {
         out.push_str(r#"<label>Password<input type="password" name="password" required minlength="3" maxlength="256" autocomplete="new-password"></label>
             <label>Confirm password<input type="password" name="confirm" required maxlength="256" autocomplete="new-password"></label>
-            <p>Review our <a href="/terms">terms</a> and <a href="/privacy">privacy policy</a>.</p>"#);
+            <p class="auth-terms">Review our <a href="/terms">terms</a> and <a href="/privacy">privacy policy</a>.</p>"#);
     } else if !details {
         let _ = write!(
             out,
@@ -97,8 +116,13 @@ async fn account(
 ) -> Result<Response> {
     let next = signin::destination(&params);
     let viewer = crate::auth::viewer(&app, &headers).await?;
+    let classes = if uri.path() == "/signup" {
+        "account auth-entry auth-signup"
+    } else {
+        "prose account"
+    };
     let mut out = format!(
-        r#"<section class="prose account" data-landing="{}">"#,
+        r#"<section class="{classes}" data-landing="{}">"#,
         esc(&next)
     );
     let title = match uri.path() {
@@ -111,13 +135,20 @@ async fn account(
         if viewer > 0 {
             return Ok(Redirect::temporary("/profile").into_response());
         }
-        let _ = write!(
-            out,
-            r#"<a href="{}">Already registered? Sign in</a>"#,
-            signin::link("/login", &next)
-        );
+        let lang = locale::current().unwrap_or("en");
+        let intro = esc(locale::label(
+            lang,
+            "Choose a handle to create your account.",
+        ));
+        let registered = esc(locale::label(lang, "Already have an account?"));
+        let _ = write!(out, r#"<p class="auth-intro">{intro}</p>"#);
         out.push_str(&profile_form(&Value::Null, "signup"));
         signin::providers(&mut out);
+        let _ = write!(
+            out,
+            r#"<p class="auth-switch">{registered} <a href="{}">Sign in</a></p>"#,
+            signin::link("/login", &next)
+        );
     } else {
         if viewer <= 0 {
             return Ok(Redirect::temporary("/login").into_response());
@@ -305,6 +336,9 @@ mod tests {
         assert!(html.contains("/api/users"));
         assert!(!html.contains("name=\"role\""));
         assert_eq!(html.matches("type=\"password\"").count(), 2);
+        assert!(html.contains(r#"href="/terms""#));
+        assert!(html.contains(r#"href="/privacy""#));
+        assert!(html.find(r#"name="phone""#).unwrap() < html.find(r#"name="email""#).unwrap());
     }
     #[test]
     fn profile_escapes_and_omits_password() {

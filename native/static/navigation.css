@@ -1,0 +1,340 @@
+/* The shell stays 52px tall. Its bottom rule must not change scroll offsets. */
+[data-navbar], .nav-drawer-head {
+  display:flex; align-items:center; gap:12px; height:52px; padding-inline:12px;
+  position:sticky; top:0; z-index:40; color:var(--color-muted);
+}
+[data-navbar] {
+  background:color-mix(in srgb,var(--color-header) 85%,transparent);
+  -webkit-backdrop-filter:blur(12px); backdrop-filter:blur(12px);
+  box-shadow:0 1px 0 var(--color-line);
+}
+[data-navbar] > nav {display:flex; flex-wrap:nowrap; align-items:center; gap:8px}
+.brand {
+  display:flex; align-items:center; flex:none; gap:8px; margin-inline:-8px;
+  padding:4px 8px; border-radius:8px; color:var(--color-ink);
+  font:600 18px/28px var(--font-display); letter-spacing:-.025em;
+}
+.brand b {font-weight:inherit}
+.brand img {filter:drop-shadow(0 2px 6px rgb(244 63 94 / .35))}
+.nav-icon, #inbox summary svg {
+  flex:none; display:block; width:16px; height:16px;
+  stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; fill:none;
+}
+.nav-menu-trigger, .nav-messages, .nav-account, .nav-weather summary, #inbox summary {
+  display:flex; align-items:center; justify-content:center; flex:none; color:var(--color-muted);
+  padding:4px; border-radius:999px; list-style:none;
+}
+.nav-weather summary::-webkit-details-marker {display:none}
+.nav-menu-trigger {width:36px; height:36px; margin-inline-start:-4px; position:relative}
+.nav-menu-trigger .nav-icon {width:24px; height:24px}
+[data-navbar]:has(#inbox summary span:not([hidden])) > .nav-menu-trigger::after {
+  content:""; position:absolute; right:2px; top:2px; width:10px; height:10px; border-radius:50%;
+  background:#ef4444; box-shadow:0 0 0 2px var(--color-header);
+}
+:is(.brand,.nav-menu-trigger,.nav-account,.nav-messages,.nav-row,.nav-weather summary,#inbox summary):is(:hover,:active) {
+  color:var(--color-ink); background:var(--color-raised); text-decoration:none;
+}
+
+/* Search stretches to the view switch. On phones the suggestions use the
+   full bar as a containing block so long results can still be read. */
+[data-search-slot] {flex:1; min-width:0}
+[data-search-slot] form {
+  display:flex; align-items:center; height:36px; border-radius:999px;
+  background:var(--color-field); color:var(--color-subtle);
+  box-shadow:inset 0 0 0 1px var(--color-line); transition:box-shadow .15s;
+}
+[data-search-slot] form:hover {box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--color-subtle) 50%,transparent)}
+[data-search-slot] form:focus-within {box-shadow:inset 0 0 0 2px var(--color-link)}
+[data-search-slot] button {flex:none; padding:8px 0 8px 12px; color:inherit; border-radius:99px}
+[data-search-slot] button:hover {color:var(--color-ink)}
+[data-search-slot] button[data-clear-search] {padding:6px; margin-right:6px}
+[data-clear-search] .nav-icon {width:14px; height:14px}
+#site-search {
+  flex:1; min-width:0; height:36px; border:0; border-radius:999px;
+  padding:0 8px; background:transparent; color:var(--color-ink); font-size:14px; line-height:20px;
+}
+#site-search:focus {outline:none}
+#site-search::placeholder {color:var(--color-subtle); opacity:1}
+#site-search::-webkit-search-cancel-button {display:none}
+#search-suggestions, [data-navbar] .nav-weather-body {
+  position:absolute; z-index:50; top:60px; margin:0; padding:6px;
+  max-height:min(28rem,calc(100dvh - 5rem)); overflow:auto; overscroll-behavior:contain;
+  border:1px solid var(--color-line); border-radius:12px; background:var(--color-panel);
+  box-shadow:0 16px 48px #0005; color:var(--color-ink); font-size:14px; line-height:20px;
+}
+#search-suggestions {inset-inline:12px; list-style:none; scrollbar-width:thin}
+#search-suggestions li {
+  display:flex; align-items:center; gap:12px; padding:10px 12px; cursor:pointer;
+  border-radius:8px; overflow-wrap:anywhere;
+}
+#search-suggestions li:is(:hover,[aria-selected=true]) {background:var(--color-raised)}
+#search-suggestions small {margin-inline-start:auto; font-size:12px; flex:none; color:var(--color-subtle)}
+
+[data-view-switch] {
+  display:grid; grid-auto-flow:column; grid-auto-columns:1fr; padding:2px;
+  border-radius:999px; background:var(--color-field); box-shadow:inset 0 0 0 1px var(--color-line);
+}
+[data-view-switch] a {
+  display:flex; align-items:center; justify-content:center; gap:6px; white-space:nowrap;
+  padding:4px 12px; border-radius:999px; color:var(--color-muted); font-size:14px;
+  line-height:20px; font-weight:500; transition:background-color .2s,color .2s;
+}
+[data-view-switch] a:hover {background:var(--color-raised); color:var(--color-ink); text-decoration:none}
+[data-view-switch] a[aria-current=page] {
+  background:var(--color-raised-2); color:var(--color-ink); box-shadow:0 1px 3px #0002;
+}
+.nav-action {
+  display:inline-flex; justify-content:center; align-items:center; gap:6px;
+  background:var(--color-accent); color:white; border-radius:8px; padding:6px 16px;
+  font-size:14px; font-weight:600; line-height:20px; white-space:nowrap;
+}
+.nav-action:hover {background:var(--color-accent-hover); text-decoration:none}
+[data-navbar] .nav-create {
+  border-radius:999px; padding-inline:10px 14px; font-weight:500;
+  box-shadow:inset 0 0 0 1px #ffffff1a,0 1px 3px #3374d04d;
+}
+.nav-account {gap:8px; padding-inline-end:10px; font-size:14px; font-weight:500; box-shadow:inset 0 0 0 1px var(--color-line)}
+.nav-account > .nav-icon {width:14px; height:14px; color:var(--color-subtle)}
+.nav-account [data-username] {max-width:10rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.nav-avatar {
+  display:grid; flex:none; place-items:center; width:28px; height:28px; overflow:hidden;
+  background:var(--color-raised-2); color:var(--color-ink); border-radius:50%; font:600 12px/1 var(--font-sans);
+}
+.nav-avatar img {width:100%; height:100%; object-fit:cover}
+.nav-messages .nav-icon, #inbox summary svg, [data-navbar] .nav-weather .nav-icon {width:20px; height:20px}
+[data-navbar] .nav-weather summary {padding:4px 6px; border-radius:8px}
+[data-navbar] .nav-weather summary span, #site-menu .nav-weather [data-open-menu] {display:none}
+.nav-weather-body {display:grid; gap:8px; padding:8px 12px}
+.nav-weather-body button {padding:0; text-align:start}
+[data-navbar] .nav-weather-body {inset-inline-end:20px; min-width:15rem; padding:16px}
+
+/* The native modal owns focus, Escape and background interaction. */
+html:has(#site-menu[open]) {overflow:hidden}
+#site-menu {
+  position:fixed; inset:0; inset-inline-end:auto; width:min(26rem,90vw);
+  max-width:none; height:100%; max-height:none; margin:0; border:0;
+  padding:0 0 max(12px,env(safe-area-inset-bottom)); padding-inline-start:env(safe-area-inset-left);
+  overflow-y:auto; overflow-x:hidden; overscroll-behavior:contain; scrollbar-width:thin;
+  background:var(--color-header); color:var(--color-ink); box-shadow:0 16px 48px #0006;
+}
+#site-menu::backdrop {background:rgb(0 0 0 / .6)}
+#site-menu > nav {display:block}
+.nav-drawer-head {z-index:2; background:var(--color-header)}
+.nav-drawer-action {padding:0 16px 16px}
+.nav-drawer-action .nav-action {display:flex; padding-block:10px}
+.nav-group {border-top:1px solid var(--color-line); padding:8px 8px 10px}
+.nav-group h2 {
+  padding:4px 12px; margin:0; font:600 12px/16px var(--font-sans);
+  text-transform:uppercase; letter-spacing:.05em; color:var(--color-subtle);
+}
+.nav-browse [data-view-switch] {margin:0 4px 12px}
+.nav-row, .nav-drawer-weather summary {
+  display:flex; justify-content:start; align-items:center; gap:16px; padding:8px 12px;
+  border-radius:999px; color:var(--color-ink); font-size:17px; line-height:1.5; font-weight:600;
+}
+.nav-row[hidden], .nav-group[hidden], .nav-account[hidden], .nav-messages[hidden] {display:none}
+.nav-row[aria-current=page] {color:var(--color-accent)}
+.nav-row .nav-icon,.nav-drawer-weather .nav-icon {width:24px; height:24px}
+.nav-profile {margin:0 8px 12px}
+.nav-profile .nav-avatar {width:44px; height:44px; font-size:16px}
+[data-watched] span {
+  margin-inline-start:auto; flex:none; width:40px; padding:2px;
+  border-radius:999px; background:var(--color-raised-2);
+}
+[data-watched] span::before {content:""; display:block; width:20px; height:20px; border-radius:50%; background:#fff}
+[data-watched][aria-checked=true] span {background:var(--color-accent)}
+[data-watched][aria-checked=true] span::before {margin-inline-start:auto}
+.nav-preferences {display:flex; flex-wrap:wrap; align-items:center; gap:12px 20px; padding:14px 20px; font-size:14px}
+.nav-preferences select {margin-inline-start:8px; padding:6px; color:var(--color-ink); background:var(--color-field); border-radius:8px}
+.nav-preferences button {padding:0}
+[data-site-footer] {border-top:1px solid var(--color-line); padding:24px 16px; font-size:14px; line-height:20px; color:var(--color-subtle)}
+[data-site-footer] nav {display:flex; flex-wrap:wrap; gap:8px 20px; align-items:center; max-width:80rem; margin-inline:auto}
+[data-site-footer] :is(a,button) {color:inherit; padding:0}
+[data-site-footer] :is(a,button):hover {color:var(--color-ink)}
+body:has(#map-filter) [data-site-footer] {display:none}
+
+@media (min-width:40rem) {
+  [data-navbar] {padding-inline:20px}
+  [data-search-slot] {position:relative}
+  #search-suggestions {inset-inline:0; top:calc(100% + 8px)}
+  [data-site-footer] {padding-inline:24px}
+}
+@media (width < 40rem), (64rem <= width < 80rem) {
+  .brand b {display:none}
+}
+@media (width < 64rem) {
+  [data-navbar] > :is(nav,.nav-messages,.nav-account,#inbox) {display:none}
+  #site-search {font-size:16px}
+  #site-menu {touch-action:pan-y}
+}
+@media (min-width:64rem) {
+  [data-navbar] > .nav-menu-trigger {display:none}
+  #site-menu {
+    inset-block:52px auto; inset-inline:auto 20px; width:17rem; height:auto;
+    max-height:calc(100dvh - 5rem); border:1px solid var(--color-line); border-radius:12px;
+    background:var(--color-panel);
+  }
+  #site-menu::backdrop {background:transparent}
+  .nav-drawer-head,.nav-drawer-action,.nav-browse h2,.nav-browse [data-view-switch] {display:none}
+  .nav-group {padding:6px}
+  .nav-group:has([data-view-switch]:last-child) {display:none}
+  .nav-profile {margin:4px}
+  .nav-profile .nav-avatar {width:32px; height:32px}
+  .nav-row,.nav-drawer-weather summary {font-size:14px; line-height:20px; font-weight:400; gap:10px; border-radius:8px}
+  .nav-row .nav-icon,.nav-drawer-weather .nav-icon {width:16px; height:16px; color:var(--color-subtle)}
+  .nav-preferences {padding:12px 18px}
+}
+@media (prefers-reduced-motion:no-preference) {
+  #site-menu:dir(rtl) {--nav-start:100%}
+  [data-search-slot]:hover [type=submit] svg {transform:rotate(-12deg) scale(1.1)}
+  [data-search-slot] [type=submit] svg {transition:transform .3s ease-out}
+  .brand:hover img {animation:nav-hop .34s ease-out}
+  @keyframes nav-hop {40% {translate:0 -5px}}
+  @media (width < 64rem) {
+    #site-menu[open] {animation:nav-slide .3s ease-out}
+    @keyframes nav-slide {from {translate:var(--nav-start,-100%) 0}}
+  }
+}
+
+/* A filter term reads as a pill until its raw query is being edited. */
+.search-tokens:not([hidden]) {
+  display:flex; align-items:center; gap:6px; min-width:0; max-width:calc(100% - 94px);
+  padding-left:8px; overflow-x:auto; scrollbar-width:none; overscroll-behavior:contain;
+}
+.search-tokens:not([hidden]) + #site-search {color:transparent; cursor:text}
+[data-search-slot] .search-tokens button {
+  display:flex; align-items:center; gap:4px; white-space:nowrap;
+  border-radius:6px; padding:0 2px; font-size:14px; line-height:20px; color:var(--ink);
+}
+.search-tokens [data-pill] {
+  display:inline-flex; align-items:center; flex:none; border-radius:99px; color:var(--link);
+  background:color-mix(in oklab,var(--accent) 15%,transparent);
+  box-shadow:inset 0 0 0 1px color-mix(in oklab,var(--accent) 60%,transparent);
+}
+.search-tokens [data-pill=exclude] {
+  color:var(--color-danger); background:rgb(239 68 68 / .1); box-shadow:inset 0 0 0 1px rgb(239 68 68 / .4);
+}
+[data-search-slot] [data-pill] button {padding:2px 0 2px 8px; color:inherit; font:500 12px/16px var(--font-sans)}
+[data-search-slot] [data-pill] small {color:var(--subtle); font:inherit}
+[data-search-slot] [data-pill] button:last-child {padding:2px; margin-inline:2px; color:var(--subtle); font-size:14px; line-height:12px}
+[data-search-slot] .search-tokens button:hover {background:var(--raised); color:var(--ink)}
+
+[data-search-slot] [data-pill] button[data-drag-term] {cursor:grab; user-select:none; touch-action:pan-y}
+[data-search-slot] .term-drop-mark {
+  position:absolute; z-index:3; pointer-events:none; width:2px; height:28px;
+  border-radius:99px; background:var(--color-link);
+}
+.panel-cloud [data-search-slot] {position:relative; margin:10px 0}
+.panel-cloud [data-search-slot] input {margin:0}
+.panel-cloud [data-search-slot] #search-suggestions {top:42px; inset-inline:0}
+
+/* Search shares the same rail and floating filters as the home timeline. */
+.search-layout {display:flow-root}
+.search-layout > .results-grid {margin-top:24px}
+.search-empty {margin-top:64px; text-align:center; font-size:18px; color:var(--subtle)}
+.search-sort, [data-back-to-timeline] {
+  display:flex; gap:4px; align-items:center; font-size:14px; line-height:20px;
+  background:var(--panel); border:1px solid color-mix(in oklab,var(--color-tint) 7%,transparent);
+  box-shadow:0 25px 50px -12px color-mix(in oklab,var(--color-shade) 50%,transparent);
+}
+.search-sort {order:-1; flex-wrap:nowrap; padding:6px; border-radius:12px}
+.search-sort > span {padding:0 8px; color:var(--subtle)}
+.search-sort a {
+  display:flex; align-items:center; justify-content:center; gap:4px; min-width:0;
+  flex:1; font-weight:500; padding:4px 8px; color:var(--muted); border-radius:8px;
+}
+.search-sort a svg {order:-1; color:var(--link)}
+.search-sort a:last-child svg {color:var(--future)}
+.search-sort a:hover, [data-back-to-timeline]:hover {background:var(--raised); color:var(--ink); text-decoration:none}
+.search-sort a[aria-current=page] {background:var(--accent); color:white}
+.search-sort a[aria-current=page] svg {color:currentColor}
+.search-side .panel-body > a[data-cloud=country] {display:none}
+.search-side:has(.search-sort) .panel-body {max-height:calc(100dvh - 230px)}
+.search-paging {position:relative; justify-content:center; gap:10px}
+.search-paging .pager {margin:16px 0}
+.search-layout:has(#timeline) .search-paging [rel=next] {order:-1}
+[data-back-to-timeline] {
+  position:sticky; z-index:30; top:60px; width:fit-content; padding:6px 12px;
+  margin:8px 0; border-radius:99px; font-weight:500; color:var(--ink);
+}
+[data-back-to-timeline]::before {content:"←"; color:var(--link)}
+[dir=rtl] [data-back-to-timeline]::before {content:"→"}
+[data-back-to-timeline][hidden] {display:none}
+.search-layout:has([data-back-to-timeline]:not([hidden])) .rail {top:76px}
+@media (width >= 80rem) {
+  .search-sort a {flex:1 0 auto}
+  .search-sort:lang(fr) > span, .search-sort:lang(de) > span {display:none}
+}
+@media (width < 80rem) {
+  .search-sort {
+    position:fixed; z-index:30; inset-inline-start:16px; bottom:16px;
+    height:44px; padding:4px; max-width:calc(100% - 32px); border-radius:999px;
+  }
+  .search-sort > span {display:none}
+  .search-sort a {align-self:stretch; flex:auto; gap:6px; padding:0 12px; border-radius:999px; color:var(--ink)}
+}
+@media (width < 64rem) {
+  .search-layout {padding-inline:12px}
+  .search-sort {inset-inline-start:12px; bottom:12px; max-width:calc(100% - 24px)}
+  .search-layout:has(.day.today) .search-sort {max-width:calc(100% - 140px)}
+  .search-layout:has([data-back-to-timeline]:not([hidden])) .rail {top:94px}
+}
+@media (width < 360px) {
+  .search-sort a {padding-inline:8px}
+  .search-sort svg {display:none}
+}
+
+/* An exact account or company search can explain the matches in this column
+   even when all of its pins have been filtered out. */
+.search-context {display:flex; flex-direction:column; gap:8px; min-height:0}
+.search-profile.relation {
+  display:flex; flex-flow:column; align-items:stretch; gap:12px; padding:14px 16px;
+  min-width:0; flex:none; color:var(--muted); font-size:14px; line-height:20px;
+  border-radius:12px; border:1px solid color-mix(in oklab,var(--color-tint) 7%,transparent);
+  background:var(--panel); box-shadow:0 25px 50px -12px color-mix(in oklab,var(--color-shade) 50%,transparent);
+}
+.search-profile.relation a {flex:initial}
+.search-profile h2 {
+  display:flex; position:relative; align-items:center; gap:8px; margin:0; min-width:0;
+  font:600 16px/24px var(--font-sans); color:var(--ink); letter-spacing:normal;
+}
+.search-profile h2 img {flex:none; border-radius:4px; object-fit:contain}
+.search-profile h2 a:first-of-type {min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; color:inherit}
+.search-profile h2 a:first-of-type:hover {color:var(--link)}
+.search-profile .search-wiki, .search-profile details {margin-inline-start:auto}
+.search-profile.relation .search-wiki {
+  display:grid; place-items:center; width:24px; height:24px; flex:none;
+  color:var(--muted); font:16px Georgia,serif; border:1px solid var(--line); border-radius:50%;
+}
+.search-initial {
+  display:grid; place-items:center; flex:none; width:28px; height:28px; border-radius:50%;
+  font-size:14px; color:#fff; background:linear-gradient(135deg,#7dd3fc,#3b82f6,#312e81);
+}
+.search-profile summary {list-style:none; color:var(--subtle); padding:4px; font-size:12px}
+.search-profile summary::-webkit-details-marker {display:none}
+.search-profile details button {position:absolute; z-index:1; top:100%; inset-inline-end:0; color:var(--color-danger)}
+.search-profile blockquote {
+  margin:0; padding-inline-start:12px; white-space:pre-line; font-size:15px;
+  font-style:italic; color:var(--ink); border-inline-start:2px solid color-mix(in srgb,var(--accent) 50%,transparent);
+}
+.search-profile p {margin:-4px 0 0; line-height:1.625}
+.search-profile.relation [role=status] {flex:auto}
+.search-profile [role=status]:empty {display:none}
+.search-social {display:flex; align-items:center; flex-wrap:wrap; gap:8px; font-size:14px}
+.search-profile[data-subject=companies] .search-social {border-top:1px solid var(--line); padding-top:12px}
+.search-social span {margin-inline-end:auto; font-variant-numeric:tabular-nums}
+.search-profile[data-subject=users] .search-social span {flex-basis:100%}
+.search-profile .search-social :is(a,button) {
+  display:inline-flex; align-items:center; justify-content:center; padding:6px 16px;
+  color:var(--ink); border:0; background:var(--raised); border-radius:999px; font-weight:600;
+}
+.search-profile .search-social :is(.nav-action,[data-method=POST]) {color:white; background:var(--accent)}
+.search-profile .search-social :is(a,button):hover {filter:brightness(1.12); text-decoration:none}
+[dir=rtl] .search-social {text-align:start}
+@media (min-width:1280px) {
+  .search-context {overflow:auto; overscroll-behavior:contain; scrollbar-width:thin}
+}
+@media (min-width:1024px) and (max-width:1279px) {
+  .search-side .timeline-controls[open]:has(.search-context) {overflow:auto; max-height:calc(100dvh - 128px)}
+  .search-side .timeline-controls:has(.search-context) .panel-body {max-height:none}
+}

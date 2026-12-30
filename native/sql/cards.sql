@@ -1,6 +1,7 @@
     "per_pin" AS MATERIALIZED (
       SELECT
         "pk"."id",
+        (SELECT "pc"."score" FROM "PinConfidence" AS "pc" WHERE "pc"."pinId" = "pk"."id") AS "confidenceScore",
         (SELECT max("u"."utcCreatedDateTime") FROM "PinUpdate" AS "u" WHERE "u"."pinId" = "pk"."id") AS "utcLastUpdateDateTime",
         (EXISTS (SELECT 1 FROM "ProductBlurb" AS "b" WHERE "b"."pinId" = "pk"."id") OR EXISTS (SELECT 1 FROM "PinTag" AS "t" WHERE "t"."pinId" = "pk"."id" AND "t"."name" = 'Top Restaurants')) AS "curated",
   (SELECT COALESCE(json_agg(json_build_object(
@@ -96,6 +97,7 @@
   "Pin"."Merchant.price",
       "per_pin"."utcLastUpdateDateTime",
       "per_pin"."curated",
+      "per_pin"."confidenceScore",
       "per_pin"."references",
       "per_pin"."impressionCount",
       "per_pin"."companyMarketCap",

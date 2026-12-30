@@ -1,4 +1,5 @@
 SELECT "Pin"."id",
+  (SELECT "pc"."score" FROM "PinConfidence" AS "pc" WHERE "pc"."pinId" = "Pin"."id") AS "confidenceScore",
   "Pin"."parentId",
   "Pin"."title",
   "Pin"."description",

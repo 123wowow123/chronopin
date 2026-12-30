@@ -1,0 +1,121 @@
+/* The calendar column and the highlights panel occupy separate gutters.
+   Every date shares the window's tracks, including dates with only one pin. */
+.layout {
+  --cols:1;
+  padding:0 max(6px,env(safe-area-inset-right)) 96px max(6px,env(safe-area-inset-left));
+  font:16px/1.5 var(--font-sans);
+  color:var(--muted);
+}
+@media(width >= 40rem){.layout{--cols:2}}
+@media(width >= 64rem){.layout{padding-inline:16px}}
+@media(width >= 80rem){.layout{padding-inline-end:288px}}
+@media(width >= 93.75rem){.layout{--cols:3}}
+@media(width >= 129rem){.layout{--cols:4}}
+@media(width >= 154rem){.layout{--cols:5}}
+@media(width >= 178rem){.layout{--cols:6}}
+
+#timeline { position:relative; min-width:0; overflow-anchor:none; display:flow-root }
+#timeline > .pager { font-size:14px }
+#timeline.enhanced > .pager:not(:focus):not(.retry) {
+  display:block; width:1px; height:1px; padding:0; margin:0; overflow:hidden; white-space:nowrap;
+}
+.day { position:relative; margin-top:10px; display:grid; grid-template-columns:170px minmax(0,1fr); align-items:start }
+/* A short final date must still be able to reach the top of the viewport. */
+.day.requested-day:last-of-type { min-height:calc(100dvh - 60px) }
+.day-content { min-width:0; max-width:calc(458px * var(--cols) - 10px) }
+.cards { display:grid; grid-template-columns:repeat(var(--cols), minmax(0,1fr)); gap:10px; align-items:start }
+.cards > [data-start] { min-width:0; overflow-anchor:none }
+.cards > [hidden], .day-more, .cards:has([data-start]) .day-notes { display:none }
+.day-content.has-more .day-more { display:flex; justify-content:center; margin-block:10px }
+.day-more a { border-radius:99px; box-shadow:inset 0 0 0 1px var(--line); padding:4px 12px; font-size:14px; line-height:20px; font-weight:500; color:var(--subtle); font-variant-numeric:tabular-nums }
+.day-more a:hover { background:var(--raised); color:var(--link); text-decoration:none }
+.day-notes { padding-top:28px; grid-column:1/-1; color:var(--subtle) }
+.day-notes p { margin:0 0 8px }
+.day-notes strong { color:var(--muted) }
+
+/* Slots stay in chronological DOM order. A measured row span lets the second
+   card in each stack sit just below the first even with different media. */
+@media(width >= 40rem){
+  .cards.packed { grid-auto-rows:1px; grid-auto-flow:dense; row-gap:0; margin-bottom:-10px }
+  .cards.packed > [data-start] { grid-column:var(--track); grid-row-end:span var(--rows,600) }
+}
+@media(width >= 64rem){
+  #timeline { min-height:calc(100dvh - 148px) }
+  #timeline::before { content:""; position:absolute; inset-block:0 -96px; inset-inline-start:140px; width:1px; background:var(--rail) }
+  #timeline [data-placement="timeline-row"] { margin-inline-start:170px; max-width:calc(458px * var(--cols) - 10px) }
+}
+
+.rail { position:sticky; top:52px; z-index:20; min-width:0; padding:26px 0 8px; align-self:start }
+.day-tags { display:flex; flex-direction:column; gap:6px; width:110px }
+.rail-marker,.today-dot {
+  position:absolute; top:24px; inset-inline-start:124px; display:grid; place-items:center;
+  width:32px; height:32px; padding:0; overflow:hidden; border-radius:50%;
+  border:1px solid color-mix(in oklab,var(--color-tint) 10%,transparent); background:var(--panel);
+  box-shadow:0 0 0 4px var(--page),0 4px 14px 4px color-mix(in oklab,var(--color-shade) 35%,transparent);
+  transition:transform .18s;
+}
+.rail-marker:hover,.rail-marker[aria-expanded=true] { transform:translateY(-1px) scale(1.08); text-decoration:none }
+.rail-marker span { font:16px/1 AstronomicSigns; position:relative }
+.rail-marker svg { position:absolute; inset:0; width:100%; height:100% }
+.moon-tip {
+  display:none; position:absolute; top:65px; inset-inline-start:60px; width:max-content; padding:8px 12px;
+  font-size:12px; line-height:18px; background:var(--panel); color:var(--muted); border:1px solid var(--line);
+  border-radius:8px; box-shadow:0 5px 12px #0004; pointer-events:none; z-index:1;
+}
+.rail-marker:is(:hover,:focus-visible,[aria-expanded=true]) + .moon-tip { display:block }
+.today-dot { top:7px; inset-inline-start:133px; width:14px; height:14px; background:var(--today); box-shadow:0 0 0 4px color-mix(in oklab,var(--today) 22%,var(--page)),0 0 18px 6px color-mix(in oklab,var(--today) 30%,transparent) }
+.rail:has(.today-dot) { padding-top:0 }
+.day-chip {
+  display:block; min-width:0; min-height:28px; position:relative; padding:4px 10px; border-radius:8px; text-align:center;
+  font-size:14px; font-weight:600; line-height:20px; color:var(--muted); font-variant-numeric:tabular-nums;
+  background:var(--panel); box-shadow:inset 0 0 0 1px var(--line); text-wrap:balance;
+}
+.day-chip span { display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden }
+.day-chip.specialty span { -webkit-line-clamp:5 }
+a.day-chip:hover { text-decoration:none; filter:brightness(1.15) }
+.day-chip.date { color:var(--ink); background:var(--raised); box-shadow:inset 0 0 0 1px color-mix(in oklab,var(--color-tint) 6%,transparent) }
+.day-chip.date::after { content:""; position:absolute; top:50%; inset-inline-start:100%; width:14px; height:1px; background:var(--rail) }
+.today .day-chip.date::after { background:color-mix(in oklab,var(--today) 45%,transparent) }
+.today-dot + .day-tags .date::after { width:23px }
+.today-dot + .day-tags .date { text-transform:uppercase; letter-spacing:.05em; font-size:12px }
+.today :is(.rail-marker,.date,.countdown) {
+  color:var(--color-warning-soft); background:color-mix(in oklab,var(--today) 15%,var(--page));
+  border-color:color-mix(in oklab,var(--today) 40%,transparent);
+}
+.today .day-chip:is(.date,.countdown) { box-shadow:inset 0 0 0 1px color-mix(in oklab,var(--today) 30%,transparent) }
+.day-chip.trivia,.day-chip.history,.day-chip.tradition {
+  --hue:var(--color-tag-trivia); color:var(--color-trivia-soft);
+  background:color-mix(in oklab,var(--hue) 10%,transparent); box-shadow:inset 0 0 0 1px color-mix(in oklab,var(--hue) 25%,transparent);
+}
+.day-chip.history { --hue:var(--color-tag-history); color:var(--color-history-soft) }
+.day-chip.holiday { color:var(--color-holiday-ink); background:var(--holiday,var(--color-tag-holiday)); box-shadow:none }
+.day-chip.tradition {
+  --hue:var(--holiday,var(--color-tag-holiday)); color:var(--holiday,var(--color-tradition-soft));
+  background:color-mix(in oklab,var(--hue) 4%,transparent); box-shadow:inset 0 0 0 1px color-mix(in oklab,var(--hue) 15%,transparent);
+}
+.day-chip.tradition.specialty { --hue:var(--color-tag-trivia); color:color-mix(in oklab,var(--color-trivia-soft) 80%,transparent) }
+.hue-0{--holiday:light-dark(#0e7490,#67e8f9)}
+.hue-1{--holiday:light-dark(#a16207,#fde68a)}
+.hue-3{--holiday:light-dark(#047857,#6ee7b7)}
+.hue-4{--holiday:light-dark(#0369a1,#7dd3fc)}
+.hue-5{--holiday:light-dark(#4d7c0f,#bef264)}
+.hue-6{--holiday:light-dark(#c2410c,#fdba74)}
+
+@media(width < 64rem){
+  .day { display:block; margin-top:16px; scroll-margin-top:60px }
+  .rail,.rail:has(.today-dot) { height:48px; padding:8px 0 12px; background:var(--page) }
+  .day-tags { flex-direction:row; width:100%; overflow-x:auto; scrollbar-width:none }
+  .day-chip { flex:none; white-space:nowrap; text-wrap:nowrap }
+  .day-chip span { display:block; text-overflow:ellipsis }
+  .day-chip.date::after,.rail-marker,.today-dot,.moon-tip { display:none }
+  .day-notes { padding-top:0 }
+  .cards > [data-start] { scroll-margin-top:104px }
+}
+@media(width < 40rem){
+  .day-content { max-width:none }
+  .day-chip:is(.history,.tradition,.lunar),.day-chip:is(.trivia,.holiday) ~ .trivia { display:none }
+  .day-tags:has(.holiday) .trivia { display:none }
+  .day-chip:is(.trivia,.holiday) { flex:0 1 auto; min-width:36px; max-width:65vw; padding-inline:7px }
+  .day-chip.holiday ~ .day-chip.holiday { flex-shrink:0; max-width:44vw }
+}
+@media(prefers-reduced-motion:reduce){.rail-marker{transition:none}}
