@@ -10,7 +10,6 @@ const apply = process.argv.includes('--apply');
 const base = 'https://www.chronopin.com';
 const id = 20874;
 const SRC = 'https://civiccommunities.com/portfolio/park-blvd/';
-const SRC2 = SRC;
 const credit = 'Civic Communities, Park Blvd. At-Grade Crossing project page';
 const file = '/private/tmp/claude-501/-Users-ianflynn-chronopin/d37124f9-bfce-4344-885d-7479a77f745b/images/1.png';
 const token = fs.readFileSync('.scrape/admin.token', 'utf8').trim();

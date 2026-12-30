@@ -1,5 +1,6 @@
 'use client';
 
+import Image from 'next/image';
 import { useMemo, useState } from 'react';
 import Link from '@/components/ui/Link';
 import { blobUrl } from '@/lib/appConfig';
@@ -277,7 +278,7 @@ export function ListingsDashboard({ listings, serverNow }: { listings: AdminList
               return (
                 <li key={r.id} className="flex items-start gap-3 px-4 py-3">
                   {photo ? (
-                    <img src={photo} alt="" className="size-14 shrink-0 rounded-lg object-cover" />
+                    <Image src={photo} unoptimized width={56} height={56} alt="" className="size-14 shrink-0 rounded-lg object-cover" />
                   ) : (
                     <span aria-hidden className="size-14 shrink-0 rounded-lg bg-raised" />
                   )}

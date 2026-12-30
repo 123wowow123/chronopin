@@ -91,8 +91,9 @@ export function ConstructionExplorer({ bars, year, now }: { bars: ConstructionBa
 
   const startYear = year - CONSTRUCTION_PAD_YEARS;
   const chartYears = CONSTRUCTION_YEARS + 2 * CONSTRUCTION_PAD_YEARS;
+  const hasRows = rows.length > 0;
   // Open on the chosen window; the padding years either side are a scroll away.
-  useLayoutEffect(() => { if (scroller.current) scroller.current.scrollLeft = CONSTRUCTION_PAD_YEARS * CONSTRUCTION_YEAR_PX; }, [year, rows.length > 0]);
+  useLayoutEffect(() => { if (scroller.current) scroller.current.scrollLeft = CONSTRUCTION_PAD_YEARS * CONSTRUCTION_YEAR_PX; }, [year, hasRows]);
   const from = Date.UTC(startYear, 0, 1);
   const span = Date.UTC(startYear + chartYears, 0, 1) - from;
   const pct = (ms: number) => Math.min(100, Math.max(0, ((ms - from) / span) * 100));
@@ -147,7 +148,7 @@ export function ConstructionExplorer({ bars, year, now }: { bars: ConstructionBa
           })}
         </div>
         <div className="flex items-center gap-3">
-        {rows.length > 0 && <Link href={`/map?q=${encodeURIComponent(`pin:${rows.slice(0, 400).map((r) => r.id).join(',')}`)}&past=all&future=all&fit=results`} className={`${chip(false)} flex items-center gap-1.5 hover:no-underline`}><Icon name="map" className="size-3.5 text-link" />{t('pin.toMap')}</Link>}
+        {hasRows && <Link href={`/map?q=${encodeURIComponent(`pin:${rows.slice(0, 400).map((r) => r.id).join(',')}`)}&past=all&future=all&fit=results`} className={`${chip(false)} flex items-center gap-1.5 hover:no-underline`}><Icon name="map" className="size-3.5 text-link" />{t('pin.toMap')}</Link>}
         {today !== null && <button type="button" className={`${chip(false)} flex items-center gap-1.5`} onClick={goToday}><span className="size-2.5 rounded-sm bg-red-500" />{t('controls.today')}</button>}
         <label className="flex items-center gap-2 text-sm text-muted">
           {t('guides.construction.sortBy')}
@@ -158,7 +159,7 @@ export function ConstructionExplorer({ bars, year, now }: { bars: ConstructionBa
         </div>
       </div>
 
-      {rows.length ? (
+      {hasRows ? (
         <div ref={scroller} className="overflow-x-auto rounded-xl border border-line bg-panel">
           <div style={{ minWidth: `calc(24rem + ${chartYears * CONSTRUCTION_YEAR_PX}px)` }}>
             <div className="flex h-8 border-b border-line text-xs text-muted">

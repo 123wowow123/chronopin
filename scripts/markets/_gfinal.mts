@@ -19,7 +19,6 @@ for (const pinId of peoplePins) {
 }
 // logos from Wikipedia svg files (only where the lead image is a logo/symbol file)
 const okFile = /logo|symbol|flag/i;
-const extraPins: Record<string, number[]> = { ChatGPT: [1989, 1990], Citigroup: [20116] };
 for (const [pidS, p] of Object.entries<any>(g3.plan)) {
   const pinId = Number(pidS);
   if (![1977, 1979, 20769, 2357, 21237, 20116, 1989].includes(pinId)) continue;

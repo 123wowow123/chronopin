@@ -836,13 +836,8 @@ function TagCloudView({
   const [filter, setFilter] = useState('');
   const [hot, setHot] = useState<TagGroup | null>(null);
   // The map view: places, countries or cities, in a cloud shaped like the world.
-  const [mapView, setMapViewState] = useState(() => rememberedPlaces);
+  const [mapView] = useState(() => rememberedPlaces);
   const [cities, setCitiesState] = useState(() => rememberedCities);
-  const setMapView = (next: boolean) => {
-    rememberedPlaces = next;
-    setHot(null);
-    setMapViewState(next);
-  };
   const setCities = (next: boolean) => {
     rememberedCities = next;
     setHot(null);

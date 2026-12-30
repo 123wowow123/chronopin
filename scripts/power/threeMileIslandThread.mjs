@@ -76,7 +76,8 @@ for(const base of ['http://127.0.0.1:3000','https://www.chronopin.com']) {
     event.constructionStatus={opening:'Completed',unit2:'Completed',return:'Completed',agreement:'Proposed',progress:'In Progress'}[event.key];
     const selected=event.key==='progress'?media.training:media.site;
     const photo=`<p>Photo: ${selected.authorName}. ${event.key==='progress'?'Operator training, from the official February 2025 photo library; illustrative of restart preparation.':'Undated aerial site photograph via DOE, used as location context; not a photograph of this dated event.'} <a href="${selected.authorUrl}">Source and credit</a>.</p>`;
-    const body={userName:'@EnergyDesk',parentId,title:event.title,description:event.description,sourceUrl:sources[event.source][0],longFormSummary:event.body+photo,address:'Three Mile Island, 2625 River Road, Londonderry Township, Pennsylvania, United States',latitude:40.1533018,longitude:-76.7244372,utcStartDateTime:event.date+'T00:00:00.000Z',allDay:true,allDayStated:false,dateConfidence:event.estimated?'estimated':'confirmed',dateConfidenceReasoning:event.estimated?'Only the month is verified. Day 1 is a timeline anchor, not a confirmed day.':'The cited source explicitly dates this event; the pin records the stated calendar day.',price:event.price??null,priceCurrency:event.price?'USD':null,categories:['Energy'],tags:['Three Mile Island','Nuclear Energy',...(event.constructionStatus?[event.constructionStatus]:[])],references:event.refs,media:[selected],sourceWikis:[...new Set([event.source,...event.refs.map(r=>Object.keys(sources).find(k=>sources[k][0]===r.url))])].filter(Boolean).map(wiki)};
+    const body={parentId,title:event.title,description:event.description,sourceUrl:sources[event.source][0],longFormSummary:event.body+photo,address:'Three Mile Island, 2625 River Road, Londonderry Township, Pennsylvania, United States',latitude:40.1533018,longitude:-76.7244372,utcStartDateTime:event.date+'T00:00:00.000Z',allDay:true,allDayStated:false,dateConfidence:event.estimated?'estimated':'confirmed',dateConfidenceReasoning:event.estimated?'Only the month is verified. Day 1 is a timeline anchor, not a confirmed day.':'The cited source explicitly dates this event; the pin records the stated calendar day.',price:event.price??null,priceCurrency:event.price?'USD':null,categories:['Energy'],tags:['Three Mile Island','Nuclear Energy',...(event.constructionStatus?[event.constructionStatus]:[])],references:event.refs,media:[selected]};
+    const sourceWikis=[...new Set([event.source,...event.refs.map(r=>Object.keys(sources).find(k=>sources[k][0]===r.url))])].filter(Boolean).map(wiki);
     const existing=(await call(base,token,'GET',`/api/admin/db/Pin?sourceUrl=${encodeURIComponent(body.sourceUrl)}&userId=408&utcDeletedDateTime.null=true&limit=10`)).rows;
     let id;
     if(existing.length) {
@@ -84,11 +85,10 @@ for(const base of ['http://127.0.0.1:3000','https://www.chronopin.com']) {
       id=existing[0].id;
       const p=await call(base,token,'GET',`/api/pins/${id}`);
       if(p.media.some(m=>m.originalUrl.includes('127.0.0.1:10000'))) {
-        const {sourceWikis,userName,...edit}=body;
-        await call(base,token,'PUT',`/api/pins/${id}?lightweight=1`,{...p,...edit});
+        await call(base,token,'PUT',`/api/pins/${id}?lightweight=1`,{...p,...body});
       }
     } else {
-      const posted=await call(base,token,'POST','/api/admin/pins',{pins:[body]});
+      const posted=await call(base,token,'POST','/api/admin/pins',{pins:[{userName:'@EnergyDesk',...body,sourceWikis}]});
       const result=posted.results[0]; if(!result.id)throw new Error(JSON.stringify(result));id=result.id;
       if(result.wikis?.some(w=>w.status==='error'))throw new Error(JSON.stringify(result.wikis));
     }

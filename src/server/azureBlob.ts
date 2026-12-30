@@ -1,6 +1,5 @@
 import { DeleteObjectCommand, HeadObjectCommand, ListObjectsV2Command, PutObjectCommand, S3Client } from '@aws-sdk/client-s3';
 import { BlobServiceClient, type ContainerClient } from '@azure/storage-blob';
-import { thumbUrlPrefix } from '@/lib/appConfig';
 import config from './config';
 import log from './util/log';
 

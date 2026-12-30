@@ -12,7 +12,8 @@ const call = async (method, path, body) => {
   const r = await fetch(base + path, { method, headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` }, ...(body ? { body: JSON.stringify(body) } : {}), redirect: 'error' });
   const t = await r.text(); if (!r.ok) throw Error(`${method} ${path}: ${r.status} ${t.slice(0, 300)}`); return t ? JSON.parse(t) : null;
 };
-const strip = (p) => { const { latitude, longitude, utcUpdatedDateTime, viewCount, likeCount, favoriteCount, ...rest } = p; return JSON.stringify(rest, Object.keys(rest).sort()); };
+const ignoredFields = new Set(['latitude', 'longitude', 'utcUpdatedDateTime', 'viewCount', 'likeCount', 'favoriteCount']);
+const strip = (pin) => JSON.stringify(pin, Object.keys(pin).filter((key) => !ignoredFields.has(key)).sort());
 for (const [k, id] of Object.entries(ids)) {
   const [lat, lon] = NID[k];
   const before = await call('GET', `/api/pins/${id}`);

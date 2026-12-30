@@ -4,7 +4,7 @@ import * as db from '../db';
 
 describe('findThreadCandidates', () => {
   it('finds earlier candidate pins for recurring subjects', async () => {
-    vi.spyOn(db, 'query').mockImplementation(async (sql: string, params?: unknown[]) => {
+    vi.spyOn(db, 'query').mockImplementation(async (sql: string) => {
       if (typeof sql === 'string' && sql.includes('ILIKE')) {
         return [
           {
@@ -31,7 +31,7 @@ describe('findThreadCandidates', () => {
   });
 
   it('excludes self and future pins from candidates', async () => {
-    vi.spyOn(db, 'query').mockImplementation(async (sql: string, params?: unknown[]) => {
+    vi.spyOn(db, 'query').mockImplementation(async (sql: string) => {
       // Return pins including one that is the pin itself
       if (typeof sql === 'string' && sql.includes('ILIKE')) {
         return [
@@ -63,7 +63,7 @@ describe('findThreadCandidates', () => {
   });
 
   it('excludes confirmed duplicate pins from candidates', async () => {
-    vi.spyOn(db, 'query').mockImplementation(async (sql: string, params?: unknown[]) => {
+    vi.spyOn(db, 'query').mockImplementation(async (sql: string) => {
       if (typeof sql === 'string' && sql.includes('pinDuplicateGroup')) {
         return [{ group: [5023, 4810] }] as any;
       }

@@ -1,6 +1,6 @@
 import fs from 'fs';
 import path from 'path';
-import { WAVE_2_CANDIDATES, Candidate } from './wave2Candidates';
+import { WAVE_2_CANDIDATES } from './wave2Candidates';
 
 const existingPreviews: Record<string, string> = JSON.parse(
   fs.readFileSync(path.resolve(process.cwd(), 'scripts/music/musicAudioPreviews.json'), 'utf8'),

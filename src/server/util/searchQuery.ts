@@ -393,9 +393,6 @@ export function joinSearchQuery(parts: QueryPart[]): string {
     .trim();
 }
 
-// A standalone OR between two groups of terms, as a word of its own.
-const OR_WORD = /(?<=^|\s)OR(?=\s|$)/;
-
 // A standalone AND or OR between terms, as a word of its own. AND is optional
 // (tags side by side already all apply); OR starts a new group.
 const OPERATOR_WORD = /(?<=^|\s)(OR|AND)(?=\s|$)/;

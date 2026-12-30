@@ -14,7 +14,6 @@ import path from 'path';
 import { parseArgs } from 'util';
 import * as db from '@/server/db';
 import { sourceKind } from '@/lib/sourceKind';
-import Source, { PinSource } from '@/server/model/source';
 import { applyPrebuiltWikis, MAX_PREBUILT_WIKIS, type PrebuiltWiki } from '@/server/services/prebuiltWikis';
 
 const { values: flags } = parseArgs({
@@ -76,7 +75,6 @@ function synthesizeWikiForSource(
   }
 
   const primaryPin = citations[0]?.pin;
-  const pinTitle = primaryPin?.title ?? 'Data Center Infrastructure';
   const stateMatch = url.match(/usa\/([a-z-]+)/);
   const state = stateMatch ? stateMatch[1].replace(/-/g, ' ') : '';
 

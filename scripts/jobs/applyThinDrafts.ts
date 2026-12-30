@@ -37,7 +37,7 @@ for (const d of items.filter((x) => want.has(x.id))) {
   const patch: Record<string, unknown> = { longFormSummary: summary };
   if (d.description) patch.description = d.description;
   if (adds.length) patch.addReferences = adds;
-  const saved: any = await updatePin(d.id, patch);
+  await updatePin(d.id, patch);
   const after = await getPin(d.id) as any;
   console.log('  saved', d.id, strip(after.longFormSummary ?? '').length, 'chars', (after.references ?? []).length, 'refs');
 }

@@ -32,7 +32,7 @@ window.getPh = async (slug, from = 0) => {
   let fails = 0;
   for (let s = from; s <= 1500; s += 30) { // every page: some trucks have 1,000+ photos
     if (window.PR2.stop) break;
-    let r; try { r = await fetch('/biz_photos/' + slug + '?tab=food&start=' + s); } catch (e) { r = { status: 599 }; }
+    let r; try { r = await fetch('/biz_photos/' + slug + '?tab=food&start=' + s); } catch { r = { status: 599 }; }
     if (r.status >= 500 && ++fails <= 2) { await window.sl(45000); s -= 30; continue; } // gateway timeout: retry the same page
     if (r.status !== 200) { window.PR2.stop = true; window.PR2.err = slug + ' ' + r.status; break; } // bot check: ask the user to clear it
     fails = 0;

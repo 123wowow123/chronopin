@@ -8,7 +8,6 @@
 import '../env';
 import * as db from '@/server/db';
 import Person from '@/server/model/person';
-import { topicSlug } from '@/lib/topics';
 
 const NAMES = [
   'MrBeast', 'PewDiePie', 'Markiplier', 'Kai Cenat', 'IShowSpeed', 'Ninja', 'Pokimane', 'xQc', 'Ludwig Ahgren',

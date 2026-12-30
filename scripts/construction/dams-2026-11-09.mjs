@@ -266,7 +266,7 @@ const DAMS = [
   },
 ];
 
-const summaryHtml = (d, quotes) => d.sections.map(([h, bullets]) => `<h3>${esc(h)}</h3><ul>${bullets.map(([txt, key], i) => `<li>${esc(txt)}<cite data-ref="${U[key]}"></cite></li>`).join('')}</ul>`).join('');
+const summaryHtml = (d) => d.sections.map(([h, bullets]) => `<h3>${esc(h)}</h3><ul>${bullets.map(([txt, key]) => `<li>${esc(txt)}<cite data-ref="${U[key]}"></cite></li>`).join('')}</ul>`).join('');
 const log = (...a) => console.log(...a);
 
 const ids = {};
@@ -275,7 +275,11 @@ for (const d of DAMS) {
   // 1. verify every quote
   const checked = [];
   for (const [, bullets] of d.sections) for (const [, key, quote] of bullets) checked.push(await Q(key, quote));
-  const references = d.refs.map((k) => ({ url: U[k], title: T[k], confidence: 90, publishedDate: D[k], reasoning: checked.find((c) => c.key === k)?.quote?.slice(0, 280) ?? null })).map((r) => (r.publishedDate ? r : (({ publishedDate, ...x }) => x)(r)));
+  const references = d.refs.map((k) => ({
+    url: U[k], title: T[k], confidence: 90,
+    ...(D[k] ? { publishedDate: D[k] } : {}),
+    reasoning: checked.find((c) => c.key === k)?.quote?.slice(0, 280) ?? null,
+  }));
   for (const [key, quote] of d.figs ?? []) checked.push(await Q(key, quote));
   log(`ok  ${d.id}: ${checked.length} quotes verified`);
   if (!apply) continue;

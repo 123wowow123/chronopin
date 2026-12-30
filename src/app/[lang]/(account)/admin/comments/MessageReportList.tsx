@@ -1,5 +1,6 @@
 'use client';
 
+import Image from 'next/image';
 import Anchor from '@/components/ui/Anchor';
 import { useState } from 'react';
 import { blobUrl } from '@/lib/appConfig';
@@ -62,11 +63,14 @@ export function MessageReportList({ initialReports }: { initialReports: Reported
           </div>
           {report.images?.length ? (
             <div className="flex flex-wrap gap-2">
-              {report.images.map((name) => (
-                <Anchor key={name} href={blobUrl(name)} target="_blank" rel="noopener noreferrer">
-                  <img src={blobUrl(name)} alt="" className="size-24 rounded-lg object-cover" />
-                </Anchor>
-              ))}
+              {report.images.map((name, index) => {
+                const src = blobUrl(name);
+                return src ? (
+                  <Anchor key={name} href={src} target="_blank" rel="noopener noreferrer">
+                    <Image src={src} unoptimized width={96} height={96} alt={`Open reported photo ${index + 1}`} className="size-24 rounded-lg object-cover" />
+                  </Anchor>
+                ) : null;
+              })}
             </div>
           ) : null}
           {report.body ? <p className="break-words whitespace-pre-wrap text-ink">{report.body}</p> : null}

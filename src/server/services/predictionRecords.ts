@@ -191,8 +191,10 @@ export async function backfillHistoricalRecords({ apply = true, limit = 1000 } =
         if (existing) continue;
         const rec = await historicalRecord(ref);
         if (rec === 'open') tally.open++;
-        else if (rec === 'noHistory') (tally.markets++, tally.noHistory++);
-        else if (rec) {
+        else if (rec === 'noHistory') {
+          tally.markets++;
+          tally.noHistory++;
+        } else if (rec) {
           tally.markets++;
           if (apply) {
             await db.query(

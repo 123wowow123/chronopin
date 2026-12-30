@@ -1,5 +1,6 @@
 'use client';
 
+import Image from 'next/image';
 import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Icon } from '@/components/ui/Icon';
@@ -166,9 +167,10 @@ function ForwardDialog({ body, images, onClose }: { body: string; images: string
         <div className="mx-4 mt-3 mb-2 rounded-xl bg-raised px-3 py-2">
           {images.length ? (
             <div className={`flex gap-1.5 ${body ? 'mb-1.5' : ''}`}>
-              {images.slice(0, 5).map((name) => (
-                <img key={name} src={blobUrl(name)} alt="" className="size-12 rounded-lg object-cover" />
-              ))}
+              {images.slice(0, 5).map((name) => {
+                const src = blobUrl(name);
+                return src ? <Image key={name} src={src} unoptimized width={48} height={48} alt="" className="size-12 rounded-lg object-cover" /> : null;
+              })}
               {images.length > 5 ? <span className="self-center text-sm text-muted">+{images.length - 5}</span> : null}
             </div>
           ) : null}

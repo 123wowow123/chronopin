@@ -1,5 +1,6 @@
 'use client';
 
+import Image from 'next/image';
 import Anchor from '@/components/ui/Anchor';
 import { Fragment, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
@@ -48,24 +49,27 @@ const PHOTO_MAX_BYTES = 15 * 1024 * 1024;
 const sameImages = (a: string[], b: string[]) => a.length === b.length && a.every((name, i) => name === b[i]);
 
 // A message's photos, above its text: one at a natural size, several as a
-// grid of squares. A press shows one full size.
+// grid of squares. A press shows one full size. We only store blob names,
+// so use CSS auto sizing for natural dimensions once the photo loads.
 function Photos({ images, onOpen }: { images: string[]; onOpen: (src: string) => void }) {
   const t = useT();
   if (images.length === 1) {
-    const src = blobUrl(images[0])!;
+    const src = blobUrl(images[0]);
+    if (!src) return null;
     return (
       <button type="button" onClick={() => onOpen(src)} aria-label={t('dm.viewPhoto')} className="block overflow-hidden rounded-[18px] bg-raised">
-        <img src={src} alt="" className="max-h-72 max-w-full object-contain" />
+        <Image src={src} unoptimized width={0} height={0} loading="eager" alt="" className="h-auto w-auto max-h-72 max-w-full object-contain" />
       </button>
     );
   }
   return (
     <div className={`grid gap-0.5 overflow-hidden rounded-[18px] ${images.length === 2 || images.length === 4 ? 'grid-cols-2' : 'grid-cols-3'}`}>
       {images.map((name) => {
-        const src = blobUrl(name)!;
+        const src = blobUrl(name);
+        if (!src) return null;
         return (
           <button key={name} type="button" onClick={() => onOpen(src)} aria-label={t('dm.viewPhoto')} className="block size-24 bg-raised sm:size-28">
-            <img src={src} alt="" className="size-full object-cover" />
+            <Image src={src} unoptimized width={112} height={112} alt="" className="size-full object-cover" />
           </button>
         );
       })}
@@ -88,7 +92,7 @@ function PhotoViewer({ src, onClose }: { src: string; onClose: () => void }) {
       <button type="button" aria-label={t('common.close')} className="absolute top-3 end-3 flex size-10 items-center justify-center rounded-full text-white hover:bg-white/10">
         <Icon name="close" className="size-6" />
       </button>
-      <img src={src} alt="" className="max-h-full max-w-full object-contain" />
+      <Image src={src} unoptimized width={0} height={0} loading="eager" alt="" className="h-auto w-auto max-h-full max-w-full object-contain" />
     </div>,
     document.body,
   );
@@ -648,7 +652,7 @@ export function ChatThread({ userId, active, onMeta, className = '' }: { userId:
             <div className="flex gap-2 overflow-x-auto px-2 pt-1.5 pb-2">
               {photos.map((p) => (
                 <div key={p.key} className="relative size-16 shrink-0">
-                  <img src={p.preview} alt="" className={`size-full rounded-xl object-cover ${p.name ? '' : 'opacity-50'}`} />
+                  <Image src={p.preview} unoptimized width={64} height={64} loading="eager" alt="" className={`size-full rounded-xl object-cover ${p.name ? '' : 'opacity-50'}`} />
                   {p.name ? null : (
                     <span className="absolute inset-0 flex items-center justify-center">
                       <span className="size-5 animate-spin rounded-full border-2 border-white border-t-transparent" />

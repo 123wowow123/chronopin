@@ -2,7 +2,6 @@ import type { NextRequest } from 'next/server';
 import { getUser } from '@/server/auth';
 import { json, route } from '@/server/http';
 import PremiumSubscription from '@/server/model/premiumSubscription';
-import TraderPosition from '@/server/model/traderPosition';
 import { recentPositions } from '@/server/services/traders';
 
 // Today's and yesterday's trader moves for the notification panel's Premium section.

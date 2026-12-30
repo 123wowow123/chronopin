@@ -15,10 +15,9 @@
 
 import '../env';
 import fs from 'node:fs';
-import path from 'node:path';
 import { parseArgs } from 'node:util';
 import * as db from '@/server/db';
-import { estimateWaterGallonsPerDayFromMw, normalizeCooling, normalizePowerSource, type WaterBasis } from '@/lib/datacenter';
+import { estimateWaterGallonsPerDayFromMw, normalizePowerSource } from '@/lib/datacenter';
 import { saveDatacenter } from '@/server/model/pinDatacenter';
 
 const { values: flags } = parseArgs({
@@ -41,14 +40,6 @@ function haversineKm(lat1: number, lon1: number, lat2: number, lon2: number): nu
     Math.sin(dLat / 2) ** 2 +
     Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) ** 2;
   return 2 * R * Math.asin(Math.sqrt(a));
-}
-
-function escapeHtml(text: string): string {
-  return text
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;');
 }
 
 function slugify(s: string): string {
@@ -472,7 +463,6 @@ async function main() {
     if (!gf.lat || !gf.lng) continue;
     const name = gf.project_name || gf.company || `${gf.county} Data Center`;
     const state = gf.state || 'USA';
-    const slug = slugify(name);
     const sourceUrl = gf.sourceUrl || `https://datacentertracker.org/fights#${slugify(gf.id)}`;
 
     // Check if pin exists within 6 km

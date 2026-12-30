@@ -77,7 +77,7 @@ import { PinCandidates } from '@/components/pin/PinCandidates';
 import { PinCompetitors } from '@/components/pin/PinCompetitors';
 import { PinTags } from '@/components/pin/PinTags';
 import { PinAlternateNames } from '@/components/pin/PinAlternateNames';
-import { branchesUnder, threadNumbers } from '@/lib/thread';
+import { threadNumbers } from '@/lib/thread';
 import { PinUpdates } from '@/components/pin/PinUpdates';
 import { PinRatings, RatingSummary } from '@/components/pin/PinRatings';
 import { hasPlace } from '@/lib/places';
@@ -398,9 +398,7 @@ async function PinContent({ params, searchParams }: Pick<Props, 'params' | 'sear
 
           {/* Beside the pin on wide screens, under its map, game facts, taste
               profile and car performance rubric; after them on phones. */}
-          <Suspense fallback={<PinTags tags={displayPin.tags} categories={pin.categories?.slice(1)} className={tagsClass} />}>
-            <ThreadAwareTags pin={displayPin} className={tagsClass} />
-          </Suspense>
+          <PinDisplayTags pin={displayPin} className={tagsClass} />
 
           <PinAlternateNames names={alternateNames} className="mt-4" />
 
@@ -507,6 +505,7 @@ async function PinBody({
   restaurantData: RestaurantPinData;
 }) {
   const hasCoordinates = pin.latitude != null && pin.longitude != null;
+  const dcSourceUrl = datacenter?.sourceUrl || power?.sourceUrl || energy?.sourceUrl;
   // A datacenter figure searches for the pins at least that size (mw:>=100).
   const dcPills = datacenter ? datacenterSearchPills(datacenter, power, energy) : null;
   const dcLink = (key: keyof NonNullable<typeof dcPills>, children: React.ReactNode, tone = 'text-inherit') => {
@@ -958,9 +957,9 @@ async function PinBody({
                 Datacenter &amp; Infrastructure Telemetry
               </h2>
             </div>
-            {(datacenter.sourceUrl || power?.sourceUrl || energy?.sourceUrl) ? (
+            {dcSourceUrl ? (
               <a
-                href={(datacenter.sourceUrl || power?.sourceUrl || energy?.sourceUrl)!}
+                href={dcSourceUrl}
                 rel="noopener nofollow"
                 target="_blank"
                 className="inline-flex items-center gap-1 rounded-full bg-raised px-2.5 py-0.5 text-xs font-medium text-link ring-1 ring-line ring-inset transition-colors hover:bg-raised-2 hover:no-underline"
@@ -1195,11 +1194,7 @@ async function PinBody({
   );
 }
 
-// The pin's tags, the thread tag's icon forked when the thread branches under
-// the pin. Only a pin in a thread reads the thread, and that read is cached.
-async function ThreadAwareTags({ pin, className }: { pin: PinJson; className?: string }) {
-  const inThread = !!pin.parentId || !!pin.rootThread;
-  const branching = inThread ? branchesUnder(await threadPins(pin.id, (await getT()).locale), pin.id) : false;
+function PinDisplayTags({ pin, className }: { pin: PinJson; className?: string }) {
   const isPredicted = isPredictedPin(pin);
   const baseTags = (pin.tags ?? []).map((t) =>
     t.name.toLowerCase() === PREDICTED_TAG.toLowerCase() ? { ...t, kind: 'reserved' as const } : t,
@@ -1208,7 +1203,7 @@ async function ThreadAwareTags({ pin, className }: { pin: PinJson; className?: s
     isPredicted && !baseTags.some((t) => t.name.toLowerCase() === PREDICTED_TAG.toLowerCase())
       ? [{ name: PREDICTED_TAG, kind: 'reserved' as const, source: 'auto' as const }, ...baseTags]
       : baseTags;
-  return <PinTags tags={tags} categories={pin.categories?.slice(1)} branching={branching} className={className} />;
+  return <PinTags tags={tags} categories={pin.categories?.slice(1)} className={className} />;
 }
 
 // The thread pane's nesting: pixels a branch steps in, and how many steps show.

@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { JsonLd } from '@/components/JsonLd';
 import Link from '@/components/ui/Link';
 import { CardLike } from '@/components/pin/CardLike';
@@ -88,8 +88,10 @@ export function ActivitiesView({
   const t = useT();
   const locale = useLocale();
   const intl = useIntlLocale();
-  const ga = (key: string, values?: Record<string, string | number>) => t(`guides.activities.${key}` as MessageKey, values);
-  const categoryLabel = (id: ActivityCategoryId) => ga(id);
+  const ga = useCallback(
+    (key: string, values?: Record<string, string | number>) => t(`guides.activities.${key}` as MessageKey, values),
+    [t],
+  );
   const seasonLabel = (season: Season) => ga(season);
   const tripLabel = (id: ActivityTripTab) => ga(id === 'day-trips' ? 'dayTrips' : 'twoDayTrips');
   const miles = (km: number) => formatDistance(km, true, locale);
@@ -146,10 +148,10 @@ export function ActivitiesView({
   const searched = useMemo(() => {
     const words = search.trim().toLowerCase().split(/\s+/).filter(Boolean);
     return scoped.filter(({ activity: a }) => {
-      const text = [a.name, a.venue, a.neighborhood, a.description, activityCity(a.citySlug)?.name, categoryLabel(a.category)].join(' ').toLowerCase();
+      const text = [a.name, a.venue, a.neighborhood, a.description, activityCity(a.citySlug)?.name, ga(a.category)].join(' ').toLowerCase();
       return words.every((word) => text.includes(word));
     });
-  }, [scoped, search]);
+  }, [scoped, search, ga]);
 
   const todayIn = (pin: ActivityPin) => localDay(now, activityCity(pin.activity.citySlug)?.timeZone ?? 'America/New_York');
   const today = useMemo(() => localDay(now, city?.timeZone ?? 'America/New_York'), [now, city]);
@@ -333,7 +335,7 @@ export function ActivitiesView({
                     effectiveCategory === id ? 'bg-[var(--green)] text-[var(--paper)]' : 'border border-[var(--rule)] bg-[var(--paper)] text-[var(--text)] hover:border-[var(--green)]'
                   }`}
                 >
-                  {id === 'all' ? ga('allTypes') : categoryLabel(id)}
+                  {id === 'all' ? ga('allTypes') : ga(id)}
                 </button>
               ))}
             </div>
@@ -361,7 +363,7 @@ export function ActivitiesView({
                       <p className={styles.cardMeta}>
                         <span>{aCity?.name ?? a.citySlug}</span>
                         <span>· {a.neighborhood}</span>
-                        <span>· {categoryLabel(a.category)}</span>
+                        <span>· {ga(a.category)}</span>
                         {city && <span>· {ga('fromCity', { miles: miles(distanceKm(city, a)), km: kms(distanceKm(city, a)), city: city.name })}</span>}
                       </p>
                       <h3 dir={pinTextDir(pin)}>

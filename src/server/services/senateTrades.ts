@@ -115,7 +115,9 @@ export async function fetchSenateFilings(days: number, { skip }: { skip?: (filin
 // Filings from a browser export (the eFD search page run in a person's own Chrome, which the
 // site allows while it refuses this server): a JSON array of { first, last, filed, href, html },
 // html being the report page's <tbody>. Same shape and parser as the live reader.
-export function senateFilingsFromExport(json: string, { skip }: { skip?: (filingId: string) => Promise<boolean> | boolean } = {}): SenateFiling[] {
+// Accept the live reader's options for compatibility. The importer checks
+// stored filings after this synchronous parse, since skip can be asynchronous.
+export function senateFilingsFromExport(json: string, _options: { skip?: (filingId: string) => Promise<boolean> | boolean } = {}): SenateFiling[] {
   const out: SenateFiling[] = [];
   for (const e of JSON.parse(json) as { first: string; last: string; filed: string; href: string; html: string }[]) {
     if (!e.href?.includes('/view/ptr/') || !e.html) continue;

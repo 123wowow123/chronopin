@@ -1,6 +1,6 @@
 import '../env';
 import * as db from '@/server/db';
-import { SEED_MUSIC_RANKINGS, type MusicRankingEntry } from '@/lib/music';
+import { SEED_MUSIC_RANKINGS } from '@/lib/music';
 
 const escapeHtml = (value: string) =>
   value.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);

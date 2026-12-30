@@ -1,5 +1,5 @@
 import { describe, expect, it, vi, beforeEach } from 'vitest';
-import { rethreadDuplicateGroup, rethreadAllDuplicateGroups } from './duplicateThread';
+import { rethreadDuplicateGroup } from './duplicateThread';
 import * as db from '../db';
 import PinDuplicate from '../model/pinDuplicate';
 import * as prequel from '../scrape/prequel';
@@ -19,7 +19,7 @@ describe('duplicateThread', () => {
     vi.spyOn(PinDuplicate, 'group').mockResolvedValue([4810, 5023]);
 
     const setParentSpy = vi.spyOn(prequel, 'setParent').mockResolvedValue(undefined as any);
-    const querySpy = vi.spyOn(db, 'query').mockImplementation(async (sql: string, params?: any[]) => {
+    const querySpy = vi.spyOn(db, 'query').mockImplementation(async (sql: string) => {
       if (sql.includes('SELECT p."id", p."parentId"')) {
         return [
           {
@@ -71,7 +71,7 @@ describe('duplicateThread', () => {
   it('clears parent when pin in duplicate group pointed to its own duplicate', async () => {
     vi.spyOn(PinDuplicate, 'group').mockResolvedValue([100, 200]);
 
-    const querySpy = vi.spyOn(db, 'query').mockImplementation(async (sql: string, params?: any[]) => {
+    const querySpy = vi.spyOn(db, 'query').mockImplementation(async (sql: string) => {
       if (sql.includes('SELECT p."id", p."parentId"')) {
         return [
           {
@@ -112,7 +112,7 @@ describe('duplicateThread', () => {
 
   it('returns null when duplicate group has no thread connections', async () => {
     vi.spyOn(PinDuplicate, 'group').mockResolvedValue([100, 200]);
-    vi.spyOn(db, 'query').mockImplementation(async (sql: string, params?: any[]) => {
+    vi.spyOn(db, 'query').mockImplementation(async (sql: string) => {
       if (sql.includes('SELECT p."id", p."parentId"')) {
         return [
           { id: 100, parentId: null, title: 'A', favoriteCount: 0, viewCount: 0, likeCount: 0, utcCreatedDateTime: '2026-01-01' },

@@ -7,10 +7,8 @@
 import '../env';
 import { readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
-import { SignJWT } from 'jose';
 import * as db from '@/server/db';
 import { curatorId } from '@/server/jobs/curators';
-import { signToken } from '@/server/auth';
 import { saveTaste } from '@/server/model/pinTaste';
 import { type TasteScores, type TasteReview } from '@/lib/pinTaste';
 
@@ -1262,13 +1260,12 @@ const ITEMS: EnrichedItem[] = [
 async function main() {
   console.log(`Starting enrichment for ${ITEMS.length} snack and beverage pins...`);
 
-  // Load tokens
+  // Load the admin token
   const adminToken = readFileSync('.scrape/admin.token', 'utf8').trim();
   const prod = 'https://www.chronopin.com';
 
   const localCurator = await curatorId('@FoodDesk');
   if (!localCurator) throw new Error('No @FoodDesk curator found in local DB');
-  const localToken = await signToken(localCurator);
 
   // Load taste.json
   const tastePath = path.resolve('scripts/products/taste.json');

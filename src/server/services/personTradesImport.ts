@@ -244,7 +244,6 @@ export async function recentFilings(days: number) {
 
 // Requests for the admin endpoint: at most `perRequest` filings each. A filing over the
 // endpoint's 2,000-trade cap goes alone, in parts (stored lines are deduped).
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
 export function filingBatches<T extends Record<string, any>>(filings: T[], perRequest = 20, maxTrades = 2000): T[][] {
   const small = filings.filter((f) => f.trades.length <= maxTrades);
   const batches: T[][] = [];

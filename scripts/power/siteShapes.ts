@@ -32,7 +32,6 @@ function haversineKm(lat1: number, lon1: number, lat2: number, lon2: number): nu
 }
 
 type PinRow = { id: number; title: string; sourceUrl: string | null; note: string | null; lat: number; lon: number };
-type Parts = { source: string; sourceUrl: string; features: SiteFeature[] };
 
 const feature = (kind: SiteFeature['properties']['kind'], g: any): SiteFeature | null =>
   g && ['Polygon', 'MultiPolygon', 'LineString'].includes(g.type) && Array.isArray(g.coordinates)

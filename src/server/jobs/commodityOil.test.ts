@@ -2,7 +2,6 @@ import { describe, expect, it, vi } from 'vitest';
 import {
   fetchBrentAndWtiCommodityMarkets,
   getExistingMonthlyOilPins,
-  syncMonthlyOilCommodities,
 } from './commodityOil';
 import { kalshiShortlist } from './markets';
 import * as db from '../db';
@@ -57,7 +56,7 @@ describe('commodityOil', () => {
   });
 
   it('correctly maps existing monthly pins and creates threads via parentId', async () => {
-    vi.spyOn(db, 'query').mockImplementation(async (sql: string, params?: unknown[]) => {
+    vi.spyOn(db, 'query').mockImplementation(async (sql: string) => {
       if (typeof sql === 'string' && sql.includes('Brent Crude Oil %')) {
         return [
           {

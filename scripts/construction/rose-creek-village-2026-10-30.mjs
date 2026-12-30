@@ -2,7 +2,6 @@
 // Every quote is checked against the raw page (or the pdftotext of the SDHC loan report) before anything is written.
 // node scripts/construction/rose-creek-village-2026-10-30.mjs [--base https://www.chronopin.com] [--apply]
 import fs from 'node:fs';
-import { execFileSync } from 'node:child_process';
 const args = process.argv.slice(2);
 const val = (f) => (args.includes(f) ? args[args.indexOf(f) + 1] : undefined);
 const base = (val('--base') ?? 'http://127.0.0.1:3000').replace(/\/$/, '');
@@ -104,7 +103,6 @@ const longSection = `<h3>Site, height and approval</h3><ul>`
   + `<li>NBC 7 reported the project is expected to cost $40.5 million; this is the most recent published figure and is used as the pin’s price.<cite data-ref="${U.nbc}"></cite></li>`
   + `<li>SDHC’s June 2024 loan report estimated a total development cost of $36,137,259 ($602,288 per unit), of which $5,007,887 was land and $21,312,941 construction.<cite data-ref="${U.loan}"></cite></li></ul>`;
 
-const log = [];
 const pin = await call('GET', `/api/pins/${ID}`);
 if (pin.title !== 'Rose Creek Village Completes in Pacific Beach') throw Error('identity mismatch in ' + base);
 const have = new Set([pin.sourceUrl, ...pin.references.map((r) => r.url)]);

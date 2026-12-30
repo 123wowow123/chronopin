@@ -74,8 +74,6 @@ const S = async (key, quote) => {
 const NA = 'Not scored: no peer cohort or capability benchmark was published for this project.';
 const axes = () => Object.fromEntries(['scale', 'technical', 'workforce', 'automation', 'efficiency', 'supplyChain'].map((k) => [k, { basis: 'unknown', score: null, sources: [], reasoning: NA }]));
 const profile = (sector, status, metrics, milestones) => ({ sector, status, assessmentDate: ASSESSED, rubricYear: 2026, source: 'session', axes: axes(), metrics, milestones });
-const M = async (key, basis, label, value, k, q) => ({ key: k, basis, label, value, source: await S(k2(key), q) });
-const k2 = (x) => x;
 const metric = async (mk, basis, label, value, src, quote) => ({ key: mk, basis, label, value, source: await S(src, quote) });
 const mile = async (basis, label, date, src, quote) => ({ label, date, basis, source: await S(src, quote) });
 const rev = async (src, quote, sentiment, title) => ({ ...(await S(src, quote)), ...(title ? { title } : {}), sentiment });

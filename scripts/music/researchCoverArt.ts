@@ -22,7 +22,7 @@ async function searchItunes(query: string, country?: string): Promise<string | n
         return data.results[0].artworkUrl100.replace('100x100bb', '600x600bb');
       }
     }
-  } catch (err: any) {
+  } catch {
     // ignore
   }
   return null;

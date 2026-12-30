@@ -2,7 +2,7 @@
 // the pin page's list thumbnails. A product shot on a plain ground, a box or a
 // poster is shown whole; a wide photograph fills the tile.
 
-import sharp, { type OverlayOptions, type Sharp } from 'sharp';
+import sharp, { type Sharp } from 'sharp';
 
 const WIDTH = 320;
 const HEIGHT = 216;

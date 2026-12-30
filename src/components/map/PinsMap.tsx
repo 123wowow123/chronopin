@@ -524,7 +524,9 @@ export default function PinsMap({ sliderTyping = false, ads = false }: { sliderT
   // walks the map from one to the next; step is the one the map last went to.
   const [step, setStep] = useState<number | null>(null);
   const [labelledStops, setLabelledStops] = useState<{ pin: MapPinJson; label: string }[]>([]);
-  const walkTo = (index: number, stops = labelledStops) => {
+  // The fetch effect supplies its fresh stops. Capturing labelledStops here
+  // would refetch the map every time that effect updated the list.
+  const walkTo = useCallback((index: number, stops: typeof labelledStops) => {
     const map = mapRef.current;
     const stop = stops[index];
     if (!map || !stop || stop.pin.latitude == null || stop.pin.longitude == null) return;
@@ -532,7 +534,7 @@ export default function PinsMap({ sliderTyping = false, ads = false }: { sliderT
     const at = L.latLng(stop.pin.latitude, stop.pin.longitude + 360 * nearestOffset(stop.pin.longitude, map.getCenter().lng));
     map.flyTo(at, Math.max(map.getZoom(), 8));
     stickPopup(map, stickyRef, stop.pin, at, t);
-  };
+  }, [t]);
   // What the plotted, category-visible pins add up to: dollars of cost (only
   // USD ones - there is no FX anywhere, so currencies never mix) and the
   // megawatts their titles state.
@@ -923,7 +925,7 @@ export default function PinsMap({ sliderTyping = false, ads = false }: { sliderT
       cancelled = true;
       abort.abort();
     };
-  }, [past, future, postedWithin, fetchQuery, watched, focusId, atId, fitResults, restaurantLayer, preserveView, specials, numberLocale]);
+  }, [past, future, postedWithin, fetchQuery, watched, focusId, atId, fitResults, restaurantLayer, preserveView, specials, numberLocale, t, walkTo]);
 
   useEffect(() => {
     const map = mapRef.current;
@@ -1238,7 +1240,7 @@ export default function PinsMap({ sliderTyping = false, ads = false }: { sliderT
         >
           <button
             type="button"
-            onClick={() => walkTo(step == null ? labelledStops.length - 1 : (step - 1 + labelledStops.length) % labelledStops.length)}
+            onClick={() => walkTo(step == null ? labelledStops.length - 1 : (step - 1 + labelledStops.length) % labelledStops.length, labelledStops)}
             aria-label={t.dynamic('map.stepPrev', 'Previous pin')}
             className="flex size-8 items-center justify-center rounded-full transition-colors hover:bg-raised active:bg-raised-2"
           >
@@ -1249,7 +1251,7 @@ export default function PinsMap({ sliderTyping = false, ads = false }: { sliderT
           </span>
           <button
             type="button"
-            onClick={() => walkTo(step == null ? 0 : (step + 1) % labelledStops.length)}
+            onClick={() => walkTo(step == null ? 0 : (step + 1) % labelledStops.length, labelledStops)}
             aria-label={t.dynamic('map.stepNext', 'Next pin')}
             className="flex size-8 items-center justify-center rounded-full transition-colors hover:bg-raised active:bg-raised-2"
           >

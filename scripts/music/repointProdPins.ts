@@ -40,7 +40,9 @@ async function getAdminToken(force = false): Promise<string> {
   let password = '';
   for (const line of fs.readFileSync(path.join(REPO, '.env.local'), 'utf8').split('\n')) {
     const m = line.trim().match(/^(ADMIN_EMAIL|ADMIN_PASSWORD)=(.*)$/);
-    if (m) (m[1] === 'ADMIN_EMAIL' ? (email = m[2]) : (password = m[2]));
+    if (!m) continue;
+    if (m[1] === 'ADMIN_EMAIL') email = m[2];
+    else password = m[2];
   }
   const strip = (s: string) => s.trim().replace(/^['"]|['"]$/g, '');
   const res = await retryFetch('https://www.chronopin.com/auth/local', {

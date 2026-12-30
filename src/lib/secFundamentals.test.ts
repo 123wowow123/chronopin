@@ -105,7 +105,7 @@ describe('nameKey', () => {
 });
 
 // A foreign private issuer: IFRS tags, a 20-F, income in another currency.
-const ifrsYear = (end: string, val: number, unit = 'TWD', form = '20-F') => ({ start: `${Number(end.slice(0, 4)) - 1}${end.slice(4)}`, end, val, form, filed: `${end.slice(0, 4)}-12-31` });
+const ifrsYear = (end: string, val: number) => ({ start: `${Number(end.slice(0, 4)) - 1}${end.slice(4)}`, end, val, form: '20-F', filed: `${end.slice(0, 4)}-12-31` });
 const foreignFacts: CompanyFacts = {
   facts: {
     dei: {},
@@ -155,7 +155,7 @@ describe('a foreign private issuer (20-F, IFRS)', () => {
     expect(extractFundamentals(facts, new Date('2028-10-30'))).toBeNull();
   });
   it('prefers US dollars when the filer gives them for the newest year too', () => {
-    const both: CompanyFacts = { facts: { ...foreignFacts.facts, 'ifrs-full': { ...foreignFacts.facts!['ifrs-full'], ProfitLossAttributableToOwnersOfParent: { units: { TWD: [ifrsYear('2026-06-30', 1000)], USD: [ifrsYear('2026-06-30', 31, 'USD')] } } } } };
+    const both: CompanyFacts = { facts: { ...foreignFacts.facts, 'ifrs-full': { ...foreignFacts.facts!['ifrs-full'], ProfitLossAttributableToOwnersOfParent: { units: { TWD: [ifrsYear('2026-06-30', 1000)], USD: [ifrsYear('2026-06-30', 31)] } } } } };
     const f = extractFundamentals(both, new Date('2026-11-01'))!;
     expect(f.currency).toBe('USD');
     expect(f.netIncome).toBe(31);

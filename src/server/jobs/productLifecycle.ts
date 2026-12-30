@@ -41,7 +41,10 @@ async function syncLocal(): Promise<LifecycleResult> {
     const kept = names.filter((n) => n !== 'Released');
     if (!kept.includes('Announced')) kept.push('Announced');
     if (kept.length === names.length && kept.every((n, i) => n === names[i])) continue;
-    if (await PinTag.setUserTags(pin.id, kept)) (names.includes('Released') ? untagged++ : tagged++);
+    if (await PinTag.setUserTags(pin.id, kept)) {
+      if (names.includes('Released')) untagged++;
+      else tagged++;
+    }
   }
   return { goods: pins.length, tagged, untagged };
 }
