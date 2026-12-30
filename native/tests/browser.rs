@@ -9,6 +9,8 @@ mod card_toggles;
 mod chat;
 #[path = "pages_browser/chat_delivery.rs"]
 mod chat_delivery;
+#[path = "pages_browser/fixture.rs"]
+mod fixture;
 #[path = "pages_browser/layout.rs"]
 mod layout;
 #[path = "pages_browser/media_controls.rs"]
@@ -25,6 +27,8 @@ mod photo_tags;
 mod plans;
 #[path = "pages_browser/range.rs"]
 mod range;
+#[path = "pages_browser/related.rs"]
+mod related;
 #[path = "pages_browser/settings.rs"]
 mod settings;
 #[path = "pages_browser/volume.rs"]

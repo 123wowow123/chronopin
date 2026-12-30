@@ -1,5 +1,5 @@
 #!/bin/sh
-# Run the built image on an isolated network with no host ports or secrets.
+# Smoke stays internal. Browser mode also publishes ephemeral loopback ports.
 set -eu
 cd "$(dirname "$0")/../.."
 name="chronopin-image-$$"
@@ -24,7 +24,13 @@ POSTGRES_PASSWORD=$(openssl rand -hex 24)
 SESSION_SECRET=$(openssl rand -hex 32)
 DATABASE_URL="postgres://postgres:$POSTGRES_PASSWORD@$name-db/chronopin"
 export POSTGRES_PASSWORD SESSION_SECRET DATABASE_URL
-docker run -d --name "$name-db" --network "$name" -e POSTGRES_PASSWORD -e POSTGRES_DB=chronopin chronopin-postgis:17 >/dev/null
+set --
+if [ "${RUN_BROWSER_BENCH:-0}" = 1 ]; then
+    docker network create "$name-browser" >/dev/null
+    set -- --network "$name-browser" -p 127.0.0.1::5432
+fi
+docker run -d "$@" --name "$name-db" --network "$name" --tmpfs /var/lib/postgresql/data:size=512m \
+    -e POSTGRES_PASSWORD -e POSTGRES_DB=chronopin chronopin-postgis:17 >/dev/null
 docker run -d --name "$name-redis" --network "$name" redis:7-alpine redis-server --save '' --appendonly no >/dev/null
 i=0
 until docker exec "$name-db" pg_isready -h 127.0.0.1 -U postgres -d chronopin >/dev/null; do
@@ -35,7 +41,8 @@ done
 docker run --rm --network "$name" -e DATABASE_URL "$image" jobs create:db
 set --
 if [ "${RUN_BROWSER_BENCH:-0}" = 1 ]; then
-    docker network create "$name-browser" >/dev/null
+    # Keep layout and media writes out of the timeline benchmark.
+    docker exec "$name-db" createdb -U postgres -T chronopin chronopin_browser
     set -- --network "$name-browser" -p 127.0.0.1::3080
 fi
 docker run -d "$@" --name "$name-web" --network "$name" -e DATABASE_URL -e SESSION_SECRET \
@@ -106,5 +113,10 @@ SQL
     docker exec "$name-redis" redis-cli FLUSHDB >/dev/null
     port=$(docker port "$name-web" 3080/tcp | sed -n 's/^127\.0\.0\.1://p')
     test -n "$port"
-    CHRONOPIN_DENSE_DAY=1 CHRONOPIN_BENCH_PORTS="$port" cargo test --locked --manifest-path native/Cargo.toml --test browser -- --ignored --nocapture
+    db_port=$(docker port "$name-db" 5432/tcp | sed -n 's/^127\.0\.0\.1://p')
+    test -n "$db_port"
+    fixture_password=$(openssl rand -hex 24)
+    CHRONOPIN_BROWSER_DB_PORT="$db_port" CHRONOPIN_BROWSER_DB_PASSWORD="$POSTGRES_PASSWORD" \
+        CHRONOPIN_FIXTURE_PASSWORD="$fixture_password" CHRONOPIN_DENSE_DAY=1 CHRONOPIN_BENCH_PORTS="$port" \
+        cargo test --locked --manifest-path native/Cargo.toml --test browser -- --include-ignored --nocapture --test-threads=1
 fi

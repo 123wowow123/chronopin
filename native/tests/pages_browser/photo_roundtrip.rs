@@ -1,4 +1,4 @@
-//! Optional real browser-to-API checks. Requires a disposable, seeded media
+//! Browser-to-API checks. Requires a disposable, seeded media
 //! fixture with page users, a menu on 994001, and a local object store.
 use super::*;
 
@@ -21,19 +21,17 @@ async fn reviews(client: &reqwest::Client, base: &str, token: &str, item: &str) 
         .await?)
 }
 
-#[tokio::test]
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 #[ignore = "requires Chrome, a disposable restaurant fixture and a local blob emulator"]
 async fn photo_and_review_delivery() -> Result<()> {
-    let Ok(port) = env::var("CHRONOPIN_MEDIA_TEST_PORT") else {
-        return Ok(());
-    };
-    let blob: u16 = env::var("CHRONOPIN_BLOB_TEST_PORT")?.parse()?;
+    let fixture = fixture::media().await?;
+    let (port, blob) = (fixture.port, fixture.blob);
     let password = env::var("CHRONOPIN_FIXTURE_PASSWORD")?;
     let client = reqwest::Client::builder()
         .no_proxy()
         .redirect(reqwest::redirect::Policy::none())
         .build()?;
-    let mut c = Chrome::launch(port.parse()?)?;
+    let mut c = Chrome::launch(port)?;
     c.media_port = Some(blob);
     let login = client
         .post(format!("{}auth/local", c.base))

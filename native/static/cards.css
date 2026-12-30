@@ -1,4 +1,8 @@
-/* Only ranked search cards have a tense tint. The timeline has its own day rail. */
+/* Leave the related section measurable while the viewport observer waits. */
+.related { max-width:1280px; margin:0 auto 80px; padding:32px 24px 0; border-top:1px solid var(--line) }
+.related > h2 { margin:0 0 16px; font-size:20px; line-height:28px }
+@media (max-width:640px) { .related { padding-inline:6px } }
+@media (scripting:none) { .related { display:none } }
 .pin-card {
   --card-bg:var(--panel);
   position:relative; min-width:0; overflow:hidden; container-type:inline-size;

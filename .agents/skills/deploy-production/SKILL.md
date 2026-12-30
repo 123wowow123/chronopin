@@ -16,10 +16,10 @@ deploy does not cover the next. If unsure, ask.
 
 ## Flow
 
-1. Make sure the work is committed and **pushed** (GitHub builds the image from the pushed commit).
+1. Merge through a checked pull request to `perf/rust-only`. Confirm that both required checks and **Publish verified Rust image** succeeded for the exact production commit. Use its published digest.
 2. Check nothing is already running: `ssh ... "pgrep -f next-build"` style check on the VM. If a build or deploy
    is running, wait; never start a second.
-3. Run `npm run deploy` (scripts/deploy-image.sh): GitHub builds the image and the VM pulls it.
+3. Run `npm run deploy` in the private release workspace (scripts/deploy-image.sh). The VM pulls the verified image. The public Rust checkout contains no npm package.
    - The script refuses a non-interactive shell unless `DEPLOY_CONFIRMED=1`. Set it **only after** the user
      asked for this deploy, never to get around a refusal.
 4. Verify afterwards: homepage responds quickly, a sample pin page and `/api/main` load, standby/failover

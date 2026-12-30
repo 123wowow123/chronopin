@@ -1,9 +1,6 @@
 use super::*;
-use rsa::{
-    RsaPrivateKey,
-    pkcs8::{EncodePrivateKey, EncodePublicKey, LineEnding},
-    traits::PublicKeyParts,
-};
+use p256::pkcs8::{EncodePrivateKey, EncodePublicKey, LineEnding};
+use rsa::{Generate, PrivateKey, pkcs8::EncodePrivateKey as _, traits::PublicKeyParts};
 #[test]
 fn apple_signs_client_assertion_with_services_id() {
     let key = p256::SecretKey::random(&mut rand::rngs::OsRng);
@@ -28,9 +25,9 @@ fn apple_signs_client_assertion_with_services_id() {
 }
 #[test]
 fn apple_checks_provider_signature_and_identity() {
-    let key = RsaPrivateKey::new(&mut rand::rngs::OsRng, 2048).unwrap();
-    let keys=serde_json::from_value(json!({"keys":[{"kid":"test-key","kty":"RSA","alg":"RS256","use":"sig","n":URL_SAFE_NO_PAD.encode(key.n().to_bytes_be()),"e":URL_SAFE_NO_PAD.encode(key.e().to_bytes_be())}]})).unwrap();
-    let pem = key.to_pkcs8_pem(LineEnding::LF).unwrap();
+    let key = PrivateKey::generate();
+    let keys=serde_json::from_value(json!({"keys":[{"kid":"test-key","kty":"RSA","alg":"RS256","use":"sig","n":URL_SAFE_NO_PAD.encode(key.n_bytes()),"e":URL_SAFE_NO_PAD.encode(key.e_bytes())}]})).unwrap();
+    let pem = key.to_pkcs8_pem(rsa::pkcs8::LineEnding::LF).unwrap();
     let signer = EncodingKey::from_rsa_pem(pem.as_bytes()).unwrap();
     let mut h = Header::new(Algorithm::RS256);
     h.kid = Some("test-key".into());

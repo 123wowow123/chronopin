@@ -199,7 +199,7 @@ pub async fn fixture(db: &Client, cmd: &str, args: &[String]) -> Result<()> {
             let jwt = jsonwebtoken::encode(
                 &jsonwebtoken::Header::default(),
                 &claims,
-                &jsonwebtoken::EncodingKey::from_secret(secret.as_bytes()),
+                &jsonwebtoken::EncodingKey::from_secret(secret.as_bytes())?,
             )?;
             println!("/auth/verify-email?token={jwt}");
         }

@@ -13,6 +13,7 @@ image: check-source
 
 browser:
 	RUN_BROWSER_BENCH=1 sh native/tests/image.sh
+	cargo test --locked --manifest-path native/Cargo.toml --bin chronopin pages_browser:: -- --ignored --nocapture
 
 smoke:
 	sh native/tests/image.sh

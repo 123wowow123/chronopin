@@ -1,4 +1,6 @@
-# Rust migration verification
+# Historical Rust migration verification
+
+This report records a past migration build. For current checks see the [CI workflow](../.github/workflows/rust.yml) and [local test instructions](README.md#verification).
 
 The Rust-only branch contains a self-contained web server, jobs process and five workstation commands. This report covers the **80581b9** application build. Data from the earlier **4713f69** release remains available as a baseline.
 

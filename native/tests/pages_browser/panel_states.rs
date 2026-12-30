@@ -68,10 +68,12 @@ fn finish_transitions(c: &mut Chrome, selector: &str) -> Result<()> {
 // Check hit testing before synthesizing input. A covered button should fail
 // even if clicking it through a DOM method would work.
 fn hover(c: &mut Chrome, selector: &str) -> Result<Value> {
-    let coords=c.eval(&format!(r#"(()=>{{
+    let coords=c.eval(&format!(r#"(async()=>{{
         const node=document.querySelector({selector:?});
         if (!node) return null;
-        if (node.closest('.pin-story,dialog,.panel-body')) node.scrollIntoView({{block:'center',inline:'nearest',behavior:'instant'}});
+        if (node.closest('.pin-story,dialog,.panel-body,#photos')) node.scrollIntoView({{block:'center',inline:'nearest',behavior:'instant'}});
+        // Chrome updates pointer hit-testing on paint after a scroll.
+        await new Promise(requestAnimationFrame);
         const r=node.getBoundingClientRect(), x=r.left+r.width/2, y=r.top+r.height/2;
         const hit=document.elementFromPoint(x,y);
         return node.contains(hit)?[x,y]:{{x,y,hit:hit?.tagName,cls:hit?.className}};
@@ -83,9 +85,17 @@ fn hover(c: &mut Chrome, selector: &str) -> Result<Value> {
         "Input.dispatchMouseEvent",
         json!({"type":"mouseMoved","x":coords[0],"y":coords[1]}),
     )?;
-    c.wait(&format!(
+    if let Err(e) = c.wait(&format!(
         "document.querySelector({selector:?}).matches(':hover')"
-    ))?;
+    )) {
+        let actual = c.eval(&format!(r#"(()=>{{
+            const button=document.querySelector({selector:?}), [x,y]={coords};
+            const top=document.elementFromPoint(x,y);
+            return {{target:button?.getBoundingClientRect().toJSON(),x,y,scrollY,
+                hit:top?.tagName,cls:top?.className,hover:Array.from(document.querySelectorAll(':hover'),e=>e.className)}};
+        }})()"#))?;
+        return Err(format!("{e}, pointer inspection {actual}").into());
+    }
     finish_transitions(c, selector)?;
     Ok(coords)
 }
@@ -540,7 +550,6 @@ fn pin_extras(c: &mut Chrome) -> Result<()> {
         println!("Restaurant menu tab navigation passed");
     }
     if c.eval("!!document.querySelector('#photos .reader-grid button')")? == true {
-        c.eval("document.querySelector('#photos .reader-show').scrollIntoView({block:'center',behavior:'instant'})")?;
         click(c, "#photos .reader-show")?;
         c.wait("document.querySelector('.reader-library').open")?;
         // The viewer keeps every photo mounted. A person cannot flag their own
@@ -573,10 +582,8 @@ fn pin_extras(c: &mut Chrome) -> Result<()> {
 #[tokio::test]
 #[ignore = "requires Chrome and the loopback pages.rs fixture"]
 async fn interaction_states() -> Result<()> {
-    let Ok(port) = env::var("CHRONOPIN_LAYOUT_PORT") else {
-        return Ok(());
-    };
-    let port: u16 = port.parse()?;
+    let fixture = fixture::layout().await?;
+    let port = fixture.port;
     let password = env::var("CHRONOPIN_FIXTURE_PASSWORD")?;
     let mut c = Chrome::launch(port)?;
     c.call("Page.bringToFront", json!({}))?;

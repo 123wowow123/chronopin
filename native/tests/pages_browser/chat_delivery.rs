@@ -1,5 +1,5 @@
 //! Authenticated delivery tests against a disposable media fixture.
-//! Both ports must be set explicitly. The regular layout fixture is read-only.
+//! The regular layout fixture is read-only.
 use super::chat::{key, press, screenshot};
 use super::*;
 
@@ -93,14 +93,11 @@ fn photo_controls(c: &mut Chrome) -> Result<()> {
     c.wait("!q('.chat-photo-viewer[open]') && document.activeElement===preview")
 }
 
-#[tokio::test]
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 #[ignore = "requires Chrome, disposable reader/admin accounts and a loopback media server"]
 async fn image_delivery_and_reconnect() -> Result<()> {
-    let Ok(port) = env::var("CHRONOPIN_MEDIA_TEST_PORT") else {
-        return Ok(());
-    };
-    let port = port.parse()?;
-    let blob = env::var("CHRONOPIN_BLOB_TEST_PORT")?.parse()?;
+    let fixture = fixture::media().await?;
+    let (port, blob) = (fixture.port, fixture.blob);
     let mut sender = session(port, blob, "reader", "messages?with=994001", 1440).await?;
     let mut mirror = session(port, blob, "admin", "about", 1440).await?;
     // Browser-generated PNGs exercise the actual multipart parser, server
@@ -166,7 +163,15 @@ async fn image_delivery_and_reconnect() -> Result<()> {
     sender.wait(&format!(
         "q('.chat-list article:last-child')?.textContent.includes({reply:?}) && !!q('.chat-retry')"
     ))?;
+    // Wait for the refreshed thread to paint before targeting its retry
+    // button. Check the actual user gesture as well as the resulting message.
+    sender.call("Page.bringToFront", json!({}))?;
+    sender.eval(r#"(async()=>{
+        await new Promise(requestAnimationFrame);
+        q('.chat-retry').addEventListener('click', event=>window.retried=event.isTrusted,{once:true});
+    })()"#)?;
     press(&mut sender, ".chat-retry", false)?;
+    sender.wait("window.retried===true")?;
     sender.wait("!q('.chat-retry') && !q('.chat-outgoing')")?;
     recipient.wait(&format!(
         "q('.chat-list article:last-child')?.textContent.includes({pending:?})"

@@ -67,7 +67,7 @@ fn claims(raw: &str, secret: &str) -> Option<Claims> {
     validation.leeway = 0;
     decode::<Claims>(
         raw,
-        &DecodingKey::from_secret(secret.as_bytes()),
+        &DecodingKey::from_secret(secret.as_bytes()).ok()?,
         &validation,
     )
     .ok()
@@ -259,7 +259,7 @@ fn session(app: &App, secret: &str, id: i32, role: String, ph: String) -> Result
     let token = encode(
         &Header::new(Algorithm::HS256),
         &payload,
-        &EncodingKey::from_secret(secret.as_bytes()),
+        &EncodingKey::from_secret(secret.as_bytes()).map_err(|_| OFF)?,
     )
     .map_err(|_| OFF)?;
     let secure = if app.origin.starts_with("https:") {
@@ -396,7 +396,7 @@ mod tests {
         let t = encode(
             &Header::default(),
             &c,
-            &EncodingKey::from_secret(key.as_bytes()),
+            &EncodingKey::from_secret(key.as_bytes()).unwrap(),
         )
         .unwrap();
         assert_eq!(claims(&t, key).unwrap().id, 5);

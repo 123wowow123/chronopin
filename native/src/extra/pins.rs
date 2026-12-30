@@ -124,20 +124,21 @@ async fn hazards(State(app): State<App>, Query(q): Query<Params>) -> Result<Resp
     Ok(public(out))
 }
 
+pub(crate) async fn related_ids(app: &App, id: i32) -> Result<Vec<i32>> {
+    Ok(
+        rows(app, include_str!("related.sql"), &[&id, &12_i64, &1500_i64])
+            .await?
+            .into_iter()
+            .filter_map(|v| v["id"].as_i64().map(|x| x as i32))
+            .collect(),
+    )
+}
 async fn related(
     State(app): State<App>,
     Path(id): Path<i32>,
     Query(q): Query<Params>,
 ) -> Result<Response> {
-    let ids = rows(
-        &app,
-        include_str!("related.sql"),
-        &[&id, &12_i64, &1500_i64],
-    )
-    .await?
-    .into_iter()
-    .filter_map(|v| v["id"].as_i64().map(|x| x as i32))
-    .collect::<Vec<_>>();
+    let ids = related_ids(&app, id).await?;
     let mut cards = crate::pages::cards(&app, &ids, 0, q.get("lang").map(String::as_str)).await?;
     for card in &mut cards {
         if let Some(V::String(text)) = card.as_object_mut().and_then(|o| o.remove("description"))

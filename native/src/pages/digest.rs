@@ -178,7 +178,7 @@ async fn deliver(app: &App, user: i32, send: Option<i32>) -> Result<(Counts, Str
     let token = encode(
         &Header::default(),
         &json!({"purpose":"digest-unsubscribe","id":user,"iat":Utc::now().timestamp()}),
-        &EncodingKey::from_secret(app.secret.as_deref().ok_or(OFF)?.as_bytes()),
+        &EncodingKey::from_secret(app.secret.as_deref().ok_or(OFF)?.as_bytes()).map_err(|_| OFF)?,
     )
     .map_err(|_| OFF)?;
     let unsubscribe = format!("{}/auth/digest-unsubscribe?token={token}", app.origin);

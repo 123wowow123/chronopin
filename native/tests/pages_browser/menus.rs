@@ -380,10 +380,8 @@ fn drawer(c: &mut Chrome, role: &str) -> Result<()> {
 #[tokio::test]
 #[ignore = "requires Chrome and the loopback pages.rs fixture"]
 async fn interaction_states() -> Result<()> {
-    let Ok(port) = env::var("CHRONOPIN_LAYOUT_PORT") else {
-        return Ok(());
-    };
-    let port: u16 = port.parse()?;
+    let fixture = fixture::layout().await?;
+    let port = fixture.port;
     let password = env::var("CHRONOPIN_FIXTURE_PASSWORD")?;
     let client = reqwest::Client::builder()
         .no_proxy()

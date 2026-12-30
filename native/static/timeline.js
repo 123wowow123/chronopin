@@ -668,7 +668,30 @@ const pinToggles=(()=>{
     saved.set(path,state);
     for(const b of buttons(path))sync(b);
   }
-  async function change(button,reaction) {
+  // Only an explicit add that actually received a 401 can be resumed. Never
+  // turn a failed removal into an add or toggle off an existing selection.
+  const returnKey='chronopin.pin-action';
+  const returnPath=()=>location.pathname+location.search+location.hash;
+  function remember(path,reaction) {
+    try {
+      sessionStorage.setItem(returnKey,JSON.stringify({path,reaction,page:returnPath(),time:Date.now()}));
+    } catch { /* Without session storage the reader can press the button again. */ }
+  }
+  function takeAction() {
+    if (document.querySelector('section.account[data-landing]')) return;
+    try {
+      const raw=sessionStorage.getItem(returnKey);
+      if (!raw) return;
+      sessionStorage.removeItem(returnKey);
+      const item=JSON.parse(raw), age=Date.now()-item.time;
+      if (item.page!==returnPath() || !(age>=0 && age<15*60*1000)) return;
+      if (!/^\/api\/pins\/[1-9]\d*\/(like|favorite|thread-watch)$/.test(item.path)) return;
+      if (item.reaction!==undefined && (!item.path.endsWith('/like') ||
+          !['love','haha','wow','sad','angry','like'].includes(item.reaction))) return;
+      return item;
+    } catch { /* Expired or unavailable tab state requires a fresh click. */ }
+  }
+  async function change(button,reaction,resuming=false) {
     const path=button.dataset.toggle;
     const parsed=/^\/api\/pins\/([1-9]\d*)\/(like|favorite|thread-watch)$/.exec(path);
     if(!parsed || button.disabled || pending.has(path))return;
@@ -686,7 +709,11 @@ const pinToggles=(()=>{
         signal:AbortSignal.timeout(15000),headers:{'content-type':'application/json'},
         body:JSON.stringify(key==='like' && on?{reaction:reaction||'love'}:{})
       });
-      if(res.status===401){promptLogin();return}
+      if(res.status===401 && !resuming){
+        if(on)remember(path,reaction);
+        promptLogin();
+        return;
+      }
       if(!res.ok) throw Error(res.status);
       const data=await res.json();
       if(key==='thread-watch'){
@@ -710,20 +737,61 @@ const pinToggles=(()=>{
     }
   }
   for(const b of document.querySelectorAll('button[data-toggle$="/thread-watch"]'))sync(b);
+  document.addEventListener('DOMContentLoaded',async()=>{
+    const action=takeAction();
+    const related=document.querySelector('section[data-related]');
+    if (!action && !related) return;
+    let loading, observer;
+    async function showRelated() {
+      observer?.disconnect();
+      try {
+        const response=await fetch(pagePath('/pin/'+related.dataset.related+'/related/cards'),{
+          mode:'same-origin',redirect:'error',cache:'no-store',signal:AbortSignal.timeout(15000)
+        });
+        if (!response.ok) throw Error(response.status);
+        const grid=related.querySelector('.results-grid');
+        grid.innerHTML=await response.text();
+        related.hidden=!grid.childElementCount;
+        related.querySelector('h2').hidden=false;
+      } catch {
+        related.hidden=true;
+      } finally {
+        related.setAttribute('aria-busy','false');
+      }
+    }
+    const load=()=>loading??=showRelated();
+    if(related){
+      observer=new IntersectionObserver(entries=>{
+        if(entries.some(entry=>entry.isIntersecting))void load();
+      },{rootMargin:'400px 0px'});
+      observer.observe(related);
+    }
+    if(!action || !await window.cpChatAccount)return;
+    // On long pin pages the clicked card is still far below the viewport.
+    if(!buttons(action.path).length && related)await load();
+    const target=buttons(action.path)[0];
+    if(!target || target.disabled)return;
+    if(target.getAttribute('aria-pressed')!=='true') {
+      try {await change(target,action.reaction,true)}
+      catch {showRetry(target)}
+    }
+    requestAnimationFrame(()=>(target.closest('.pin-card')||target).scrollIntoView({block:'center'}));
+  },{once:true});
   return {sync,change};
 })();
 document.addEventListener('click',async e=>{
   const button=e.target.closest('button[data-toggle]');
   if(!button || button.disabled)return;
   try {await pinToggles.change(button)}
-  catch {
-    const message=document.createElement('span');
-    message.setAttribute('role','alert');
-    message.textContent=cpLabel('Please retry');
-    button.after(message);
-    setTimeout(()=>message.remove(),2000);
-  }
+  catch {showRetry(button)}
 });
+function showRetry(button){
+  const message=document.createElement('span');
+  message.setAttribute('role','alert');
+  message.textContent=cpLabel('Please retry');
+  button.after(message);
+  setTimeout(()=>message.remove(),2000);
+}
 
 for(const form of document.querySelectorAll('form[data-settings]')){
   const button=form.querySelector('button'),status=form.querySelector('[role=status]');
