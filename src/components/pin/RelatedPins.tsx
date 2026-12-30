@@ -3,6 +3,8 @@
 import { useEffect, useRef, useState } from "react";
 import { CardGrid } from "@/components/pin/CardGrid";
 import { PinCard } from "@/components/pin/PinCard";
+import { hasPendingRelatedPinAction } from "@/lib/client/pendingAction";
+import { sessionUser } from "@/lib/client/session";
 import { TimelineVideoProvider } from "@/lib/client/timelineVideo";
 import type { TimelineVideoSetting } from "@/lib/timelineVideo";
 import { pinTense } from "@/lib/timeline";
@@ -30,9 +32,8 @@ function CardSkeleton({ delay }: { delay: number }) {
   );
 }
 
-// "More like this", fetched only once the reader scrolls near it, so the pin's
-// page does not wait on (or pay for) pins nobody reaches. Nothing shows when
-// there are none.
+// Fetch "More like this" near the viewport, or on return from login when
+// the card must mount to finish a saved action and scroll itself into view.
 export function RelatedPins({
   pinId,
   locale,
@@ -55,20 +56,27 @@ export function RelatedPins({
   const [pins, setPins] = useState<Card[]>([]);
 
   useEffect(() => {
+    if (state !== "idle") return;
     const node = anchor.current;
     if (!node) return;
     const observer = new IntersectionObserver(
       (entries) => {
-        if (entries.some((e) => e.isIntersecting)) {
-          observer.disconnect();
-          setState("loading");
-        }
+        if (entries.some((e) => e.isIntersecting)) setState("loading");
       },
       { rootMargin: "400px 0px" },
     );
     observer.observe(node);
-    return () => observer.disconnect();
-  }, []);
+    let cancelled = false;
+    if (hasPendingRelatedPinAction(pinId)) {
+      void sessionUser().then((user) => {
+        if (user && !cancelled) setState("loading");
+      });
+    }
+    return () => {
+      cancelled = true;
+      observer.disconnect();
+    };
+  }, [state, pinId]);
 
   useEffect(() => {
     if (state !== "loading") return;

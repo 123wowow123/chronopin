@@ -20,11 +20,11 @@ const MAX_AGE_MS = 15 * 60_000;
 // company, starting a comment or a suggestion, adding a photo, and rating from a card. Each is one thing, named
 // by its id.
 export type PendingAction = { kind: 'watch' | 'watchThread' | 'like' | 'followUser' | 'followCompany' | 'watchTrades' | 'watchAllTrades' | 'comment' | 'suggest' | 'photo' | 'review'; id: number };
-type Saved = PendingAction & { savedAt: number };
+type Saved = PendingAction & { savedAt: number; pathname: string };
 
 export function savePendingAction(action: PendingAction) {
   try {
-    sessionStorage.setItem(KEY, JSON.stringify({ ...action, savedAt: Date.now() } satisfies Saved));
+    sessionStorage.setItem(KEY, JSON.stringify({ ...action, savedAt: Date.now(), pathname: window.location.pathname } satisfies Saved));
   } catch {
     // Without storage the reader clicks again, as they do today.
   }
@@ -36,6 +36,14 @@ function clearPendingAction() {
   } catch {
     // Nothing to clear.
   }
+}
+
+// Related cards may be far below the viewport after login. Check for a click
+// from another pin on this page without taking it away from the card itself.
+export function hasPendingRelatedPinAction(pinId: number): boolean {
+  const pending = read();
+  return !!pending && pending.pathname === window.location.pathname && pending.id !== pinId &&
+    (pending.kind === 'watch' || pending.kind === 'like' || pending.kind === 'review');
 }
 
 // Whether the click waiting here was this one, taken as it is read: the same
