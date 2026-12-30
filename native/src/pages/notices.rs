@@ -35,18 +35,44 @@ pub(super) fn selector(kind: Option<&str>) -> String {
     out
 }
 
-pub(super) fn bell(credentials: bool) -> &'static str {
+pub(super) fn bell(credentials: bool) -> String {
     if !credentials {
-        return "";
+        return String::new();
     }
-    r#"<details id="inbox"><summary aria-label="Notifications"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 17h16l-2-4V9a6 6 0 0 0-12 0v4zM10 20a2 2 0 0 0 4 0"/></svg><span hidden></span></summary><div class="inbox-panel"><nav><a href="/notifications">All notifications</a><a href="/profile/notifications">Settings</a></nav><div id="inbox-items" aria-live="polite"></div></div></details>"#
+    format!(
+        r#"<details id="inbox" data-member><summary aria-label="Notifications" title="Notifications"><span data-weather-peek></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 17h16l-2-4V9a6 6 0 0 0-12 0v4zM10 20a2 2 0 0 0 4 0"/></svg><span data-unread-badge hidden></span></summary><div class="inbox-panel">{}<div data-premium-preview></div><a class="inbox-heading" href="/notifications">Notifications<span aria-hidden="true">→</span></a><div id="inbox-items" aria-live="polite"></div></div></details>"#,
+        navigation::forecast()
+    )
+}
+pub(super) fn messages(icon: &str) -> String {
+    let avatar_base = std::env::var("NEXT_PUBLIC_THUMB_URL_PREFIX")
+        .unwrap_or_else(|_| "https://img.chronopin.com/thumb/".into());
+    let prefix = if safe_url(&avatar_base) {
+        esc(&avatar_base)
+    } else {
+        String::new()
+    };
+    format!(
+        r#"<details id="messages-menu" data-member>
+<summary class="nav-messages" aria-label="Chats" title="Chats" aria-expanded="false" aria-controls="chat-preview-panel">{icon}<span data-unread-badge hidden></span></summary>
+<div class="inbox-panel" id="chat-preview-panel" data-avatars="{prefix}">
+<div class="chat-preview-head"><h2>Chats</h2><a class="inbox-heading" href="/messages" aria-label="See all in Messages" title="See all in Messages"><svg class="nav-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M14 3h7v7M21 3l-8 8M10 21H3v-7m0 7 8-8"/></svg></a></div>
+<div class="chat-preview-tools"><label><svg class="nav-icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><input type="search" aria-label="Search people" placeholder="Search people" autocomplete="off" maxlength="80"></label>
+<div role="tablist" aria-label="Chats">
+<button type="button" role="tab" id="chats-user" data-chat-filter="user" aria-selected="true" aria-controls="chat-preview-results">User</button>
+<button type="button" role="tab" id="chats-marketplace" data-chat-filter="marketplace" aria-selected="false" tabindex="-1" aria-controls="chat-preview-results">Marketplace</button>
+<button type="button" role="tab" id="chats-unread" data-chat-filter="unread" aria-selected="false" tabindex="-1" aria-controls="chat-preview-results">Unread</button>
+</div></div>
+<div data-message-preview role="tabpanel" id="chat-preview-results" aria-labelledby="chats-user" aria-live="polite"></div>
+</div></details>"#
+    )
 }
 pub(super) async fn preview(State(app): State<App>, h: HeaderMap) -> Result<Response> {
     let viewer = crate::auth::viewer(&app, &h).await?;
     if viewer <= 0 {
         return Err(StatusCode::UNAUTHORIZED);
     }
-    let result = crate::notifications::entries(&app, viewer, zone(&h).name(), None, 8, 0).await?;
+    let result = crate::notifications::entries(&app, viewer, zone(&h).name(), None, 30, 0).await?;
     let html = list(
         items(&result, "notifications"),
         result["unreadCount"].as_i64().unwrap_or_default(),
@@ -58,165 +84,441 @@ pub(super) async fn preview(State(app): State<App>, h: HeaderMap) -> Result<Resp
         .into_response())
 }
 
+pub(super) async fn guest_trades(State(app): State<App>) -> Result<Response> {
+    let rows = crate::extra::recent_trades(&app, 1).await?;
+    let mut html = String::new();
+    let rows = rows.iter().collect::<Vec<_>>();
+    trades(&mut html, &rows, true);
+    Ok(locale::render(html).into_response())
+}
+
+fn label(key: &str) -> String {
+    esc(locale::label(locale::current().unwrap_or("en"), key))
+}
+
+fn section(kind: &str) -> &'static str {
+    match kind {
+        "today" | "start" | "soon" | "update" | "thread" | "trade" | "move" | "search"
+        | "ticker" => "From pins & people you watch",
+        "comment" | "reply" | "reference" => "On your posts",
+        _ => "Following",
+    }
+}
+
+fn pin_ids(n: &Value) -> impl Iterator<Item = i64> + '_ {
+    n["pinId"]
+        .as_i64()
+        .into_iter()
+        .chain(items(n, "pinIds").iter().filter_map(Value::as_i64))
+}
+
+fn pin_query(rows: &[&Value]) -> String {
+    let mut ids = vec![];
+    for id in rows.iter().flat_map(|n| pin_ids(n)) {
+        if id > 0 && !ids.contains(&id) {
+            ids.push(id);
+        }
+        if ids.len() == 200 {
+            break;
+        }
+    }
+    ids.iter()
+        .map(ToString::to_string)
+        .collect::<Vec<_>>()
+        .join(",")
+}
+
 pub(super) fn list(data: &[Value], unread: i64) -> String {
     let mut out = format!(r#"<div class="notices" data-unread="{unread}">"#);
     if unread > 0 {
-        out.push_str(r#"<button type="button" data-read-all>Mark all as read</button><span role="status"></span>"#);
-    }
-    if data.is_empty() {
-        out.push_str("<p>No notifications.</p>");
-    }
-    let mut day = "";
-    for n in data {
-        let date = field(n, "groupDay");
-        if day != date {
-            day = date;
-            let _ = write!(out, "<h2><time>{}</time></h2>", esc(day));
-        }
-        let kind = field(n, "type");
-        let event = TYPES
-            .iter()
-            .find(|x| x.0 == kind)
-            .map(|x| x.1)
-            .unwrap_or("Notifications");
-        let new = if n["read"] == false {
-            "<strong data-new>New</strong> "
-        } else {
-            ""
-        };
         let _ = write!(
             out,
-            r#"<article class="notice">{new}<span class="notice-type">{event}</span>"#
+            r#"<div class="notice-controls"><button type="button" data-read-all aria-label="Mark all as read" title="{}"><svg class="nav-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="m2 12 5 5L17 7m-5 9 2 1 9-10"/></svg><span>Mark all as read</span></button><span role="status"></span></div>"#,
+            label("Mark all as read")
         );
-        let actor = &n["actor"];
-        let user = field(actor, "userName");
-        let company = field(n, "companyName");
-        let name = field(n, "personName");
-        let subject = match kind {
-            "company" | "companyUpdate" if !company.is_empty() => Some((
-                format!("/company/{}", component(&topic_slug(company))),
-                company,
-            )),
-            "trade" if !name.is_empty() => Some(("/notifications/trades".to_owned(), name)),
-            "search" => Some((
-                format!("/search?q={}", component(field(n, "searchQuery"))),
-                field(n, "searchName"),
-            )),
-            "ticker" | "move" if !field(n, "ticker").is_empty() => Some((
-                format!(
-                    "/search?q={}",
-                    component(&format!("ticker:{}", field(n, "ticker")))
-                ),
-                field(n, "ticker"),
-            )),
-            "pin" | "reference" | "follow" | "reply" | "comment" | "thread" if !user.is_empty() => {
-                Some((
-                    format!("/search?q={}", component(&format!("user:{user}"))),
-                    user,
-                ))
-            }
-            _ => None,
-        };
-        if let Some((url, text)) = subject {
-            let _ = write!(out, r#" · <a href="{url}">{}</a>"#, esc(text));
+    }
+    if data.is_empty() {
+        let _ = write!(
+            out,
+            r#"<p class="notice-empty">{}</p>"#,
+            label("No notifications.")
+        );
+    }
+    // The first entry in the server's newest-first order sets the section order.
+    let mut sections: Vec<(&str, Vec<&Value>)> = Vec::new();
+    for n in data {
+        let heading = section(field(n, "type"));
+        if let Some((_, rows)) = sections.iter_mut().find(|(title, _)| *title == heading) {
+            rows.push(n)
+        } else {
+            sections.push((heading, vec![n]))
         }
-        if kind == "follow" && n["followingBack"] == false && id(actor) > 0 {
-            let _ = write!(
-                out,
-                r#"<div class="relation"><button data-relation="/api/users/{}/follow" data-method="POST">Follow back</button><span role="status"></span></div>"#,
-                id(actor)
-            );
+    }
+    for (title, rows) in sections {
+        let _ = write!(
+            out,
+            r#"<section class="notice-section"><h3>{}<span>"#,
+            label(title)
+        );
+        let query = pin_query(&rows);
+        if !query.is_empty() {
+            let _ = write!(out, r#"<a href="/search?q=pin%3A{query}">See more</a>"#);
         }
-        if let (Some(from), Some(to)) = (n["move"]["from"].as_f64(), n["move"]["to"].as_f64()) {
-            let _ = write!(
-                out,
-                "<p>{} · {from} → {to}</p>",
-                esc(field(&n["move"], "kind"))
-            );
-        }
-        if kind == "trade" {
-            for (label, keys) in [
-                ("Purchases", ["tradeBuyTickers", "tradeBuyAssets"]),
-                ("Sales", ["tradeSellTickers", "tradeSellAssets"]),
-            ] {
-                let values = keys
-                    .iter()
-                    .flat_map(|key| items(n, key))
-                    .filter_map(Value::as_str)
-                    .map(esc)
-                    .collect::<Vec<_>>();
-                if !values.is_empty() {
-                    let _ = write!(
-                        out,
-                        "<p><span class=\"notice-type\">{label}</span> · {}</p>",
-                        values.join(", ")
-                    );
+        let _ = write!(
+            out,
+            r#"{}</span></h3><div class="notice-rows">"#,
+            rows.len()
+        );
+        let mut rendered_trades = false;
+        for &n in &rows {
+            if field(n, "type") == "trade" {
+                if !rendered_trades {
+                    let filings = rows
+                        .iter()
+                        .copied()
+                        .filter(|v| field(v, "type") == "trade")
+                        .collect::<Vec<_>>();
+                    trades(&mut out, &filings, false);
+                    rendered_trades = true;
                 }
-            }
-            let conflicts = items(n, "tradeConflicts");
-            if !conflicts.is_empty() {
-                out.push_str("<details><summary>Committee overlaps</summary>");
-                for row in conflicts {
-                    let _ = write!(
-                        out,
-                        "<p>{} · {} · {}</p>",
-                        esc(field(row, "ticker")),
-                        esc(field(row, "committee")),
-                        esc(field(row, "sector"))
-                    );
-                }
-                out.push_str("</details>");
+            } else {
+                row(&mut out, n, false);
             }
         }
-        let anchor = n["commentId"]
-            .as_i64()
-            .map(|i| format!("#comment-{i}"))
-            .unwrap_or_default();
-        let group = n["groupCount"].as_i64().unwrap_or(1);
-        let pins = items(n, "pinIds")
-            .iter()
-            .filter_map(Value::as_i64)
-            .collect::<Vec<_>>();
-        if let Some(pin) = n["pinId"].as_i64() {
-            let _ = write!(
-                out,
-                r#"<p><a href="/pin/{pin}{anchor}">{}</a></p>"#,
-                esc(field(n, "pinTitle"))
-            );
-        }
-        if group > 1 && pins.len() > 1 {
-            for (pin, title) in pins.iter().zip(items(n, "pinTitles")).skip(1).take(2) {
-                let _ = write!(
-                    out,
-                    r#"<p><a href="/pin/{pin}">{}</a></p>"#,
-                    esc(title.as_str().unwrap_or(""))
-                );
-            }
-            let ids = pins
-                .iter()
-                .map(ToString::to_string)
-                .collect::<Vec<_>>()
-                .join(",");
-            let _ = write!(
-                out,
-                r#"<a href="/search?q=pin%3A{ids}"><span class="notice-type">View pins</span> ({})</a>"#,
-                pins.len()
-            );
-        }
-        if let Some(comment) = n["commentText"].as_str() {
-            let _ = write!(out, "<blockquote>{}</blockquote>", esc(comment));
-        }
-        out.push_str("</article>");
+        out.push_str("</div></section>");
     }
     out.push_str("</div>");
     out
 }
 
+fn trades(out: &mut String, filings: &[&Value], guest: bool) {
+    if filings.is_empty() {
+        return;
+    }
+    let href = if guest {
+        "/trades"
+    } else {
+        "/notifications/trades"
+    };
+    let _ = write!(
+        out,
+        r#"<div class="notice-trades"><div class="notice-trade-title"><strong>{}</strong><a href="{href}">See more</a></div>"#,
+        label("Notable trades")
+    );
+    let mut days = std::collections::BTreeMap::<&str, Vec<&Value>>::new();
+    for &n in filings {
+        let date = n["tradeFiledDate"]
+            .as_str()
+            .unwrap_or_else(|| field(n, "groupDay"));
+        days.entry(date).or_default().push(n)
+    }
+    for (date, items) in days.into_iter().rev() {
+        let date = esc(date);
+        let _ = write!(
+            out,
+            r#"<details class="notice-day"><summary><time data-day datetime="{date}">{date}</time><span class="notice-totals">"#
+        );
+        for (side, key, tag) in [
+            ("Buys", "tradeBuys", "tradeBuyTickers"),
+            ("Sells", "tradeSells", "tradeSellTickers"),
+        ] {
+            let total = items.iter().filter_map(|n| n[key].as_i64()).sum::<i64>();
+            let mut symbols = Vec::new();
+            for symbol in items
+                .iter()
+                .flat_map(|n| super::items(n, tag))
+                .filter_map(Value::as_str)
+            {
+                if !symbols.contains(&symbol) {
+                    symbols.push(symbol)
+                }
+            }
+            let summary = symbols
+                .iter()
+                .take(5)
+                .map(|s| esc(s))
+                .collect::<Vec<_>>()
+                .join(" · ");
+            let _ = write!(
+                out,
+                r#"<span class="notice-{side}"><b>{total}</b> {}<small>{summary}</small></span>"#,
+                label(side)
+            );
+        }
+        out.push_str("</span></summary>");
+        for n in items {
+            row(out, n, guest);
+        }
+        out.push_str("</details>");
+    }
+    out.push_str("</div>");
+}
+
+// Only insert pre-escaped links for known placeholders. User content never
+// becomes part of a template, even if it looks like another placeholder.
+fn message(key: &str, parts: &[(&str, &str)]) -> String {
+    let mut result = String::new();
+    let mut rest = locale::label(locale::current().unwrap_or("en"), key);
+    while let Some((text, tail)) = rest.split_once('{') {
+        result.push_str(&esc(text));
+        let Some((name, tail)) = tail.split_once('}') else {
+            break;
+        };
+        if let Some((_, value)) = parts.iter().find(|(k, _)| *k == name) {
+            result.push_str(value)
+        }
+        rest = tail;
+    }
+    result.push_str(&esc(rest));
+    result
+}
+
+fn row(out: &mut String, n: &Value, guest: bool) {
+    let kind = field(n, "type");
+    let actor = &n["actor"];
+    let user = field(actor, "userName");
+    let company = field(n, "companyName");
+    let name = field(n, "personName");
+    let ticker = field(n, "ticker");
+    let group = n["groupCount"].as_i64().unwrap_or(1);
+    let (subject, href, photo) = match kind {
+        "company" | "companyUpdate" => (
+            company,
+            format!("/company/{}", component(&topic_slug(company))),
+            field(n, "companyLogoUrl"),
+        ),
+        "trade" => (
+            name,
+            format!("/person/{}#trades", component(&topic_slug(name))),
+            field(n, "personPhotoUrl"),
+        ),
+        "search" => (
+            field(n, "searchName"),
+            format!("/search?q={}", component(field(n, "searchQuery"))),
+            "",
+        ),
+        "ticker" | "move" => (
+            ticker,
+            format!("/search?q=ticker%3A{}", component(ticker)),
+            "",
+        ),
+        _ => (
+            user,
+            format!(
+                "/search?q=user%3A{}",
+                component(user.trim_start_matches('@'))
+            ),
+            field(actor, "pictureUrl"),
+        ),
+    };
+    let _ = write!(out, r#"<div class="notice">"#);
+    if n["read"] == false {
+        out.push_str(r#"<strong data-new class="sr">New</strong>"#)
+    }
+    let subject_link = if subject.is_empty() {
+        String::new()
+    } else {
+        format!(
+            r#"<a class="notice-subject" href="{href}">{}</a>"#,
+            esc(subject)
+        )
+    };
+    let shape = if matches!(kind, "company" | "companyUpdate") {
+        " company-face"
+    } else {
+        ""
+    };
+    let _ = write!(
+        out,
+        r#"<span class="notice-face{shape}" aria-hidden="true">"#
+    );
+    let initial = subject
+        .trim_start_matches('@')
+        .chars()
+        .next()
+        .unwrap_or('•');
+    out.push_str(&esc(&initial.to_string()));
+    if safe_url(photo)
+        || (photo.starts_with('/') && !photo.starts_with("//") && !photo.contains('\\'))
+    {
+        let _ = write!(
+            out,
+            r#"<img src="{}" alt="" loading="lazy" referrerpolicy="no-referrer">"#,
+            esc(photo)
+        );
+    }
+    if group > 1 {
+        let _ = write!(out, "<b>{group}</b>");
+    }
+    out.push_str(r#"</span><div class="notice-body">"#);
+    let mut pin = String::new();
+    if let Some(id) = n["pinId"].as_i64() {
+        let anchor = n["commentId"]
+            .as_i64()
+            .map(|i| format!("#comment-{i}"))
+            .unwrap_or_default();
+        let title = field(n, "pinTitle");
+        let text = if title.is_empty() || title.eq_ignore_ascii_case(subject) {
+            label("View pin")
+        } else {
+            esc(title)
+        };
+        pin = format!(r#"<a href="/pin/{id}{anchor}">{text}</a>"#);
+    }
+    let template = match kind {
+        "company" | "pin" if group > 1 => "{actor} has {count} new pins",
+        "companyUpdate" if group > 1 => "{actor} has {count} updated pins",
+        "company" | "pin" => "{actor} has a new pin: {pin}",
+        "companyUpdate" => "{actor} has an updated pin: {pin}",
+        "follow" => "{actor} started following you",
+        "reply" => "{actor} replied to your comment on {pin}",
+        "comment" => "{actor} commented on {pin}",
+        "reference" => "{actor} added references to {pin}",
+        "today" => "{pin} is today",
+        "soon" => "{pin} · Starting soon",
+        "start" => "{pin} is starting now",
+        "update" => "{pin} was updated",
+        "thread" => "{pin} was added to a thread you watch",
+        "trade" => "{actor}",
+        "search" if group > 1 => "{count} new pins match “{actor}”",
+        "search" => "{pin} matches your saved search “{actor}”",
+        "move" => "{actor} · Price change {pin}",
+        "ticker" => "{actor} · Stock alert {pin}",
+        _ => "{actor} {pin}",
+    };
+    let parts = [
+        ("actor", subject_link.as_str()),
+        ("pin", pin.as_str()),
+        ("count", &group.to_string()),
+    ];
+    if subject_link.is_empty() && !pin.is_empty() && template.contains("{actor}") {
+        out.push_str(&pin);
+    } else {
+        out.push_str(&message(template, &parts));
+    }
+    if group > 1 {
+        let query = pin_query(&[n]);
+        for (id, title) in items(n, "pinIds").iter().zip(items(n, "pinTitles")).take(3) {
+            if let (Some(id), Some(title)) = (id.as_i64(), title.as_str()) {
+                let _ = write!(
+                    out,
+                    r#"<a class="notice-title" href="/pin/{id}">{}</a>"#,
+                    esc(title)
+                );
+            }
+        }
+        if !query.is_empty() {
+            let _ = write!(
+                out,
+                r#"<a class="notice-more" href="/search?q=pin%3A{query}">View pins</a>"#
+            );
+        }
+    }
+    if let (Some(from), Some(to)) = (n["move"]["from"].as_f64(), n["move"]["to"].as_f64()) {
+        let _ = write!(
+            out,
+            "<p>{} · {from} → {to}</p>",
+            esc(field(&n["move"], "kind"))
+        );
+    }
+    if kind == "trade" {
+        trade_detail(out, n);
+    }
+    if let Some(comment) = n["commentText"].as_str() {
+        let _ = write!(out, "<blockquote>{}</blockquote>", esc(comment));
+    }
+    let reason = match kind {
+        "company" | "companyUpdate" | "pin" if !subject.is_empty() => "You follow {actor}",
+        "trade" if !guest => "You watch {actor}’s trades",
+        "comment" | "reference" => "Your pin",
+        "reply" => "Your comment",
+        "thread" => "A thread you watch",
+        "search" => "You saved this search",
+        "today" | "start" | "soon" | "update" => "A pin you watch",
+        _ => "",
+    };
+    let _ = write!(
+        out,
+        r#"<small class="notice-reason">{}</small>"#,
+        message(reason, &[("actor", &esc(subject))])
+    );
+    if let Some(date) = n["utcCreatedDateTime"].as_str() {
+        let _ = write!(out, r#"<time data-ago datetime="{}"></time>"#, esc(date));
+    }
+    out.push_str("</div>");
+    if kind == "follow" && n["followingBack"] == false && id(actor) > 0 {
+        let _ = write!(
+            out,
+            r#"<div class="relation"><button data-relation="/api/users/{}/follow" data-method="POST">Follow back</button><span role="status"></span></div>"#,
+            id(actor)
+        );
+    }
+    out.push_str("</div>");
+}
+
+fn trade_detail(out: &mut String, n: &Value) {
+    for (label, key, assets) in [
+        ("Buys", "tradeBuyTickers", "tradeBuyAssets"),
+        ("Sells", "tradeSellTickers", "tradeSellAssets"),
+    ] {
+        let mut values = items(n, key)
+            .iter()
+            .filter_map(Value::as_str)
+            .map(|s| {
+                format!(
+                    r#"<a href="/search?q=ticker%3A{}">{}</a>"#,
+                    component(s),
+                    esc(s)
+                )
+            })
+            .collect::<Vec<_>>();
+        values.extend(items(n, assets).iter().filter_map(Value::as_str).map(esc));
+        if !values.is_empty() {
+            let _ = write!(
+                out,
+                r#"<p class="notice-{label}"><b>{}</b> {}</p>"#,
+                self::label(label),
+                values.join(", ")
+            );
+        }
+    }
+    if !items(n, "tradeConflicts").is_empty() {
+        out.push_str("<details><summary>Committee overlaps</summary>");
+        for entry in items(n, "tradeConflicts") {
+            let _ = write!(
+                out,
+                "<p>{} · {} · {}</p>",
+                esc(field(entry, "ticker")),
+                esc(field(entry, "committee")),
+                esc(field(entry, "sector"))
+            );
+        }
+        out.push_str("</details>");
+    }
+}
+
+#[test]
+fn notices_keep_titles_safe_and_in_the_right_section() {
+    let data = json!([
+        {"type":"company","companyName":"SpaceX","pinTitle":"SpaceX","companyLogoUrl":"javascript:unsafe","pinId":7},
+        {"type":"trade","tradeFiledDate":"2026-03-07","tradeBuys":1,"tradeBuyTickers":["QQQ"],"read":false},
+        {"type":"trade","tradeFiledDate":"2026-03-07","tradeSells":2,"tradeSellAssets":["<b>unsafe</b>"]},
+        {"type":"company","companyName":"<test>{pin}","pinId":42,"pinTitle":"A & B"},
+    ]);
+    let html = list(data.as_array().unwrap(), 1);
+    assert_eq!(html.matches("class=\"notice-section\"").count(), 2);
+    assert_eq!(html.matches("class=\"notice-day\"").count(), 1);
+    assert!(html.contains("<b>1</b> Buys") && html.contains("<b>2</b> Sells"));
+    assert!(html.contains("href=\"/pin/7\">View pin"));
+    assert!(html.contains("A &amp; B") && html.contains("&lt;test&gt;{pin}"));
+    assert!(!html.contains("javascript:") && !html.contains("<b>unsafe"));
+}
 #[test]
 fn notices_escape_and_group() {
     let data = json!([{"type":"comment","groupDay":"2026-03-03","read":false,"pinTitle":"<script>","pinId":3,"commentId":27,"commentText":"<img>","actor":{"userName":"@reader"}},{"type":"pin","groupDay":"2026-03-03","pinTitle":"News","pinId":3,"groupCount":2,"pinIds":[3,4],"pinTitles":["News","More news"]},{"type":"follow","actor":{"id":8,"userName":"@reader"},"followingBack":false},{"type":"trade","tradeBuyTickers":["ABC"],"tradeConflicts":[{"committee":"<Senate>","sector":"Utilities"}]}]);
     let html = list(data.as_array().unwrap(), 3);
-    assert_eq!(html.matches("2026-03-03").count(), 1);
+    assert_eq!(html.matches("notice-section").count(), 3);
+    assert!(!html.contains("2026-03-03"));
     for s in [
         "data-read-all",
         "/pin/3#comment-27",

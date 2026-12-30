@@ -1,0 +1,144 @@
+/* Keep the per-message tools beside the bubble on both sides of the thread. */
+#chat-list [data-message]{border:none;padding:0;margin:12px 0}
+#chat-list [data-message]>:is(strong,time,small,blockquote){font-size:12px;line-height:16px;color:var(--subtle);margin:0}
+#chat-list [data-message]>strong{font-weight:600;color:var(--ink)}
+#chat-list [data-message]>blockquote{max-width:75%;border-radius:18px;padding:6px 12px 14px;margin-bottom:-14px;white-space:pre-wrap;background:var(--raised);font-size:13px;line-height:1.375;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+#chat-list .message-line{display:flex;gap:8px;align-items:center;margin-top:4px}
+#chat-list .message-content{max-width:75%;min-width:0;text-align:start;position:relative}
+#chat-list .message-content p{margin:0;padding:6px 12px;color:var(--ink);background:var(--raised-2);border-radius:18px;font-size:15px;line-height:1.375}
+#chat-list .message-content img{margin:2px 0;border-radius:12px}
+#chat-list [data-mine=true]{text-align:end}
+#chat-list [data-mine=true]>blockquote{margin-inline-start:auto}
+#chat-list [data-mine=true] .message-line{justify-content:end}
+#chat-list [data-mine=true] .message-content p{color:white;background:var(--accent)}
+#chat-list .message-tools{display:inline-flex;align-self:center;flex:none}
+#chat-list .message-tools button,#message-forward .forward-head button{
+  display:inline-flex;align-items:center;justify-content:center;flex:none;width:28px;height:28px;padding:0;border:0;border-radius:50%;color:var(--muted)
+}
+#chat-list .message-tools svg{width:16px;height:16px;fill:currentColor}
+#chat-list .message-tools [data-action=Reply] svg{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#chat-list .message-tools button:is(:hover,:focus-visible),#message-forward .forward-head button:is(:hover,:focus-visible){color:var(--ink);background:color-mix(in oklab,var(--ink) 10%,transparent);text-decoration:none}
+#chat-list .message-tools button[aria-expanded=true]{color:var(--ink);background:color-mix(in oklab,var(--ink) 15%,transparent)}
+#chat-list .message-tools button:active,#message-forward .forward-head button:active{background:color-mix(in oklab,var(--ink) 20%,transparent)}
+@media(hover:hover){
+  #chat-list .message-tools{opacity:0}
+  #chat-list article:is(:hover,:focus-within,:has([aria-expanded=true])) .message-tools{opacity:1}
+}
+#message-actions{position:fixed;z-index:125;isolation:isolate;width:min(208px,calc(100vw - 16px));color:var(--ink);background:var(--color-popover,var(--panel));border:1px solid color-mix(in oklab,var(--ink) 10%,transparent);box-shadow:0 25px 50px -12px #0006;border-radius:12px;padding:6px}
+#message-actions::before{content:"";position:absolute;left:var(--tail);top:-6px;height:11px;width:11px;transform:rotate(45deg);background:inherit;z-index:-1;border-top:inherit;border-left:inherit}
+#message-actions.above::before{top:auto;bottom:-6px;transform:rotate(225deg)}
+#message-actions button{display:block;width:100%;border-radius:8px;color:inherit;font-size:16px;line-height:24px;font-weight:500;text-align:start;padding:8px 12px}
+#message-actions button:is(:hover,:focus-visible){text-decoration:none;background:color-mix(in oklab,var(--ink) 7%,transparent);outline:none}
+#message-actions button:active{background:color-mix(in oklab,var(--ink) 12%,transparent)}
+#message-actions p{padding:6px 12px 8px;margin:0;font-size:14px;line-height:20px;color:var(--subtle)}
+#message-actions .danger,#message-forward .danger{color:var(--color-danger)}
+#message-actions .success,#message-forward .success{color:var(--color-success)}
+#message-actions button:disabled,#message-forward button:disabled,#chat-list button:disabled{opacity:.55;cursor:default}
+#message-forward[open]{display:flex;flex-direction:column;gap:10px;overflow:hidden;width:min(448px,calc(100vw - 32px));height:min(560px,85dvh);margin:auto;padding:0;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:12px;box-shadow:0 16px 48px #0004}
+#message-forward::backdrop{background:#0008}
+#message-forward .forward-head{display:flex;align-items:center;gap:8px;border-bottom:1px solid var(--line);padding:12px 16px}
+#message-forward h2{font-size:18px;line-height:28px;flex:1;letter-spacing:0;margin:0}
+#message-forward .forward-head button{height:32px;width:32px;font-size:24px}
+#message-forward .forward-preview{padding:8px 12px;background:var(--raised);color:var(--muted);margin-inline:16px;border-radius:12px}
+#message-forward p{font-size:14px;margin:0;line-height:1.4}
+#message-forward .forward-preview p{white-space:pre-wrap;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}
+#message-forward .forward-preview img{width:min(48px,16%);height:48px;object-fit:cover;border-radius:8px;margin-inline-end:6px}
+#message-forward [role=status]{padding-inline:16px}
+#message-forward [role=status]:empty{display:none}
+#message-forward input{font-size:14px;min-width:0;padding:8px 12px;background:var(--field);color:var(--ink);border-radius:999px;margin-inline:12px}
+#message-forward .forward-tabs:not([hidden]){display:flex;gap:4px;padding-inline:12px;overflow:auto}
+#message-forward .forward-tabs button{color:var(--muted);padding:6px 12px;font-size:14px;font-weight:500;border-radius:999px}
+#message-forward .forward-tabs button[aria-pressed=true]{background:color-mix(in oklab,var(--link) 15%,transparent);color:var(--link)}
+#message-forward .forward-list{overflow-y:auto;overscroll-behavior:contain;min-height:0;padding:0 8px 8px;flex:1}
+#message-forward .forward-list button{display:flex;align-items:center;gap:12px;padding:10px 8px;width:100%;border-radius:12px;text-align:start;color:var(--ink)}
+#message-forward .forward-list p{color:var(--muted);padding:16px}
+#message-forward .forward-list button span:first-child{display:grid;place-items:center;flex:none;width:40px;height:40px;border-radius:50%;background:var(--raised-2);font-weight:600}
+#message-forward .forward-list strong{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+#message-forward .forward-list button span:last-child{color:var(--link);font-size:14px}
+#message-forward button:not(:disabled):is(:hover,:focus-visible){background:var(--raised);text-decoration:none}
+#message-forward button:not(:disabled):active{background:var(--raised-2)}
+@media(max-height:320px){#message-actions{overflow-y:auto;max-height:calc(100dvh - 16px)}#message-forward[open]{overflow:auto}#message-forward .forward-list{flex:none}}
+@media(prefers-reduced-motion:no-preference){
+  #chat-list .message-tools{transition:opacity .15s}
+  #chat-list .message-tools button{transition:background .15s,color .15s,transform .15s}
+  #chat-list .message-tools button:hover{transform:scale(1.1)}
+  #chat-list .message-tools button:active{transform:scale(.95)}
+}
+
+/* Desktop Chats shares the navbar disclosure behavior with Notifications.
+   Only the conversation list scrolls, keeping search and the tabs in view. */
+#messages-menu {position:relative}
+#messages-menu > summary {width:36px;height:36px;border-radius:8px}
+@media(prefers-reduced-motion:no-preference) {
+  #messages-menu > summary:hover .nav-icon {animation:nav-pop .4s ease-out both}
+}
+#messages-menu[open] > summary {background:transparent;color:var(--color-accent)}
+#messages-menu[open] > summary:hover {background:var(--color-raised)}
+#messages-menu [data-unread-badge] {inset-block-start:4px;inset-inline-end:2px}
+#messages-menu .inbox-panel {
+  display:flex;flex-direction:column;inset-inline-end:0;width:360px;
+  max-height:min(640px,calc(100dvh - 5rem));overflow:hidden;
+}
+.chat-preview-head {display:flex;align-items:center;gap:4px;padding:12px 16px 8px}
+.chat-preview-head h2 {flex:1;margin:0;color:var(--color-ink);font:700 24px/32px var(--font-sans);letter-spacing:normal}
+#messages-menu .inbox-heading {
+  display:grid;place-items:center;justify-content:center;width:36px;height:36px;
+  border:0;border-radius:50%;padding:0;color:var(--color-muted);
+}
+#messages-menu .inbox-heading .nav-icon {width:20px;height:20px}
+.chat-preview-tools {padding:0 12px 8px}
+.chat-preview-tools label {
+  display:flex;align-items:center;gap:8px;padding:8px 12px;background:var(--color-field);
+  border-radius:999px;font:400 14px/20px var(--font-sans);color:var(--color-subtle);
+}
+.chat-preview-tools label:focus-within {box-shadow:0 0 0 2px var(--color-link)}
+#messages-menu input[type=search] {
+  min-width:0;flex:1;margin:0;padding:0;font:inherit;background:transparent;color:var(--color-ink);border:0;outline:none;
+}
+.chat-preview-tools input::placeholder {color:var(--color-subtle)}
+.chat-preview-tools [role=tablist] {display:flex;flex-wrap:wrap;gap:4px;margin-top:8px}
+#messages-menu button {padding:6px 12px;border-radius:999px;color:var(--color-ink);font:600 14px/20px var(--font-sans)}
+#messages-menu :is(.inbox-heading,button:enabled,.chat-preview-row):is(:hover,:focus-visible) {
+  background:var(--color-raised);color:var(--color-ink);text-decoration:none;
+}
+#messages-menu button[aria-selected=true]:enabled {
+  background:color-mix(in oklab,var(--color-accent) 15%,transparent);color:var(--color-accent);
+}
+#messages-menu :is(.inbox-heading,button:enabled,.chat-preview-row):active {background:var(--color-raised-2)}
+#messages-menu :is(a,button,summary):focus-visible {outline:2px solid var(--color-link);outline-offset:-2px}
+#messages-menu button:disabled {opacity:.55;cursor:wait}
+#chat-preview-results {flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;padding:0 6px 6px}
+#chat-preview-results p {margin:0;text-align:center;color:var(--color-subtle);padding:24px 16px;font:400 14px/20px var(--font-sans)}
+#chat-preview-results ul,#chat-preview-results li {list-style:none;margin:0;padding:0}
+#chat-preview-results h3 {
+  margin:0;padding:8px 8px 4px;color:var(--color-subtle);font:600 12px/16px var(--font-sans);
+  text-transform:uppercase;letter-spacing:.05em;
+}
+#messages-menu .chat-preview-retry {display:block;margin:-14px auto 12px;color:var(--color-link)}
+.chat-preview-row {display:flex;align-items:center;gap:12px;width:100%;padding:8px;border-radius:8px;text-align:start;color:var(--color-ink)}
+.chat-preview-face {
+  display:grid;place-items:center;position:relative;flex:none;width:56px;height:56px;
+  border-radius:50%;color:white;font:700 18px/1 var(--font-sans);
+  background:radial-gradient(circle at 84% 84%,#ffffff14 0 25%,transparent 26%),
+    radial-gradient(circle at 14% 91%,#ffffff14 0 12%,transparent 13%),
+    radial-gradient(circle at 20% 15%,#ffffff47,transparent 60%),linear-gradient(135deg,var(--chat-gradient));
+}
+.chat-preview-face img {position:absolute;inset:0;width:100%;height:100%;border-radius:50%;object-fit:cover}
+.chat-preview-face.online::after {
+  content:"";position:absolute;inset-inline-end:0;bottom:0;width:14px;height:14px;
+  border-radius:50%;background:#10b981;box-shadow:0 0 0 2px var(--color-panel);
+}
+.person .chat-preview-face {width:40px;height:40px;font-size:14px}
+.chat-preview-seen .chat-preview-face {width:16px;height:16px;font-size:7px}
+.chat-preview-copy {flex:1;min-width:0}
+.chat-preview-copy strong,.chat-preview-snippet > span {display:block;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chat-preview-copy strong {font:500 15px/1.5 var(--font-sans)}
+.chat-preview-snippet {display:flex;gap:4px;color:var(--color-muted);font:400 13px/1.5 var(--font-sans)}
+.chat-preview-snippet time {flex:none;white-space:nowrap}
+.unread .chat-preview-copy strong {font-weight:700}
+.unread .chat-preview-snippet {color:var(--color-ink);font-weight:600}
+.chat-preview-dot {width:12px;height:12px;flex:none;background:var(--color-accent);border-radius:50%}
+@media(max-height:340px) {
+  #messages-menu .inbox-panel {overflow-y:auto}
+  #chat-preview-results {flex:none}
+}

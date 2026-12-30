@@ -2,6 +2,9 @@ use super::*;
 use chrono::{Datelike, Duration};
 use futures_util::{StreamExt, stream};
 use std::collections::BTreeMap;
+use std::sync::{Arc, LazyLock, Mutex};
+use std::time::{Duration as Timeout, Instant};
+use tokio::sync::OnceCell;
 pub(super) fn routes() -> Router<App> {
     Router::new()
         .route("/api/stocks/{symbol}", get(stock))
@@ -26,20 +29,132 @@ fn symbols(q: &Params) -> Result<Vec<String>> {
         Ok(result)
     }
 }
+// Chart arrays are parallel. A missing close or volume must not shift the
+// values on the following dates. Never combine prices from different feeds.
+fn chart_bars(symbol: &str, data: &V, today: NaiveDate) -> Vec<Bar> {
+    let result = &data["chart"]["result"][0];
+    let meta = &result["meta"];
+    if meta["symbol"].as_str() != Some(symbol)
+        || meta["currency"] != "USD"
+        || !matches!(meta["instrumentType"].as_str(), Some("EQUITY" | "ETF"))
+    {
+        return vec![];
+    }
+    let quote = &result["indicators"]["quote"][0];
+    let mut bars = BTreeMap::new();
+    for (i, time) in result["timestamp"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .enumerate()
+    {
+        let Some(date) = time
+            .as_i64()
+            .and_then(|t| chrono::DateTime::from_timestamp(t, 0))
+        else {
+            continue;
+        };
+        let day = date.date_naive();
+        let (Some(close), Some(volume)) = (number(&quote["close"][i]), number(&quote["volume"][i]))
+        else {
+            continue;
+        };
+        if close <= 0. || volume < 0. || day > today || day < today - Duration::days(1450) {
+            continue;
+        }
+        bars.insert(
+            day,
+            Bar {
+                day,
+                close,
+                volume: Some(volume),
+                high: number(&quote["high"][i]),
+                low: number(&quote["low"][i]),
+            },
+        );
+    }
+    bars.into_values().collect()
+}
+// All visitors see the same public series. Coalesce simultaneous lookups
+// across rankings, the outlook and hover charts. A cancelled task releases
+// the cell for a waiter, and a provider failure never poisons the next retry.
+type DailySeries = Arc<OnceCell<Vec<Bar>>>;
+static HISTORIES: LazyLock<Mutex<HashMap<String, (Instant, DailySeries)>>> =
+    LazyLock::new(|| Mutex::new(HashMap::new()));
 async fn daily(symbol: &str) -> Vec<Bar> {
-    for class in ["stocks", "etf"] {
-        let mut bars = history(symbol, class, 1450).await;
-        bars.retain(|b| b.volume.is_some());
-        if !bars.is_empty() {
-            return bars;
+    let Some(symbol) = normalize(symbol) else {
+        return Vec::new();
+    };
+    let series = {
+        let now = Instant::now();
+        let mut cache = HISTORIES.lock().unwrap_or_else(|err| err.into_inner());
+        cache.retain(|_, (expiry, entry)| {
+            *expiry > now && entry.get().is_none_or(|bars| !bars.is_empty())
+        });
+        if cache.len() >= 256
+            && !cache.contains_key(&symbol)
+            && let Some(key) = cache
+                .iter()
+                .min_by_key(|(_, (expires, _))| *expires)
+                .map(|(key, _)| key.clone())
+        {
+            cache.remove(&key);
+        }
+        cache
+            .entry(symbol.clone())
+            .or_insert_with(|| (now + Timeout::from_secs(600), Arc::new(OnceCell::new())))
+            .1
+            .clone()
+    };
+    series.get_or_init(|| load_daily(&symbol)).await.clone()
+}
+async fn load_daily(symbol: &str) -> Vec<Bar> {
+    let today = Utc::now().date_naive();
+    let mut bars = tokio::time::timeout(Timeout::from_secs(2), history(symbol, "stocks", 1450))
+        .await
+        .unwrap_or_default();
+    bars.retain(|b| b.volume.is_some() && b.close > 0.);
+    if !bars.is_empty() {
+        return bars;
+    }
+    // Nasdaq sometimes returns no history even for listed stocks. Use a
+    // bounded, cached daily series, including US share classes such as BRK.B.
+    let key = symbol.replace('.', "-");
+    let url =
+        format!("https://query1.finance.yahoo.com/v8/finance/chart/{key}?interval=1d&range=5y");
+    if let Some(data) = external::json(&url, 0).await {
+        let alternate = chart_bars(&key, &data, today);
+        if !alternate.is_empty() {
+            return alternate;
         }
     }
-    vec![]
+    let mut bars = tokio::time::timeout(Timeout::from_secs(2), history(symbol, "etf", 1450))
+        .await
+        .unwrap_or_default();
+    bars.retain(|b| b.volume.is_some() && b.close > 0.);
+    bars
 }
 async fn stock(Path(symbol): Path<String>) -> Result<Response> {
     let symbol = normalize(&symbol).ok_or(BAD)?;
-    let (class, mut q) = identify(&symbol).await.ok_or(MISSING)?;
-    let bars = history(&symbol, class, 366).await;
+    let (quote, mut bars) = tokio::join!(
+        tokio::time::timeout(Timeout::from_secs(3), identify(&symbol)),
+        daily(&symbol)
+    );
+    let mut q = if let Ok(Some((_, quote))) = quote {
+        quote
+    } else {
+        // When live quotes are unavailable, label the last daily close and
+        // keep the chart useful without inventing a current market price.
+        let last = bars
+            .last()
+            .filter(|b| b.day >= Utc::now().date_naive() - Duration::days(7))
+            .ok_or(MISSING)?;
+        let previous = bars.iter().rev().nth(1);
+        json!({"symbol":symbol,"name":symbol,"price":last.close,"priceDate":last.day,"delayed":true,
+            "change":previous.map(|b|last.close-b.close),"changePercent":previous.map(|b|(last.close/b.close-1.)*100.)})
+    };
+    let start = Utc::now().date_naive() - Duration::days(366);
+    bars.retain(|b| b.day >= start);
     let closes = bars
         .into_iter()
         .map(|b| {
@@ -176,12 +291,15 @@ async fn volume(State(app): State<App>, Query(p): Query<Params>) -> Result<Respo
     let forecasts = weekly(&app, week, &symbols).await?;
     let mut stocks = vec![];
     let mut unchecked = vec![];
+    let deadline = tokio::time::Instant::now() + Timeout::from_secs(24);
     let mut results = stream::iter(symbols)
         .map(|s| async move {
-            let bars = daily(&s).await;
+            let bars = tokio::time::timeout_at(deadline, daily(&s))
+                .await
+                .unwrap_or_default();
             (s, bars)
         })
-        .buffered(6);
+        .buffer_unordered(6);
     while let Some((symbol, bars)) = results.next().await {
         if bars.is_empty() {
             unchecked.push(symbol);
@@ -211,6 +329,19 @@ async fn outlook(State(app): State<App>) -> Result<Response> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn fallback_keeps_dates_and_volume_aligned() {
+        let data = json!({"chart":{"result":[{"meta":{"symbol":"BRK-B","currency":"USD","instrumentType":"EQUITY"},
+            "timestamp":[1735689600,1735776000,1735862400,1735948800,1736035200],
+            "indicators":{"quote":[{"volume":[128,320,403,null,900],"close":[12,null,14,15,16]}]}}]}});
+        let today = NaiveDate::from_ymd_opt(2025, 1, 4).unwrap();
+        let bars = chart_bars("BRK-B", &data, today);
+        assert_eq!(bars.len(), 2);
+        assert_eq!(bars[1].day.to_string(), "2025-01-03");
+        assert_eq!((bars[1].close, bars[1].volume), (14., Some(403.)));
+        assert!(chart_bars("ABC", &data, today).is_empty());
+        assert!(chart_bars("BRK-B", &json!({"chart":{"result":null}}), today).is_empty());
+    }
     #[test]
     fn quote_parser_and_symbol_bounds() {
         let q=parse_quote("XYZ",&json!({"companyName":"XYZ Common Stock","primaryData":{"lastSalePrice":"$1,025.45","percentageChange":"-3.5%"}})).unwrap();

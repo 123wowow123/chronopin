@@ -19,6 +19,7 @@ pub(super) fn routes() -> Router<App> {
         .route("/verify-email", get(verify))
         .route("/notifications", get(notifications))
         .route("/notifications/preview", get(notices::preview))
+        .route("/trades/preview", get(notices::guest_trades))
         .route("/notifications/trades", get(notifications))
         .route("/profile/search-alerts", get(search_alerts))
 }

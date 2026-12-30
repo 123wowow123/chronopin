@@ -15,7 +15,7 @@ fn edit_and_preview() {
     );
     doc.push_str(&form.replace("<script defer src=", "<script type='text/plain' data-src="));
     doc.push_str(r#"<details class="pin-map" data-lat="45" data-lon="0" data-track="null" data-shape="true" data-pin="123"><summary>Map</summary><div class="map-viewport"></div><div data-map-tools></div></details>"#);
-    doc.push_str(notices::bell(true));
+    doc.push_str(&notices::bell(true));
     let preview = notices::list(
         &[serde_json::json!({"type":"pin","pinId":12,"pinTitle":"Example","read":false})],
         1,
@@ -44,6 +44,7 @@ fn edit_and_preview() {
         include_str!("../../static/vendor/leaflet.js"),
         include_str!("mock.js"),
         include_str!("../../static/timeline.js"),
+        include_str!("../../static/notices.js"),
         include_str!("../../static/series.js"),
         include_str!("../../static/alerts.js"),
         include_str!("../../static/forms.js"),

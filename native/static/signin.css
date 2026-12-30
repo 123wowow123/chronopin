@@ -1,7 +1,7 @@
 /* Login and signup have their own narrow surfaces inside the account pages. */
 main:has(> .auth-entry) { padding:40px 16px; min-height:0 }
 .account.auth-entry {
-  max-width:448px; margin:0 auto; padding:24px;
+  max-width:544px; margin:0 auto; padding:24px;
   border:1px solid var(--color-line); border-radius:12px; background:var(--color-panel);
   box-shadow:0 25px 50px -12px color-mix(in oklab,var(--color-shade) 30%,transparent);
   font-size:14px; line-height:20px; color:var(--color-muted);
@@ -80,5 +80,5 @@ main:has(> .auth-entry) { padding:40px 16px; min-height:0 }
   .auth-signup label:has(:is([name=firstName],[name=lastName],[name=password],[name=confirm])) { grid-column:auto }
   .auth-providers[data-columns="2"] { grid-template-columns:repeat(2,minmax(0,1fr)) }
   .auth-providers[data-columns="3"] { grid-template-columns:repeat(3,minmax(0,1fr)) }
-  .auth-providers[data-columns="3"] .oauth { padding-inline:3px; gap:5px }
+  .auth-signup .auth-providers[data-columns="3"] .oauth { padding-inline:3px; gap:5px }
 }

@@ -60,7 +60,7 @@ const marketPin=document.querySelector('.insight[data-market-pin]');
 const rankedResults=document.querySelector('[data-search-results="relevance"]');
 const hasMarketCards=timeline||rankedResults||document.querySelector('.card-markets');
 const stockPin=document.querySelector('[data-stock-alerts]');
-if((detailViews||hasMarketCards||marketPin||stockPin)&&window.EventSource){
+if((detailViews||hasMarketCards||marketPin||stockPin||document.getElementById('inbox'))&&window.EventSource){
   let live,channel,timer,lastStocks='',lastOdds='';
   const num=new Intl.NumberFormat(root.lang,{maximumFractionDigits:4});
   function quote(q){
@@ -170,6 +170,7 @@ if((detailViews||hasMarketCards||marketPin||stockPin)&&window.EventSource){
     });
     live.addEventListener('stock',event=>quote(JSON.parse(event.data)));
     live.addEventListener('odds',event=>odds(JSON.parse(event.data)));
+    live.addEventListener('messages',event=>document.dispatchEvent(new CustomEvent('cp-messages',{detail:JSON.parse(event.data)})));
     live.addEventListener('notifications',event=>document.dispatchEvent(new CustomEvent('cp-inbox',{detail:JSON.parse(event.data)})));
     live.addEventListener('pin:view',event=>updateViews(JSON.parse(event.data)));
   }
@@ -889,72 +890,3 @@ if ('IntersectionObserver' in window) {
   }
   document.querySelectorAll('[data-placement]').forEach(box=>observer.observe(box));
 }
-
-// Notification contents stay out of shared page responses. The preview is
-// same-origin, authenticated and independently rendered by the page server.
-(()=>{
-  const inbox=document.querySelector('#inbox');
-  if(!inbox)return;
-  const menu=document.querySelector('.menu');
-  const preview=inbox.querySelector('#inbox-items');
-  const badge=inbox.querySelector('summary span');
-  const t=window.cpLabel||((s)=>s);
-  let loading=false,updated=0,generation=0;
-  function count(n){
-    badge.textContent=n>99?'99+':String(n);
-    badge.hidden=!(n>0);
-  }
-  async function update(){
-    if(loading||document.hidden||Date.now()-updated<30000)return;
-    const revision=++generation;
-    loading=true;preview.setAttribute('aria-busy','true');
-    try{
-      const response=await fetch(pagePath('/notifications/preview'),{mode:'same-origin',redirect:'error',cache:'no-store'});
-      if(response.status===401){inbox.hidden=true;return;}
-      if(!response.ok)throw Error();
-      const html=await response.text();
-      if(generation!==revision)return;
-      const template=document.createElement('template');
-      template.innerHTML=html;
-      const list=template.content.querySelector('.notices');
-      if(!list)throw Error();
-      count(Number(list.dataset.unread));
-      preview.replaceChildren(list);
-      updated=Date.now();
-    }catch{
-      if(!preview.firstChild)preview.textContent=t('Notifications unavailable.');
-    }finally{loading=false;preview.removeAttribute('aria-busy');}
-  }
-  document.addEventListener('cp-inbox',event=>{
-    const unread=event.detail?.unreadCount;
-    if(!Number.isInteger(unread))return;
-    if(String(unread)!==badge.textContent)updated=0;
-    count(unread);
-    if(inbox.open)update();
-  });
-  const existing=document.querySelector('main .notices');
-  if(existing)count(Number(existing.dataset.unread));
-  else setTimeout(update,800);
-  inbox.addEventListener('toggle',()=>{if(inbox.open){if(menu?.open)menu.close();update();}});
-  menu?.addEventListener('toggle',()=>{if(menu.open)inbox.open=false;});
-  document.addEventListener('visibilitychange',update);
-  document.addEventListener('keydown',e=>{
-    if(e.key==='Escape'&&inbox.open){inbox.open=false;inbox.querySelector('summary').focus();}
-  });
-  document.addEventListener('click',async e=>{
-    if(!inbox.contains(e.target))inbox.open=false;
-    const button=e.target.closest('[data-read-all]');
-    if(!button||button.disabled)return;
-    const status=button.nextElementSibling;
-    button.disabled=true;status.textContent=t('Saving…');
-    try{
-      const response=await fetch('/api/notifications/read',{method:'POST',mode:'same-origin',redirect:'error'});
-      if(!response.ok)throw Error();
-      generation++;
-      count(0);
-      document.querySelectorAll('.notices [data-new],.notices [data-read-all]').forEach(el=>el.remove());
-      document.querySelectorAll('.notices').forEach(el=>el.dataset.unread='0');
-      status.textContent=t('Saved.');
-    }catch{button.disabled=false;status.textContent=t('Unable to save changes.');}
-  });
-})();

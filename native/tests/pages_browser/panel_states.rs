@@ -1,0 +1,498 @@
+//! Real pointer and keyboard interactions against the disposable pages.rs
+//! fixture. The Chrome harness blocks writes and non-loopback requests.
+//! Inspect external share destinations without following any of them.
+use super::*;
+
+const MENU: &str = ".pin-story .card-menu[data-menu-pin='994001']";
+const LIKE: &str = ".pin-story [data-like-picker]";
+const SHARE: &str = "#pin-actions [data-action=share]";
+const FILTERS: &str = ".timeline-controls > summary";
+const CLOUD: &str = ".timeline-controls [data-cloud=tags]";
+const SEARCH: &str = "#site-search";
+
+fn key(c: &mut Chrome, name: &str, code: u8) -> Result<()> {
+    for kind in ["keyDown", "keyUp"] {
+        let mut event = json!({"type":kind,"key":name,"code":name,"windowsVirtualKeyCode":code});
+        // Native button activation needs Enter's keypress, as in menus.rs.
+        if name == "Enter" && kind == "keyDown" {
+            event["text"] = json!("\r");
+            event["unmodifiedText"] = json!("\r");
+        }
+        c.call("Input.dispatchKeyEvent", event)?;
+    }
+    Ok(())
+}
+
+fn load(c: &mut Chrome, path: &str, selector: &str) -> Result<()> {
+    let url = format!("{}{path}", c.base);
+    c.status = None;
+    c.call("Page.navigate", json!({"url":url}))?;
+    c.wait(&format!("location.href==={url:?} && document.readyState==='complete' && !!document.querySelector({selector:?})"))?;
+    assert_eq!(c.status, Some(200), "Unexpected status at {path}");
+    c.call("Page.bringToFront", json!({}))?;
+    c.call(
+        "Emulation.setFocusEmulationEnabled",
+        json!({"enabled":true}),
+    )?;
+    c.eval("document.fonts.ready.then(()=>true)")?;
+    Ok(())
+}
+
+fn visible(c: &mut Chrome, selector: &str) -> Result<()> {
+    c.wait(&format!(
+        r#"(()=>{{
+        const e=document.querySelector({selector:?});
+        if(!e)return false;
+        const r=e.getBoundingClientRect();
+        return r.width>0 && r.height>0 && r.x>=-1 && r.y>=-1 && r.right<=innerWidth+1 &&
+          r.bottom<=innerHeight+1 && document.documentElement.scrollWidth<=innerWidth+1;
+    }})()"#
+    ))
+}
+
+// A Mac without a display link can leave transitions on ::before running
+// indefinitely. Sample the actual end styles without changing the stylesheet.
+fn finish_transitions(c: &mut Chrome, selector: &str) -> Result<()> {
+    c.eval(&format!(
+        r#"(()=>{{
+        const el=document.querySelector({selector:?});
+        for (const animation of el.getAnimations({{subtree:true}})) {{
+            if (animation instanceof CSSTransition) animation.finish();
+        }}
+        return true;
+    }})()"#
+    ))?;
+    Ok(())
+}
+
+// Check hit testing before synthesizing input. A covered button should fail
+// even if clicking it through a DOM method would work.
+fn hover(c: &mut Chrome, selector: &str) -> Result<Value> {
+    let coords=c.eval(&format!(r#"(()=>{{
+        const node=document.querySelector({selector:?});
+        if (!node) return null;
+        if (node.closest('.pin-story,dialog,.panel-body')) node.scrollIntoView({{block:'center',inline:'nearest',behavior:'instant'}});
+        const r=node.getBoundingClientRect(), x=r.left+r.width/2, y=r.top+r.height/2;
+        const hit=document.elementFromPoint(x,y);
+        return node.contains(hit)?[x,y]:{{x,y,hit:hit?.tagName,cls:hit?.className}};
+    }})()"#))?;
+    if !coords.is_array() {
+        return Err(format!("Target {selector} missing or covered: {coords}").into());
+    }
+    c.call(
+        "Input.dispatchMouseEvent",
+        json!({"type":"mouseMoved","x":coords[0],"y":coords[1]}),
+    )?;
+    c.wait(&format!(
+        "document.querySelector({selector:?}).matches(':hover')"
+    ))?;
+    finish_transitions(c, selector)?;
+    Ok(coords)
+}
+
+fn press(c: &mut Chrome, selector: &str) -> Result<Value> {
+    let coords = hover(c, selector)?;
+    c.call("Input.dispatchMouseEvent",json!({"type":"mousePressed","button":"left","buttons":1,"clickCount":1,"x":coords[0],"y":coords[1]}))?;
+    c.wait(&format!(
+        "document.querySelector({selector:?}).matches(':active')"
+    ))?;
+    finish_transitions(c, selector)?;
+    Ok(coords)
+}
+
+fn release(c: &mut Chrome, coords: &Value) -> Result<()> {
+    c.call("Input.dispatchMouseEvent",json!({"type":"mouseReleased","button":"left","buttons":0,"clickCount":1,"x":coords[0],"y":coords[1]}))?;
+    Ok(())
+}
+
+fn click(c: &mut Chrome, selector: &str) -> Result<()> {
+    let coords = press(c, selector)?;
+    release(c, &coords)
+}
+
+// The filter header paints the inset pseudo-element, while pin menu rows
+// paint themselves. Verify their actual highlighted and pressed colors.
+fn painted_click(c: &mut Chrome, selector: &str, inset: bool) -> Result<()> {
+    let style = format!(
+        "getComputedStyle(document.querySelector({selector:?}),{}).backgroundColor",
+        if inset { "'::before'" } else { "null" }
+    );
+    hover(c, selector)?;
+    c.wait(&format!("{style}!=='rgba(0, 0, 0, 0)'"))?;
+    let normal = c.eval(&style)?;
+    let coords = press(c, selector)?;
+    let pressed = c.eval(&style)?;
+    assert_ne!(normal, pressed, "No color change on press for {selector}");
+    release(c, &coords)
+}
+
+fn dismiss_pin(c: &mut Chrome, trigger: &str) -> Result<()> {
+    key(c, "Escape", 27)?;
+    c.wait(&format!(
+        r#"!document.querySelector('#pin-actions') &&
+        document.activeElement===document.querySelector({trigger:?}) &&
+        document.activeElement.ariaExpanded==='false' &&
+        !document.activeElement.hasAttribute('aria-controls')"#
+    ))
+}
+
+fn pin_menu(c: &mut Chrome, member: bool) -> Result<()> {
+    load(c, "pin/994001/first-page", MENU)?;
+    if member {
+        c.wait("!!document.querySelector('#inbox')")?;
+    } else {
+        assert_eq!(c.eval("!!document.querySelector('#inbox')")?, false);
+    }
+    painted_click(c, MENU, false)?;
+    visible(c, "#pin-actions[role=menu]")?;
+    c.wait("document.querySelector('.pin-story .card-menu').ariaExpanded==='true' && document.activeElement.matches('#pin-actions [data-action=share]')")?;
+    if member {
+        c.wait("!!document.querySelector('#pin-actions [data-action=interest]')")?;
+        key(c, "ArrowDown", 40)?;
+        c.wait("document.activeElement.matches('[data-action=interest]:focus-visible') && getComputedStyle(document.activeElement).backgroundColor!=='rgba(0, 0, 0, 0)'")?;
+        key(c, "Home", 36)?;
+        c.wait("document.activeElement.matches('[data-action=share]')")?;
+    } else {
+        assert_eq!(
+            c.eval("document.querySelectorAll('#pin-actions [role=menuitem]').length")?,
+            1
+        );
+    }
+    painted_click(c, SHARE, false)?;
+    visible(c, "#pin-actions .share-buttons")?;
+    c.wait(r#"(()=>{
+        const items=[...document.querySelectorAll('#pin-actions [data-share]')];
+        if (items.map(x=>x.dataset.share).join(',')!=='sms,whatsapp,facebook,x,reddit,linkedin,email,copy') return false;
+        const url=location.origin+'/pin/994001/first-page';
+        return items.every(x=>x.getAttribute('role')==='menuitem' && x.querySelector('svg') &&
+          (x.tagName==='BUTTON' ? x.dataset.share==='copy' :
+           decodeURIComponent(x.href).includes(url) &&
+           (x.protocol!=='https:' || (x.target==='_blank' && x.relList.contains('noopener')))));
+    })()"#)?;
+    key(c, "ArrowDown", 40)?;
+    c.wait("document.activeElement.matches('[data-share=reddit]:focus-visible')")?;
+    key(c, "End", 35)?;
+    c.wait("document.activeElement.matches('[data-share=copy]')")?;
+    hover(c, "#pin-actions [data-share=whatsapp]")?;
+    c.wait("getComputedStyle(document.querySelector('#pin-actions [data-share=whatsapp]')).backgroundColor!=='rgba(0, 0, 0, 0)'")?;
+    dismiss_pin(c, MENU)?;
+
+    // The reader can inspect a block confirmation and cancel. Never commit
+    // it, even on the throwaway server.
+    if member {
+        key(c, "Enter", 13)?;
+        c.wait("!!document.querySelector('#pin-actions [data-action=user]')")?;
+        click(c, "#pin-actions [data-action=user]")?;
+        c.wait("document.activeElement.matches('#pin-actions [data-action=confirm].danger')")?;
+        click(c, "#pin-actions [data-action=cancel]")?;
+        c.wait("!document.querySelector('#pin-actions') && document.activeElement.matches('.pin-story .card-menu')")?;
+    }
+    Ok(())
+}
+
+fn reactions(c: &mut Chrome, member: bool) -> Result<()> {
+    let before = c.eval(&format!(
+        r#"(()=>{{
+       const b=document.querySelector({LIKE:?});
+       b.scrollIntoView({{block:'center',behavior:'instant'}});
+       b.focus({{preventScroll:true}});
+       return b.getAttribute('aria-pressed');
+    }})()"#
+    ))?;
+    key(c, "ArrowUp", 38)?;
+    if !member {
+        assert_eq!(c.eval("!document.querySelector('#pin-actions') && document.querySelector('.pin-story [data-like-picker]').ariaExpanded==='false'")?,true,"Signed-out reaction picker must stay closed");
+        return Ok(());
+    }
+    visible(c, "#pin-actions.reaction-options[role=group]")?;
+    c.wait(r#"[...document.querySelectorAll('#pin-actions button[data-reaction]')].map(b=>b.dataset.reaction).join(',')==='love,haha,wow,sad,angry,like'"#)?;
+    key(c, "Home", 36)?;
+    key(c, "ArrowLeft", 37)?;
+    c.wait("document.activeElement.matches('[data-reaction=like]:focus-visible')")?;
+    hover(c, "#pin-actions [data-reaction=wow]")?;
+    c.wait(
+        r#"(()=>{
+        const b=document.querySelector('#pin-actions [data-reaction=wow]');
+        const tip=getComputedStyle(b,'::before').content;
+        const transform=getComputedStyle(b.querySelector('span')).transform;
+        return tip.includes(b.getAttribute('aria-label')) &&
+          transform!=='none' && new DOMMatrixReadOnly(transform).a>1;
+    })()"#,
+    )?;
+    dismiss_pin(c, LIKE)?;
+    // Exercise the 400ms long press with a held physical button. Release
+    // over the trigger so no particular reaction can be selected.
+    let point = press(c, LIKE)?;
+    visible(c, "#pin-actions.reaction-options")?;
+    release(c, &point)?;
+    dismiss_pin(c, LIKE)?;
+    assert_eq!(
+        c.eval(&format!(
+            "document.querySelector({LIKE:?}).getAttribute('aria-pressed')"
+        ))?,
+        before
+    );
+    Ok(())
+}
+
+fn suggestions(c: &mut Chrome, member: bool) -> Result<()> {
+    load(c, "?panel-test=suggestions", "[data-navbar] #site-search")?;
+    if member {
+        visible(c, "[data-saved-toggle]")?;
+        click(c, "[data-saved-toggle]")?;
+        visible(c, ".saved-search-menu[role=dialog]")?;
+        c.wait(
+            "!!document.querySelector('.saved-search-menu a[href$=\"/profile/search-alerts\"]')",
+        )?;
+        key(c, "Escape", 27)?;
+        c.wait("document.querySelector('.saved-search-menu').hidden && document.activeElement.matches('[data-saved-toggle]')")?;
+    } else {
+        assert_eq!(
+            c.eval("!!document.querySelector('[data-saved-toggle]')")?,
+            false
+        );
+    }
+    click(c, SEARCH)?;
+    c.call("Input.insertText", json!({"text":"Page Works"}))?;
+    visible(c, "#search-suggestions:not([hidden])")?;
+    c.wait(
+        r#"(()=>{
+       const option=document.querySelector('#search-suggestions [data-kind=company]');
+       return option?.textContent.includes('Page Works') &&
+         option.getAttribute('role')==='option' && !!option.querySelector('.suggestion-icon') &&
+         !!document.querySelector('#search-suggestions [role=presentation]') &&
+         document.querySelector('#site-search').ariaExpanded==='true';
+    })()"#,
+    )?;
+    key(c, "ArrowDown", 40)?;
+    c.wait(r#"(()=>{
+        const target=document.getElementById(document.querySelector('#site-search').getAttribute('aria-activedescendant'));
+        return target?.matches('#search-suggestions [role=option][aria-selected=true]') &&
+          getComputedStyle(target).backgroundColor!=='rgba(0, 0, 0, 0)';
+    })()"#)?;
+    hover(c, "#search-suggestions [data-kind=company]")?;
+    c.wait(
+        "document.querySelector('#search-suggestions [data-kind=company]').ariaSelected==='true'",
+    )?;
+    key(c, "Escape", 27)?;
+    c.wait("document.querySelector('#search-suggestions').hidden && document.activeElement.matches('#site-search[aria-expanded=false]') && !document.activeElement.hasAttribute('aria-activedescendant')")?;
+    Ok(())
+}
+
+fn open_filters(c: &mut Chrome, mobile: bool) -> Result<()> {
+    if mobile {
+        c.wait("!!document.querySelector('#site-menu .timeline-controls')")?;
+        click(c, "[data-navbar] > .nav-menu-trigger")?;
+        c.wait("document.querySelector('#site-menu').matches(':modal') && !document.querySelector('#site-menu').getAnimations().length")?;
+    }
+    painted_click(c, FILTERS, true)?;
+    c.wait("document.querySelector('.timeline-controls').open")?;
+    Ok(())
+}
+
+fn close_filters(c: &mut Chrome, mobile: bool) -> Result<()> {
+    click(c, FILTERS)?;
+    c.wait("!document.querySelector('.timeline-controls').open")?;
+    if mobile {
+        key(c, "Escape", 27)?;
+        c.wait("!document.querySelector('#site-menu').open")?;
+    }
+    Ok(())
+}
+
+fn cloud(c: &mut Chrome, mobile: bool) -> Result<()> {
+    painted_click(c, CLOUD, true)?;
+    visible(c, "dialog.panel-cloud[open]")?;
+    c.wait(
+        r#"document.querySelector('.panel-cloud').matches(':modal') &&
+        !!document.querySelector('.panel-cloud #site-search') &&
+        !!document.querySelector('.panel-cloud [data-cloud-main] a[data-name="Page Guide"]')"#,
+    )?;
+    let term = ".panel-cloud [data-cloud-main] a[data-name='Page Guide']";
+    hover(c, term)?;
+    c.wait(
+        r#"(()=>{
+        const link=document.querySelector('.panel-cloud a[data-name="Page Guide"]');
+        const url=new URL(link.href);
+        return url.origin===location.origin && url.pathname==='/search' &&
+          url.searchParams.get('q')==='pin:994001 tag:"Page Guide"' &&
+          document.querySelector('.cloud-caption').textContent.includes('Page Guide') &&
+          getComputedStyle(link).backgroundColor!=='rgba(0, 0, 0, 0)';
+    })()"#,
+    )?;
+    click(c, "[data-group-tags]")?;
+    c.wait(
+        r#"document.querySelector('[data-group-tags]').ariaPressed==='true' &&
+        document.querySelector('[data-cloud-main] a[data-name="Page Guide"]').hidden"#,
+    )?;
+    click(c, "[data-group-tags]")?;
+    click(c, ".cloud-heading input")?;
+    c.call(
+        "Input.insertText",
+        json!({"text":"no-tag-with-this-name-994001"}),
+    )?;
+    c.wait("document.querySelector('[data-cloud-count]').textContent==='0' && !!document.querySelector('.cloud-scroll [role=status]').textContent")?;
+    click(c, ".panel-cloud nav [data-kind=city]")?;
+    c.wait("document.querySelector('.panel-cloud nav [data-kind=city]').ariaPressed==='true' && !!document.querySelector('.cloud-world > svg path[d]')")?;
+    key(c, "Escape", 27)?;
+    c.wait("!document.querySelector('.panel-cloud').open && !!document.querySelector('[data-navbar] #site-search')")?;
+    assert_eq!(
+        c.eval("document.querySelector('#site-menu').open")?,
+        mobile,
+        "Nested modal closed the drawer"
+    );
+    Ok(())
+}
+
+fn search_alert(c: &mut Chrome) -> Result<()> {
+    visible(c, "[data-saved-toggle]")?;
+    click(c, "[data-saved-toggle]")?;
+    visible(c, ".saved-search-menu[role=dialog]")?;
+    c.wait("document.activeElement.matches('.saved-search-menu input[type=text]') && document.querySelectorAll('.saved-search-menu input[type=checkbox]').length===2")?;
+    key(c, "Tab", 9)?;
+    c.wait("document.activeElement.matches('.saved-search-menu input[type=checkbox]:focus-visible') && getComputedStyle(document.activeElement).outlineStyle!=='none'")?;
+    // Isolate busy-state styling without issuing a save or delete.
+    let disabled = c.eval(
+        r#"(()=>{
+        const save=document.querySelector('.saved-search-menu button:last-child');
+        save.disabled=true;
+        const css=getComputedStyle(save);
+        const busy=save.matches(':disabled') && Number(css.opacity)<1 && css.cursor==='wait';
+        save.disabled=false;
+        return busy;
+    })()"#,
+    )?;
+    assert_eq!(
+        disabled, true,
+        "Disabled save is indistinguishable from active save"
+    );
+    key(c, "Escape", 27)?;
+    c.wait("document.querySelector('.saved-search-menu').hidden && document.activeElement.matches('[data-saved-toggle]')")?;
+    Ok(())
+}
+
+fn search(c: &mut Chrome, mobile: bool, member: bool) -> Result<()> {
+    load(c, "search?q=pin%3A994001&sort=relevance", ".search-sort")?;
+    visible(c, ".search-sort a[aria-current=page]")?;
+    c.wait(r#"document.querySelector('.search-sort [aria-current=page]').href.includes('sort=relevance') &&
+      !!document.querySelector('[data-search-results=relevance] .pin-card[data-pin-id="994001"]')"#)?;
+    if member {
+        search_alert(c)?;
+    }
+    open_filters(c, mobile)?;
+    c.wait(r#"(()=>{
+       const ranges=[...document.querySelectorAll('.timeline-controls .panel-range input[type=range]')];
+       return ranges.length===3 && ranges.every(r=>r.getAttribute('aria-label') && r.getAttribute('aria-valuetext') && r.getClientRects().length);
+    })()"#)?;
+    click(c, "[data-range=created_within] [data-edit-range]")?;
+    c.wait("document.activeElement.matches('[data-range=created_within] .range-exact input')")?;
+    c.call("Input.insertText", json!({"text":"9cats"}))?;
+    key(c, "Enter", 13)?;
+    c.wait("document.activeElement.matches('.range-exact input[aria-invalid=true]') && document.querySelector('[data-search-filters] select[name=created_within]').value===''")?;
+    key(c, "Escape", 27)?;
+    c.wait("document.activeElement.matches('[data-edit-range][aria-expanded=false]') && document.querySelector('.timeline-controls').open")?;
+    cloud(c, mobile)?;
+    close_filters(c, mobile)?;
+    let date = ".search-sort a[href*='sort=date']";
+    hover(c, date)?;
+    c.wait(
+        r#"(()=>{
+        const links=document.querySelectorAll('.search-sort a');
+        const [active,hover]=Array.from(links,a=>getComputedStyle(a).backgroundColor);
+        return hover!=='rgba(0, 0, 0, 0)' && active!==hover;
+    })()"#,
+    )?;
+    click(c, date)?;
+    c.wait(r#"new URL(location.href).searchParams.get('sort')==='date' &&
+        document.readyState==='complete' &&
+        !!document.querySelector('.search-sort [aria-current=page][href*="sort=date"]') &&
+        !document.querySelector('[data-event-span]') && !!document.querySelector('[data-search-results=date]')"#)?;
+    visible(c, ".search-sort")?;
+    visible(c, "[data-go-today]")?;
+    let separated = c.eval(
+        r#"(()=>{
+       const sort=document.querySelector('.search-sort').getBoundingClientRect();
+       const today=document.querySelector('[data-go-today]').getBoundingClientRect();
+       return sort.right<=today.left || sort.bottom<=today.top;
+    })()"#,
+    )?;
+    assert_eq!(separated, true, "Sort capsule obscured Today");
+    Ok(())
+}
+
+// The Predictions switch narrows this GET query only. A reload should
+// reopen the desktop filters, reflect the selection and preserve the term.
+fn watched(c: &mut Chrome) -> Result<()> {
+    load(
+        c,
+        "search?q=pin%3A994001&sort=relevance&f=watch",
+        ".panel-switch",
+    )?;
+    open_filters(c, false)?;
+    c.wait("document.querySelector('.panel-switch[role=switch]').ariaChecked==='true'")?;
+    painted_click(c, ".panel-switch", true)?;
+    c.wait(
+        r#"(()=>{
+        const p=new URLSearchParams(location.search);
+        return document.readyState==='complete' && p.get('predicted')==='0' &&
+            p.get('q')==='pin:994001' && p.get('f')==='watch' && p.get('sort')==='relevance' &&
+            !!document.querySelector('.timeline-controls[open] .panel-switch[aria-checked=false]');
+    })()"#,
+    )?;
+    close_filters(c, false)
+}
+
+#[tokio::test]
+#[ignore = "requires Chrome and the loopback pages.rs fixture"]
+async fn interaction_states() -> Result<()> {
+    let Ok(port) = env::var("CHRONOPIN_LAYOUT_PORT") else {
+        return Ok(());
+    };
+    let port: u16 = port.parse()?;
+    let password = env::var("CHRONOPIN_FIXTURE_PASSWORD")?;
+    let mut c = Chrome::launch(port)?;
+    c.call("Page.bringToFront", json!({}))?;
+    c.wait("document.readyState==='complete' && !!document.querySelector('[data-navbar]')")?;
+    let client = reqwest::Client::builder()
+        .no_proxy()
+        .redirect(reqwest::redirect::Policy::none())
+        .build()?;
+    for member in [false, true] {
+        if member {
+            let data = client
+                .post(format!("{}auth/local", c.base))
+                .json(&json!({"email":"readerpages@example.invalid","password":password}))
+                .send()
+                .await?
+                .error_for_status()?
+                .json::<Value>()
+                .await?;
+            let token = data["token"].as_str().ok_or("Fixture login failed")?;
+            c.call("Network.clearBrowserCookies", json!({}))?;
+            c.call("Network.setCookie",json!({"url":c.base,"name":"token","value":token,"httpOnly":true,"path":"/","sameSite":"Lax"}))?;
+        }
+        for width in [1440, 390] {
+            let mobile = width < 1024;
+            let theme = if mobile == member { "dark" } else { "light" };
+            println!("Panel interactions at {width}px, {theme}, member={member}");
+            c.resize(width, 844)?;
+            c.eval(&format!(
+                "localStorage.setItem('chronopin-theme',{theme:?})"
+            ))?;
+            suggestions(&mut c, member)?;
+            assert_eq!(c.eval("document.documentElement.dataset.theme")?, theme);
+            pin_menu(&mut c, member)?;
+            reactions(&mut c, member)?;
+            search(&mut c, mobile, member)?;
+            if member && !mobile {
+                watched(&mut c)?;
+            }
+            assert!(
+                c.errors.is_empty(),
+                "Unhandled JavaScript errors: {:?}",
+                c.errors
+            );
+        }
+    }
+    Ok(())
+}

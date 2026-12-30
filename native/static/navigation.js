@@ -32,11 +32,11 @@
     const searching = values.has('q') || values.has('f');
     link.href = localPath(toMap ? '/map' : searching ? '/search' : '/', values);
   }
-  for (const link of menu.querySelectorAll('.nav-row')) {
-    if (link.pathname === location.pathname && link.search === location.search) link.setAttribute('aria-current', 'page');
+  for (const link of document.querySelectorAll('a.nav-row:not([data-watched]),.nav-profile')) {
+    const current = link.pathname === location.pathname || location.pathname.startsWith(link.pathname + '/');
+    if (current && (!link.search || link.search === location.search)) link.setAttribute('aria-current', 'page');
   }
-  const watch = menu.querySelector('[data-watched]');
-  if (watch) {
+  for (const watch of document.querySelectorAll('[data-watched]')) {
     const values = scope([...shared, 'sort']);
     if (watched) values.delete('f');
     else values.set('f', 'watch');
@@ -69,14 +69,53 @@
     }
   }
 
-  const weather = document.querySelector('[data-navbar] .nav-weather');
+  // Keep only one top-level menu open. Nested trade and message disclosures
+  // belong to that menu and must not close it when their summary is pressed.
+  const navbar = document.querySelector('[data-navbar]');
+  const menus = document.querySelectorAll('[data-navbar] > details, [data-navbar] > nav > details');
+  function closeOthers(except) {
+    for (const popover of menus) if (popover !== except && popover.open) popover.open = false;
+  }
+  function measurePanel() {
+    const toggle = navbar.querySelector('[data-view-switch]');
+    if (!wide.matches || !toggle) return;
+    const rect = toggle.getBoundingClientRect();
+    const width = (root.dir === 'rtl' ? rect.right : navbar.clientWidth - rect.left) - 20;
+    navbar.style.setProperty('--nav-popover-width', Math.max(0,width) + 'px');
+  }
+  for (const popover of menus) {
+    popover.addEventListener('toggle', () => {
+      if (!popover.open) return;
+      closeOthers(popover);
+      measurePanel();
+      if (popover.matches('#inbox,.nav-weather')) refreshWeather();
+      if (popover.id === 'inbox') loadHoroscope(popover);
+    });
+  }
+  document.addEventListener('pointerdown', event => {
+    for (const popover of menus) if (popover.open && !popover.contains(event.target)) popover.open = false;
+  });
+  document.addEventListener('click', event => {
+    for (const popover of menus) {
+      if (popover.open && (!popover.contains(event.target) ||
+          (event.target.closest('a[href]') && !event.defaultPrevented))) popover.open = false;
+    }
+  });
+  document.addEventListener('keydown', event => {
+    if (event.key !== 'Escape' || event.defaultPrevented) return;
+    for (const popover of menus) if (popover.open) {
+      popover.open = false;
+      popover.querySelector('summary').focus({preventScroll:true});
+    }
+  });
+  window.addEventListener('resize', () => {
+    if (navbar?.querySelector('details[open]')) measurePanel();
+  });
   const controls = document.querySelectorAll('[data-open-menu]');
   for (const trigger of controls) {
     trigger.addEventListener('click', () => {
-      if (weather?.open) {
-        weather.open = false;
-        weather.querySelector('summary').focus();
-      }
+      closeOthers();
+      refreshWeather();
       menu.showModal();
       menu.scrollTop = 0;
       trigger.setAttribute('aria-expanded', 'true');
@@ -93,21 +132,46 @@
   });
   wide.addEventListener('change', () => {
     if (menu.open) menu.close();
-    if (weather) weather.open = false;
+    closeOthers();
   });
 
   let swipe;
   menu.addEventListener('touchstart', event => {
-    swipe = !wide.matches && event.touches.length === 1 && !event.target.closest('input, select, textarea')
-      ? event.touches[0] : null;
-  }, {passive: true});
-  menu.addEventListener('touchend', event => {
-    if (!swipe) return;
-    const end = event.changedTouches[0];
-    const distance = (swipe.clientX - end.clientX) * (root.dir === 'rtl' ? -1 : 1);
-    if (distance > menu.offsetWidth / 3 && distance > Math.abs(swipe.clientY - end.clientY)) menu.close();
+    const start = event.touches[0];
+    swipe = !wide.matches && event.touches.length === 1 && !event.target.closest('input,select,textarea,[data-no-swipe]')
+      ? {x:start.clientX, y:start.clientY, time:event.timeStamp, dx:0} : null;
+  }, {passive:true});
+  menu.addEventListener('touchmove', event => {
+    if (!swipe || event.touches.length !== 1) return;
+    const touch = event.touches[0];
+    const dx = swipe.x - touch.clientX;
+    const dy = swipe.y - touch.clientY;
+    if (!swipe.dragging) {
+      if (Math.max(Math.abs(dx), Math.abs(dy)) < 8) return;
+      if (Math.abs(dx) <= Math.abs(dy)) { swipe = null; return; }
+      swipe.dragging = true;
+    }
+    const direction = root.dir === 'rtl' ? -1 : 1;
+    swipe.dx = Math.max(0,dx * direction);
+    menu.style.translate = -direction * swipe.dx + 'px 0';
+  }, {passive:true});
+  function endSwipe(event) {
+    if (swipe?.dragging && event.type === 'touchend' &&
+        (swipe.dx > menu.offsetWidth / 3 || swipe.dx / Math.max(1,event.timeStamp - swipe.time) > .5)) menu.close();
+    menu.style.removeProperty('translate');
     swipe = null;
-  }, {passive: true});
+  }
+  for (const name of ['touchend','touchcancel','close']) menu.addEventListener(name,endSwipe,{passive:true});
+
+  const theme = menu.querySelector('#theme');
+  if (theme) {
+    const showTheme = () => {
+      const value = root.dataset.theme || 'dark';
+      theme.dataset.mode = cpLabel(value.charAt(0).toUpperCase() + value.slice(1));
+    };
+    showTheme();
+    new MutationObserver(showTheme).observe(root,{attributes:true,attributeFilter:['data-theme']});
+  }
 
   // A credential hint can be stale. Verify privately and paint only the
   // handle and avatar, using text nodes for all user-provided strings.
@@ -117,8 +181,9 @@
     if (next !== '/') link.search = new URLSearchParams({redirect:next});
   }
   document.querySelectorAll('[data-login]').forEach(loginTarget);
+  let member;
   if (document.getElementById('inbox')) {
-    fetch('/api/users/me', {mode:'same-origin', cache:'no-store', redirect:'error'})
+    member = fetch('/api/users/me', {mode:'same-origin', cache:'no-store', redirect:'error'})
       .then(response => response.ok ? response.json() : Promise.reject())
       .then(user => {
         if (!user) {
@@ -136,63 +201,143 @@
         }
         window.cpCardOrigin?.(user.locationLatitude, user.locationLongitude, 'account');
         for (const field of document.querySelectorAll('[data-username]')) field.textContent = user.userName;
+        const name = user.userName || '';
+        const words = name.match(/[A-Z]?[a-z\d]+|[A-Z]+(?![a-z])|\d+/g) || [];
+        const initials = ((words[0]?.[0] || Array.from(name.replace(/^@/,''))[0] || '@') +
+          (words.length > 1 ? words.at(-1)[0] : '')).toUpperCase();
+        const colors = ['#fcc849,#fb7f91,#c4264c','#7dd3fc,#3b82f6,#312e81','#bef264,#10b981,#065f46',
+          '#f9a8d4,#c084fc,#6d28d9','#fde68a,#fb923c,#b91c1c','#67e8f9,#818cf8,#7e22ce'];
+        let hash = 0x811c9dc5;
+        for (const char of name.replace(/^@+/,'').toLowerCase()) hash = Math.imul(hash ^ char.charCodeAt(0),0x01000193) >>> 0;
+        const photoURL = user.pictureUrl || '';
         for (const avatar of document.querySelectorAll('.nav-avatar')) {
-          avatar.textContent = Array.from(user.userName.replace(/^@/, ''))[0]?.toUpperCase() || '@';
-          if (!/^(https:\/\/|\/(?![\/\\]))/i.test(user.pictureUrl || '')) continue;
+          avatar.dataset.initials = '';
+          avatar.style.setProperty('--avatar-colors',colors[hash % colors.length]);
+          avatar.textContent = initials;
+          if (!photoURL || /[\\\x00-\x20]/.test(photoURL)) continue;
           const photo = new Image();
           photo.alt = '';
           photo.referrerPolicy = 'no-referrer';
           photo.onload = () => avatar.replaceChildren(photo);
-          photo.src = user.pictureUrl;
+          if (/^(https:\/\/|\/(?!\/))/i.test(photoURL)) photo.src = photoURL;
+          else if (/^[\w-][\w./-]*$/.test(photoURL) && !photoURL.includes('..')) photo.src = 'https://img.chronopin.com/thumb/' + photoURL;
         }
-        if (user.role === 'admin') menu.querySelector('[data-admin]').hidden = false;
-      }).catch(() => {}); // Account links still work if the preview fails.
+        if (user.role === 'admin') document.querySelectorAll('[data-admin]').forEach(node => node.hidden = false);
+        return user;
+      }).catch(() => {}); // The server still verifies every account link.
   }
 
-  // Local forecast is requested only upon opening it. Device coordinates
-  // require an explicit click and are rounded to a neighbourhood.
-  if (weather) {
-    document.addEventListener('click', event => {
-      if (!weather.contains(event.target)) weather.open = false;
-    });
-    document.addEventListener('keydown', event => {
-      if (event.key === 'Escape' && weather.open) {
-        weather.open = false;
-        weather.querySelector('summary').focus();
-      }
-    });
-  }
-  for (const panel of document.querySelectorAll('.nav-weather')) {
-    const report = panel.querySelector('output');
-    const locate = panel.querySelector('[data-locate-weather]');
-    locate.hidden = !navigator.geolocation;
-    async function forecast(device) {
-      locate.disabled = true;
-      report.value = cpLabel('Loading…');
-      try {
-        let query = {tz:Intl.DateTimeFormat().resolvedOptions().timeZone};
-        if (device) {
-          const {coords} = await new Promise((resolve, reject) =>
-            navigator.geolocation.getCurrentPosition(resolve, reject, {timeout:10000}));
-          query = {lat:coords.latitude.toFixed(2), lon:coords.longitude.toFixed(2)};
-          window.cpCardOrigin?.(Number(query.lat), Number(query.lon), 'device');
-        }
-        const response = await fetch('/api/weather?' + new URLSearchParams(query), {mode:'same-origin'});
-        if (!response.ok || response.status === 204) throw Error();
-        const data = await response.json();
-        const fahrenheit = navigator.language === 'en-US';
-        const degrees = c => Math.round(fahrenheit ? c * 1.8 + 32 : c) + (fahrenheit ? '°F' : '°C');
-        const temperature = degrees(data.current.temperature);
-        report.value = [data.place, temperature, '↓ ' + degrees(data.temperatureMin), '↑ ' + degrees(data.temperatureMax)].filter(Boolean).join(' · ');
-        panel.querySelector('summary').title = report.value;
-      } catch {
-        report.value = cpLabel('Try again');
-      } finally { locate.disabled = false; }
+  // All previews share one request, including when a phone is rotated. Use
+  // the time zone for the preview. Device location requires an explicit tap.
+  const weatherRows = document.querySelectorAll('.nav-forecast');
+  const sun = document.querySelector('.nav-forecast svg')?.cloneNode(true);
+  const symbols = {
+    moon:'M20.5 13A8.5 8.5 0 0 1 11 3.5 8.5 8.5 0 1 0 20.5 13Z',
+    cloud:'M7 18h10a4 4 0 0 0 .6-8 6 6 0 0 0-11.4 1.6A3.2 3.2 0 0 0 7 18z',
+    rain:'M7 14h10a4 4 0 0 0 .6-8 6 6 0 0 0-11.4 1.6A3.2 3.2 0 0 0 7 14zM8 17l-1 3M12 17l-1 3M16 17l-1 3',
+    snow:'M12 3v18M4.2 7.5l15.6 9M4.2 16.5l15.6-9',
+    storm:'M13 2 4 14h7l-1 8 9-12h-7z'
+  };
+  function showWeather(data) {
+    const code = data.current.weatherCode ?? data.weatherCode;
+    const condition = {0:'Clear',1:'Mainly clear',2:'Partly cloudy',3:'Overcast',45:'Fog',48:'Freezing fog',
+      51:'Light drizzle',53:'Drizzle',55:'Heavy drizzle',56:'Freezing drizzle',57:'Freezing drizzle',
+      61:'Light rain',63:'Rain',65:'Heavy rain',66:'Freezing rain',67:'Freezing rain',
+      71:'Light snow',73:'Snow',75:'Heavy snow',77:'Snow grains',80:'Light showers',81:'Showers',82:'Heavy showers',
+      85:'Snow showers',86:'Heavy snow showers',95:'Thunderstorm',96:'Thunderstorm with hail',99:'Thunderstorm with hail'}[code] || '';
+    const icon = code <= 1 ? (data.current.isDay ? 'sun' : 'moon') : code <= 48 ? 'cloud' : code >= 95 ? 'storm'
+      : (code >= 71 && code <= 77) || code === 85 || code === 86 ? 'snow' : 'rain';
+    const svg = sun.cloneNode(true);
+    if (symbols[icon]) svg.querySelector('path').setAttribute('d',symbols[icon]);
+    const imperial = /-US$/i.test(navigator.languages?.[0] || navigator.language);
+    const degrees = c => Number.isFinite(c) ? Math.round(imperial ? c * 1.8 + 32 : c) + '°' : '';
+    const now = degrees(data.current.temperature);
+    const range = [degrees(data.temperatureMax),degrees(data.temperatureMin)].filter(Boolean).join(' ');
+    const rain = data.precipitationProbability == null ? '' : data.precipitationProbability + '% chance of rain';
+    const place = [data.place || cpLabel('Local weather'), rain].filter(Boolean).join(' · ');
+    const title = [place,condition,now,range + (imperial ? 'F' : 'C')].filter(Boolean).join(' · ');
+    for (const row of weatherRows) {
+      const heading = element('b',now);
+      heading.append(element('span',cpLabel(condition)),element('small',range));
+      row.querySelector('output').replaceChildren(heading,element('small',place));
+      row.querySelector('svg').replaceWith(svg.cloneNode(true));
+      row.title = title;
+      row.dataset.ready = '';
     }
-    panel.addEventListener('toggle', () => {
-      if (panel.open && !locate.disabled) forecast(false);
-    });
-    locate.addEventListener('click', () => forecast(true));
+    for (const peek of document.querySelectorAll('[data-weather-peek]')) {
+      peek.replaceChildren(svg.cloneNode(true),element('small',now));
+      peek.title = title;
+      const summary = peek.closest('.nav-weather > summary');
+      if (summary) { summary.title = title; summary.setAttribute('aria-label',title); }
+    }
+  }
+  let checking = false, checked = 0;
+  async function refreshWeather(device = false) {
+    if (!sun || checking || (!device && Date.now() - checked < 900000)) return;
+    checking = true;
+    const buttons = document.querySelectorAll('[data-locate-weather]');
+    for (const button of buttons) {
+      button.disabled = true;
+      if (!button.hasAttribute('data-ready')) button.querySelector('output').textContent = cpLabel('Loading…');
+    }
+    try {
+      let query = {tz:Intl.DateTimeFormat().resolvedOptions().timeZone};
+      if (device && navigator.geolocation) {
+        const {coords} = await new Promise((resolve, reject) =>
+          navigator.geolocation.getCurrentPosition(resolve,reject,{timeout:10000,maximumAge:900000}));
+        query = {lat:coords.latitude.toFixed(2),lon:coords.longitude.toFixed(2)};
+        window.cpCardOrigin?.(Number(query.lat),Number(query.lon),'device');
+      }
+      const response = await fetch('/api/weather?' + new URLSearchParams(query), {mode:'same-origin',redirect:'error'});
+      if (response.status !== 200) throw Error();
+      showWeather(await response.json());
+      checked = Date.now();
+    } catch {
+      for (const button of buttons) if (!button.hasAttribute('data-ready'))
+        button.querySelector('output').textContent = cpLabel(!device && navigator.geolocation ? 'Show local weather' : 'Try again');
+    } finally {
+      for (const button of buttons) button.disabled = false;
+      checking = false;
+    }
+  }
+  for (const button of document.querySelectorAll('[data-locate-weather]')) {
+    button.addEventListener('click', () => refreshWeather(true));
+  }
+  if (sun) {
+    for (const peek of document.querySelectorAll('[data-weather-peek]:empty')) peek.append(sun.cloneNode(true));
+    if (wide.matches) setTimeout(() => refreshWeather(),500);
+  }
+  const signs = ['aries','taurus','gemini','cancer','leo','virgo','libra','scorpio','sagittarius','capricorn','aquarius','pisces'];
+  const dates = ['Mar 21 – Apr 19','Apr 20 – May 20','May 21 – Jun 20','Jun 21 – Jul 22','Jul 23 – Aug 22',
+    'Aug 23 – Sep 22','Sep 23 – Oct 22','Oct 23 – Nov 21','Nov 22 – Dec 21','Dec 22 – Jan 19','Jan 20 – Feb 18','Feb 19 – Mar 20'];
+  let reading;
+  async function loadHoroscope(inbox) {
+    const row = inbox.querySelector('.nav-forecast');
+    if (!row || inbox.querySelector('.nav-horoscope') || !await member) return;
+    try {
+      reading ??= fetch('/api/horoscope/me',{mode:'same-origin',redirect:'error',cache:'no-store'})
+        .then(response => response.ok ? response.json() : Promise.reject());
+      const data = await reading;
+      if (!inbox.isConnected || inbox.querySelector('.nav-horoscope')) return;
+      const index = signs.indexOf(data.sign);
+      const link = element('a');
+      link.className = 'nav-horoscope';
+      link.href = pagePath(index < 0 ? '/profile' : '/horoscope');
+      const mark = element('span',index < 0 ? '✧' : String.fromCodePoint(0x2648 + index));
+      mark.setAttribute('aria-hidden','true');
+      const body = element('span');
+      if (index < 0) body.textContent = cpLabel('Add your birthday for your daily horoscope');
+      else {
+        const title = element('b',data.sign[0].toUpperCase() + data.sign.slice(1) + ' · ' + cpLabel('Horoscope'));
+        title.append(element('small',cpLabel('See more')));
+        const aspect = data.personal ? data.transits?.[0] : null;
+        const note = [aspect && [aspect.planet,aspect.aspect,aspect.natal].join(' '),['Fire','Earth','Air','Water'][index%4],dates[index]];
+        body.append(title,element('small',note.filter(Boolean).join(' · ')));
+        if (data.text) body.append(element('p',data.text));
+      }
+      link.append(mark,body);
+      row.after(link);
+    } catch { reading = null; }
   }
 
   // Normal GET submission stays available when suggestions are offline.
@@ -445,6 +590,7 @@
   const clear = form.querySelector('[data-clear-search]');
   const list = document.getElementById('search-suggestions');
   let timer, controller, active = -1;
+  const options = [];
   function close() {
     clearTimeout(timer);
     controller?.abort();
@@ -456,53 +602,164 @@
   function choose(item) {
     close();
     if (item.dataset.pin) location.assign(pagePath('/pin/' + item.dataset.pin));
-    else {
+    else if (item.dataset.term) {
       input.value = item.dataset.term;
       form.requestSubmit();
     }
   }
-  function option(label, term, pin, info) {
-    if (!label) return;
-    const item = document.createElement('li');
-    item.id = 'site-option-' + list.childElementCount;
-    item.setAttribute('role', 'option');
-    item.setAttribute('aria-selected', 'false');
-    item.textContent = label;
-    if (pin) item.dataset.pin = String(pin);
-    else item.dataset.term = term;
-    if (info) {
-      const detail = document.createElement('small');
-      detail.textContent = info;
-      item.append(detail);
-    }
-    list.append(item);
+  function highlight(index, scroll) {
+    if (active >= 0) options[active].setAttribute('aria-selected','false');
+    active = index;
+    const item = options[index];
+    item.setAttribute('aria-selected', 'true');
+    input.setAttribute('aria-activedescendant', item.id);
+    if (scroll) item.scrollIntoView({block:'nearest'});
   }
-  async function suggest(q) {
+  function element(name, text) {
+    const node = document.createElement(name);
+    if (text != null) node.textContent = text;
+    return node;
+  }
+  const marks = {
+    pin:'M19 11a8 8 0 1 1-16 0 8 8 0 0 1 16 0Zm-2 6 4 4',
+    category:'M4 7h10m4 0h2M4 17h2m4 0h10M14 5v4M6 15v4',
+    company:'M3 21h18M5 21V3h10v18m0-14h4v14M9 7h2M9 11h2M9 15h2',
+    holiday:'M12 3.5 14 9l5.5 2-5.5 2-2 5.5-2-5.5-5.5-2L10 9zM19 3v4m-2-2h4',
+    tag:'M3 3h9l9 9-9 9-9-9zM7 7h.01'
+  };
+  function mark(kind,row,name) {
+    const icon = element('span');
+    icon.className = 'suggestion-icon';
+    icon.setAttribute('aria-hidden','true');
+    if (kind === 'user' || kind === 'person') {
+      icon.textContent = Array.from(name.replace(/^@/,''))[0]?.toUpperCase() || '?';
+      icon.classList.add('suggestion-avatar');
+    } else {
+      const svg = document.createElementNS('http://www.w3.org/2000/svg','svg');
+      const path = document.createElementNS(svg.namespaceURI,'path');
+      path.setAttribute('d',marks[kind] || marks.tag);
+      svg.setAttribute('viewBox','0 0 24 24');
+      svg.append(path);
+      icon.append(svg);
+    }
+    let url = row.logoUrl || row.pictureUrl || row.photoUrl;
+    if (row.photoUrl && /^[\w.-]+$/.test(url)) url = 'https://img.chronopin.com/thumb/' + url;
+    if (/^(https:\/\/|\/(?![\/\\]))/i.test(url || '')) {
+      const image = new Image();
+      image.alt = '';
+      image.referrerPolicy = 'no-referrer';
+      image.onload = () => icon.replaceChildren(image);
+      image.src = url;
+    }
+    return icon;
+  }
+  function dateText(value, day) {
+    const date = new Date(value);
+    if (!Number.isFinite(+date)) return '';
+    return date.toLocaleString(root.lang || undefined, day
+      ? {dateStyle:'medium',timeZone:'UTC'} : {dateStyle:'medium',timeStyle:'short'});
+  }
+  function group(title, kind, rows, before) {
+    let heading = false;
+    for (const row of rows) {
+      const name = row.name || row.userName || row.title;
+      if (!name) continue;
+      const item = element('li');
+      const label = element('span',row.label || name);
+      if (kind === 'pin') {
+        if (!Number.isSafeInteger(row.id) || row.id <= 0) continue;
+        item.dataset.pin = row.id;
+        const body = element('span');
+        body.append(label,element('small',dateText(row.utcStartDateTime, row.allDay)));
+        item.append(mark(kind,row,name),body);
+      } else {
+        const term = kind === 'holiday' ? name : window.cpFilterTerm(kind, name, row.kind === 'reserved');
+        const value = [before,term].filter(Boolean).join(' ');
+        if (value.length > input.maxLength) continue;
+        item.dataset.term = value;
+        const note = row.kind === 'reserved' ? term : kind === 'holiday' ? (row.next ? dateText(row.next,true) : '') : row.count;
+        if (row.line) label.append(element('small','  ' + row.line));
+        if (row.kind === 'reserved') label.className = 'suggestion-reserved';
+        item.append(mark(row.kind === 'reserved' ? 'category' : kind,row,name),label,element('small',note));
+      }
+      if (!heading) {
+        const section = element('li',cpLabel(title));
+        section.setAttribute('role','presentation');
+        list.append(section);
+        heading = true;
+      }
+      const index = options.length;
+      item.id = 'site-option-' + index;
+      item.dataset.kind = kind;
+      item.setAttribute('role','option');
+      item.setAttribute('aria-selected','false');
+      item.addEventListener('mouseenter', () => highlight(index,false));
+      options.push(item);
+      list.append(item);
+    }
+  }
+  function related(rows, query) {
+    const strip = element('li',cpLabel('Related searches'));
+    strip.className = 'suggestion-related';
+    strip.setAttribute('role','presentation');
+    const links = element('span');
+    for (const row of rows) {
+      if (!row.name || !row.count) continue;
+      const term = window.cpFilterTerm(row.kind === 'category' ? 'category' : 'tag',row.name,row.kind === 'reserved');
+      const value = insertTerm(query,term,query.length);
+      if (!value || value.length > input.maxLength || query.toLowerCase().includes(term.replaceAll('"','').toLowerCase())) continue;
+      const option = element('span',row.name);
+      option.setAttribute('role','option');
+      option.setAttribute('aria-selected','false');
+      option.dataset.term = value;
+      option.dataset.kind = row.kind;
+      const index = options.length;
+      option.id = 'site-option-' + index;
+      option.addEventListener('mouseenter', () => highlight(index,false));
+      options.push(option);
+      links.append(option);
+    }
+    if (links.childElementCount) {
+      strip.append(links);
+      list.append(strip);
+    }
+  }
+  async function suggest(value) {
     const request = controller = new AbortController();
     try {
-      const params = new URLSearchParams({q, lang:root.lang});
-      const response = await fetch('/api/pins/autocomplete?' + params, {mode:'same-origin', signal:request.signal});
-      if (!response.ok) return;
-      const results = await response.json();
+      // Search the unfinished text while preserving existing field terms.
+      let end = 0;
+      for (const token of value.matchAll(parts)) {
+        const finish = token.index + token[0].length;
+        if (finish < value.length || value === params.get('q') || /\s$/.test(input.value)) end = finish;
+      }
+      const before = value.slice(0,end);
+      const q = value.slice(end).trim();
+      const url = q.length >= 2 ? '/api/pins/autocomplete?' + new URLSearchParams({q, lang:root.lang}) : null;
+      const relatedUrl = before ? '/api/pins/tag-counts?' + new URLSearchParams({q:before,related:1,limit:40}) : null;
+      const load = async url => {
+        if (!url) return;
+        const response = await fetch(url, {mode:'same-origin', signal:request.signal});
+        if (response.ok) return response.json();
+      };
+      const [matches, nearby] = await Promise.allSettled([load(url),load(relatedUrl)]);
       if (request.signal.aborted || input !== document.activeElement) return;
       list.replaceChildren();
-      for (const pin of results.pins || []) {
-        if (Number.isSafeInteger(pin.id) && pin.id > 0) {
-          const date = new Date(pin.utcStartDateTime);
-          option(pin.title, null, pin.id, Number.isFinite(+date) ? date.toLocaleDateString(root.lang) : '');
-        }
-      }
-      for (const [key, field] of [['companies','company'], ['people','person'], ['users','user'], ['tags','tag'], ['holidays','']]) {
-        for (const row of results[key] || []) {
-          const value = row.name || row.userName;
-          if (!value) continue;
-          const term = field ? field + ':"' + value.replace(/["“”]/g,'') + '"' : value;
-          option(row.label || term, term, null, row.count || row.next);
-        }
-      }
-      if (list.childElementCount) {
+      options.length = 0;
+      const results = matches.value || {};
+      const tags = results.tags || [];
+      if (nearby.value) related(nearby.value,before);
+      group('Categories','category',tags.filter(row=>row.kind==='category'),before);
+      group('Companies','company',results.companies || [],before);
+      group('Accounts','user',results.users || [],before);
+      group('People','person',results.people || [],before);
+      group('Holidays','holiday',results.holidays || [],before);
+      group('Tags','tag',tags.filter(row=>row.kind!=='category'),before);
+      group('Pins','pin',results.pins || [],before);
+      if (options.length) {
         list.hidden = false;
-        input.setAttribute('aria-expanded', 'true');
+        list.scrollTop = 0;
+        input.setAttribute('aria-expanded','true');
       }
     } catch { /* Aborted or offline. */ }
   }
@@ -538,16 +795,11 @@
       close();
     } else if (event.key === 'Enter' && active >= 0) {
       event.preventDefault();
-      choose(list.children[active]);
+      choose(options[active]);
     } else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
       event.preventDefault();
-      const count = list.childElementCount;
-      if (active >= 0) list.children[active].setAttribute('aria-selected','false');
-      active = event.key === 'ArrowDown' ? (active + 1) % count : (active <= 0 ? count : active) - 1;
-      const item = list.children[active];
-      item.setAttribute('aria-selected', 'true');
-      input.setAttribute('aria-activedescendant', item.id);
-      item.scrollIntoView({block:'nearest'});
+      const count = options.length;
+      highlight(event.key === 'ArrowDown' ? (active + 1) % count : (active <= 0 ? count : active) - 1,true);
     }
   });
 })();
@@ -632,6 +884,7 @@
         && /^\d{4}-\d\d-\d\d$/.test(row.day) && Number.isFinite(Date.parse(row.day)))
         .sort((a,b) => a.day.localeCompare(b.day));
       if (Number.isFinite(data.price) && data.price > 0) live = data.price;
+      if (data.delayed && data.priceDate) price.title = date.format(new Date(data.priceDate));
       for (const button of panel.querySelectorAll('[data-days]')) {
         const days = Number(button.dataset.days);
         const since = new Date(Date.now() - days * 86400000).toISOString().slice(0, 10);

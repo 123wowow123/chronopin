@@ -28,6 +28,53 @@
     }
     inbox.replaceChildren(...rows);
   }
+  const messages = new Map();
+  let popup, forwardDialog;
+  function controls(row,id,mine) {
+    row.dataset.message = id;
+    row.dataset.mine = mine;
+    const tools = element('span');
+    tools.className = 'message-tools';
+    for (const action of mine ? ['Menu','Reply'] : ['Reply','Menu']) {
+      const button = element('button');
+      button.type = 'button';
+      button.dataset.id = id;
+      button.dataset.action = action;
+      button.title = action==='Menu' ? 'More actions' : 'Reply';
+      button.setAttribute('aria-label',button.title);
+      if (action==='Menu') {
+        button.setAttribute('aria-expanded','false');
+        button.setAttribute('aria-haspopup','menu');
+      }
+      const svg = document.createElementNS('http://www.w3.org/2000/svg','svg');
+      svg.setAttribute('aria-hidden','true');
+      svg.setAttribute('viewBox','0 0 24 24');
+      svg.setAttribute('width','16');
+      svg.setAttribute('height','16');
+      const path = document.createElementNS(svg.namespaceURI,'path');
+      path.setAttribute('d',action==='Menu' ?
+        'M12 3a2 2 0 1 0 0 4 2 2 0 1 0 0-4M12 10a2 2 0 1 0 0 4 2 2 0 1 0 0-4M12 17a2 2 0 1 0 0 4 2 2 0 1 0 0-4' :
+        'M4 10l6-6M4 10l6 6M4 10h9a7 7 0 0 1 7 7v2');
+      svg.append(path);
+      button.append(svg);
+      tools.append(button);
+    }
+    const line=element('div'), content=element('div');
+    line.className='message-line';
+    content.className='message-content';
+    content.append(...row.querySelectorAll(':scope > p,:scope > a'));
+    if (mine) line.append(tools,content);
+    else line.append(content,tools);
+    row.append(line);
+  }
+  // Hydrate the server-rendered thread even if the live connection is offline.
+  for (const row of thread?.querySelectorAll('#chat-list article') || []) {
+    const reply=row.querySelector('[data-action=Reply]');
+    if (!reply) continue;
+    const mine=!!row.querySelector('[data-action=Unsend]');
+    row.querySelectorAll('button[data-action]').forEach(button=>button.remove());
+    controls(row,reply.dataset.id,mine);
+  }
   function message(m, data) {
     const mine = m.senderId !== peer;
     const row = element('article');
@@ -46,13 +93,7 @@
       link.append(img);
       row.append(link);
     }
-    for (const action of ['Reply', mine ? 'Unsend' : 'Report']) {
-      const button = element('button', action);
-      button.type = 'button';
-      button.dataset.id = m.id;
-      button.dataset.action = action;
-      row.append(button);
-    }
+    controls(row,m.id,mine);
     if (mine && m.id <= data.otherLastReadMessageId) row.append(element('small', ' Read'));
     return row;
   }
@@ -61,19 +102,28 @@
     if (data.with.id !== peer) return;
     const list = document.getElementById('chat-list');
     const pagination = document.getElementById('chat-pagination');
+    messages.clear();
     if (data.blocked) {
+      popup?.close(false);
+      forwardDialog?.close();
       list.replaceChildren(element('p', 'This conversation is blocked.'));
       pagination.replaceChildren();
       form.hidden = true;
       return;
     }
     form.hidden = false;
+    for (const m of data.messages) if (!m.unsent) messages.set(m.id,m);
+    if (forwardDialog && !messages.has(Number(forwardDialog.dataset.message))) forwardDialog.close();
+    if (popup && !messages.has(popup.id)) popup.close(false);
     const rows = data.messages.map(m => message(m, data));
     // Keep unchanged nodes in place so read receipts don't reload images.
     for (const [i, row] of rows.entries()) {
       const existing = list.children[i];
       if (!existing) list.append(row);
-      else if (!existing.isEqualNode(row)) existing.replaceWith(row);
+      else if (!existing.isEqualNode(row)) {
+        if (popup && existing.contains(popup.button)) popup.close(false);
+        existing.replaceWith(row);
+      }
     }
     while (list.children.length > rows.length) list.lastElementChild.remove();
     pagination.replaceChildren();
@@ -202,17 +252,250 @@
       form.querySelector('textarea').focus();
       return;
     }
-    const path = '/' + button.dataset.id;
-    if (button.dataset.action === 'Unsend') {
-      if (confirm('Remove this message for both people?')) update(button, path, 'DELETE');
-    } else {
-      const reason = prompt('Reason for reporting this message (spam, harassment, misleading, other)');
-      if (!reason) return;
-      if (!['spam','harassment','misleading','other'].includes(reason)) {
-        output.textContent = 'Choose spam, harassment, misleading or other.';
-        return;
-      }
-      update(button, path + '/report', 'POST', {reason});
+    if (button.dataset.action==='Menu') {
+      if (popup?.button===button) popup.close(true);
+      else showMenu(button);
     }
   });
+  function showMenu(button) {
+    popup?.close(false);
+    const mine=button.closest('article').dataset.mine==='true';
+    const id=Number(button.dataset.id);
+    if (!Number.isSafeInteger(id) || id<=0) return;
+    const menu=element('div'), listeners=new AbortController(), signal=listeners.signal;
+    menu.id='message-actions';
+    menu.tabIndex=-1;
+    menu.setAttribute('role','menu');
+    menu.setAttribute('aria-label','More actions');
+    document.body.append(menu);
+    button.setAttribute('aria-controls',menu.id);
+    button.setAttribute('aria-expanded','true');
+    const state=popup={id,button,close};
+    const observer=new ResizeObserver(position);
+    observer.observe(menu);
+    observer.observe(button);
+    function close(restore=true) {
+      if (popup!==state) return;
+      popup=null;
+      observer.disconnect();
+      listeners.abort();
+      button.removeAttribute('aria-controls');
+      button.setAttribute('aria-expanded','false');
+      menu.remove();
+      if (restore && button.isConnected) button.focus({preventScroll:true});
+    }
+    function position() {
+      if (popup!==state) return;
+      const r=button.getBoundingClientRect();
+      if (!button.isConnected || !r.width || r.bottom<0 || r.top>=innerHeight) return close(false);
+      const left=Math.max(8,Math.min(mine?r.right-menu.offsetWidth:r.left,document.documentElement.clientWidth-8-menu.offsetWidth));
+      const up=innerHeight-r.bottom<260 && (r.top>menu.offsetHeight+18 || r.top>innerHeight-r.bottom);
+      const top=Math.max(8,Math.min(up?r.top-10-menu.offsetHeight:r.bottom+10,innerHeight-menu.offsetHeight-8));
+      menu.classList.toggle('above',up);
+      Object.assign(menu.style,{top:top+'px',left:left+'px'});
+      menu.style.setProperty('--tail',Math.max(8,Math.min(r.left+r.width/2-left-6,menu.offsetWidth-20))+'px');
+    }
+    const outside=e=>{if (!menu.contains(e.target) && !button.contains(e.target)) close(false)};
+    document.addEventListener('pointerdown',outside,{capture:true,signal});
+    document.addEventListener('focusin',outside,{signal});
+    window.addEventListener('scroll',position,{capture:true,passive:true,signal});
+    window.addEventListener('resize',position,{signal});
+    window.addEventListener('pagehide',()=>close(false),{signal});
+    document.addEventListener('keydown',e=>{
+      if (e.key==='Tab' || e.key==='Escape') {
+        if (e.key==='Escape') {e.preventDefault();e.stopPropagation()}
+        close();
+        return;
+      }
+      const list=[...menu.querySelectorAll('button:not(:disabled)')];
+      const i=list.indexOf(document.activeElement),n=list.length;
+      const k={ArrowDown:(i+1)%n,ArrowUp:(i+n-1)%n,Home:0,End:n-1}[e.key];
+      if (list[k]) {e.preventDefault();list[k].focus()}
+    },{capture:true,signal});
+    function view(...rows) {
+      if (popup!==state) return;
+      menu.replaceChildren(...rows);
+      position();
+      (menu.querySelector('button')||menu).focus({preventScroll:true});
+    }
+    function item(action,label,run) {
+      const b=element('button',label);
+      b.type='button';
+      b.dataset.action=action;
+      b.setAttribute('role','menuitem');
+      b.onclick=run;
+      return b;
+    }
+    function result(ok) {
+      const text=element('p',ok?'Thanks - an admin will take a look.':'That didn’t go through. Try again.');
+      text.className=ok?'success':'danger';
+      text.setAttribute('role','status');
+      view(text);
+    }
+    async function change(reason) {
+      menu.querySelectorAll('button').forEach(b=>b.disabled=true);
+      const ok=reason?await update(button,'/'+id+'/report','POST',{reason}):await update(button,'/'+id,'DELETE');
+      if (!ok || reason) return result(!!ok);
+      messages.delete(id);
+      if (replyToId===id) preview.querySelector('span').textContent='Message removed';
+      close();
+      const row=button.closest('article');
+      if (row?.isConnected) {
+        row.querySelectorAll('a,.message-tools,blockquote,small').forEach(n=>n.remove());
+        row.querySelector('p').textContent='Message removed';
+        row.removeAttribute('data-message');
+      }
+    }
+    function report() {
+      const reasons=[['spam','Spam'],['harassment','Harassment or hate'],['misleading','Misleading'],['other','Something else']];
+      view(element('p','What’s wrong with this message?'),...reasons.map(([reason,label])=>item(reason,label,()=>change(reason))));
+    }
+    function unsend() {
+      const confirm=item('ConfirmUnsend','Unsend',()=>change());
+      confirm.className='danger';
+      view(element('p','Unsend for everyone? It can’t be undone.'),confirm,item('Cancel','Cancel',()=>close()));
+    }
+    const forward=item('Forward','Forward',()=>{
+      close();
+      showForward(id,button);
+    });
+    if (mine) view(item('Unsend','Unsend',unsend),forward);
+    else view(forward,item('Report','Report',report));
+  }
+
+  async function showForward(id,trigger) {
+    // Get the authorized, current body and attachment keys. Never infer a
+    // forward from displayed placeholders, quoted text or attachment URLs.
+    if (!messages.has(id)) await refresh();
+    const message=messages.get(id);
+    if (!message || form.hidden || forwardDialog) {
+      output.textContent='This message is no longer available.';
+      return;
+    }
+    const body=message.body||'', images=message.images||[];
+    const dialog=forwardDialog=element('dialog');
+    dialog.id='message-forward';
+    dialog.dataset.message=id;
+    dialog.setAttribute('aria-label','Forward');
+    const head=element('div'), close=element('button','×'), quote=element('div'), feedback=element('p');
+    head.className='forward-head';
+    close.type='button';
+    close.setAttribute('aria-label','Close');
+    close.onclick=()=>dialog.close();
+    head.append(element('h2','Forward'),close);
+    quote.className='forward-preview';
+    for (const name of images.slice(0,5)) {
+      if (!thread.dataset.images || !name.startsWith('message/') || name.includes('..') || name.includes('\\')) continue;
+      const img=element('img');
+      img.src=thread.dataset.images+name.slice(8).split('/').map(encodeURIComponent).join('/');
+      img.alt='Message attachment';
+      quote.append(img);
+    }
+    if (images.length>5) quote.append(element('span','+'+(images.length-5)));
+    if (body) quote.append(element('p',body));
+    feedback.setAttribute('role','status');
+    const search=element('input'), tabs=element('div'), list=element('div');
+    search.type='search';
+    search.placeholder='Search people';
+    search.maxLength=80;
+    search.setAttribute('aria-label','Search people');
+    tabs.className='forward-tabs';
+    list.className='forward-list';
+    let timer,request,tab='user',chats=[];
+    const sent=new Set(),pending=new Set();
+    async function send(user,button) {
+      if (!dialog.open || sent.has(user.id) || pending.has(user.id) || !messages.has(id)) return;
+      pending.add(user.id);
+      button.disabled=true;
+      try {
+        const response=await fetch('/api/messages/'+user.id,{
+          mode:'same-origin',redirect:'error',method:'POST',headers:{'content-type':'application/json'},
+          body:JSON.stringify({body,images})
+        });
+        if (!response.ok) throw Error();
+        sent.add(user.id);
+        feedback.className='success';
+        feedback.textContent='Sent to '+user.userName;
+        if (peer===user.id) refresh();
+      } catch {
+        feedback.className='danger';
+        feedback.textContent='That didn’t go through. Try again.';
+      } finally {
+        pending.delete(user.id);
+        for (const item of list.querySelectorAll('button')) if (item.dataset.recipient===String(user.id)) {
+          item.disabled=sent.has(user.id);
+          item.lastElementChild.textContent=item.disabled?'Sent':'Send';
+        }
+      }
+    }
+    function results(people) {
+      list.replaceChildren();
+      for (const user of people) {
+        if (!Number.isSafeInteger(user?.id) || user.id<=0 || !user.userName) continue;
+        const pick=element('button'), avatar=element('span',Array.from(user.userName.replace(/^@/,''))[0]?.toUpperCase()||'@');
+        pick.type='button';
+        pick.dataset.recipient=user.id;
+        pick.disabled=sent.has(user.id)||pending.has(user.id);
+        pick.append(avatar,element('strong',user.userName),element('span',sent.has(user.id)?'Sent':'Send'));
+        pick.onclick=()=>send(user,pick);
+        list.append(pick);
+      }
+      if (!list.childElementCount) list.append(element('p',search.value.trim()?'No matching people found.':'No conversations here yet.'));
+    }
+    function showChats() {
+      if (search.value.trim()) return;
+      for (const b of tabs.children) b.setAttribute('aria-pressed',b.dataset.tab===tab);
+      results(chats.filter(c=>tab==='unread'?c.unread:!!c.marketplace===(tab==='marketplace')).map(c=>c.other));
+    }
+    for (const [key,name] of [['user','User'],['marketplace','Marketplace'],['unread','Unread']]) {
+      const b=element('button',name);
+      b.type='button';
+      b.dataset.tab=key;
+      b.onclick=()=>{tab=key;showChats()};
+      tabs.append(b);
+    }
+    search.oninput=()=>{
+      clearTimeout(timer);
+      request?.abort();
+      const q=search.value.trim();
+      tabs.hidden=!!q;
+      if (!q) return showChats();
+      list.replaceChildren(element('p','Searching…'));
+      const token=request=new AbortController();
+      timer=setTimeout(async()=>{
+        try {
+          const res=await fetch('/api/messages/people?q='+encodeURIComponent(q),{signal:token.signal,cache:'no-store',mode:'same-origin',redirect:'error'});
+          if (!res.ok) throw Error();
+          const data=await res.json();
+          if (!token.signal.aborted) results(data.people);
+        } catch {if (!token.signal.aborted) list.replaceChildren(element('p','Unable to search. Please try again.'))}
+      },200);
+    };
+    dialog.append(head,quote,feedback,search,tabs,list);
+    dialog.addEventListener('click',e=>{
+      if(e.target!==dialog)return;
+      const r=dialog.getBoundingClientRect();
+      if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom) dialog.close();
+    });
+    const leave=()=>dialog.close();
+    window.addEventListener('pagehide',leave);
+    dialog.onclose=()=>{
+      window.removeEventListener('pagehide',leave);
+      clearTimeout(timer);
+      request?.abort();
+      dialog.remove();
+      forwardDialog=null;
+      if(trigger.isConnected) trigger.focus({preventScroll:true});
+    };
+    document.body.append(dialog);
+    dialog.showModal();
+    search.focus();
+    list.append(element('p','Loading…'));
+    try {
+      const res=await fetch('/api/messages',{mode:'same-origin',redirect:'error',cache:'no-store'});
+      if (!res.ok) throw Error();
+      chats=(await res.json()).conversations;
+      showChats();
+    } catch {if(!search.value.trim()) list.replaceChildren(element('p','Unable to load chats. Search for a person instead.'))}
+  }
 })();

@@ -1,0 +1,242 @@
+//! Exercise native details, focus, press and modal state with real Chrome input.
+//! Only the generated pages.rs accounts and a disposable loopback server are used.
+use super::*;
+
+const ACCOUNT: &str = ".nav-account";
+const WEATHER: &str = ".nav-weather > summary";
+const TRIGGER: &str = "[data-navbar] > .nav-menu-trigger";
+const BELL: &str = "#inbox > summary";
+const MESSAGES: &str = "#messages-menu > .nav-messages";
+
+fn key(c: &mut Chrome, key: &str, code: u8) -> Result<()> {
+    for kind in ["keyDown", "keyUp"] {
+        // Chrome activates a native summary on Enter's keypress. CDP only
+        // dispatches that event when keyDown includes the carriage return.
+        let mut input = json!({"type":kind,"key":key,"code":key,"windowsVirtualKeyCode":code});
+        if key == "Enter" && kind == "keyDown" {
+            input["text"] = json!("\r");
+            input["unmodifiedText"] = json!("\r");
+        }
+        c.call("Input.dispatchKeyEvent", input)?;
+    }
+    Ok(())
+}
+
+fn pointer(c: &mut Chrome, selector: &str, test_press: bool) -> Result<()> {
+    let coords = c.eval(&format!(
+        r#"(async()=>{{
+          const node=document.querySelector({selector:?});
+          if (!node || !node.getClientRects().length) return null;
+          // Center long menu rows without scrolling the page behind a modal.
+          if (node.closest('dialog,.nav-weather-scroll,.nav-account-body')) node.scrollIntoView({{block:'center',behavior:'instant'}});
+          await new Promise(requestAnimationFrame);
+          const rect=node.getBoundingClientRect();
+          const x=rect.left+rect.width/2,y=rect.top+rect.height/2;
+          return node.contains(document.elementFromPoint(x,y))?[x,y]:null;
+        }})()"#
+    ))?;
+    if !coords.is_array() {
+        return Err(format!("Menu target hidden or covered: {selector}").into());
+    }
+    let (x, y) = (&coords[0], &coords[1]);
+    c.call(
+        "Input.dispatchMouseEvent",
+        json!({"type":"mouseMoved","x":x,"y":y}),
+    )?;
+    if test_press {
+        c.wait(&format!(r#"(()=>{{
+          const e=document.querySelector({selector:?});
+          const s=getComputedStyle(e);
+          return e.matches(':hover') && s.backgroundColor!=='rgba(0, 0, 0, 0)' && s.textDecorationLine==='none';
+        }})()"#))?;
+    }
+    c.call(
+        "Input.dispatchMouseEvent",
+        json!({"type":"mousePressed","button":"left","buttons":1,"clickCount":1,"x":x,"y":y}),
+    )?;
+    if test_press {
+        c.wait(&format!(
+            r#"(()=>{{
+          const e=document.querySelector({selector:?});
+          return e.matches(':active') && Number.parseFloat(getComputedStyle(e).scale)<1;
+        }})()"#
+        ))?;
+    }
+    c.call(
+        "Input.dispatchMouseEvent",
+        json!({"type":"mouseReleased","button":"left","clickCount":1,"x":x,"y":y}),
+    )?;
+    Ok(())
+}
+
+fn visible(c: &mut Chrome, selector: &str) -> Result<()> {
+    c.wait(&format!(
+        r#"(()=>{{
+      const e=document.querySelector({selector:?});
+      if (!e) return false;
+      const r=e.getBoundingClientRect();
+      return r.height>0 && r.width>0 && r.x>=-1 && r.y>=0 && r.right<=innerWidth+1 &&
+        r.bottom<=innerHeight+1 && e.scrollWidth<=e.clientWidth+1;
+    }})()"#
+    ))
+}
+
+fn escape(c: &mut Chrome, trigger: &str) -> Result<()> {
+    key(c, "Escape", 27)?;
+    c.wait(&format!(r#"!document.querySelector('[data-navbar] > details[open],[data-navbar] > nav > details[open],#site-menu[open]') &&
+        document.activeElement===document.querySelector({trigger:?})"#))
+}
+
+fn desktop(c: &mut Chrome, role: &str) -> Result<()> {
+    c.resize(1440, 844)?;
+    c.wait(
+        r#"!!document.querySelector('[data-navbar] [data-view="timeline"][aria-current="page"]') &&
+        !document.querySelector('[data-navbar] > .nav-menu-trigger').getClientRects().length"#,
+    )?;
+    if role == "guest" {
+        pointer(c, WEATHER, true)?;
+        visible(c, ".nav-weather-body")?;
+        c.wait(r#"document.querySelectorAll('.nav-weather-links a.nav-row').length===9"#)?;
+        // Disable the permission action during the check. Never request location.
+        let disabled = c.eval(
+            r#"(()=>{
+          const b=document.querySelector('.nav-weather-body [data-locate-weather]');
+          const was=b.disabled;
+          b.disabled=true;
+          const style=getComputedStyle(b);
+          const ok=b.matches(':disabled') && Number(style.opacity)<1 && style.cursor==='wait';
+          b.disabled=was;
+          return ok;
+        })()"#,
+        )?;
+        assert_eq!(disabled, true, "Forecast loading state");
+        escape(c, WEATHER)?;
+    } else {
+        c.wait("!!document.querySelector('.nav-account [data-username]') && document.querySelector('.nav-account [data-username]').textContent!=='Account'")?;
+        pointer(c, MESSAGES, true)?;
+        visible(c, "#messages-menu .inbox-panel")?;
+        pointer(c, BELL, true)?;
+        visible(c, "#inbox .inbox-panel")?;
+        c.wait("!document.querySelector('#messages-menu').open")?;
+        escape(c, BELL)?;
+        pointer(c, ACCOUNT, true)?;
+        visible(c, ".nav-account-body")?;
+        c.wait(r#"document.querySelector('.nav-account-body [data-watched]').ariaChecked==='false' &&
+            document.querySelector('[data-navbar] .nav-create').getAttribute('href')==='/create?type=listing'"#)?;
+        let admins = c.eval(
+            "document.querySelector('.nav-account-body [data-admin]').getClientRects().length>0",
+        )?;
+        assert_eq!(
+            admins,
+            role == "admin",
+            "Unexpected admin visibility for {role}"
+        );
+        key(c, "Tab", 9)?;
+        c.wait(
+            r#"document.activeElement.matches('.nav-account-body .nav-profile:focus-visible') &&
+             getComputedStyle(document.activeElement).outlineStyle!=='none'"#,
+        )?;
+        escape(c, ACCOUNT)?;
+    }
+    // Opening via keyboard and pressing outside must work independently of the
+    // mouse toggle. Escape above put focus back on this menu's own summary.
+    key(c, "Enter", 13)?;
+    c.wait("!!document.querySelector('[data-navbar] details[open]')")?;
+    pointer(c, "#site-search", false)?;
+    c.wait("!document.querySelector('[data-navbar] details[open]')")?;
+    key(c, "Escape", 27)?;
+    Ok(())
+}
+
+fn drawer(c: &mut Chrome, role: &str) -> Result<()> {
+    c.resize(390, 844)?;
+    c.wait("!!document.querySelector('#site-menu .timeline-controls')")?;
+    pointer(c, TRIGGER, true)?;
+    c.wait(
+        r#"document.querySelector('#site-menu').matches(':modal') &&
+        document.activeElement.matches('[data-close-menu]') &&
+        document.querySelector('[data-open-menu]').ariaExpanded==='true' &&
+        !document.querySelector('#site-menu').getAnimations().length"#,
+    )?;
+    visible(c, "#site-menu")?;
+    c.wait(
+        r#"!!document.querySelector('#site-menu [data-view="timeline"][aria-current="page"]') &&
+        !document.querySelector('[data-navbar] nav').getClientRects().length"#,
+    )?;
+    pointer(c, "#site-menu .timeline-controls > summary", false)?;
+    c.wait("document.querySelector('#site-menu .timeline-controls').open")?;
+    pointer(c, "#site-menu .timeline-controls > summary", false)?;
+    if role == "guest" {
+        pointer(c, ".nav-drawer-weather > summary", true)?;
+        c.wait("document.querySelector('.nav-drawer-weather').open")?;
+    } else {
+        c.wait(
+            r#"!!document.querySelector('#site-menu [data-watched]') &&
+            !!document.querySelector('#site-menu a[href="/messages"]') &&
+            !!document.querySelector('#site-menu a[href="/notifications"]')"#,
+        )?;
+    }
+    pointer(c, ".nav-more > summary", true)?;
+    c.wait("document.querySelector('.nav-more').open && document.querySelector('#locale').value==='en'")?;
+    let old = c.eval("document.documentElement.dataset.theme")?;
+    pointer(c, "#theme", false)?;
+    c.wait(&format!("document.documentElement.dataset.theme!=={old} && localStorage.getItem('chronopin-theme')===document.documentElement.dataset.theme"))?;
+    escape(c, TRIGGER)?;
+    c.wait("document.querySelector('[data-open-menu]').ariaExpanded==='false'")?;
+    Ok(())
+}
+
+#[tokio::test]
+#[ignore = "requires Chrome and the loopback pages.rs fixture"]
+async fn interaction_states() -> Result<()> {
+    let Ok(port) = env::var("CHRONOPIN_LAYOUT_PORT") else {
+        return Ok(());
+    };
+    let port: u16 = port.parse()?;
+    let password = env::var("CHRONOPIN_FIXTURE_PASSWORD")?;
+    let client = reqwest::Client::builder()
+        .no_proxy()
+        .redirect(reqwest::redirect::Policy::none())
+        .build()?;
+    let mut c = Chrome::launch(port)?;
+    c.wait("document.readyState==='complete' && !!document.querySelector('[data-navbar]')")?;
+    for role in ["guest", "reader", "admin"] {
+        if role != "guest" {
+            let data = client
+                .post(format!("{}auth/local", c.base))
+                .json(&json!({"email":format!("{role}pages@example.invalid"),"password":password}))
+                .send()
+                .await?
+                .error_for_status()?
+                .json::<Value>()
+                .await?;
+            let token = data["token"].as_str().ok_or("Fixture login failed")?;
+            c.call("Network.clearBrowserCookies", json!({}))?;
+            c.call("Network.setCookie",json!({"url":c.base,"name":"token","value":token,"httpOnly":true,"path":"/","sameSite":"Lax"}))?;
+        }
+        for theme in ["dark", "light"] {
+            c.resize(1440, 844)?;
+            c.eval(&format!(
+                "localStorage.setItem('chronopin-theme',{theme:?})"
+            ))?;
+            let query = format!("?menus={role}-{theme}");
+            c.call("Page.navigate", json!({"url":format!("{}{query}",c.base)}))?;
+            c.wait(&format!("location.search==={query:?} && document.readyState==='complete' && document.documentElement.dataset.theme==={theme:?}"))?;
+            c.eval("document.fonts.ready.then(()=>true)")?;
+            desktop(&mut c, role)?;
+            c.resize(1100, 844)?;
+            pointer(&mut c, "[data-today-bar] [aria-controls]", false)?;
+            c.wait("document.querySelector('[data-today-bar] [aria-controls]').ariaExpanded==='true' && document.querySelector('.timeline-controls').open")?;
+            key(&mut c, "Escape", 27)?;
+            c.wait("!document.querySelector('.timeline-controls').open")?;
+            drawer(&mut c, role)?;
+            assert!(
+                c.errors.is_empty(),
+                "Script exceptions for {role} {theme}: {:?}",
+                c.errors
+            );
+            println!("Menu interactions passed for {role} {theme} at 1440, 1100 and 390px");
+        }
+    }
+    Ok(())
+}

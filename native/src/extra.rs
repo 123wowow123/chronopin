@@ -117,11 +117,15 @@ pub fn routes() -> Router<App> {
 }
 async fn recent(State(app): State<App>, Query(q): Query<Params>) -> Result<Response> {
     let days = integer(&q, "days", 3, 84);
-    let mut notes = rows(&app, include_str!("extra/recent.sql"), &[&days]).await?;
+    let notes = recent_trades(&app, days).await?;
+    Ok(Json(json!({"notifications":notes})).into_response())
+}
+pub(crate) async fn recent_trades(app: &App, days: i32) -> Result<Vec<V>> {
+    let mut notes = rows(app, include_str!("extra/recent.sql"), &[&days]).await?;
     for n in &mut notes {
         timestamp(n, "utcCreatedDateTime")
     }
-    Ok(Json(json!({"notifications":notes})).into_response())
+    Ok(notes)
 }
 async fn board(State(app): State<App>) -> Result<Response> {
     let leaders = rows(

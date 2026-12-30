@@ -50,6 +50,7 @@ window.fetch=async(url,options)=>{
   }
   if(url==='/api/stocks/QRS')return Response.json({price:4,closes:[{day:'2026-02-02',close:4},{day:'2026-02-01',close:3}]});
   if(url==='/notifications/preview')return new Response(document.getElementById('notice-fixture').innerHTML);
+  if(url.startsWith('/api/traders/recent?since='))return Response.json({locked:true,positions:[]});
   if(url==='/api/notifications/read'&&options.method==='POST'){markedRead=true;return new Response(null,{status:204});}
   if(url==='/api/pins/123/series')return Response.json([{label:'Gasoline stocks',marked:'2026-01-01',units:'barrels',points:[{day:'2026-01-01',value:15},{day:'2026-01-08',value:20}],sourceUrl:'javascript:x'}]);
   if(url==='/api/pins/123/site-shape'){

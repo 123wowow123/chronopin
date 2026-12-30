@@ -10,7 +10,10 @@ a,button{color:var(--link);text-decoration:none}
 button,input,select{font:inherit;background:none;border:none}
 button,summary,select{cursor:pointer}
 a:hover,button:hover{text-decoration:underline}
-button:focus-visible,a:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid var(--link);outline-offset:2px}
+:where(button,[role=button],.btn,nav a,[role=menuitem]):not(:disabled,[aria-disabled=true]):active{scale:.97}
+:where(button,[role=button]):is(:disabled,[aria-disabled=true]){cursor:default;text-decoration:none}
+:where(summary):is(:hover,:active){color:var(--ink)}
+:where(select,textarea,[tabindex],[contenteditable],button,a,input,summary):focus-visible{outline:2px solid var(--link);outline-offset:2px}
 .sr,.skip:not(:focus){position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
 nav{display:flex;align-items:center;gap:18px;flex-wrap:wrap}
 main{min-height:86vh}
@@ -132,21 +135,6 @@ article h2 a{color:var(--ink)}
 .map-key{display:flex;align-items:center;flex-wrap:wrap;gap:8px;width:100%;font-size:13px}
 .map-key a{display:block;flex-basis:100%}
 .map-key label{padding:3px}
-#inbox summary{list-style:none;position:relative;cursor:pointer;padding:4px}
-#inbox summary::-webkit-details-marker{display:none}
-#inbox summary span{position:absolute;top:-4px;inset-inline-end:-7px;border-radius:12px;background:#bf244c;color:white;padding:1px 5px;font-size:11px;font-weight:bold}
-.inbox-panel{position:absolute;top:51px;inset-inline-end:8px;width:min(410px,calc(100vw - 16px));max-height:min(75vh,680px);overflow:auto;overscroll-behavior:contain;box-shadow:0 8px 33px #0005;border:1px solid var(--line);background:var(--panel);padding:14px;border-radius:12px}
-.inbox-panel nav{justify-content:space-between;margin-bottom:12px}
-.notices h2{font-size:13px;color:var(--muted);margin:18px 0 6px}
-.notices article{padding:10px 12px;margin:6px 0;overflow-wrap:anywhere;background:var(--raised);border:1px solid var(--line);border-radius:10px}
-.notices article:has([data-new]){border-inline-start:3px solid var(--link)}
-.notices [data-new]{color:var(--link)}
-.notices p,.notices blockquote{margin:4px 0}
-.notices blockquote{padding-inline-start:10px;border-inline-start:2px solid var(--rail);white-space:pre-line}
-.notices [role=status]{margin-inline-start:8px}
-.notices .relation{padding:0;margin:6px 0 0}
-.notice-filter,.notices button{margin-top:10px}
-.notice-filter select,.notices button,.notice-filter button{background:var(--field);border:1px solid var(--line);border-radius:9px;color:var(--ink);padding:6px 10px}
 .insight{padding:16px;background:var(--panel);border:1px solid var(--line);border-radius:12px;margin:12px 0;overflow-wrap:anywhere}
 .insight h2{font-size:18px;margin-top:0}
 .insight h3,.insight p,.insight blockquote,.insight figure{margin:8px 0}

@@ -26,6 +26,9 @@
 .people-alert:not(:empty){margin-bottom:16px;color:var(--color-danger)}
 .people-tabs,.people-facets{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding:0 6px 4px;margin:0 -6px}
 .people-tabs button,.people-facets button{display:flex;align-items:center;gap:8px;flex:none;padding:6px 14px;color:var(--muted);outline-offset:-2px}
+.people-tabs button:enabled:not([aria-selected=true]):is(:hover,:active),.people-facets button:enabled:not([aria-pressed=true]):is(:hover,:active){background:var(--raised);color:var(--ink);text-decoration:none}
+.people-tabs button:focus-visible,.people-facets button:focus-visible{outline-offset:-2px}
+.people-tabs button[aria-selected=true]:hover,.people-facets button[aria-pressed=true]:hover{text-decoration:none}
 .people-tabs span,.people-facets span{font-variant-numeric:tabular-nums;color:var(--subtle)}
 .people-tabs span{border-radius:999px;background:var(--raised);padding:0 6px;font-size:11px;line-height:16px}
 .people-tabs [aria-selected=true] span{background:#fff3;color:white}

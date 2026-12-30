@@ -11,6 +11,7 @@ const HOSTS: &[&str] = &[
     "api.yelp.com",
     "api.ebay.com",
     "api.nasdaq.com",
+    "query1.finance.yahoo.com",
     "www.sec.gov",
     "data.sec.gov",
     "efts.sec.gov",

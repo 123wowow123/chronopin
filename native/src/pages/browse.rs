@@ -122,7 +122,13 @@ pub(super) fn timeline_panels(status: &str, form: &str, active: bool) -> String 
     let distance = label("Distance within");
     let sliders = panel_icon("M4 7h10M18 7h2M4 17h2M10 17h10M14 5v4M6 15v4");
     let chevron = panel_icon("m6 9 6 6 6-6");
-    let hash = panel_icon("M5 9h15M4 15h15M10 3 8 21M16 3l-2 18");
+    let hash = panel_icon("M3 3h9l9 9-9 9-9-9zM7 7h.01");
+    let close = panel_icon("M6 6l12 12M18 6 6 18");
+    let reset = panel_icon("M3 3l18 18M6 4h15l-7 8m0 4v4l-4 1v-8L3 5V4");
+    let city = label("Cities");
+    let categories = label("Categories");
+    let reset_label = label("Reset");
+    let close_label = label("Close");
     let target = panel_icon(
         "M4 12a8 8 0 1 0 16 0 8 8 0 1 0-16 0M10 12a2 2 0 1 0 4 0 2 2 0 1 0-4 0M12 2v3M12 19v3M2 12h3M19 12h3",
     );
@@ -142,8 +148,8 @@ pub(super) fn timeline_panels(status: &str, form: &str, active: bool) -> String 
         r#"<details class="timeline-controls" id="timeline-controls">
 <summary>{sliders}<b>{filters}</b> <span data-active="{active}">{status}</span>{chevron}</summary>
 <div class="panel-body" data-distance="{distance}">
-<a href="/tags" data-cloud="tags"><b>{tags}</b> {all}{chevron}</a>
-<a href="/map" data-cloud="country"><b>{countries}</b> {all}{chevron}</a>
+<a href="/tags" data-cloud="tags"><b>{tags}</b> <span>{all}</span>{chevron}</a>
+<a href="/map" data-cloud="country"><b>{countries}</b> <span>{all}</span>{chevron}</a>
 {form}
 </div></details>
 <div data-today-bar>
@@ -152,9 +158,15 @@ pub(super) fn timeline_panels(status: &str, form: &str, active: bool) -> String 
 {week}<a href="/" data-go-today>{target}{today}</a>
 </div>
 <dialog class="panel-cloud" aria-labelledby="cloud-title">
-<div><h2 id="cloud-title">{tags}</h2><form method="dialog"><button aria-label="Close">×</button></form></div>
-<nav><button data-kind="tags">{tags}</button><button data-kind="country">Countries</button><button data-kind="city">Cities</button></nav>
-<input type="search" aria-label="Filter" placeholder="Filter"><p role="status"></p><div class="cloud-terms"></div>
+<div class="cloud-heading">{hash}<h2 id="cloud-title">{tags}</h2><span data-cloud-count></span>
+<input type="search" aria-label="{filter}" placeholder="{filter}">
+<a data-cloud-clear href="/" aria-label="{reset_label}" title="{reset_label}" hidden>{reset}</a>
+<form method="dialog"><button aria-label="{close_label}">{close}</button></form></div>
+<nav><button data-kind="tags">{tags}</button><button data-kind="country">{countries}</button><button data-kind="city">{city}</button>
+<button data-group-tags aria-pressed="false">{categories}</button></nav>
+<div data-cloud-saved hidden></div><div class="cloud-terms" data-cloud-special hidden></div>
+<div class="cloud-scroll"><p role="status"></p><div class="cloud-terms" data-cloud-main></div></div>
+<div class="cloud-caption" aria-live="polite"></div>
 </dialog>"#
     )
 }

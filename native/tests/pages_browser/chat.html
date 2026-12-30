@@ -20,7 +20,12 @@ if(location.search==='?inbox'){
 }
 let stream;
 window.EventSource=class extends EventTarget {constructor(){super();stream=this;}close(){}};
-window.fetch=async(url,o)=>{calls.push([url,o.method]);return {ok:true,json:async()=>view};};
+window.fetch=async(url,o={})=>{
+  calls.push([url,o.method]);
+  if(url==='/api/messages' && !find('#chat-inbox')) return {ok:true,json:async()=>({conversations:[{other:view.with}]})};
+  if(url.startsWith('/api/messages/people?')) return {ok:true,json:async()=>({people:[{id:9,userName:'@found'}]})};
+  return {ok:true,json:async()=>view};
+};
 </script>
 <script src="../../static/chat.js"></script>
 <script>
@@ -46,6 +51,32 @@ window.fetch=async(url,o)=>{calls.push([url,o.method]);return {ok:true,json:asyn
   view.messages.push(incoming);
   await send({kind:'message',with:view.with,message:incoming});
   check(find('#chat-list').textContent.includes('<img src=x>')&&!find('img'),'unsafe body');
+  const own=find('article:first-child [data-action=Menu]'), other=find('article:last-child [data-action=Menu]');
+  own.click();
+  check([...document.querySelectorAll('#message-actions button')].map(b=>b.textContent).join(',')==='Unsend,Forward','own options');
+  find('#message-actions [data-action=Unsend]').click();
+  check(find('#message-actions [data-action=ConfirmUnsend]'),'confirmation missing');
+  find('#message-actions [data-action=Cancel]').click();
+  check(!find('#message-actions') && document.activeElement===own,'cancel and restore');
+  other.click();
+  check([...document.querySelectorAll('#message-actions button')].map(b=>b.textContent).join(',')==='Forward,Report','peer options');
+  find('#message-actions [data-action=Report]').click();
+  check(find('#message-actions [data-action=spam]') && find('#message-actions [data-action=other]'),'report reasons');
+  document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape'}));
+  check(!find('#message-actions') && document.activeElement===other,'dismiss report');
+  if (!location.search) {
+    other.click();
+    find('#message-actions [data-action=Forward]').click();
+    await wait();
+    check(find('#message-forward[open] [data-recipient="2"]') && !find('#message-forward img'),'forward preview and chats');
+    check(find('#message-forward .forward-preview p').textContent==='<img src=x>','plain text forward');
+    const search=find('#message-forward input');
+    search.value='found';search.dispatchEvent(new Event('input'));
+    await new Promise(r=>setTimeout(r,240));
+    check(find('#message-forward [data-recipient="9"]'),'forward search');
+    find('#message-forward [aria-label=Close]').click();
+    await wait();
+  }
   find('article:last-child [data-action=Reply]').click();
   view.otherLastReadMessageId=1;
   await send({kind:'read',userId:2});

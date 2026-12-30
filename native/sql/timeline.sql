@@ -6,6 +6,7 @@ WITH "picked" ("id") AS MATERIALIZED (
         AND "p"."utcDeletedDateTime" IS NULL
         AND ($1::integer=0 OR (
             NOT EXISTS (SELECT FROM "UserBlock" b WHERE (b."blockerId",b."blockedId") IN (($1,p."userId"),(p."userId",$1)))
+            AND NOT EXISTS (SELECT FROM "PinNotInterested" ni WHERE ni."userId"=$1 AND ni."pinId"=p.id)
             AND NOT EXISTS (SELECT FROM "CompanyBlock" b WHERE b."userId"=$1 AND b."companyId"=p."companyId")
         ))
         AND ($4::timestamptz IS NULL OR ("p"."utcCreatedDateTime" >= $4 OR EXISTS (SELECT 1 FROM "PinUpdate" AS "pu" WHERE "pu"."pinId" = "p"."id" AND "pu"."utcCreatedDateTime" >= $4)))

@@ -1,0 +1,97 @@
+/* Only the top-level summaries are navbar controls. Disclosure rows inside
+   a panel keep their own layout and never inherit the unread badge styles. */
+:is(#inbox,#messages-menu) > summary {position:relative; gap:4px; list-style:none}
+:is(#inbox,#messages-menu) > summary::-webkit-details-marker,.notice-day > summary::-webkit-details-marker {display:none}
+:is(#inbox,#messages-menu) > summary:active,.inbox-panel :is(button,a):active,.notice-day > summary:active {scale:.97}
+[data-navbar] details[open] > :is(.nav-messages,.nav-account),#inbox[open] > summary,.nav-weather[open] > summary {
+  background:var(--raised); color:var(--ink);
+}
+[data-unread-badge]:not([hidden]) {
+  position:absolute; inset-block-start:-4px; inset-inline-end:-5px; display:grid; place-items:center;
+  min-width:16px; height:16px; padding-inline:4px; border-radius:12px;
+  color:white; background:#dc2626; font:700 10px/1 var(--font-sans);
+}
+.inbox-panel {inset-inline-end:20px; width:var(--nav-popover-width,44rem); max-width:calc(100vw - 1rem); text-align:start}
+.inbox-heading,.notice-premium {
+  display:flex; align-items:center; gap:12px; padding:10px 16px; font-weight:600;
+  color:var(--ink); border-bottom:1px solid var(--line);
+}
+.inbox-heading {justify-content:space-between}
+.inbox-heading span {font-size:18px; color:var(--subtle); transition:translate .15s}
+.inbox-heading:dir(rtl) span {rotate:180deg}
+.inbox-heading:hover span {translate:2px}
+.notice-premium {color:var(--muted); font-weight:400}
+.notice-premium svg {width:32px; height:32px; padding:7px; flex:none; border-radius:50%; color:var(--color-warning); background:color-mix(in oklab,currentColor 15%,transparent)}
+:is(.notice-premium,.inbox-heading,.notice-day > summary,.notice-controls button:enabled):is(:hover,:focus-visible) {
+  text-decoration:none; background:var(--raised); color:var(--ink)
+}
+.inbox-panel :is(button,a,summary):focus-visible,.notice-day > summary:focus-visible {outline-offset:-2px}
+.notice-filter {display:flex; gap:8px; margin-block-end:16px}
+.workspace .notice-filter select {width:auto; max-width:70%}
+.notices,.notice-trades,.notice-empty {font:400 14px/20px var(--font-sans); color:var(--ink); overflow-wrap:anywhere}
+.workspace .notices {background:var(--panel); border-radius:14px; border:1px solid var(--line); overflow:clip}
+.notice-empty {text-align:center; color:var(--subtle); margin:0; padding:24px 16px}
+.notice-controls {display:flex; align-items:center; padding:8px 16px; gap:6px; font-size:12px}
+.notice-controls button {display:flex; align-items:center; gap:6px; border-radius:50%; padding:6px}
+.notice-controls button:disabled {opacity:.55; cursor:wait}
+#inbox-items {position:relative}
+#inbox-items .notice-controls {position:absolute; inset-block-start:-37px; inset-inline-end:44px; padding:0; flex-direction:row-reverse}
+#inbox-items .notice-controls button span {display:none}
+.notice-section h3,.notice-trade-title {
+  display:flex; align-items:center; justify-content:space-between; gap:12px;
+  margin:0; padding:6px 16px; border-block-end:1px solid var(--line);
+  font:600 12px/16px var(--font-sans); color:var(--subtle);
+}
+.notice-section h3 {
+  position:sticky; top:0; z-index:2; background:var(--panel); letter-spacing:.025em;
+  text-transform:uppercase; font-variant-numeric:tabular-nums;
+}
+.workspace .notice-section h3 {top:52px}
+.notice-section h3 span {display:flex; align-items:center; gap:12px; flex:none}
+.notice-section h3 a,.notice-trade-title a,.notice-more {font-size:12px; font-weight:500; letter-spacing:normal; text-transform:none}
+.notice-section + .notice-section,.notice-rows > * + *,.notice-day + .notice-day,.notice-day > .notice {border-block-start:1px solid var(--line)}
+.notice {margin:0; display:flex; align-items:center; gap:12px; padding:10px 16px; min-width:0}
+.notice:has(> [data-new]) {background:color-mix(in oklab,var(--accent) 10%,transparent)}
+.notice:is(:hover,:focus-within) {background:color-mix(in oklab,var(--accent) 14%,transparent)}
+.notice-face {
+  position:relative; flex:none; display:grid; place-items:center; width:32px; height:32px;
+  border-radius:50%; background:var(--raised-2); color:var(--muted); font-weight:600; text-transform:uppercase
+}
+.company-face {border-radius:8px}
+.notice-face img {position:absolute; inset:0; width:100%; height:100%; object-fit:cover; border-radius:inherit; background:var(--panel)}
+.company-face img {object-fit:contain}
+.notice-face b {position:absolute; inset-inline-end:-5px; bottom:-4px; padding:0 4px; border-radius:10px; background:var(--accent); color:white; font:600 10px/16px var(--font-sans)}
+.notice-body {min-width:0; flex:1}
+.notice-body p,.notice-body blockquote {margin:4px 0 0}
+.notice-body blockquote {white-space:pre-line; padding-inline-start:8px; border-inline-start:2px solid var(--rail); color:var(--muted)}
+.notice-subject {font-weight:600; color:var(--ink)}
+.notice-title {display:block; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.notice-reason,.notice-body time {color:var(--subtle); font-size:12px; line-height:16px}
+.notice-reason::before {content:""; display:block; height:2px}
+.notice-reason:not(:empty) + time:not(:empty)::before {content:" · "}
+.notice .relation {flex:none; padding:0; margin:0}
+.notice .relation button {font-size:12px; font-weight:600; padding:6px 10px; border-radius:8px; color:var(--link); background:var(--raised)}
+.notice .relation button:enabled:hover {background:var(--raised-2); text-decoration:none}
+.notice-trade-title {padding-block:10px; font-size:14px; color:var(--ink); line-height:20px}
+.notice-day > summary {display:flex; align-items:center; gap:12px; list-style:none; padding:10px 16px; color:var(--muted); font-size:12px}
+.notice-day > summary::after {content:""; width:6px; height:6px; flex:none; border-inline-end:2px solid; border-bottom:2px solid; rotate:45deg}
+.notice-day[open] > summary::after {rotate:225deg}
+.notice-day[open] > summary {background:var(--field); color:var(--ink)}
+.notice-totals {display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; flex:1; min-width:0}
+.notice-totals > span {border-radius:8px; background:color-mix(in oklab,currentColor 9%,transparent); padding:6px 10px}
+.notice-totals b {font-size:16px; font-variant-numeric:tabular-nums}
+.notice-totals small {display:block; text-overflow:ellipsis; white-space:nowrap; overflow:hidden; font-size:11px}
+.notice-Buys {color:var(--color-success)}
+.notice-Sells {color:var(--color-danger)}
+.notice-body :is(.notice-Buys,.notice-Sells) {font-size:13px}
+@media (width>=64rem) {
+  .workspace .notice-rows {display:grid; grid-template-columns:repeat(auto-fit,minmax(max(24rem,45%),1fr))}
+  .workspace .notice-rows > * {border-block-start:0; box-shadow:1px 1px var(--line)}
+  .workspace .notice-trades {grid-column:1/-1}
+}
+@media (width<40rem) {
+  .inbox-panel {inset-inline-end:12px}
+  .notice-day > summary {gap:8px; padding:8px}
+  .notice-totals > span {padding:5px}
+  .notice {padding:10px; gap:8px}
+}

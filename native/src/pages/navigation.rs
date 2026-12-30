@@ -54,47 +54,26 @@ fn views() -> String {
     )
 }
 
-fn weather() -> String {
-    format!(
-        r#"<details class="nav-weather"><summary aria-label="{label}" title="{label}">{sun}<span>{label}</span></summary>
-<div class="nav-weather-body"><strong>{label}</strong><output aria-live="polite"></output>
-<button type="button" data-locate-weather>Use my location</button>
-<button type="button" data-open-menu aria-haspopup="dialog" aria-controls="site-menu" aria-expanded="false">Menu</button></div></details>"#,
-        label = text("Local weather", "Weather"),
-        sun = icon(SUN)
-    )
-}
+const DOWN: &str = "m6 9 6 6 6-6";
+const SHIELD: &str = "M12 3 4 6v6c0 4.5 3.4 8.2 8 9 4.6-.8 8-4.5 8-9V6z";
+const EXIT: &str = "M9 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h3M14 7l5 5-5 5M19 12H9";
+const EYE: &str =
+    "M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12zM15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0";
 
-fn account() -> String {
-    let profile = rows(&[
-        ("/profile/preferences", "Preferences", TOOLS),
-        ("/profile/search-alerts", "Search alerts", SEARCH),
-        ("/notifications", "Notifications", BELL),
-        ("/messages", "Messages", MESSAGE),
-        ("/listings", "My listings", TAG),
-    ]);
-    format!(
-        r#"<div class="nav-group" data-member><h2>You</h2>{profile}
-<a class="nav-row" href="/admin/views" data-admin hidden>{shield}{admin}</a>
-<a class="nav-row" href="/logout">{logout}{signout}</a></div>"#,
-        shield = icon("M12 3 4 6v6c0 4.5 3.4 8.2 8 9 4.6-.8 8-4.5 8-9V6z"),
-        admin = text("Admin", "Administration"),
-        logout = icon("M9 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h3M14 7l5 5-5 5M19 12H9"),
-        signout = text("Log out", "Sign out"),
-    )
-}
-
-fn drawer(languages: &str, action: &str, member: bool) -> String {
-    let topics = rows(&[
+fn topics() -> String {
+    rows(&[
         (
             "/people",
             "People",
             "M12.5 8a3.5 3.5 0 1 1-7 0 3.5 3.5 0 0 1 7 0M2.5 20a6.5 6.5 0 0 1 13 0M16 4.6a3.5 3.5 0 0 1 0 6.8M18 14.2a6.5 6.5 0 0 1 3.5 5.8",
         ),
         ("/forecasts", "Forecasts", TREND),
-        ("/trades", "Trades", TREND),
-    ]);
-    let curated = rows(&[
+        ("/trades", "Notable trades", TREND),
+    ])
+}
+
+fn curated(drawer: bool) -> String {
+    let mut links = rows(&[
         ("/restaurants", "Restaurants", MAP),
         (
             "/travel",
@@ -105,20 +84,99 @@ fn drawer(languages: &str, action: &str, member: bool) -> String {
         (
             "/products",
             "Products",
-            "M3 4h2l2.5 11h10L20 7H6.2M8 19h1M16 19h1",
+            "M3 4h2l2.5 11h10L20 7H6.2M10.3 19a1.3 1.3 0 1 1-2.6 0 1.3 1.3 0 1 1 2.6 0M18.3 19a1.3 1.3 0 1 1-2.6 0 1.3 1.3 0 1 1 2.6 0",
         ),
         (
             "/cars",
             "Cars",
             "M5 17H3v-5l2-5h14l2 5v5h-2M5 12h14M9 17h6M9 17a2 2 0 1 1-4 0 2 2 0 0 1 4 0M19 17a2 2 0 1 1-4 0 2 2 0 0 1 4 0",
         ),
-        ("/construction", "Construction", COMPASS),
-        (
-            "/music",
-            "Music",
-            "M9 18V5l12-2v13M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0M21 16a3 3 0 1 1-6 0 3 3 0 0 1 6 0",
-        ),
     ]);
+    if drawer {
+        links.push_str(&rows(&[("/construction", "Construction", COMPASS)]));
+    }
+    links.push_str(&rows(&[(
+        "/music",
+        "Music",
+        "M9 18V5l12-2v13M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0M21 16a3 3 0 1 1-6 0 3 3 0 0 1 6 0",
+    )]));
+    format!("<h2>{}</h2>{links}", text("Curated", "Curated"))
+}
+
+// The guest weather menu and member bell use the same local observation.
+// Neither a saved location nor a birthday is put into the shared document.
+pub(super) fn forecast() -> String {
+    format!(
+        r#"<button type="button" class="nav-forecast" data-locate-weather title="Uses your location, rounded to about a kilometre"><span aria-hidden="true">{sun}</span><output aria-live="polite">{label}</output></button>"#,
+        sun = icon(SUN),
+        label = text("Show local weather", "Weather")
+    )
+}
+
+fn weather() -> String {
+    format!(
+        r#"<details class="nav-weather"><summary aria-label="{label}" title="{label}"><span data-weather-peek>{sun}</span></summary>
+<div class="nav-weather-body">{forecast}<div class="nav-weather-scroll"><div data-guest-trades></div>
+<div class="nav-weather-links">{topics}{curated}</div></div></div></details>"#,
+        label = text("Local weather", "Weather"),
+        sun = icon(SUN),
+        forecast = forecast(),
+        topics = topics(),
+        curated = curated(false)
+    )
+}
+
+fn profile() -> String {
+    format!(
+        r#"<a class="nav-profile" href="/profile" data-member>
+<span class="nav-avatar" aria-hidden="true">{user}</span><span><b data-username>{name}</b><small>{settings}</small></span>{down}</a>"#,
+        user = icon(USER),
+        name = text("My profile", "My profile"),
+        settings = text("Profile & settings", "Profile & settings"),
+        down = icon(DOWN)
+    )
+}
+
+fn watched() -> String {
+    format!(
+        r#"<a class="nav-row" href="/search?f=watch" data-member data-watched role="switch" aria-checked="false">{}{}<span aria-hidden="true"></span></a>"#,
+        icon(EYE),
+        text("Watched pins only", "Watched pins")
+    )
+}
+
+fn logout() -> String {
+    format!(
+        r#"<a class="nav-row" href="/logout">{}{}</a>"#,
+        icon(EXIT),
+        text("Log out", "Sign out")
+    )
+}
+
+fn account() -> String {
+    format!(
+        r#"<details class="nav-member" data-member><summary class="nav-account">
+<span class="nav-avatar" aria-hidden="true">{user}</span><span data-username>{name}</span>{down}</summary>
+<div class="nav-account-body">{profile}
+<div class="nav-group">{watched}</div>
+<div class="nav-group">{listings}{topics}</div>
+<div class="nav-group">{curated}</div>
+<div class="nav-group" data-admin hidden>{admin}</div>
+<div class="nav-group">{logout}</div></div></details>"#,
+        user = icon(USER),
+        name = text("Account", "Account"),
+        down = icon(DOWN),
+        profile = profile(),
+        watched = watched(),
+        listings = rows(&[("/listings", "Your listings", TAG)]),
+        topics = topics(),
+        curated = curated(false),
+        admin = rows(&[("/admin/views", "Admin", SHIELD)]),
+        logout = logout()
+    )
+}
+
+fn drawer(languages: &str, action: &str, member: bool) -> String {
     let more = rows(&[
         ("/map?show=market", "Marketplace", TAG),
         ("/tags", "All tags", TAG),
@@ -131,43 +189,74 @@ fn drawer(languages: &str, action: &str, member: bool) -> String {
         ("/predictions", "Predictions", TREND),
         ("/search-guide", "Search guide", SEARCH),
     ]);
-    let (profile, watched, personal) = if member {
+    let (profile, watched, personal, admin, preferences, logout) = if member {
         (
+            profile(),
+            watched(),
             format!(
-                r#"<a class="nav-row nav-profile" href="/profile" data-member><span class="nav-avatar">{}</span><span data-username>{}</span></a>"#,
-                icon(USER),
-                text("My profile", "My profile")
+                r#"<div class="nav-group" data-member><h2>You</h2>
+<a class="nav-row" href="/notifications">{bell}{name}<span data-weather-peek>{sun}</span></a>{links}</div>"#,
+                bell = icon(BELL),
+                name = text("Notifications", "Notifications"),
+                sun = icon(SUN),
+                links = rows(&[
+                    ("/messages", "Messages", MESSAGE),
+                    ("/listings", "Your listings", TAG)
+                ])
             ),
             format!(
-                r#"<a class="nav-row" href="/search?f=watch" data-member data-watched role="switch" aria-checked="false">{}{}<span aria-hidden="true"></span></a>"#,
-                icon(
-                    "M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12zM15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0"
-                ),
-                text("Watched pins only", "Watched pins")
+                r#"<div class="nav-group" data-member data-admin hidden><h2>Admin</h2>{}</div>"#,
+                rows(&[("/admin/views", "Dashboard", SHIELD)])
             ),
-            account(),
+            format!(
+                r#"<div data-member>{}</div>"#,
+                rows(&[
+                    ("/profile/preferences", "Preferences", TOOLS),
+                    ("/profile/search-alerts", "Search alerts", SEARCH)
+                ])
+            ),
+            format!(r#"<div class="nav-group" data-member>{}</div>"#, logout()),
         )
     } else {
-        Default::default()
+        let weather = format!(
+            r#"<details class="nav-drawer-weather"><summary><span class="nav-forecast">{sun}<output>{label}</output></span>{down}</summary>
+{forecast}<div data-guest-trades></div></details>"#,
+            forecast = forecast(),
+            sun = format!(r#"<span aria-hidden="true">{}</span>"#, icon(SUN)),
+            label = text("Local weather", "Weather"),
+            down = icon(DOWN)
+        );
+        (
+            String::new(),
+            String::new(),
+            weather,
+            String::new(),
+            String::new(),
+            String::new(),
+        )
     };
     format!(
         r#"<dialog class="menu" id="site-menu" aria-label="Menu">
-<div class="nav-drawer-head"><button type="button" class="nav-menu-trigger" aria-label="{close}" data-close-menu autofocus>{menu}</button><a class="brand" href="/">Chronopin</a></div>
+<div class="nav-drawer-head"><button type="button" class="nav-menu-trigger" aria-label="{close}" data-close-menu autofocus><img width="28" height="28" alt="" src="/assets/logo.svg">{menu}</button><a class="brand" href="/">Chronopin</a></div>
 {profile}<div class="nav-drawer-action">{action}</div>
 <nav aria-label="Main">
 <div class="nav-group nav-browse"><h2>Browse</h2>{views}{watched}</div>
 <div data-drawer-panels></div>
 {personal}
-<div class="nav-group nav-drawer-weather">{weather}</div>
-<div class="nav-group">{topics}</div>
-<div class="nav-group"><h2>Curated</h2>{curated}</div>
-<div class="nav-group">{more}</div>
-<div class="nav-group nav-preferences">{languages}<button type="button" id="theme">Change theme</button></div>
-</nav></dialog>"#,
+<div class="nav-group nav-topics">{topics}</div>
+<div class="nav-group nav-curated">{curated}</div>
+{admin}
+<details class="nav-group nav-more"><summary class="nav-row">{tools}{more_label}{down}</summary>{preferences}{more}
+<div class="nav-preferences">{languages}<button type="button" id="theme">Change theme</button></div></details>
+</nav>{logout}</dialog>"#,
         close = text("Close menu", "Menu"),
         menu = icon(MENU),
+        tools = icon(TOOLS),
+        more_label = text("More", "More"),
+        down = icon(DOWN),
         views = views(),
-        weather = weather()
+        topics = topics(),
+        curated = curated(true)
     )
 }
 
@@ -182,21 +271,20 @@ pub(super) fn header(query: &str, languages: &str, bell: &str) -> String {
     let (action, tools, trigger) = if member {
         (
             format!(
-                r#"<a href="/create" class="nav-action nav-create" data-member data-login-label="{login_label}">{}{}</a>"#,
+                r#"<a href="/create?type=listing" class="nav-action nav-create" data-member data-login-label="{login_label}">{}{}</a>"#,
                 icon(PLUS),
                 text("Create", "Create"),
                 login_label = text("Log in", "Sign in"),
             ),
             format!(
-                r#"<a data-member class="nav-messages" href="/messages" aria-label="Messages">{message}</a>{bell}
-<button type="button" data-member class="nav-account" data-open-menu aria-haspopup="dialog" aria-controls="site-menu" aria-expanded="false">
-<span class="nav-avatar">{user}</span><span data-username>{label}</span>{down}</button>"#,
-                message = icon(MESSAGE),
-                user = icon(USER),
-                label = text("Account", "Account"),
-                down = icon("m6 9 6 6 6-6")
+                "{}{bell}{}",
+                super::notices::messages(&icon(MESSAGE)),
+                account()
             ),
-            format!(r#"<span class="nav-avatar">{}</span>"#, icon(USER)),
+            format!(
+                r#"<span class="nav-avatar" aria-hidden="true">{}</span>"#,
+                icon(USER)
+            ),
         )
     } else {
         (format!("{}{login}", weather()), String::new(), icon(MENU))
@@ -205,7 +293,7 @@ pub(super) fn header(query: &str, languages: &str, bell: &str) -> String {
     format!(
         r#"<header data-navbar>
 <button type="button" class="nav-menu-trigger" aria-label="{open}" data-open-menu aria-haspopup="dialog" aria-controls="site-menu" aria-expanded="false">{trigger}</button>
-<a href="/" class="brand" aria-label="Chronopin"><img width="28" height="28" src="/assets/logo.svg" alt=""><b>Chronopin</b></a>
+<a href="/" class="brand" aria-label="Chronopin">{logo}<b>Chronopin</b></a>
 <div data-search-slot><form action="/search" role="search" dir="ltr">
 <button type="submit" aria-label="Search">{search}</button>
 <input id="site-search" name="q" type="search" maxlength="500" autocomplete="off" placeholder="Search" aria-label="Search pins" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="search-suggestions" value="{query}">
@@ -213,6 +301,7 @@ pub(super) fn header(query: &str, languages: &str, bell: &str) -> String {
 <ul id="search-suggestions" role="listbox" aria-label="Search pins" hidden></ul></form></div>
 <nav aria-label="Main">{views}{action}</nav>{tools}
 </header>{drawer}"#,
+        logo = include_str!("../../static/logo.svg").trim(),
         open = text("Open menu", "Menu"),
         search = icon(SEARCH),
         clear = icon("M6 6l12 12M18 6 6 18"),
@@ -256,13 +345,36 @@ mod tests {
         assert!(html.contains("data-drawer-panels"));
         assert!(!html.contains("data-member"));
         assert!(!html.contains("/logout"));
+        assert_eq!(html.matches("data-guest-trades").count(), 2);
+        let (desktop, drawer) = html.split_once("</header>").unwrap();
+        for path in [
+            "/people",
+            "/forecasts",
+            "/trades",
+            "/restaurants",
+            "/travel",
+            "/activities",
+            "/products",
+            "/cars",
+            "/music",
+        ] {
+            let href = format!(r#"href="{path}""#);
+            assert!(desktop.contains(&href) && drawer.contains(&href), "{path}");
+        }
+        assert!(!desktop.contains("/construction"));
+        assert!(drawer.contains("/construction"));
     }
 
     #[test]
     fn account_actions_share_the_single_authenticated_bell() {
-        let html = header("", "", super::super::notices::bell(true));
+        let html = header("", "", &super::super::notices::bell(true));
         assert_eq!(html.matches(r#"id="inbox""#).count(), 1);
-        assert_eq!(html.matches(r#"href="/create""#).count(), 2);
+        assert_eq!(html.matches(r#"href="/create?type=listing""#).count(), 2);
+        assert_eq!(html.matches("data-watched").count(), 2);
+        assert_eq!(html.matches("data-admin hidden").count(), 2);
+        assert_eq!(html.matches("class=\"nav-profile\"").count(), 2);
+        assert!(!html.contains("data-guest-trades"));
+        assert!(html.contains(r#"<summary class="nav-account">"#));
         for url in [
             "/profile",
             "/profile/preferences",

@@ -424,9 +424,6 @@
   else cardsWithin(host, mount);
 
   document.addEventListener('click', event => {
-    for (const menu of host.querySelectorAll('.card-menu[open]')) {
-      if (!menu.contains(event.target)) menu.open = false;
-    }
     const poster = event.target.closest('.card-photo[data-video]');
     if (poster && host.contains(poster) && !event.defaultPrevented && !event.button &&
         !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey && playVideo(poster)) {
@@ -442,11 +439,6 @@
   host.addEventListener('keydown', event => {
     if (event.key === 'Escape') {
       if (playing?.frame === event.target) { stopVideo(true); return; }
-      const menu = event.target.closest('.card-menu[open]');
-      if (menu) {
-        menu.open = false;
-        menu.querySelector('summary').focus();
-      }
     }
     const frame = event.target.closest('[data-media-carousel]');
     if (!frame || !['ArrowLeft','ArrowRight'].includes(event.key)) return;
@@ -501,4 +493,493 @@
     if (event.detail && swiped?.contains(event.target)) event.preventDefault();
     swiped = null;
   }, true);
+})();
+
+// One floating menu for the page. A card may sit inside a clipped description,
+// a transformed grid, or a virtualized slot that disappears while it is open.
+;(() => {
+  if (!document.querySelector('#timeline,.results-grid,.pin-story,#comments,.pin-card')) return;
+  const el = (tag, cls, text) => {
+    const node = document.createElement(tag);
+    if (cls) node.className = cls;
+    if (text) node.textContent = text;
+    return node;
+  };
+  const t = key => window.cpLabel?.(key) || key;
+  const valid = value => /^[1-9]\d{0,9}$/.test(value);
+  const glyphs = {
+    share:'M4 19c0-8 5-10 10-10V4l7 7-7 7v-5c-5 0-8 2-10 6Z',
+    eye:'M2 12Q12 -3 22 12Q12 27 2 12Z M15 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0',
+    hidden:'M3 3l18 18M10 5q7-2 12 7l-2 3M6 6l-4 6q6 9 15 6M9 9a4 4 0 0 0 6 6',
+    user:'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M13 7a4 4 0 1 1-8 0a4 4 0 1 1 8 0M17 8l5 5M22 8l-5 5',
+    company:'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M5.6 5.6l12.8 12.8',
+    cancel:'M5 5l14 14M19 5L5 19',
+    sms:'M21 11a9 8 0 0 1-13 7l-5 2 1.6-5A9 8 0 1 1 21 11Z',
+    email:'M4 5h16q2 0 2 2v10q0 2-2 2H4q-2 0-2-2V7q0-2 2-2ZM3 7l9 6 9-6',
+    link:'M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7L12 5M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7L12 19',
+    copy:'M9 9h12v12H9ZM5 15H3V3h12v2'
+  };
+  // The same local vector marks as PinShare. No provider is contacted
+  // until the reader activates the corresponding share link.
+  const marks = {
+    whatsapp: ['#25D366','<path d="M12 3a9 9 0 0 0-7.8 13.5L3 21l4.6-1.2A9 9 0 1 0 12 3zm0 1.6a7.4 7.4 0 1 1-3.8 13.8l-.3-.2-2.7.7.7-2.6-.2-.3A7.4 7.4 0 0 1 12 4.6z" /> <path d="M9.2 7.8c-.2 0-.5 0-.7.3-.3.3-.9.9-.9 2.1s.9 2.4 1 2.6c.1.2 1.8 2.8 4.4 3.8 2.1.8 2.6.7 3 .6.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.1-1.2l-.4-.3-1.6-.8c-.2-.1-.4-.1-.5.1l-.8 1c-.1.2-.3.2-.5.1-.9-.4-1.7-.9-2.3-1.6-.4-.4-.8-1-1-1.4-.1-.2 0-.3.1-.5l.4-.5.2-.4v-.4l-.8-1.8c-.1-.3-.3-.3-.4-.3z" />'],
+    facebook: ['#1877F2','<path d="M13.5 21v-7.5H16l.4-3h-2.9V8.7c0-.9.3-1.5 1.5-1.5h1.5V4.5c-.3 0-1.2-.1-2.2-.1-2.2 0-3.7 1.3-3.7 3.8v2.3H8v3h2.6V21z" />'],
+    x: ['#000','<path d="M17.3 3.5h2.9l-6.3 7.2 7.4 9.8h-5.8l-4.5-5.9-5.2 5.9H2.9l6.7-7.7-7.1-9.3h5.9l4.1 5.4zm-1 15.3h1.6L7.7 5.1H6z" />'],
+    reddit: ['#FF4500','<ellipse cx="12" cy="14.5" rx="7" ry="4.8" /> <circle cx="5.2" cy="11.3" r="1.7" /> <circle cx="18.8" cy="11.3" r="1.7" /> <circle cx="17" cy="5" r="1.5" /> <path d="m12 9.7 1.1-5 3.9.8" stroke="currentColor" stroke-width="1.1" fill="none" stroke-linecap="round" stroke-linejoin="round" /> <circle cx="9.3" cy="13.8" r="1.2" fill="#FF4500" /> <circle cx="14.7" cy="13.8" r="1.2" fill="#FF4500" /> <path d="M9.3 16.6c1.6 1 3.8 1 5.4 0" stroke="#FF4500" stroke-width="1" fill="none" stroke-linecap="round" />'],
+    linkedin: ['#0A66C2','<circle cx="7" cy="6.8" r="1.7" /> <path d="M5.6 9.5h2.8V19H5.6zM10.6 9.5h2.7v1.3c.5-.9 1.6-1.5 2.9-1.5 2.5 0 3.4 1.5 3.4 4V19h-2.8v-4.7c0-1.2-.4-2-1.5-2-1.2 0-1.9.8-1.9 2.1V19h-2.8z" />'],
+    email:['#EA4335'],sms:['#0A84FF']
+  };
+  function symbol(key) {
+    const node = el('span','menu-symbol');
+    const [color,mark] = marks[key] || [];
+    if (color) Object.assign(node.style,{background:color,color:'#fff'});
+    const svg = document.createElementNS('http://www.w3.org/2000/svg','svg');
+    svg.setAttribute('viewBox','0 0 24 24');
+    svg.setAttribute('aria-hidden','true');
+    if (mark) {
+      svg.setAttribute('fill','currentColor');
+      svg.innerHTML = mark; // static glyph constants only
+    } else {
+      const path = document.createElementNS(svg.namespaceURI,'path');
+      path.setAttribute('d',glyphs[key]);
+      for (const [attr,value] of Object.entries({fill:'none',stroke:'currentColor','stroke-width':2,'stroke-linecap':'round','stroke-linejoin':'round'})) path.setAttribute(attr,value);
+      svg.append(path);
+    }
+    node.append(svg);
+    return node;
+  }
+
+  let current, frame;
+  function close(state, focus = true) {
+    if (!state || current !== state) return;
+    current = null;
+    cancelAnimationFrame(frame);
+    state.listeners.abort();
+    state.observer.disconnect();
+    state.menu.remove();
+    state.button.setAttribute('aria-expanded','false');
+    state.button.removeAttribute('aria-controls');
+    if (focus && state.button.isConnected) state.button.focus({preventScroll:true});
+  }
+  function position(s) {
+    if (current !== s) return;
+    const {menu,button} = s;
+    const box = button.getBoundingClientRect();
+    const width = document.documentElement.clientWidth, height = innerHeight;
+    if (!button.isConnected || !box.width || box.top >= height || box.bottom <= 0 ||
+        box.left >= width || box.right <= 0) return close(s,false);
+    const above = box.top - 18, below = height - box.bottom - 18;
+    const up = (s.comment || s.picker || below < 242) && (above >= Math.min(s.inner.scrollHeight+2,260) || above>below);
+    const left = Math.max(8,Math.min(s.address?box.left:box.right-menu.offsetWidth,width-menu.offsetWidth-8));
+    menu.classList.toggle('above',up);
+    menu.style.setProperty('--room',Math.max(32,(up?above:below)-2)+'px');
+    menu.style.setProperty('--tail',Math.max(9,Math.min((box.left+box.right)/2-left-6,menu.offsetWidth-22))+'px');
+    Object.assign(menu.style,{left:left+'px',top:(up?box.top-10-menu.offsetHeight:box.bottom+10)+'px'});
+  }
+  function reveal(s, ...nodes) {
+    if (current !== s) return;
+    s.inner.replaceChildren(...nodes);
+    s.inner.scrollTop=0;
+    position(s);
+    (s.inner.querySelector('[aria-pressed=true]') || s.inner.querySelector('button,a') || s.menu).focus({preventScroll:true});
+  }
+  function open(button, picker=false) {
+    close(current,false);
+    const menu = el('div'), inner = el('div','pin-menu-inner');
+    const comment = button.closest('.comment-actions')?.dataset;
+    const s = {menu,inner,button,picker,comment,address:button.matches('.address-share'),listeners:new AbortController()};
+    current = s;
+    menu.id = 'pin-actions';
+    menu.tabIndex = -1;
+    menu.setAttribute('role',picker?'group':'menu');
+    menu.setAttribute('aria-label',picker?'Choose a reaction':button.getAttribute('aria-label'));
+    if (picker) {menu.className='reaction-options';menu.dir='ltr'}
+    else if (comment) menu.className='comment-options';
+    button.setAttribute('aria-expanded','true');
+    button.setAttribute('aria-controls',menu.id);
+    menu.append(inner);
+    document.body.append(menu);
+    const signal = s.listeners.signal;
+    const follow = e => {
+      if (e.target instanceof Node && menu.contains(e.target)) return;
+      if (picker && e.type==='scroll') return close(s,false);
+      cancelAnimationFrame(frame);
+      frame=requestAnimationFrame(() => position(s));
+    };
+    s.observer = new ResizeObserver(() => position(s));
+    s.observer.observe(menu);
+    s.observer.observe(button);
+    window.addEventListener('scroll',follow,{signal,capture:true,passive:true});
+    window.addEventListener('resize',follow,{signal});
+    window.addEventListener('pagehide',()=>close(s,false),{signal});
+    const outside = e => {
+      if (!menu.contains(e.target) && !button.contains(e.target)) close(s,false);
+    };
+    document.addEventListener('pointerdown',outside,{signal,capture:true});
+    document.addEventListener('focusin',outside,{signal});
+    document.addEventListener('keydown',e=>{
+      if (current!==s) return;
+      if (e.key==='Escape' || e.key==='Tab') {
+        if (e.key==='Escape') {e.preventDefault();e.stopPropagation()}
+        close(s);
+        return;
+      }
+      const controls = [...inner.querySelectorAll('button:not(:disabled),a')];
+      const i=controls.indexOf(document.activeElement), n=controls.length;
+      if (!n) return;
+      const jump=inner.querySelector('.share-buttons')?4:1;
+      const next = {Home:0,End:n-1,ArrowRight:i+1,ArrowLeft:i-1,ArrowDown:i+jump,ArrowUp:i-jump}[e.key];
+      if (typeof next!=='number') return;
+      e.preventDefault();
+      controls[(next+n)%n].focus();
+    },{signal,capture:true});
+    return s;
+  }
+  function action(key, text, run, icon, hint, danger=false) {
+    const button=el('button',danger?'danger':'');
+    button.type='button';
+    button.setAttribute('role','menuitem');
+    button.dataset.action=key;
+    if (icon) {
+      const body=el('span');
+      body.append(el('strong','',text));
+      if (hint) body.append(el('small','',hint));
+      button.append(symbol(icon),body);
+    } else button.textContent=text;
+    button.onclick=run;
+    return button;
+  }
+  function message(s,text,success=false) {
+    const p=el('p',success?'success':'danger',text);
+    p.setAttribute('role','status');
+    reveal(s,p);
+    if (success) setTimeout(()=>close(s),1400);
+  }
+  const divider=()=>{const node=el('div');node.setAttribute('role','separator');return node};
+  async function copy(text) {
+    try {await navigator.clipboard.writeText(text);return true}
+    catch {
+      const field=el('textarea');
+      field.value=text;
+      field.readOnly=true;
+      Object.assign(field.style,{position:'fixed',top:'0',left:'0',opacity:0});
+      (current?.menu||document.body).append(field);
+      try {field.select();field.setSelectionRange(0,text.length);return document.execCommand('copy')}
+      catch {return false}
+      finally {field.remove()}
+    }
+  }
+  function share(s) {
+    const {button,address} = s;
+    const article=button.closest('article');
+    const text=(address?button.nextElementSibling.textContent:article.querySelector('h1,h2').textContent).trim();
+    const url=address?'':location.origin+pagePath(button.dataset.menuUrl);
+    const q=encodeURIComponent, body=q(url?text+' '+url:text), link=q(url);
+    const row=el('div','share-buttons');
+    const tiles=[
+      ['sms',t('Message'),'sms:?&body='+q(url||text)],
+      ['whatsapp','WhatsApp','https://wa.me/?text='+body],
+      ['facebook','Facebook',url && 'https://www.facebook.com/sharer/sharer.php?u='+link],
+      ['x','X','https://x.com/intent/post?text='+q(text)+(url?'&url='+link:'')],
+      ['reddit','Reddit',url && 'https://www.reddit.com/submit?url='+link+'&title='+q(text)],
+      ['linkedin','LinkedIn',url && 'https://www.linkedin.com/sharing/share-offsite/?url='+link],
+      ['email',t('Email'),'mailto:?subject='+q(text.replace(/[\r\n]+/g,' '))+'&body='+body],
+      ['copy',t(url?'Copy link':'Copy'),null]
+    ];
+    for (const [key,label,href] of tiles) {
+      if (href==='') continue;
+      const tile=el(href?'a':'button'), caption=el('span','',label);
+      tile.dataset.share=key;
+      tile.setAttribute('role','menuitem');
+      tile.append(symbol(key==='copy'&&url?'link':key),caption);
+      if (href) {
+        tile.href=href;
+        if (href.startsWith('https://')) {tile.target='_blank';tile.rel='noopener noreferrer'}
+        tile.onclick=()=>setTimeout(()=>close(s),0);
+      } else {
+        tile.type='button';
+        tile.onclick=async()=>{
+          if (await copy(url||text)) {
+            caption.textContent=t('Copied');
+            tile.setAttribute('aria-live','polite');
+            setTimeout(()=>close(s),900);
+          } else if (current===s) window.prompt(label,url||text);
+        };
+      }
+      row.append(tile);
+    }
+    reveal(s,el('p','share-title',t(address?'Share address':'Share')),row);
+  }
+
+  // Only contact account endpoints when a member opens the menu. Keep IDs in
+  // this page's memory, never in shared HTML, storage or a card's saved markup.
+  let account, expires=0;
+  async function api(path,method='GET',body) {
+    const options={method,mode:'same-origin',credentials:'same-origin',redirect:'error',cache:'no-store',signal:AbortSignal.timeout(15000)};
+    if (body) {options.headers={'content-type':'application/json'};options.body=JSON.stringify(body)}
+    const response=await fetch('/api/'+path,options);
+    if (!response.ok) throw Error(String(response.status));
+    return response.status===204?null:response.json();
+  }
+  function preferences() {
+    if (!account || Date.now()>expires) {
+      expires=Date.now()+30000;
+      account=Promise.all(['','/not-interested','/blocks','/company-blocks'].map(path=>api('users/me'+path)))
+        .then(([me,pins,users,companies])=>me && ({
+          id:me.id,pins:new Set(pins),users:new Set(users.map(u=>u.id)),companies:new Set(companies.map(c=>c.id))
+        })).catch(err=>{account=null;throw err});
+    }
+    return account;
+  }
+  async function save(s,path,method,body,done) {
+    if (s.busy || current!==s) return;
+    s.busy=true;
+    s.inner.querySelectorAll('button').forEach(b=>b.disabled=true);
+    try {
+      const updated=await api(path,method,body);
+      if (!s.picker) account=null;
+      done(updated);
+    } catch {
+      message(s,"Couldn't save that. Try again.");
+    } finally {s.busy=false}
+  }
+  // Remove a whole measured slot, including its reserved height. Never remove
+  // the dedicated pin page: its menu lets the reader undo a preference.
+  const removed={menuPin:new Set(),authorId:new Set(),companyId:new Set()};
+  function removeHidden(card) {
+    const trigger=card.querySelector('button.card-menu');
+    if (trigger && Object.entries(removed).some(([k,ids])=>ids.has(trigger.dataset[k]))) {
+      (card.closest('[data-start]')||card).remove();
+    }
+  }
+  let watching;
+  function exclude(key,id) {
+    removed[key].add(id);
+    document.querySelectorAll('.pin-card').forEach(removeHidden);
+    if (key==='authorId') {
+      for (const item of document.querySelectorAll('#comments .comment-actions')) {
+        if (item.dataset.authorId===id) item.closest('article')?.remove();
+      }
+    }
+    const timeline=document.querySelector('#timeline');
+    if (timeline && !watching) {
+      watching=new MutationObserver(changes=>{
+        for (const change of changes) for (const node of change.addedNodes) {
+          if (node.nodeType!==1) continue;
+          if (node.matches('.pin-card')) removeHidden(node);
+          else node.querySelectorAll('.pin-card').forEach(removeHidden);
+        }
+      });
+      watching.observe(timeline,{childList:true,subtree:true});
+    }
+  }
+  function blockAction(s,company,id,name,blocked=false) {
+    const icon=company?'company':'user', dataKey=company?'companyId':'authorId';
+    const title=t(blocked?'Unblock':'Block')+' '+name;
+    const hint=company?"You won't see pins about "+name:"You won't see their pins or comments";
+    const run=()=>save(s,(company?'companies/':'users/')+id+'/block',blocked?'DELETE':'PUT',null,()=>{
+      close(s);
+      if (blocked) removed[dataKey].delete(id);
+      else exclude(dataKey,id);
+    });
+    const confirm=()=>{
+      const detail=company?"Its pins leave your timeline and search, and you'll stop following it.":
+        "You won't see each other's comments, they can't reply to or react to yours, and you won't see their pins. They won't be told.";
+      s.menu.classList.add('expanded');
+      reveal(s,el('p','',title+'? '+detail),
+        action('confirm',title,run,s.comment?null:icon,null,true),
+        action('cancel',t('Cancel'),()=>close(s),s.comment?null:'cancel'));
+    };
+    return action(icon,s.comment?t('Block'):title,blocked?run:confirm,s.comment?null:icon,blocked?null:hint);
+  }
+  async function actions(s) {
+    const d=s.button.dataset;
+    const shareButton=action('share',t('Share'),()=>share(s),'share','Text it or post it to a social site');
+    reveal(s,shareButton);
+    if (!document.getElementById('inbox') || !valid(d.menuPin)) return;
+    let viewer;
+    try {viewer=await preferences()}
+    catch (error) {
+      if (current===s && shareButton.isConnected && error.message!=='401') {
+        s.inner.append(el('p','danger','Account actions unavailable.'),action('retry',t('Try again'),()=>actions(s)));
+      }
+      return;
+    }
+    if (!viewer || current!==s || !shareButton.isConnected) return;
+    const hidden=viewer.pins.has(+d.menuPin);
+    const change=()=>save(s,'pins/'+d.menuPin+'/not-interested',hidden?'DELETE':'PUT',null,()=>{
+      close(s);
+      if (!hidden) exclude('menuPin',d.menuPin);
+      else removed.menuPin.delete(d.menuPin);
+    });
+    const interest=hidden?
+      action('interest','Show this pin again',change,'eye','Put it back in your timeline and search'):
+      action('interest','Not interested',change,'hidden','Hide this pin from your timeline and search');
+    const blocks=[];
+    if (valid(d.authorId) && d.authorName && +d.authorId!==viewer.id)
+      blocks.push(blockAction(s,false,d.authorId,d.authorName,viewer.users.has(+d.authorId)));
+    if (valid(d.companyId) && d.companyName)
+      blocks.push(blockAction(s,true,d.companyId,d.companyName,viewer.companies.has(+d.companyId)));
+    s.inner.append(divider(),interest);
+    if (blocks.length) s.inner.append(divider(),...blocks);
+    position(s);
+  }
+  function commentPath(d) {
+    if (!valid(d.commentPin)||!valid(d.commentId)) throw Error('Invalid comment');
+    return 'pins/'+d.commentPin+'/comment/'+d.commentId;
+  }
+  function commentActions(s) {
+    const d=s.comment, path=commentPath(d), rows=[];
+    if (d.canDelete==='true') rows.push(action('remove',t('Remove'),()=>{
+      s.menu.classList.add('expanded');
+      reveal(s,el('p','','Delete this comment?'),
+        action('confirm',t('Remove'),()=>save(s,path,'DELETE',null,()=>{
+          close(s,false);
+          s.button.closest('article')?.remove();
+        }),null,null,true),
+        action('cancel',t('Cancel'),()=>close(s)));
+    }));
+    if (d.reportable==='true') rows.push(action('report',t('Report'),()=>{
+      s.menu.classList.add('expanded');
+      const reasons=[['spam',t('Spam')],['harassment','Harassment or hate'],['misleading','Misleading'],['other','Something else']];
+      reveal(s,el('p','',"What's wrong with this comment?"),...reasons.map(([reason,label])=>
+        action(reason,label,()=>save(s,path+'/report','POST',{reason},()=>message(s,'Thanks - an admin will take a look.',true)))));
+    }));
+    if (d.canBlock==='true' && valid(d.authorId) && d.authorName) rows.push(blockAction(s,false,d.authorId,d.authorName));
+    reveal(s,...rows);
+  }
+  for (const group of document.querySelectorAll('#comments .comment-actions')) group.hidden=false;
+
+  const reactions=[['love','❤️','Love'],['haha','😆','Haha'],['wow','😮','Wow'],['sad','😢','Sad'],['angry','😡','Angry'],['like','👍','Like']];
+  function chosen(button) {
+    if (button.matches('.comment-react')) return button.dataset.mine;
+    return button.getAttribute('aria-pressed')==='true'?(button.dataset.likePicker||'love'):'';
+  }
+  function updateReaction(button) {
+    const key=chosen(button);
+    const emoji=reactions.find(r=>r[0]===key)?.[1];
+    const icon=button.querySelector('svg');
+    button.querySelector('[data-emoji]')?.remove();
+    if (icon) icon.style.display=emoji?'none':'';
+    if (!emoji) return;
+    const node=el('span','',emoji);
+    node.dataset.emoji=key;
+    node.setAttribute('aria-hidden','true');
+    button.prepend(node);
+  }
+  function pick(s,key) {
+    const b=s.button, reaction=chosen(b)===key?null:key;
+    const path=s.comment?commentPath(s.comment)+'/reaction':b.dataset.toggle?.slice(5);
+    if (!s.comment && !/^pins\/\d+\/like$/.test(path)) return;
+    const method=s.comment?'PUT':reaction?'POST':'DELETE';
+    save(s,path,method,{reaction},data=>{
+      close(s);
+      if (s.comment) {
+        b.dataset.mine=data.myReaction||'';
+        const area=b.closest('article').querySelector('.comment-fallback');
+        area.querySelectorAll('small').forEach(n=>n.remove());
+        for (const [name,emoji] of reactions) {
+          if (data.reactions?.[name]) area.append(el('small','',emoji+' '+data.reactions[name]));
+        }
+      } else {
+        b.dataset.likePicker=data.myReaction||'';
+        b.setAttribute('aria-pressed',!!reaction);
+        const counter=b.querySelector('[data-count]');
+        if (counter && Number.isInteger(data.likeCount)) {
+          counter.dataset.count=String(data.likeCount);
+          counter.textContent=compactViews.format(data.likeCount);
+        }
+      }
+      updateReaction(b);
+    });
+  }
+  function picker(button) {
+    if (button.disabled || !document.getElementById('inbox')) return false;
+    const s=open(button,true);
+    reveal(s,...reactions.map(([name,emoji,label])=>{
+      const button=el('button');
+      button.type='button';
+      button.setAttribute('aria-label',t(label));
+      button.setAttribute('aria-pressed',chosen(s.button)===name);
+      button.dataset.reaction=name;
+      button.append(el('span','',emoji));
+      button.onclick=()=>pick(s,name);
+      return button;
+    }));
+    return true;
+  }
+  document.querySelectorAll('[data-like-picker][aria-pressed=true],.comment-react').forEach(updateReaction);
+  let timer, held;
+  function cancelHold(){clearTimeout(timer)}
+  document.addEventListener('pointerdown',event=>{
+    cancelHold();
+    held=null;
+    const b=event.target.closest('[data-like-picker]');
+    if (!b || event.button || b.disabled || current?.button===b) return;
+    const {clientX:x,clientY:y}=event;
+    const cancelMove=e=>{if(Math.hypot(e.clientX-x,e.clientY-y)>10) cancelHold()};
+    const end=()=>{cancelHold();listeners.abort()};
+    const listeners=new AbortController(), signal=listeners.signal;
+    window.addEventListener('pointermove',cancelMove,{signal,passive:true});
+    window.addEventListener('pointerup',end,{signal});
+    window.addEventListener('pointercancel',end,{signal});
+    timer=setTimeout(()=>{if (b.isConnected && picker(b)) held=b},400);
+  });
+  document.addEventListener('pointerup',e=>{
+    if (held && current?.button===held) {
+      const picked=document.elementFromPoint(e.clientX,e.clientY)?.closest('[data-reaction]');
+      if (picked && current.menu.contains(picked)) picked.click();
+    }
+  });
+  document.addEventListener('contextmenu',e=>{
+    const b=e.target.closest('[data-like-picker]');
+    if (b && document.getElementById('inbox')) {
+      e.preventDefault();
+      cancelHold();
+      if (current?.button!==b) picker(b);
+    }
+  });
+  document.addEventListener('keydown',e=>{
+    const b=e.target.closest('[data-like-picker]');
+    if (!b) return;
+    held=null;
+    if (e.key==='ArrowUp' && picker(b)) e.preventDefault();
+  });
+  document.addEventListener('click',e=>{
+    const b=e.target.closest('button.card-menu,.address-share,.comment-menu,.comment-react,[data-like-picker]');
+    if (!b) return;
+    if (b.hasAttribute('data-like-picker')) {
+      if (held===b || current?.button===b) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        if (held!==b) close(current);
+        held=null;
+        return;
+      }
+      // Normal clicks still use the site's existing like request. Mirror the
+      // committed state once the generic handler releases the button.
+      const watch=new MutationObserver(()=>{
+        if (b.disabled) return;
+        watch.disconnect();
+        if (b.getAttribute('aria-pressed')==='false') b.dataset.likePicker='';
+        updateReaction(b);
+      });
+      watch.observe(b,{attributes:true,attributeFilter:['disabled']});
+      return;
+    }
+    e.preventDefault();
+    e.stopPropagation();
+    if (current?.button===b) return close(current);
+    if (b.matches('.comment-react')) return picker(b);
+    if (b.matches('.address-share') && navigator.share && matchMedia('(pointer:coarse)').matches) {
+      navigator.share({text:b.nextElementSibling.textContent}).catch(error=>{
+        if (error.name!=='AbortError' && b.isConnected && !current) share(open(b));
+      });
+      return;
+    }
+    const s=open(b);
+    if (s.address) share(s);
+    else if (s.comment) commentActions(s);
+    else actions(s);
+  },true);
 })();

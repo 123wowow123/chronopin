@@ -59,7 +59,14 @@ fn pin_form(p: &Value, tz: Tz, parent: Option<i32>) -> String {
     out
 }
 
-async fn create(State(app): State<App>, headers: HeaderMap) -> Result<Response> {
+async fn create(
+    State(app): State<App>,
+    headers: HeaderMap,
+    Query(p): Query<Params>,
+) -> Result<Response> {
+    if p.get("type").is_some_and(|t| t == "listing") {
+        return Ok(Redirect::temporary("/listings").into_response());
+    }
     if crate::auth::viewer(&app, &headers).await? <= 0 {
         return Ok(Redirect::temporary("/login").into_response());
     }

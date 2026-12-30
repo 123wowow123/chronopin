@@ -3,11 +3,12 @@
 ;(() => {
   const page = document.querySelector('.trade-page');
   if (!page) return;
-  const lang = document.documentElement.lang;
+  const lang = document.documentElement.lang || undefined;
   const pct = new Intl.NumberFormat(lang,{style:'percent',maximumFractionDigits:1,signDisplay:'exceptZero'});
   const labelDate = new Intl.DateTimeFormat(lang,{month:'short',day:'numeric',timeZone:'UTC'});
-  const valid = s => /^[A-Z][A-Z0-9.\-]{0,11}$/.test(s);
-  const prefix = location.pathname.split('/trades')[0];
+  const valid = s => typeof s === 'string' && /^[A-Z][A-Z0-9.-]{0,9}$/.test(s);
+  const normalize = s => s.trim().replace(/^\$/,'').toUpperCase();
+  const prefix = location.pathname.match(/^(.*?)\/(?:notifications\/)?trades\/?$/)?.[1] || '';
   const anchor = (s) => {
     const link = document.createElement('a');
     link.textContent = link.dataset.tradeTicker = s;
@@ -21,7 +22,9 @@
   };
   let last;
   function highlight(event) {
-    const target = event.target.closest('[data-trade-ticker]');
+    const target = event.type === 'focusout' || event.type === 'pointerleave'
+      ? null : event.target.closest('[data-trade-ticker]');
+    if (event.type==='focusin' && target && !target.matches(':focus-visible')) return;
     if (target===last) return;
     last=target;
     for (const item of page.querySelectorAll('.trade-lit')) item.classList.remove('trade-lit');
@@ -31,6 +34,7 @@
   }
   page.addEventListener('pointerover',highlight);
   page.addEventListener('focusin',highlight);
+  page.addEventListener('focusout',highlight);
   page.addEventListener('pointerleave',highlight);
 
   async function history() {
@@ -93,7 +97,7 @@
   }
   const form = page.querySelector('.own-symbols');
   const ownList = page.querySelector('[data-own-symbols]');
-  const own = Array.from(page.querySelectorAll('[data-remove-ticker]'),b=>b.dataset.removeTicker);
+  const own = Array.from(page.querySelectorAll('[data-remove-ticker]'),b=>normalize(b.dataset.removeTicker)).filter(valid);
   const input=form.querySelector('input');
   const status=form.querySelector('[role=status]');
   form.hidden=false;
@@ -104,7 +108,7 @@
   }
   form.addEventListener('submit',async e=>{
     e.preventDefault();
-    const fresh = [...new Set(input.value.toUpperCase().split(/[\s,]+/).map(s=>s.replace(/^\$/,'')).filter(s=>s&&!own.includes(s)))];
+    const fresh = [...new Set(input.value.split(/[\s,]+/).map(normalize).filter(s=>s&&!own.includes(s)))];
     if (!fresh.length || !fresh.every(valid)) {status.textContent='Enter a new ticker symbol.';return;}
     if (own.length+fresh.length>20) {status.textContent='Up to 20 tickers.';return;}
     if (!ownList) {
@@ -138,60 +142,286 @@
     });
     for (const link of page.querySelectorAll('[data-trade-ticker]')) if (own.includes(link.dataset.tradeTicker)) link.classList.add('trade-own');
   }
-  const ranks = [...page.querySelectorAll('.trade-rank section')];
-  const symbols = [...new Set([...own,...ranks.flatMap(el=>Array.from(el.querySelectorAll('[data-trade-ticker]'),a=>a.dataset.tradeTicker).slice(0,50))])].filter(valid);
-  if (!symbols.length) return;
-  const host=page.querySelector('.volume-panels');
-  host.hidden=false;
-  const sides = host.querySelectorAll('[data-volume-list]');
-  const tableHead=['Stock','Day','Change','Volume','Since','Up / down','Streak'];
-  function render(list,stocks,up,loading,unavailable) {
-    const sorted=stocks.map(s=>({...s,days:s.days.filter(d=>(d.change>0)===up)})).filter(s=>s.days.length)
-      .sort((a,b)=>Number(own.includes(b.symbol))-Number(own.includes(a.symbol)) ||
-        b.days[0].day.localeCompare(a.days[0].day) || b.days[0].multiple-a.days[0].multiple);
-    list.replaceChildren();
-    if (sorted.length) {
-      const table=document.createElement('table');
-      const head=table.createTHead().insertRow();
-      for (const label of tableHead) {const th=document.createElement('th');th.textContent=label;head.append(th);}
-      const body=table.createTBody();
-      for (const stock of sorted) {
-        const d=stock.days[0];
-        const row=body.insertRow();
-        const cell=row.insertCell(),link=anchor(stock.symbol);
-        if (own.includes(stock.symbol)) link.classList.add('trade-own');
-        cell.append(link);
-        if (stock.days.length>1) cell.append(' · '+stock.days.length+'d');
-        const values=[labelDate.format(new Date(d.day)),pct.format(d.change),d.multiple.toFixed(1)+'×',pct.format(d.sinceChange),d.up+' / '+d.down,stock.trend ? (stock.trend.dir==='up'?'↑ ':'↓ ')+stock.trend.days:'—'];
-        values.forEach(value=>row.insertCell().textContent=value);
+  const host = page.querySelector('.volume-panels');
+  if (!host) return;
+  const wide = matchMedia('(min-width:64rem)');
+  const warnings = new Map();
+  const ranks = Array.from(page.querySelectorAll('.trade-rank section'), section =>
+    Array.from(section.querySelectorAll('[data-trade-ticker]'),link=>{
+      const symbol = normalize(link.dataset.tradeTicker);
+      const warning = link.parentElement.querySelector('.trade-warning');
+      if (warning) warnings.set(symbol,warning);
+      return symbol;
+    }).filter(valid));
+  // The server leaves long lists in independent disclosures without JS.
+  // Enhance those lists into one shared button while keeping the full ranking
+  // available to the price check, independent of the visible row count.
+  const rankBox = page.querySelector('.trade-rank');
+  const groups = [];
+  for (const section of rankBox.querySelectorAll('section')) {
+    const list = section.querySelector('ol');
+    const more = section.querySelector('details');
+    if (!list) continue;
+    if (more) {
+      list.append(...more.querySelectorAll('li'));
+      more.remove();
+    }
+    groups.push([...list.children]);
+  }
+  const rankButton = node('button','Show more','rank-more');
+  rankButton.type = 'button';
+  rankButton.setAttribute('aria-expanded','false');
+  rankBox.append(rankButton);
+  function showRanks() {
+    const max = wide.matches ? 18 : 25;
+    const expanded = rankButton.getAttribute('aria-expanded') === 'true';
+    rankButton.hidden = groups.every(rows=>rows.length<=max);
+    rankButton.textContent = expanded ? 'Show less' : 'Show more';
+    for (const rows of groups) rows.forEach((row,i)=>{
+      row.hidden = !expanded && i >= max && !row.querySelector('.trade-own');
+    });
+  }
+  rankButton.onclick = ()=>{
+    rankButton.setAttribute('aria-expanded',String(rankButton.getAttribute('aria-expanded')!=='true'));
+    showRanks();
+  };
+  const headings = ['Stock','Day','Change','Volume','Since %','Up / down','Above 200W','This week','Streak','Searches'];
+  const shown = 8;
+  const weekPct = new Intl.NumberFormat(lang,{style:'percent',maximumFractionDigits:0,signDisplay:'exceptZero'});
+  const times = new Intl.NumberFormat(lang,{minimumFractionDigits:1,maximumFractionDigits:1});
+  const localDate = new Intl.DateTimeFormat(lang,{month:'short',day:'numeric'});
+  const amount = (n,format=pct) => Number.isFinite(n) ? format.format(n) : '—';
+  const tone = n => n > 0 ? 'buy' : n < 0 ? 'sell' : 'neutral';
+  const progress = document.createElement('div');
+  progress.className = 'volume-progress';
+  progress.setAttribute('role','status');
+  host.append(progress);
+
+  function node(tag,text,cls) {
+    const el = document.createElement(tag);
+    if (text != null) el.textContent = text;
+    if (cls) el.className = cls;
+    return el;
+  }
+  function sparkline(symbol,values) {
+    if (!Array.isArray(values) || !values.length || !values.every(Number.isFinite)) return '—';
+    const link = node('a',null,'volume-interest');
+    link.href = 'https://trends.google.com/trends/explore?q=' + encodeURIComponent(symbol+' stock') + '&geo=US&date=now%207-d';
+    link.target = '_blank';
+    link.rel = 'noopener noreferrer';
+    link.title = symbol + ' search interest now ' + values.at(-1) + ' of 100';
+    const svgNode = (tag,attrs) => {
+      const el = document.createElementNS('http://www.w3.org/2000/svg',tag);
+      for (const [key,value] of Object.entries(attrs)) el.setAttribute(key,value);
+      return el;
+    };
+    const points = values.map((value,i)=>[
+      (1.5 + 53*i/Math.max(1,values.length-1)).toFixed(1),
+      (14.5 - Math.max(0,Math.min(100,value))*.13).toFixed(1)
+    ]);
+    const svg = svgNode('svg',{role:'img','aria-label':link.title,viewBox:'0 0 56 16',width:56,height:16});
+    svg.append(svgNode('polyline',{points:points.join(' ')}),svgNode('circle',{cx:points.at(-1)[0],cy:points.at(-1)[1],r:1.75}));
+    link.append(svg);
+    return link;
+  }
+  // Both directions share cached results. Only ask for rows the reader can
+  // see, and keep optional interest failures independent of price history.
+  const interest = new Map();
+  let reading = false;
+  async function showInterest() {
+    if (reading) return;
+    reading = true;
+    try {
+      while (true) {
+        const unread = new Set();
+        for (const cell of host.querySelectorAll('[data-interest]:empty')) {
+          const symbol = cell.dataset.interest;
+          if (interest.has(symbol)) cell.append(sparkline(symbol,interest.get(symbol)));
+          else unread.add(symbol);
+        }
+        if (!unread.size) return;
+        const batch = [...unread].slice(0,8);
+        let series;
+        try {
+          ({series} = await get('/api/trades/search-interest?symbols='+encodeURIComponent(batch.join(','))));
+        } catch { /* Unavailable interest uses a dash. */ }
+        for (const symbol of batch) interest.set(symbol,series?.[symbol] ?? null);
       }
-      list.append(table);
+    } finally { reading = false; }
+  }
+  function weekly(week) {
+    const cell = node('td');
+    const forecast = node('span',Number.isFinite(week?.predicted) ? amount(week.predicted/100,weekPct) : '—','volume-forecast');
+    const revised = Number.isFinite(week?.latestPredicted) && Number.isFinite(Date.parse(week.updatedAt))
+      ? 'Updated prediction (' + localDate.format(new Date(week.updatedAt)) + ') ' + amount(week.latestPredicted/100,weekPct)
+      : '';
+    const note = [revised,week?.reason].filter(Boolean).join('\n');
+    if (note) {
+      forecast.title = note;
+      forecast.tabIndex = 0;
+      forecast.setAttribute('aria-description',note);
     }
-    if (loading || unavailable || !sorted.length) {
-      const msg=document.createElement('p');
+    cell.append(forecast,' / ',node('span',amount(week?.actual,weekPct),tone(week?.actual)));
+    return cell;
+  }
+  function addRow(body,stock) {
+    const {symbol,trend,aboveWeekly,week,hits} = stock;
+    const day = hits[0];
+    const row = body.insertRow();
+    const cell = node('th');
+    cell.scope = 'row';
+    const link = anchor(symbol);
+    if (own.includes(symbol)) link.classList.add('trade-own');
+    if (hits.length < stock.days.length) {
+      row.classList.add('trade-both');
+      link.title = 'Listed in both the bullish and bearish panels';
+    }
+    if (last?.dataset.tradeTicker === symbol) link.classList.add('trade-lit');
+    cell.append(link);
+    if (warnings.has(symbol)) cell.append(warnings.get(symbol).cloneNode(true));
+    if (hits.length>1) {
+      const count = node('small',hits.length+' days');
+      count.title = hits.map(hit=>labelDate.format(new Date(hit.day))).join(', ');
+      cell.append(count);
+    }
+    const moves = node('td');
+    moves.title = day.up+' days up, '+day.down+' days down';
+    moves.setAttribute('aria-label',moves.title);
+    moves.append(node('span','▲'+day.up,tone(day.up)),' ',node('span','▼'+day.down,tone(-day.down)));
+    const streak = node('td');
+    if (trend) {
+      const rising = trend.dir === 'up';
+      streak.title = (rising?'Up ':'Down ')+trend.days+'d in a row';
+      streak.setAttribute('aria-label',streak.title);
+      streak.className = rising?'buy':'sell';
+      if (trend.days < 3) streak.classList.add('volume-short');
+      streak.textContent = (rising?'▲':'▼')+trend.days;
+    }
+    const searches = node('td');
+    searches.dataset.interest = symbol;
+    if (interest.has(symbol)) searches.append(sparkline(symbol,interest.get(symbol)));
+    row.append(cell,node('td',labelDate.format(new Date(day.day))),node('td',amount(day.change),tone(day.change)),
+      node('td',times.format(day.multiple)+'×'),node('td',amount(day.sinceChange),tone(day.sinceChange)),moves,
+      node('td',amount(aboveWeekly),tone(aboveWeekly)),weekly(week),streak,searches);
+  }
+  function makeTable() {
+    const table = node('table');
+    const head = table.createTHead().insertRow();
+    for (const label of headings) {
+      const th = node('th',label);
+      th.scope = 'col';
+      head.append(th);
+    }
+    return table;
+  }
+  const panels = Array.from(host.querySelectorAll('[data-volume-list]'),(list,i)=>{
+    const button = node('button','Show more','volume-more');
+    button.type = 'button';
+    button.hidden = true;
+    button.setAttribute('aria-controls',list.id);
+    button.setAttribute('aria-expanded','false');
+    button.onclick = ()=>{
+      const expanded = button.getAttribute('aria-expanded') !== 'true';
+      button.setAttribute('aria-expanded',String(expanded));
+      button.textContent = expanded?'Show less':'Show more';
+      paint();
+    };
+    list.after(button);
+    return {list,button,up:i===0};
+  });
+  function render({list,button,up},results,loading,checked) {
+    const sorted = results.map(s=>({...s,hits:s.days.filter(d=>(d.change>0)===up)})).filter(s=>s.hits.length)
+      .sort((a,b)=>Number(own.includes(b.symbol))-Number(own.includes(a.symbol)) ||
+        b.hits[0].day.localeCompare(a.hits[0].day) || b.hits[0].multiple-a.hits[0].multiple);
+    button.hidden = sorted.length <= shown;
+    if (!sorted.length && !loading) {
+      list.removeAttribute('aria-busy');
+      const msg = node('p',checked?'None of these stocks in this period.':'No price histories available.');
       msg.setAttribute('role','status');
-      msg.textContent=loading?'Checking volume…':unavailable?'Some price histories are unavailable.':'No qualifying stocks in this period.';
-      list.append(msg);
+      list.replaceChildren(msg);
+      return;
     }
+    const table = makeTable();
+    const body = table.createTBody();
+    if (sorted.length) {
+      list.removeAttribute('aria-busy');
+      const rows = button.getAttribute('aria-expanded')==='true' ? sorted : sorted.slice(0,shown);
+      for (const stock of rows) addRow(body,stock);
+    } else {
+      list.setAttribute('aria-busy','true');
+      table.setAttribute('aria-hidden','true');
+      for (let i=0;i<shown;i++) {
+        const row = body.insertRow();
+        for (const _ of headings) row.insertCell().append(node('span',null,'volume-placeholder'));
+      }
+    }
+    const scroll = list.scrollLeft;
+    const active = list.contains(document.activeElement) ? document.activeElement : null;
+    const focused = active?.closest('tr')?.querySelector('[data-trade-ticker]')?.dataset.tradeTicker;
+    list.replaceChildren(table);
+    if (focused) {
+      const row = table.querySelector('[data-trade-ticker="'+CSS.escape(focused)+'"]')?.closest('tr');
+      const next = row?.querySelector(active.matches('.volume-forecast') ? '.volume-forecast' :
+        active.matches('.volume-interest') ? '.volume-interest' : '[data-trade-ticker]');
+      next?.focus({preventScroll:true});
+    }
+    list.scrollLeft = scroll;
+  }
+
+  // Unchecked and failed symbols can be retried independently. A null result
+  // means the provider checked a stock but found no qualifying day.
+  const stocks = new Map(), failed = new Set();
+  let symbols = [], running = false;
+  function paint() {
+    const results = symbols.map(s=>stocks.get(s)).filter(Boolean);
+    const loading = symbols.some(s=>!stocks.has(s) && !failed.has(s));
+    const checked = symbols.some(s=>stocks.has(s));
+    for (const panel of panels) render(panel,results,loading,checked);
+    showInterest();
+    progress.replaceChildren();
+    if (loading) {
+      const count = symbols.filter(s=>stocks.has(s) || failed.has(s)).length;
+      progress.textContent='Checking volume… '+count+' / '+symbols.length;
+      return;
+    }
+    const missing = symbols.filter(s=>failed.has(s));
+    if (!missing.length) return;
+    progress.append('Price history unavailable for '+missing.slice(0,4).join(', ')+(missing.length>4?' and '+(missing.length-4)+' more':'')+'. ');
+    const retry = node('button','Retry');
+    retry.type = 'button';
+    retry.onclick = ()=>{
+      for (const symbol of missing) failed.delete(symbol);
+      volume();
+    };
+    progress.append(retry);
   }
   async function volume() {
-    let stocks=[],unavailable=false;
-    sides.forEach((el,i)=>render(el,stocks,!i,true,false));
-    for(let i=0;i<symbols.length;i+=20){
-      try{
-        const data=await prices(symbols.slice(i,i+20),days);
-        stocks.push(...data.stocks);
-        unavailable ||= !!data.unchecked.length;
-      }catch{unavailable=true;break;}
-      sides.forEach((el,j)=>render(el,stocks,!j,true,false));
-    }
-    sides.forEach((el,i)=>render(el,stocks,!i,false,unavailable));
-    if (unavailable) {
-      const retry=document.createElement('button');
-      retry.textContent='Retry';
-      retry.onclick=()=>{retry.remove();volume();};
-      host.append(retry);
-    }
+    paint();
+    if (running) return;
+    running = true;
+    try {
+      while (true) {
+        const batch = symbols.filter(s=>!stocks.has(s) && !failed.has(s)).slice(0,12);
+        if (!batch.length) break;
+        try {
+          const data = await prices(batch,days);
+          const hits = new Map(data.stocks.map(stock=>[stock.symbol,stock]));
+          for (const symbol of batch) {
+            if (data.unchecked.includes(symbol)) failed.add(symbol);
+            else stocks.set(symbol,hits.get(symbol) || null);
+          }
+        } catch { for (const symbol of batch) failed.add(symbol); }
+        paint();
+      }
+    } finally { running = false; }
   }
-  volume();
+  function resizePanels() {
+    showRanks();
+    const limit = wide.matches ? 50 : 25;
+    symbols = [...new Set([...own,...ranks.flatMap(list=>list.slice(0,limit))])];
+    host.hidden = !symbols.length;
+    if (symbols.length) volume();
+  }
+  wide.addEventListener('change',resizePanels);
+  resizePanels();
 })();

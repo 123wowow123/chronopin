@@ -76,7 +76,7 @@
         const data=await res.json();
         if(stock){
           const points=data.closes.map(p=>({day:p.day,value:p.close})).sort((a,b)=>a.day.localeCompare(b.day));
-          chart(pending,{label:stock+' · '+fmt.format(data.price),points});
+          chart(pending,{label:stock+' · '+fmt.format(data.price)+(data.delayed && data.priceDate?' · '+data.priceDate:''),points});
         }else for(const s of data)chart(pending,s);
         if(!pending.childElementCount)throw Error();
         host.append(pending);status.textContent='';button.remove();

@@ -210,6 +210,12 @@ impl Filter {
                             self.bind(v.to_owned())
                         )
                     }
+                    "power" if matches!(v, "generation" | "usage" | "storage") => {
+                        let kind = self.bind(v.to_owned());
+                        format!(
+                            r#"EXISTS(SELECT 1 FROM "PinPower" f WHERE f."pinId"=p.id AND f.kind::text={kind})"#
+                        )
+                    }
                     "mw" | "power" | "energy" | "acres" | "sqft" | "rating" | "chips" | "water"
                     | "generators" | "cost" | "impact" => {
                         let (op, num) = comparison(v);
@@ -445,6 +451,39 @@ fn ranked_view(params: &Params, filter: &Filter) -> bool {
         }
 }
 
+// Search links use past/future. The public API also accepts start_past and
+// start_future. Dates are relative to one instant, fixed across pagination.
+fn event_span<'a>(p: &'a Params, side: &str) -> &'a str {
+    p.get(side)
+        .or_else(|| p.get(&format!("start_{side}")))
+        .map(String::as_str)
+        .filter(|s| !matches!(*s, "all" | ""))
+        .unwrap_or_default()
+}
+
+fn event_bound(span: &str, now: DateTime<Utc>, future: bool) -> Result<Option<DateTime<Utc>>> {
+    if span.is_empty() {
+        return Ok(None);
+    }
+    if span == "0d" {
+        return Ok(Some(now));
+    }
+    let p = Params::from([("created_within".into(), span.to_owned())]);
+    let past = timeline::cutoff(&p, now)?.ok_or(BAD)?;
+    if !future {
+        return Ok(Some(past));
+    }
+    let months = span
+        .strip_suffix("mo")
+        .and_then(|s| s.parse::<u32>().ok())
+        .or_else(|| span.strip_suffix('y')?.parse::<u32>().ok()?.checked_mul(12));
+    let end = match months {
+        Some(n) => now.checked_add_months(Months::new(n)),
+        None => now.checked_add_signed(now - past),
+    };
+    Ok(Some(end.ok_or(BAD)?))
+}
+
 async fn matches(
     app: &App,
     params: &Params,
@@ -457,10 +496,23 @@ async fn matches(
     let mut filter = Filter::default();
     let mut clause = filter.predicate(q(params), tz)?;
     let ranked = ranked_view(params, &filter);
+    if ranked {
+        let now = params
+            .get("span_at")
+            .and_then(|s| s.parse::<DateTime<Utc>>().ok())
+            .unwrap_or_else(Utc::now);
+        for (side, operator) in [("past", ">="), ("future", "<=")] {
+            if let Some(bound) = event_bound(event_span(params, side), now, side == "future")? {
+                let a = filter.bind(bound);
+                clause += &format!(r#" AND p."utcStartDateTime"{operator}{a}"#);
+            }
+        }
+    }
     if viewer > 0 {
         let a = filter.bind(viewer);
         clause += &format!(
             r#" AND NOT EXISTS (SELECT FROM "UserBlock" WHERE ("blockerId","blockedId") IN (({a},p."userId"),(p."userId",{a})))
+            AND NOT EXISTS(SELECT FROM "PinNotInterested" ni WHERE ni."userId"={a} AND ni."pinId"=p.id)
             AND NOT EXISTS(SELECT 1 FROM "CompanyBlock" cb WHERE cb."userId"={a} AND cb."companyId"=p."companyId")"#
         );
     }
@@ -786,12 +838,77 @@ use context::search_context;
 
 // Search pages share the timeline's filters, drawer and date rail. The
 // relevance view instead packs cards in their original result order.
+fn event_controls(p: &Params, ranked: bool) -> String {
+    let mut html = String::new();
+    if ranked {
+        html.push_str(r#"<fieldset data-event-span><legend>Time span</legend>"#);
+    }
+    for (side, label) in [("past", "Past"), ("future", "Future")] {
+        let current = event_span(p, side);
+        if !ranked {
+            if !current.is_empty() {
+                let _ = write!(
+                    html,
+                    r#"<input type="hidden" name="{side}" value="{}">"#,
+                    esc(current)
+                );
+            }
+            continue;
+        }
+        let _ = write!(html, r#"<label>{label}<select name="{side}">"#);
+        let mut found = false;
+        for (value, text) in [
+            ("0d", "Now"),
+            ("1d", "1 day"),
+            ("1w", "1 week"),
+            ("1mo", "1 month"),
+            ("3mo", "3 months"),
+            ("6mo", "6 months"),
+            ("1y", "1 year"),
+            ("2y", "2 years"),
+            ("3y", "3 years"),
+            ("4y", "4 years"),
+            ("5y", "5 years"),
+            ("", "All"),
+        ] {
+            let selected = if value == current {
+                found = true;
+                " selected"
+            } else {
+                ""
+            };
+            let _ = write!(html, r#"<option value="{value}"{selected}>{text}</option>"#);
+        }
+        if !found {
+            let _ = write!(
+                html,
+                r#"<option value="{0}" selected>{0}</option>"#,
+                esc(current)
+            );
+        }
+        html.push_str("</select></label>");
+    }
+    if ranked {
+        html.push_str("</fieldset>");
+    }
+    html
+}
+
 fn search_controls(p: &Params, ranked: bool, context: &str) -> String {
     let term = component(q(p));
     let watch = p.get("f").is_some_and(|v| v == "watch");
     let watched = if watch { "&amp;f=watch" } else { "" };
     let mut scope = format!("q={term}{watched}");
-    for key in ["created_within", "created_since", "predicted", "lang"] {
+    for key in [
+        "created_within",
+        "created_since",
+        "predicted",
+        "lang",
+        "past",
+        "future",
+        "start_past",
+        "start_future",
+    ] {
         if let Some(value) = p.get(key).filter(|s| !s.is_empty()) {
             let _ = write!(scope, "&amp;{key}={}", component(value));
         }
@@ -835,12 +952,15 @@ fn search_controls(p: &Params, ranked: bool, context: &str) -> String {
     } else {
         span
     };
+    let windows = event_controls(p, ranked);
+    let by_date =
+        ranked && (!event_span(p, "past").is_empty() || !event_span(p, "future").is_empty());
     let form = format!(
         r#"<form action="/search" data-search-filters>
 <input type="hidden" name="q" value="{}">
 <input type="hidden" name="sort" value="{sort}">
 <label class="panel-range">Refreshed within <select name="created_within">{}</select></label>
-<div class="panel-options">
+{windows}<div class="panel-options">
 <label><input type="checkbox" name="f" value="watch"{checked}> Watching</label>
 <label><input type="checkbox" name="predicted" value="0"{exclude}> Hide predictions</label>
 <div><button>Apply</button><a href="/search?q={term}">Reset</a></div>
@@ -852,7 +972,7 @@ fn search_controls(p: &Params, ranked: bool, context: &str) -> String {
     let filters = browse::timeline_panels(
         &esc(status),
         &form,
-        watch || !span.is_empty() || hide_predicted,
+        watch || !span.is_empty() || hide_predicted || by_date,
     );
     format!(r#"<aside class="timeline-side search-side">{toggle}{filters}{context}</aside>"#)
 }
@@ -929,6 +1049,11 @@ fn search_results(p: &Params, tz: Tz, page: SearchPage) -> String {
 fn search_scope(p: &Params, tz: Tz, now: DateTime<Utc>) -> Result<Params> {
     let mut scope = p.clone();
     scope.remove("fragment");
+    if !event_span(p, "past").is_empty() || !event_span(p, "future").is_empty() {
+        scope
+            .entry("span_at".into())
+            .or_insert_with(|| now.to_rfc3339());
+    }
     scope.insert("tz".into(), tz.name().into());
     // Retain the relative label on the form, and use a fixed cutoff for
     // every subsequent fetch so results do not drift between pages.
@@ -1080,6 +1205,39 @@ mod tests {
             filter.predicate(query, chrono_tz::UTC).unwrap();
             assert_eq!(ranked_view(&p, &filter), ranked, "{query} {sort}");
         }
+    }
+
+    #[test]
+    fn ranked_event_filters_keep_the_reference_time_and_sort_scope() {
+        let now = "2028-01-31T12:00:00Z".parse::<DateTime<Utc>>().unwrap();
+        let p = Params::from([
+            ("q".into(), "solar".into()),
+            ("past".into(), "1d".into()),
+            ("future".into(), "1mo".into()),
+        ]);
+        let scope = search_scope(&p, chrono_tz::UTC, now).unwrap();
+        let later = search_scope(&scope, chrono_tz::UTC, now + Duration::hours(2)).unwrap();
+        assert_eq!(scope["span_at"], later["span_at"]);
+        assert_eq!(
+            event_bound(event_span(&p, "past"), now, false).unwrap(),
+            Some(now - Duration::days(1))
+        );
+        assert_eq!(
+            event_bound("1mo", now, true)
+                .unwrap()
+                .unwrap()
+                .date_naive()
+                .to_string(),
+            "2028-02-29"
+        );
+        assert_eq!(event_bound("0d", now, false).unwrap(), Some(now));
+        assert!(event_bound("9cats", now, true).is_err());
+        let page = search_controls(&p, true, "");
+        assert!(page.contains("data-event-span"));
+        assert!(page.contains("past=1d&amp;future=1mo&amp;sort=date"));
+        let date = search_controls(&p, false, "");
+        assert!(!date.contains("data-event-span"));
+        assert!(date.contains(r#"name="past" value="1d""#));
     }
 
     #[test]

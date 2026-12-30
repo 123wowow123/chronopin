@@ -111,6 +111,29 @@ fn comments(pin: i32, viewer: i32, admin: bool, rows: &Value) -> String {
                 .next()
                 .unwrap_or(""))
         );
+        let owner = c["userId"].as_i64().unwrap_or_default();
+        let delete = admin || owner == i64::from(viewer);
+        let visible = c["hidden"] != true;
+        let can_block = owner > 0 && owner != i64::from(viewer);
+        if viewer > 0 && (visible || delete) {
+            let _ = write!(
+                html,
+                r#"<span class="comment-actions" data-comment-pin="{pin}" data-comment-id="{n}" data-author-id="{owner}" data-can-block="{can_block}" data-author-name="{}" data-can-delete="{delete}" data-reportable="{visible}" hidden>"#,
+                esc(field(c, "userName"))
+            );
+            if visible {
+                let _ = write!(
+                    html,
+                    r#"<button type="button" class="comment-react" aria-label="Choose a reaction" title="Choose a reaction" aria-expanded="false" data-mine="{}"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M8 14q4 5 8 0M9 9h.1M15 9h.1"/></svg></button>"#,
+                    esc(field(c, "myReaction"))
+                );
+            }
+            let _ = write!(
+                html,
+                r#"<button type="button" class="comment-menu" aria-label="More actions" title="More actions" aria-haspopup="menu" aria-expanded="false">{}</button></span>"#,
+                pin_card::dots()
+            );
+        }
         if let Some(parent) = c["parentCommentId"].as_i64() {
             let _ = write!(html, r##" <a href="#comment-{parent}">Parent comment</a>"##);
         }
@@ -126,6 +149,7 @@ fn comments(pin: i32, viewer: i32, admin: bool, rows: &Value) -> String {
                 );
             }
         }
+        html.push_str(r#"<div class="comment-fallback">"#);
         html.push_str(&controls(
             &format!("/api/pins/{pin}/comment/{n}"),
             c,
@@ -133,7 +157,7 @@ fn comments(pin: i32, viewer: i32, admin: bool, rows: &Value) -> String {
             viewer,
             admin,
         ));
-        html.push_str("</article>");
+        html.push_str("</div></article>");
     }
     html.push_str("</section>");
     html
@@ -257,6 +281,9 @@ mod tests {
                 && !html.contains("Delete comment")
         );
         assert!(html.contains("Post reply"));
+        assert!(html.contains(r#"data-can-delete="false" data-reportable="true""#));
+        assert_eq!(html.matches("class=\"comment-menu\"").count(), 1);
+        assert!(!comments(4, 0, false, &data).contains("comment-menu"));
         assert!(comments(4, 7, true, &data).contains("Delete comment"));
         assert!(!comments(4, 0, false, &data).contains("<form"));
         let photo = json!([{"blobName":"hidden.jpg","hidden":true,"mine":false}]);

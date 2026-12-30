@@ -4,10 +4,20 @@
 .trade-page :is(small,time) {font-size:12px;color:var(--subtle)}
 .trade-page .buy {--direction:var(--positive);color:var(--direction)}
 .trade-page .sell {--direction:var(--negative);color:var(--direction)}
-.trade-page a[data-trade-ticker] {border-radius:4px;font-weight:600;color:var(--ink)}
+.trade-page a[data-trade-ticker] {display:inline-block;border-radius:4px;font-weight:600;color:var(--ink)}
 .trade-page .trade-both a[data-trade-ticker] {color:var(--subtle)}
-.trade-page a[data-trade-ticker].trade-lit {background:var(--raised);box-shadow:0 0 0 2px var(--link)}
-.trade-page a[data-trade-ticker].trade-own {color:var(--color-own-ticker,#ab83ef);box-shadow:0 0 0 1px currentColor}
+.trade-page a[data-trade-ticker].trade-own {color:var(--color-own-ticker,#ab83ef)}
+.trade-page .trade-both a[data-trade-ticker].trade-own {color:color-mix(in oklab,var(--color-own-ticker,#ab83ef) 55%,transparent)}
+.trade-page a[data-trade-ticker].trade-lit {
+  --wash:color-mix(in oklab,var(--accent) 25%,transparent);
+  background:var(--wash);box-shadow:0 0 0 2px var(--wash);scale:1.05
+}
+.trade-page a[data-trade-ticker]:hover {text-decoration:underline}
+.trade-page :is(a,button,summary):not(:disabled):active {scale:.97}
+.trade-page button:disabled {opacity:.6;cursor:not-allowed}
+@media(prefers-reduced-motion:no-preference) {
+  .trade-page a[data-trade-ticker] {transition:scale .1s}
+}
 .trade-heading,.trade-heading nav,.trade-heading form,.trade-heading label,.trade-page [data-own-symbols],.trade-heading h1 {display:flex;flex-wrap:wrap;align-items:center;gap:8px}
 .trade-heading {margin-bottom:24px;position:relative}
 .trade-heading h1 {font-size:24px;line-height:32px;font-weight:600;margin-inline-end:auto}
@@ -38,25 +48,76 @@
 .trade-summary strong,.trade-scores dd {display:block;color:var(--direction,var(--ink));font-size:30px;font-weight:600;line-height:36px}
 .trade-summary>div+div,.trade-rank>section+section {border-inline-start:1px solid var(--line)}
 .trade-rank {display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
-.trade-rank section {padding:12px 16px}
+.trade-rank section {min-width:0;padding:12px 16px}
+.trade-rank [data-trade-ticker] {min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rank-more {grid-column:1/-1}
 .trade-rank h2,.trade-week b,.trade-scores strong {font-size:12px;text-transform:uppercase;letter-spacing:.04em;font-weight:600}
 .trade-rank h2 {margin-bottom:6px}
-.trade-rank li {display:flex;align-items:baseline;gap:8px;padding:2px 0}
+.trade-rank li:not([hidden]) {display:flex;align-items:baseline;gap:8px;padding:2px 0}
 .trade-rank small:first-child {min-width:20px;text-align:end}
 .trade-rank small:last-child {margin-inline-start:auto;white-space:nowrap}
 .trade-rank details {margin-top:8px;border-top:1px solid var(--line)}
 .trade-rank summary {color:var(--link);font-size:13px;font-weight:600;text-align:center;padding:8px 0}
 .trade-warning {color:var(--color-warning-soft)!important}
-.volume-panels section {position:relative;min-width:0;padding:14px 16px}
-.volume-panels h2 {font-size:16px;font-weight:600}
-.volume-panels details {margin:4px 0 10px;color:var(--subtle);font-size:12px}
-.volume-panels [data-volume-list] {overflow-x:auto;color:var(--ink)}
-.volume-panels p {padding:12px 0;color:var(--muted);font-size:13px}
-.volume-panels table {border-collapse:collapse;white-space:nowrap;width:100%;font-size:13px}
-.volume-panels :is(th,td) {text-align:end;padding:7px;border-bottom:1px solid var(--line)}
-.volume-panels :is(th,td):first-child {text-align:start}
-.volume-panels th {font-size:12px;color:var(--subtle);font-weight:500}
-.volume-panels td:nth-child(3) {color:var(--direction)}
+.volume-panels section {min-width:0}
+.volume-info {padding:12px 16px 8px}
+.volume-info summary {list-style:none;width:fit-content;border-radius:6px}
+.volume-info summary::-webkit-details-marker {display:none}
+.volume-info h2 {
+  display:flex;align-items:center;gap:4px;color:var(--ink);
+  font-size:12px;line-height:16px;letter-spacing:.025em;font-weight:600;text-transform:uppercase
+}
+.volume-info svg {
+  flex:none;width:22px;height:22px;padding:4px;margin-block:-4px;border-radius:50%;
+  color:var(--subtle);stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round
+}
+.volume-info summary:is(:hover,:focus-visible) svg {background:var(--raised);color:var(--ink)}
+.volume-info[open] svg {color:var(--link)}
+.volume-info > div {
+  margin-top:8px;border:1px solid var(--line);border-radius:8px;padding:10px 12px;
+  background:color-mix(in oklab,var(--raised) 40%,transparent);color:var(--muted);font-size:12px;line-height:1.625
+}
+.volume-info p+p {margin-top:5px}
+.volume-panels [data-volume-list] {overflow-x:auto;color:var(--ink);scrollbar-width:thin;overscroll-behavior-x:contain}
+.volume-panels [data-volume-list]>p {padding:16px;color:var(--subtle);text-align:center}
+.volume-panels table {border-collapse:collapse;white-space:nowrap;width:100%;font-size:14px;line-height:20px}
+.volume-panels [data-volume-list]:has(+button[hidden]) table {margin-bottom:8px}
+.volume-panels :is(th,td) {text-align:end;padding:2px 6px}
+.volume-panels :is(th,td):first-child {text-align:start;padding-inline:16px 4px}
+.volume-panels :is(th,td):nth-last-child(-n+2) {text-align:center}
+.volume-panels :is(th,td):last-child {padding-inline:4px 16px}
+.volume-panels thead th {
+  font-size:11px;line-height:16px;text-transform:uppercase;letter-spacing:.025em;
+  color:var(--subtle);font-weight:500;padding-block:4px;border-bottom:1px solid var(--line)
+}
+.volume-panels tbody tr:is(:hover,:focus-within) {background:color-mix(in oklab,var(--raised) 50%,transparent)}
+.volume-panels tbody th {font-weight:600}
+.volume-panels tbody th :is(small,.trade-warning) {margin-inline-start:4px;font-size:11px;font-weight:500}
+.volume-panels tbody td:nth-child(2),.volume-forecast {color:var(--muted)}
+.volume-panels .neutral,.volume-panels [data-interest],.volume-panels tbody td:nth-child(8) {color:var(--subtle)}
+.volume-short {opacity:.25}
+.volume-forecast[title] {cursor:help}
+.volume-forecast[title]:is(:hover,:focus-visible) {color:var(--ink);text-decoration:underline dotted}
+.volume-forecast[title]:focus-visible {outline:2px solid var(--link);outline-offset:1px;border-radius:2px}
+.volume-interest {display:inline-block;vertical-align:middle;color:var(--accent);border-radius:3px}
+.volume-interest:hover {opacity:.7}
+.volume-interest svg {display:block;fill:currentColor}
+.volume-interest polyline {fill:none;stroke:currentColor;stroke-width:1.25;stroke-linejoin:round;stroke-linecap:round}
+.rank-more,.volume-more {
+  margin-top:4px;width:100%;padding:8px 16px;border-top:1px solid var(--line);
+  font-weight:600;color:var(--accent)
+}
+:is(.rank-more,.volume-more):is(:hover,:focus-visible) {background:color-mix(in oklab,var(--raised) 50%,transparent);text-decoration:none}
+:is(.rank-more,.volume-more):focus-visible {outline-offset:-2px}
+.volume-placeholder,.volume-panels [data-interest]:empty::before {
+  content:"";display:inline-block;width:40px;height:12px;vertical-align:middle;border-radius:4px;background:var(--raised)
+}
+.volume-panels [data-interest]:empty::before,.volume-panels td:last-child .volume-placeholder {width:56px}
+.volume-panels td:nth-child(8) .volume-placeholder {width:64px}
+@media(prefers-reduced-motion:no-preference) {
+  .volume-placeholder,.volume-panels [data-interest]:empty::before {animation:trade-read 2s ease-in-out infinite}
+  @keyframes trade-read {50% {opacity:.5}}
+}
 .trade-day {margin-top:16px}
 .trade-day>div,.trade-day li,.trade-person,.trade-chips,.trade-week li>div {display:flex;align-items:baseline;gap:12px}
 .trade-day>div {padding:10px 16px;flex-wrap:wrap;background:color-mix(in srgb,var(--raised) 40%,transparent);font-size:12px;row-gap:4px}
@@ -112,3 +173,8 @@
   .trade-rank {grid-template-columns:minmax(0,1fr)}
   .trade-rank>section+section {border-inline-start:none;border-top:1px solid var(--line)}
 }
+.volume-progress {grid-column:1/-1;font-size:13px;color:var(--muted);overflow-wrap:anywhere}
+.volume-progress:empty {display:none}
+.volume-progress button {font-weight:600;color:var(--link);padding:4px 8px;border-radius:6px}
+.volume-progress button:is(:hover,:focus-visible) {background:var(--raised);text-decoration:underline}
+.volume-progress button:active {scale:.97}

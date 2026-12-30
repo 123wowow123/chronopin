@@ -342,7 +342,15 @@ fn feed(out: &mut String, records: &[Value], offset: usize) {
     ] {
         let _ = write!(
             out,
-            r#"<section class="{tone}"><h2>{title}</h2><details><summary>About this list</summary><p>Stocks that closed {} on at least twice their average volume over the preceding 50 sessions. The latest qualifying day is shown for each ticker. “Since” measures the change from that close to the latest close. Purple marks your tickers.</p></details><div data-volume-list></div></section>"#,
+            r#"<section class="{tone}" aria-labelledby="volume-{tone}">
+<details class="volume-info"><summary title="About this list"><h2 id="volume-{tone}">{title}
+<svg viewBox="0 0 24 24" role="img" aria-label="About this list"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg></h2></summary>
+<div><p>These stocks closed {} on at least twice their average volume over the previous 50 sessions. Each row shows the newest qualifying day. The count beside a ticker includes all qualifying days in this period.</p>
+<p>Gray tickers appear in both lists. Purple marks your tickers. A warning marks a possible committee conflict.</p>
+<p>Change compares that day’s close with the previous close. Since % measures the move from that day to the latest close. Up and down count the intervening sessions.</p>
+<p>Above 200W compares the latest price with the average of 200 weekly closes. This week shows the original forecast and the actual move since last week’s close. Hover or focus the forecast for updates.</p>
+<p>Streak counts consecutive higher or lower closes. Searches shows hourly Google search interest over three days, relative to its peak. A dash means data is unavailable.</p></div></details>
+<div data-volume-list id="volume-{tone}-list"></div></section>"#,
             if tone == "buy" { "higher" } else { "lower" }
         );
     }
@@ -571,6 +579,11 @@ mod tests {
         let mut out = String::new();
         feed(&mut out, &[row.clone(), row], 0);
         assert_eq!(out.matches("class=\"trade-day\"").count(), 1);
+        assert_eq!(out.matches("class=\"volume-info\"").count(), 2);
+        for side in ["buy", "sell"] {
+            assert!(out.contains(&format!(r#"id="volume-{side}-list""#)));
+            assert!(out.contains(&format!(r#"aria-labelledby="volume-{side}""#)));
+        }
         assert!(out.contains("/person/a#trades") && out.contains("ticker%3AAAA"));
         assert!(!out.contains("javascript:") && !out.contains("<Bond>"));
     }

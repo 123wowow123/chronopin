@@ -3,6 +3,12 @@
 #![cfg(unix)]
 #[path = "pages_browser/layout.rs"]
 mod layout;
+#[path = "pages_browser/menus.rs"]
+mod menus;
+#[path = "pages_browser/panel_states.rs"]
+mod panel_states;
+#[path = "pages_browser/volume.rs"]
+mod volume;
 
 use serde_json::{Value, json};
 use std::{
@@ -107,7 +113,10 @@ impl Chrome {
         }
         c.call("Emulation.setTimezoneOverride", json!({"timezoneId":"UTC"}))?;
         c.resize(1280, 800)?;
-        c.call("Page.navigate", json!({"url":c.base}))?;
+        // Port zero keeps the page on about:blank for fully offline DOM fixtures.
+        if port != 0 {
+            c.call("Page.navigate", json!({"url":c.base}))?;
+        }
         Ok(c)
     }
     fn send(&mut self, method: &str, params: Value) -> Result<u64> {

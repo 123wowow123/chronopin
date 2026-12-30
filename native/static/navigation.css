@@ -15,23 +15,23 @@
   font:600 18px/28px var(--font-display); letter-spacing:-.025em;
 }
 .brand b {font-weight:inherit}
-.brand img {filter:drop-shadow(0 2px 6px rgb(244 63 94 / .35))}
-.nav-icon, #inbox summary svg {
+.brand svg {width:28px; height:28px; flex:none; overflow:visible; filter:drop-shadow(0 2px 6px rgb(244 63 94 / .35))}
+.nav-icon, #inbox > summary > svg {
   flex:none; display:block; width:16px; height:16px;
   stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; fill:none;
 }
-.nav-menu-trigger, .nav-messages, .nav-account, .nav-weather summary, #inbox summary {
+.nav-menu-trigger, .nav-messages, .nav-account, .nav-weather > summary, #inbox > summary {
   display:flex; align-items:center; justify-content:center; flex:none; color:var(--color-muted);
   padding:4px; border-radius:999px; list-style:none;
 }
-.nav-weather summary::-webkit-details-marker {display:none}
+:is(.nav-weather,.nav-member,.nav-drawer-weather,.nav-more) > summary::-webkit-details-marker {display:none}
 .nav-menu-trigger {width:36px; height:36px; margin-inline-start:-4px; position:relative}
 .nav-menu-trigger .nav-icon {width:24px; height:24px}
-[data-navbar]:has(#inbox summary span:not([hidden])) > .nav-menu-trigger::after {
-  content:""; position:absolute; right:2px; top:2px; width:10px; height:10px; border-radius:50%;
+[data-navbar]:has(> details > summary > [data-unread-badge]:not([hidden])) > .nav-menu-trigger::after {
+  content:""; position:absolute; inset-inline-end:2px; top:2px; width:10px; height:10px; border-radius:50%;
   background:#ef4444; box-shadow:0 0 0 2px var(--color-header);
 }
-:is(.brand,.nav-menu-trigger,.nav-account,.nav-messages,.nav-row,.nav-weather summary,#inbox summary):is(:hover,:active) {
+:is(.brand,.nav-menu-trigger,.nav-account,.nav-messages,.nav-row,.nav-profile,.nav-weather > summary):hover,#inbox > summary:hover {
   color:var(--color-ink); background:var(--color-raised); text-decoration:none;
 }
 
@@ -56,7 +56,7 @@
 #site-search:focus {outline:none}
 #site-search::placeholder {color:var(--color-subtle); opacity:1}
 #site-search::-webkit-search-cancel-button {display:none}
-#search-suggestions, [data-navbar] .nav-weather-body {
+#search-suggestions {
   position:absolute; z-index:50; top:60px; margin:0; padding:6px;
   max-height:min(28rem,calc(100dvh - 5rem)); overflow:auto; overscroll-behavior:contain;
   border:1px solid var(--color-line); border-radius:12px; background:var(--color-panel);
@@ -79,7 +79,7 @@
   padding:4px 12px; border-radius:999px; color:var(--color-muted); font-size:14px;
   line-height:20px; font-weight:500; transition:background-color .2s,color .2s;
 }
-[data-view-switch] a:hover {background:var(--color-raised); color:var(--color-ink); text-decoration:none}
+[data-view-switch] a:hover {background:color-mix(in oklab,var(--color-raised) 60%,transparent); color:var(--color-ink); text-decoration:none}
 [data-view-switch] a[aria-current=page] {
   background:var(--color-raised-2); color:var(--color-ink); box-shadow:0 1px 3px #0002;
 }
@@ -101,12 +101,91 @@
   background:var(--color-raised-2); color:var(--color-ink); border-radius:50%; font:600 12px/1 var(--font-sans);
 }
 .nav-avatar img {width:100%; height:100%; object-fit:cover}
-.nav-messages .nav-icon, #inbox summary svg, [data-navbar] .nav-weather .nav-icon {width:20px; height:20px}
-[data-navbar] .nav-weather summary {padding:4px 6px; border-radius:8px}
-[data-navbar] .nav-weather summary span, #site-menu .nav-weather [data-open-menu] {display:none}
-.nav-weather-body {display:grid; gap:8px; padding:8px 12px}
-.nav-weather-body button {padding:0; text-align:start}
-[data-navbar] .nav-weather-body {inset-inline-end:20px; min-width:15rem; padding:16px}
+.nav-messages .nav-icon, #inbox > summary > svg {width:20px; height:20px}
+.nav-account {line-height:20px}
+.nav-member {position:relative}
+.nav-member[open] .nav-account > svg,.nav-more[open] > summary > svg:last-child,.nav-drawer-weather[open] > summary > svg {rotate:180deg}
+.nav-account-body,.nav-weather-body,.inbox-panel {
+  position:absolute; z-index:50; top:calc(100% + 8px); inset-inline-end:0; width:15rem;
+  max-height:calc(100dvh - 5rem); overflow-y:auto; overscroll-behavior:contain; scrollbar-width:thin;
+  background:var(--color-panel); color:var(--color-ink); font-size:14px; line-height:20px;
+  border:1px solid color-mix(in oklab,var(--color-tint) 7%,transparent); border-radius:12px;
+  box-shadow:0 25px 50px -12px color-mix(in oklab,var(--color-shade) 50%,transparent);
+}
+.nav-account-body .nav-group {margin:0 6px; padding:6px 0; border-top:0}
+.nav-account-body > :not(:last-child) {border-bottom:1px solid var(--color-line)}
+.nav-account-body .nav-row,.nav-weather-links .nav-row {font-size:14px; line-height:20px; font-weight:400; gap:10px; border-radius:8px}
+.nav-account-body .nav-row .nav-icon,.nav-weather-links .nav-row .nav-icon {width:16px; height:16px; color:var(--color-subtle)}
+.nav-account-body .nav-row[aria-current] {background:var(--color-raised); font-weight:600}
+.nav-account-body [data-watched] span {width:32px}
+.nav-account-body [data-watched] span::before {width:16px; height:16px}
+.nav-profile {
+  display:flex; align-items:center; gap:10px; padding:10px 12px; color:var(--color-ink);
+}
+.nav-profile > span:nth-child(2) {min-width:0}
+.nav-profile :is(b,small) {display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+.nav-profile b {font-weight:600}
+.nav-profile small {font-size:12px; line-height:16px; color:var(--color-subtle)}
+.nav-profile > svg {margin-inline-start:auto; width:14px; height:14px; rotate:-90deg; color:var(--color-subtle)}
+.nav-profile:dir(rtl) > svg {rotate:90deg}
+.nav-profile .nav-avatar {width:32px; height:32px; font-size:14px}
+.nav-avatar[data-initials] {
+  color:white; font-weight:700;
+  background:radial-gradient(circle at 84% 84%,#ffffff14 0 25%,transparent 26%),
+    radial-gradient(circle at 14% 91%,#ffffff14 0 12%,transparent 13%),
+    radial-gradient(circle at 20% 15%,#ffffff47,transparent 60%),linear-gradient(135deg,var(--avatar-colors));
+}
+[data-navbar] .nav-weather > summary {padding:4px 6px; border-radius:8px}
+[data-weather-peek] {display:flex; flex-direction:column; gap:2px; align-items:start; color:var(--color-muted); font:bold 10px/1 var(--font-sans)}
+[data-weather-peek] svg.nav-icon {width:14px; height:14px}
+[data-weather-peek]:has(small) svg.nav-icon {color:var(--color-warning)}
+[data-weather-peek] small {font-size:inherit}
+.nav-weather [data-weather-peek] {align-items:center; font-weight:500}
+.nav-weather [data-weather-peek] svg.nav-icon {width:20px; height:20px}
+.nav-row [data-weather-peek] {margin-inline-start:auto}
+.nav-weather-body {
+  display:flex; flex-direction:column; overflow:hidden; inset-inline-end:20px;
+  width:var(--nav-popover-width,44rem); max-width:calc(100vw - 1rem);
+}
+.nav-weather-scroll {min-height:0; overflow-y:auto; scrollbar-width:thin; overscroll-behavior:contain}
+.nav-weather-scroll [data-guest-trades]:not(:empty) {border-bottom:1px solid var(--color-line)}
+.nav-weather-links {padding:6px}
+.nav-weather-links h2 {margin:0; padding:10px 10px 4px; font:600 11px/1.5 var(--font-sans); text-transform:uppercase; letter-spacing:.05em; color:var(--color-subtle)}
+.nav-weather-links .nav-row {gap:12px; padding-inline:10px; font-weight:500}
+.nav-weather-links .nav-row .nav-icon {color:var(--color-muted)}
+.nav-forecast,.nav-horoscope {
+  display:flex; align-items:center; flex:none; gap:12px; width:100%; min-width:0; padding:10px 16px;
+  text-align:start; font-size:14px; line-height:20px; color:var(--color-muted);
+}
+.nav-forecast > span:first-child,.nav-horoscope > span:first-child {
+  display:grid; place-items:center; width:32px; height:32px; flex:none; border-radius:50%;
+  color:var(--color-warning); background:color-mix(in oklab,currentColor 15%,transparent);
+}
+.nav-horoscope > span:first-child {color:var(--color-accent); font-size:18px}
+/* A hit on the output element would suppress the summary's native toggle. */
+.nav-drawer-weather > summary .nav-forecast {flex:1; pointer-events:none}
+.nav-forecast > output,.nav-horoscope > span:last-child {flex:1; min-width:0}
+.nav-forecast b,.nav-horoscope b {display:flex; align-items:baseline; gap:8px; font-weight:600; color:var(--color-ink)}
+.nav-forecast b span {font-weight:400}
+.nav-forecast b small,.nav-horoscope b small {margin-inline-start:auto; flex:none; color:var(--color-muted)}
+.nav-horoscope b small {color:var(--color-link)}
+:is(.nav-forecast,.nav-horoscope) small {display:block; font:400 12px/16px var(--font-sans); color:var(--color-subtle)}
+.nav-forecast :is(small,b span) {white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.nav-horoscope p {margin:6px 0 0; line-height:1.375}
+.nav-horoscope:has(p) {align-items:flex-start}
+#inbox .nav-forecast,.nav-horoscope,.nav-weather-body > .nav-forecast[data-ready] {border-bottom:1px solid var(--color-line)}
+button.nav-forecast:enabled:hover,.nav-horoscope:hover {text-decoration:none; color:var(--color-ink); background:var(--color-raised)}
+.nav-forecast:disabled {opacity:.6; cursor:wait}
+.nav-forecast:not(button) {cursor:pointer}
+.nav-drawer-weather > summary {
+  position:sticky; top:52px; z-index:1; display:flex; align-items:center; padding:10px 8px 4px;
+  border-top:1px solid var(--color-line); list-style:none; background:var(--color-header);
+}
+.nav-drawer-weather > summary:hover {background:var(--color-raised)}
+.nav-drawer-weather[open] > summary {border-bottom:1px solid var(--color-line)}
+.nav-drawer-weather > summary > svg {margin-inline-end:16px; color:var(--color-subtle)}
+.nav-drawer-weather > .nav-forecast[data-ready] {display:none}
+.nav-drawer-weather > [data-guest-trades] {padding:0 8px 10px}
 
 /* The native modal owns focus, Escape and background interaction. */
 html:has(#site-menu[open]) {overflow:hidden}
@@ -117,9 +196,10 @@ html:has(#site-menu[open]) {overflow:hidden}
   overflow-y:auto; overflow-x:hidden; overscroll-behavior:contain; scrollbar-width:thin;
   background:var(--color-header); color:var(--color-ink); box-shadow:0 16px 48px #0006;
 }
-#site-menu::backdrop {background:rgb(0 0 0 / .6)}
+#site-menu::backdrop {background:color-mix(in oklab,var(--color-shade) 60%,transparent)}
 #site-menu > nav {display:block}
 .nav-drawer-head {z-index:2; background:var(--color-header)}
+[data-close-menu] img {position:absolute; opacity:0}
 .nav-drawer-action {padding:0 16px 16px}
 .nav-drawer-action .nav-action {display:flex; padding-block:10px}
 .nav-group {border-top:1px solid var(--color-line); padding:8px 8px 10px}
@@ -128,15 +208,23 @@ html:has(#site-menu[open]) {overflow:hidden}
   text-transform:uppercase; letter-spacing:.05em; color:var(--color-subtle);
 }
 .nav-browse [data-view-switch] {margin:0 4px 12px}
-.nav-row, .nav-drawer-weather summary {
+.nav-row {
   display:flex; justify-content:start; align-items:center; gap:16px; padding:8px 12px;
   border-radius:999px; color:var(--color-ink); font-size:17px; line-height:1.5; font-weight:600;
 }
 .nav-row[hidden], .nav-group[hidden], .nav-account[hidden], .nav-messages[hidden] {display:none}
-.nav-row[aria-current=page] {color:var(--color-accent)}
-.nav-row .nav-icon,.nav-drawer-weather .nav-icon {width:24px; height:24px}
-.nav-profile {margin:0 8px 12px}
-.nav-profile .nav-avatar {width:44px; height:44px; font-size:16px}
+.nav-row[aria-current=page],.nav-row[aria-current=page]:hover {color:var(--color-accent)}
+.nav-row .nav-icon {width:24px; height:24px}
+.nav-row[data-watched][aria-checked=true] .nav-icon {color:var(--color-link)}
+.nav-curated {padding-bottom:4px}
+.nav-topics {padding-top:10px}
+.nav-more > summary {list-style:none}
+.nav-more > summary > svg:last-child {margin-inline-start:auto; width:16px; height:16px; color:var(--color-subtle)}
+#site-menu > .nav-profile {margin:0 8px 12px; padding:6px 8px; gap:12px; border-radius:16px}
+#site-menu .nav-profile .nav-avatar {width:44px; height:44px; font-size:18px}
+#site-menu .nav-profile b {font-size:18px; line-height:1.25; font-weight:700}
+#site-menu .nav-profile small {font-size:14px; line-height:20px}
+#site-menu .nav-profile > svg {width:16px; height:16px; margin-inline-end:4px}
 [data-watched] span {
   margin-inline-start:auto; flex:none; width:40px; padding:2px;
   border-radius:999px; background:var(--color-raised-2);
@@ -146,7 +234,10 @@ html:has(#site-menu[open]) {overflow:hidden}
 [data-watched][aria-checked=true] span::before {margin-inline-start:auto}
 .nav-preferences {display:flex; flex-wrap:wrap; align-items:center; gap:12px 20px; padding:14px 20px; font-size:14px}
 .nav-preferences select {margin-inline-start:8px; padding:6px; color:var(--color-ink); background:var(--color-field); border-radius:8px}
-.nav-preferences button {padding:0}
+.nav-preferences button {display:inline-flex; gap:8px; align-items:center; padding:6px 10px; border-radius:8px; color:var(--color-muted)}
+.nav-preferences button::after {content:attr(data-mode); color:var(--color-ink); font-weight:600}
+.nav-preferences :is(select,button):hover {background:var(--color-raised); color:var(--color-ink); text-decoration:none}
+.nav-preferences select:focus-visible {outline:2px solid var(--color-link); outline-offset:2px}
 [data-site-footer] {border-top:1px solid var(--color-line); padding:24px 16px; font-size:14px; line-height:20px; color:var(--color-subtle)}
 [data-site-footer] nav {display:flex; flex-wrap:wrap; gap:8px 20px; align-items:center; max-width:80rem; margin-inline:auto}
 [data-site-footer] :is(a,button) {color:inherit; padding:0}
@@ -163,7 +254,7 @@ body:has(#map-filter) [data-site-footer] {display:none}
   .brand b {display:none}
 }
 @media (width < 64rem) {
-  [data-navbar] > :is(nav,.nav-messages,.nav-account,#inbox) {display:none}
+  [data-navbar] > :is(nav,details,.nav-messages,.nav-account,#inbox) {display:none}
   #site-search {font-size:16px}
   #site-menu {touch-action:pan-y}
 }
@@ -178,23 +269,41 @@ body:has(#map-filter) [data-site-footer] {display:none}
   .nav-drawer-head,.nav-drawer-action,.nav-browse h2,.nav-browse [data-view-switch] {display:none}
   .nav-group {padding:6px}
   .nav-group:has([data-view-switch]:last-child) {display:none}
-  .nav-profile {margin:4px}
-  .nav-profile .nav-avatar {width:32px; height:32px}
-  .nav-row,.nav-drawer-weather summary {font-size:14px; line-height:20px; font-weight:400; gap:10px; border-radius:8px}
-  .nav-row .nav-icon,.nav-drawer-weather .nav-icon {width:16px; height:16px; color:var(--color-subtle)}
+  #site-menu .nav-row {font-size:14px; line-height:20px; font-weight:400; gap:10px; border-radius:8px}
+  #site-menu .nav-row .nav-icon {width:16px; height:16px; color:var(--color-subtle)}
   .nav-preferences {padding:12px 18px}
 }
 @media (prefers-reduced-motion:no-preference) {
   #site-menu:dir(rtl) {--nav-start:100%}
   [data-search-slot]:hover [type=submit] svg {transform:rotate(-12deg) scale(1.1)}
   [data-search-slot] [type=submit] svg {transition:transform .3s ease-out}
-  .brand:hover img {animation:nav-hop .34s ease-out}
+  .brand:hover path {animation:nav-hop .34s ease-out both}
+  .brand:hover path:first-child {animation-delay:.56s}
+  .brand:hover path:nth-child(2) {animation-delay:.28s}
+  [data-view-switch] a:hover svg {animation:nav-pop .4s ease-out both}
+  @keyframes nav-pop {45% {scale:1.08}}
+  .nav-create svg {transition:rotate .2s}
+  [data-navbar] .nav-create:hover svg {rotate:90deg}
+  .nav-account .nav-avatar,.nav-account > svg,.nav-more > summary > svg:last-child,.nav-drawer-weather > summary > svg {transition:scale .3s,translate .3s,rotate .3s}
+  .nav-account:hover .nav-avatar {scale:1.1}
+  .nav-member:not([open]) .nav-account:hover > svg {translate:0 2px}
   @keyframes nav-hop {40% {translate:0 -5px}}
   @media (width < 64rem) {
     #site-menu[open] {animation:nav-slide .3s ease-out}
+    #site-menu[open] [data-close-menu] img {animation:nav-mark .3s ease-out}
+    #site-menu[open] [data-close-menu] svg {animation:nav-lines .32s ease-out}
+    @keyframes nav-mark {from {opacity:1} to {opacity:0; translate:-4px 0; rotate:-12deg; scale:.75}}
+    @keyframes nav-lines {from {opacity:0; translate:-8px 0; clip-path:inset(0 0 100% 0)} to {opacity:1; clip-path:inset(0)}}
     @keyframes nav-slide {from {translate:var(--nav-start,-100%) 0}}
   }
 }
+
+.brand,.nav-action,.nav-account {transition:color .15s,background-color .15s}
+:is(.brand,.nav-row):active {background:var(--color-raised-2)}
+.nav-action:active {filter:brightness(.9)}
+:is(.brand,.nav-row,.nav-action,.nav-profile,.nav-account,.nav-menu-trigger,.nav-messages,#inbox > summary,.nav-weather > summary,.nav-drawer-weather > summary,.nav-forecast,.nav-horoscope,.nav-preferences button,[data-view-switch] a):not(:disabled,[aria-disabled=true]):active {scale:.97}
+:is(.nav-row,.nav-action,.nav-preferences button):is(:disabled,[aria-disabled=true]) {opacity:.6; cursor:not-allowed}
+:is(.nav-row,.nav-profile,.nav-forecast,.nav-horoscope,.nav-drawer-weather > summary):focus-visible {outline-offset:-2px}
 
 /* A filter term reads as a pill until its raw query is being edited. */
 .search-tokens:not([hidden]) {

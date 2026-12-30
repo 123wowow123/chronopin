@@ -43,18 +43,6 @@
 .card-badges { gap:4px; flex:none }
 .card-thread { color:inherit }
 .card-thread svg { width:14px; height:14px }
-.card-menu { position:relative; margin:-6px; margin-inline-start:0 }
-.card-menu summary { display:grid; place-items:center; width:28px; height:28px; list-style:none; border-radius:50%; color:var(--muted) }
-.card-menu summary::-webkit-details-marker { display:none }
-.card-menu summary:hover,.card-menu[open] summary { background:var(--raised); color:var(--ink) }
-.card-menu > div {
-  position:absolute; inset-inline-end:0; top:100%; z-index:4; width:min(220px,85cqw); max-height:260px;
-  display:grid; padding:6px; background:var(--panel); box-shadow:0 8px 28px #0005; overflow:auto;
-  border:1px solid var(--line); border-radius:12px; font-size:14px;
-}
-.card-body:has(.card-menu[open]) { min-height:305px }
-.card-menu :is(a,button) { display:block; text-align:start; color:var(--ink); padding:8px 12px; border-radius:6px }
-.card-menu :is(a,button):hover { background:var(--raised) }
 .pin-card h2 {
   margin:10px 12px; font-family:var(--font-display,inherit); font-size:19px;
   font-weight:500; letter-spacing:-.025em; line-height:1.375; text-wrap:pretty;
@@ -351,3 +339,91 @@
   .card-market .leaders:empty::before,.card-market .leaders:empty::after { grid-column:1; height:20px; margin-inline-end:36px }
 }
 @media (scripting:none) { .card-market .leaders:empty { display:none } }
+
+/* Menus live above the card's clipped text and gallery. */
+.card-badges .card-menu,.story-meta .card-menu,.story-address .address-share,#comments .comment-actions button {
+  display:inline-flex;flex:none;align-items:center;justify-content:center;border:0;border-radius:50%;
+  background:transparent;color:var(--muted);padding:0;width:36px;height:36px;cursor:pointer
+}
+.card-badges .card-menu{width:28px;height:28px;margin:-6px;margin-inline-start:0}
+.story-meta .card-menu svg,#comments .comment-menu svg{width:20px;height:20px}
+.story-address>span{display:flex;align-items:center;gap:6px;min-width:0}
+.story-address .address-share{color:var(--link);margin:-4px 0;margin-inline-start:-4px;width:auto;height:28px;border-radius:999px;padding-inline:6px 2px}
+.story-address .address-share svg+svg{margin-inline-start:-4px;width:14px;height:14px}
+#comments .comment-actions:not([hidden]){display:inline-flex;float:inline-end;margin-top:-6px}
+#comments article:has(.comment-actions:not([hidden])) .comment-fallback>:is(details,form){display:none}
+#comments .comment-react[data-mine]:not([data-mine=""]){background:var(--raised);color:var(--link)}
+#comments .comment-fallback small{margin-inline-end:6px;color:var(--muted)}
+@media(hover:hover){
+  #comments .comment-actions{opacity:0;transition:opacity .15s}
+  #comments article:is(:hover,:focus-within,:has([aria-expanded=true])) .comment-actions{opacity:1}
+}
+:is(.card-badges,.story-meta,.story-address,#comments .comment-actions) button:is(.card-menu,.comment-menu,.comment-react,.address-share):is(:hover,:focus-visible){
+  background:color-mix(in oklab,var(--ink) 10%,transparent);color:var(--ink);text-decoration:none
+}
+:is(.card-badges,.story-meta,#comments .comment-actions) button[aria-expanded=true]{background:color-mix(in oklab,var(--ink) 15%,transparent);color:var(--ink)}
+:is(.card-badges,.story-meta,#comments .comment-actions) button:is(.card-menu,.comment-menu,.comment-react):active{background:color-mix(in oklab,var(--ink) 20%,transparent)}
+.story-address .address-share:is(:hover,:focus-visible,[aria-expanded=true]){background:color-mix(in oklab,var(--link) 15%,transparent);color:var(--link)}
+.story-address .address-share:active{background:color-mix(in oklab,var(--link) 25%,transparent)}
+.card-counts [data-like-picker]{touch-action:manipulation;-webkit-touch-callout:none;user-select:none}
+.card-counts [data-like-picker] [data-emoji]{font-size:18px;line-height:20px}
+.card-counts button[aria-pressed=true][data-like-picker]:is(:hover,:focus-visible){background:#ef444440}
+.card-counts button[aria-pressed=true][data-like-picker]:active{background:#ef444459}
+.card-counts button[aria-pressed=true][data-like-picker]:not([data-like-picker="love"],[data-like-picker=""]){color:var(--ink);background:color-mix(in oklab,var(--ink) 12%,transparent)}
+.card-counts button:active{background:color-mix(in oklab,var(--ink) 20%,transparent)}
+.card-counts button:disabled,#pin-actions button:disabled,#comments .comment-actions button:disabled{opacity:.55;cursor:wait}
+#pin-actions {
+  --pm-line:color-mix(in oklab,var(--ink) 10%,transparent);
+  --pm-hover:color-mix(in oklab,var(--ink) 7%,transparent);
+  position:fixed;z-index:120;isolation:isolate;background:var(--color-popover,var(--panel));color:var(--ink);
+  width:320px;max-width:calc(100vw - 16px);border-radius:12px;border:1px solid var(--pm-line);
+  box-shadow:0 25px 50px -12px #0006;font:400 14px/1.5 var(--font-sans)
+}
+#pin-actions::before{
+  content:"";position:absolute;top:-6px;left:var(--tail);width:11px;height:11px;
+  transform:rotate(45deg);background:inherit;z-index:-1;border-inline-start:1px solid var(--pm-line);border-top:1px solid var(--pm-line);direction:ltr
+}
+#pin-actions.above::before{top:auto;bottom:-6px;transform:rotate(225deg)}
+#pin-actions .pin-menu-inner{overflow:auto;overscroll-behavior:contain;max-height:var(--room);padding:6px;scrollbar-width:thin}
+#pin-actions [role=menuitem]{display:flex;width:100%;align-items:center;gap:12px;min-width:0;border-radius:8px;text-align:start;color:inherit;padding:8px;cursor:pointer;text-decoration:none}
+#pin-actions [role=menuitem]:is(:hover,:focus-visible){background:var(--pm-hover);outline:none;color:var(--ink)}
+#pin-actions [role=menuitem]:active{background:var(--pm-line)}
+#pin-actions .menu-symbol{display:grid;place-items:center;flex:none;width:36px;height:36px;background:var(--pm-line);border-radius:50%}
+#pin-actions svg{width:20px;height:20px;display:block}
+#pin-actions [role=menuitem]>span{min-width:0}
+#pin-actions strong,#pin-actions .share-buttons span:last-child{display:block;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#pin-actions strong{font-size:15px;font-weight:600}
+#pin-actions small{display:block;color:var(--subtle);font-size:12px;line-height:1.375}
+#pin-actions [role=separator]{margin:4px 8px;height:1px;background:var(--pm-line)}
+#pin-actions p{margin:0;padding:6px 12px 8px;color:var(--subtle);font-size:14px}
+#pin-actions .share-title{padding-bottom:4px;font-weight:600;color:var(--ink)}
+#pin-actions .share-buttons{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:2px}
+#pin-actions .share-buttons [role=menuitem]{flex-direction:column;gap:4px;font-size:12px;line-height:16px;font-weight:500;padding:8px 4px;color:var(--muted)}
+#pin-actions .share-buttons [role=menuitem]:is(:hover,:focus-visible){color:var(--ink)}
+#pin-actions .share-buttons .menu-symbol{width:44px;height:44px}
+#pin-actions p.success{color:var(--color-success)}
+#pin-actions .danger,#pin-actions [role=menuitem].danger:is(:hover,:focus-visible,:active){color:var(--color-danger)}
+#pin-actions.comment-options{width:192px}
+#pin-actions.comment-options.expanded{width:256px}
+#pin-actions.comment-options [role=menuitem]{padding:8px 12px;font-size:16px;font-weight:500}
+#pin-actions.reaction-options{width:max-content;border-radius:999px}
+#pin-actions.reaction-options::before{display:none}
+#pin-actions.reaction-options .pin-menu-inner{display:flex;gap:2px;overflow:visible}
+#pin-actions.reaction-options button{position:relative;display:grid;place-items:center;padding:0;width:min(48px,calc((100vw - 42px)/6));height:48px;line-height:1;font-size:36px;border-radius:50%;color:inherit}
+#pin-actions.reaction-options button[aria-pressed=true]{background:var(--pm-line)}
+#pin-actions.reaction-options button:is(:hover,:focus-visible){outline:none;text-decoration:none;background:var(--pm-hover)}
+#pin-actions.reaction-options button:is(:hover,:focus-visible)::before{
+  content:attr(aria-label);position:absolute;bottom:calc(100% + 12px);border:1px solid var(--line);border-radius:999px;
+  background:var(--color-popover);box-shadow:0 10px 15px #0003;font-size:12px;line-height:1.375;font-weight:500;color:var(--ink);padding:4px 10px;white-space:nowrap
+}
+#pin-actions.reaction-options button span{transform-origin:bottom center}
+@media(max-width:639px){
+  #pin-actions.reaction-options button{width:min(40px,calc((100vw - 42px)/6));height:40px;font-size:26px}
+}
+@media(prefers-reduced-motion:no-preference){
+  .card-menu,.address-share,.card-counts button,#pin-actions.reaction-options button span{transition:transform .15s,color .15s,background .15s}
+  .card-menu:hover,.address-share:hover{transform:scale(1.1)}
+  .card-menu:active,.address-share:active,.card-counts button:active{transform:scale(.95)}
+  #pin-actions.reaction-options button:is(:hover,:focus-visible) span{transform:scale(1.25)}
+}
+@media(scripting:none){button.card-menu,.story-address button.address-share{display:none}}

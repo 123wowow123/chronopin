@@ -39,6 +39,33 @@ fn map_position(p: &Value) -> Option<(f64, f64)> {
         .then_some((lat, lon))
 }
 
+pub(super) fn dots() -> String {
+    icon(
+        r#"<g fill="currentColor" stroke="none"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></g>"#,
+    )
+}
+
+// Only public identifiers belong on the trigger. The current viewer's block
+// and hidden-pin lists are read on demand, never embedded in shared cards.
+fn menu(p: &Value, link: &str, on_page: bool) -> String {
+    let name = label(if on_page {
+        "Pin actions"
+    } else {
+        "More actions"
+    });
+    let author = &p["user"];
+    format!(
+        r#"<button type="button" class="card-menu" aria-label="{name}" title="{name}" aria-haspopup="menu" aria-expanded="false" data-menu-pin="{}" data-menu-url="{}" data-author-id="{}" data-author-name="{}" data-company-id="{}" data-company-name="{}">{}</button>"#,
+        id(p),
+        esc(link),
+        id(author),
+        esc(field(author, "userName")),
+        p["companyId"].as_i64().unwrap_or_default(),
+        esc(field(p, "company")),
+        dots()
+    )
+}
+
 fn heading(out: &mut String, p: &Value, tz: Tz, link: &str, now: DateTime<Utc>) {
     out.push_str(r#"<div class="card-meta"><div class="card-posted">"#);
     if let Some(category) = p["categories"][0].as_str().filter(|s| !s.is_empty()) {
@@ -113,41 +140,10 @@ fn heading(out: &mut String, p: &Value, tz: Tz, link: &str, now: DateTime<Utc>) 
             )
         );
     }
+    out.push_str(&menu(p, link, false));
     let _ = write!(
         out,
-        r#"<details class="card-menu"><summary aria-label="More actions" title="More actions">{}</summary><div><button type="button" data-copy="{link}">Share</button>"#,
-        icon(
-            r#"<circle cx="12" cy="5" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="12" cy="19" r="1"/>"#
-        )
-    );
-    if map_position(p).is_some() {
-        let _ = write!(out, r#"<a href="/map?pin={}">View on map</a>"#, id(p));
-    }
-    let author = field(&p["user"], "userName");
-    if !author.is_empty() {
-        let _ = write!(
-            out,
-            r#"<a href="{}">{}</a>"#,
-            search_url("user", author),
-            esc(author)
-        );
-    }
-    for tag in items(p, "tags")
-        .iter()
-        .filter(|t| t["kind"] != "reserved")
-        .take(6)
-    {
-        let name = field(tag, "name");
-        let _ = write!(
-            out,
-            r#"<a href="/tag/{}">#{}</a>"#,
-            component(&topic_slug(name)),
-            esc(name)
-        );
-    }
-    let _ = write!(
-        out,
-        r#"</div></details></div></div><h2 dir="auto"><a href="{link}">{}</a></h2>"#,
+        r#"</div></div><h2 dir="auto"><a href="{link}">{}</a></h2>"#,
         esc(field(p, "title"))
     );
 }
@@ -631,9 +627,17 @@ fn actions(out: &mut String, p: &Value) {
         ),
     ] {
         let label = label(action);
+        let picker = if key == "like" {
+            format!(
+                r#" data-like-picker="{}" aria-expanded="false""#,
+                esc(field(p, "myReaction"))
+            )
+        } else {
+            String::new()
+        };
         let _ = write!(
             out,
-            r#"<button type="button" data-toggle="/api/pins/{n}/{key}" aria-pressed="{}" title="{label}">{}<span class="sr">{label} </span><span data-count>{}</span></button>"#,
+            r#"<button type="button" data-toggle="/api/pins/{n}/{key}"{picker} aria-pressed="{}" title="{label}">{}<span class="sr">{label} </span><span data-count>{}</span></button>"#,
             p[on] == true,
             icon(path),
             p[count].as_u64().unwrap_or(0)
@@ -728,11 +732,12 @@ pub(super) fn story(p: &Value, tz: Tz) -> String {
     let timeline = label("Timeline");
     let _ = write!(
         out,
-        r#"<nav><a class="story-chip" href="/?pin={}">{}{timeline}</a><button type="button" data-copy="{canonical}">Share</button></nav></div>"#,
+        r#"<nav><a class="story-chip" href="/?pin={}">{}{timeline}</a>{}</nav></div>"#,
         id(p),
         icon(
             r#"<path d="M6 3v18M10 6h10M10 12h7M10 18h10"/><circle cx="6" cy="6" r="1.5"/><circle cx="6" cy="18" r="1.5"/>"#
-        )
+        ),
+        menu(p, &canonical, true)
     );
     let source = field(p, "sourceUrl");
     media(&mut out, p, &canonical, true);
@@ -824,8 +829,13 @@ pub(super) fn address(p: &Value) -> String {
     let location = if address.is_empty() {
         String::new()
     } else {
+        let title = label("Share address");
         format!(
-            r#"<a href="{}">{}</a>"#,
+            r#"<span><button type="button" class="address-share" aria-label="{title}" title="{title}" aria-haspopup="menu" aria-expanded="false">{}{}</button><a href="{}">{}</a></span>"#,
+            icon(
+                r#"<path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="3"/>"#
+            ),
+            dots(),
             search_url("place", address),
             esc(address)
         )
@@ -925,6 +935,22 @@ fn rating(out: &mut String, p: &Value) {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn pin_menu_escapes_public_fields_and_preserves_the_canonical_link() {
+        let p = json!({"id":51,"title":"Translated","originalTitle":"Original","user":{"id":8,"userName":"<reader>"},"companyId":9,"company":"A \"Team\"","address":"3 <Road>","email":"private"});
+        let card = menu(&p, &href(&p), false);
+        assert!(card.contains(r#"data-menu-url="/pin/51/original""#));
+        assert!(
+            card.contains("More actions")
+                && card.contains("&lt;reader&gt;")
+                && card.contains("&quot;Team&quot;")
+        );
+        assert!(!card.contains("private"));
+        assert!(menu(&p, &href(&p), true).contains("Pin actions"));
+        let address = address(&p);
+        assert!(address.contains("Share address") && address.contains("3 &lt;Road&gt;"));
+    }
+
     #[test]
     fn media_confidence_and_action_hooks() {
         let p = json!({"id":5,"title":"Power","media":[{"thumbName":"https://img.chronopin.com/thumb/a.jpg","thumbWidth":640,"thumbHeight":360},{"thumbName":"https://img.chronopin.com/thumb/b.webp"}],"company":"One & Two","latitude":1.0,"longitude":2.0,"dateConfidence":"scheduled","confidenceScore":86,"allDay":true,"utcStartDateTime":"2026-09-20T00:00:00Z","utcEndDateTime":"2026-09-23T00:00:00Z","hasFavorite":true});
