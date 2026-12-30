@@ -48,7 +48,9 @@ async fn directory(
         let viewer = crate::auth::viewer(&app, &headers).await?;
         let region = dining::nearest(&app, viewer).await?;
         return Ok(
-            Redirect::temporary(&format!("/restaurants/{}", component(&region))).into_response(),
+            dining::restaurants(State(app), headers, Path(region), Query(p))
+                .await?
+                .into_response(),
         );
     }
     let title = "Restaurant guides";

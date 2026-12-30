@@ -348,7 +348,7 @@ pub(super) async fn restaurants(
         if n > 0 || key == view || matches!(key, "upcoming" | "new" | "top") {
             let _ = write!(
                 out,
-                r#"<a href="{}"{}>{label} · {n:02}</a>"#,
+                r#"<a href="{path}{}"{}>{label} · {n:02}</a>"#,
                 guide_url(&p, "view", key),
                 here(view == key)
             );
@@ -395,7 +395,7 @@ pub(super) async fn restaurants(
         };
         let _ = write!(
             out,
-            r#"<a href="{}"{}>{label}{}</a>"#,
+            r#"<a href="{path}{}"{}>{label}{}</a>"#,
             guide_url(&p, "sort", key),
             here(active),
             if !active {
