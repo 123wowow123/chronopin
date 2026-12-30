@@ -1,6 +1,5 @@
 import { AsyncLocalStorage } from 'node:async_hooks';
 import type { Browser, Page } from 'playwright-core';
-import config from '../config';
 import { parseSafePublicUrl } from '../util/safeUrl';
 import { startBrowserProxy } from './browserProxy';
 
@@ -9,12 +8,17 @@ export const noBrowser = new AsyncLocalStorage<boolean>();
 
 export async function withBrowser<T>(run: (browser: Browser) => Promise<T>): Promise<T> {
   if (noBrowser.getStore()) throw new Error('A browser is not launched for this request');
+  if (process.getuid?.() === 0) throw new Error('Chromium requires a non-root user');
   const { chromium } = await import('playwright-core');
   const proxy = await startBrowserProxy();
   try {
     const browser = await chromium.launch({
-      executablePath: config.chromiumPath,
-      chromiumSandbox: process.env.CHROMIUM_DISABLE_SANDBOX !== '1',
+      executablePath: process.env.CHROMIUM_PATH || undefined,
+      chromiumSandbox: true,
+      // The renderer has no use for database credentials or API keys.
+      env: Object.fromEntries(['HOME', 'PATH', 'TMPDIR', 'LANG', 'SystemRoot', 'USERPROFILE', 'TEMP'].flatMap(key =>
+        process.env[key] ? [[key, process.env[key]]] : [],
+      )),
       // Remove Chromium's implicit loopback bypass. Redirects and subframes
       // must also connect through the public-address filter.
       proxy: { server: proxy.server, bypass: '<-loopback>' },

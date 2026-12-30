@@ -1,10 +1,4 @@
-# Builds the production images on GitHub's runners instead of on the VM
-# (docs/deploy-azure.md): `next build` needs 1.3GB the 4GB VM does not have to
-# spare beside the live site. The VM then only pulls (scripts/deploy-image.sh).
-#
-#   ghcr.io/<owner>/chronopin:<commit>        the standalone server
-#   ghcr.io/<owner>/chronopin-tools:<commit>  the build stage, for migrations
-name: Build image
+name: Verify legacy images
 
 on:
   push:
@@ -18,15 +12,11 @@ concurrency:
 
 permissions:
   contents: read
-  packages: write
 
 jobs:
   build:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
-    env:
-      # Registry names must be lowercase.
-      REGISTRY: ghcr.io/123wowow123
     steps:
       - uses: actions/checkout@v7
 
@@ -58,8 +48,8 @@ jobs:
       - name: Pick node base image
         id: node
         run: |
-          ecr=public.ecr.aws/docker/library/node:24-alpine
-          mirror=mirror.gcr.io/library/node:24-alpine
+          ecr=public.ecr.aws/docker/library/node:24-bookworm-slim
+          mirror=mirror.gcr.io/library/node:24-bookworm-slim
           for attempt in 1 2 3; do
             docker manifest inspect "$ecr" >/dev/null 2>&1 && { echo "image=$ecr" >> "$GITHUB_OUTPUT"; exit 0; }
             docker manifest inspect "$mirror" >/dev/null 2>&1 && { echo "image=$mirror" >> "$GITHUB_OUTPUT"; exit 0; }
@@ -72,25 +62,17 @@ jobs:
         with:
           driver-opts: image=public.ecr.aws/vend/moby/buildkit:buildx-stable-1
 
-      - uses: docker/login-action@v4
-        with:
-          registry: ghcr.io
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
-
       # The build stage first: the runtime build below reuses its layers, so
       # `next build` runs once.
-      - name: Build stage (tools)
+      - name: Build tools image
         uses: docker/build-push-action@v7
         with:
           context: .
           file: Docker/Dockerfile
-          target: build
+          target: tools
           build-args: NODE_IMAGE=${{ steps.node.outputs.image }}
-          push: true
-          tags: |
-            ${{ env.REGISTRY }}/chronopin-tools:${{ github.sha }}
-            ${{ env.REGISTRY }}/chronopin-tools:latest
+          load: true
+          tags: chronopin-tools:${{ github.sha }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
@@ -100,9 +82,10 @@ jobs:
           context: .
           file: Docker/Dockerfile
           build-args: NODE_IMAGE=${{ steps.node.outputs.image }}
-          push: true
-          tags: |
-            ${{ env.REGISTRY }}/chronopin:${{ github.sha }}
-            ${{ env.REGISTRY }}/chronopin:latest
+          load: true
+          tags: chronopin:${{ github.sha }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
+
+      - name: Verify sandboxed Chromium in both images offline
+        run: Docker/check-browser.sh "chronopin:$GITHUB_SHA" "chronopin-tools:$GITHUB_SHA"

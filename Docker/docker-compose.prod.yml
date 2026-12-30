@@ -15,6 +15,16 @@ x-logging: &default-logging
     max-size: 50m
     max-file: '3'
 
+# Both web slots and one-off scraping tools run Chromium in nested user,
+# PID and network namespaces. No host capabilities are needed.
+x-browser: &browser
+  user: node
+  init: true
+  cap_drop: [ALL]
+  security_opt:
+    - no-new-privileges:true
+    - seccomp=./chromium-seccomp.json
+
 services:
   postgres:
     logging: *default-logging
@@ -67,6 +77,7 @@ services:
     restart: unless-stopped
 
   app:
+    <<: *browser
     logging: *default-logging
     build:
       context: ..
@@ -81,8 +92,6 @@ services:
         condition: service_healthy
       faiss:
         condition: service_started
-    # tini as PID 1 reaps the orphaned Chromium children the scraper leaves.
-    init: true
     restart: unless-stopped
 
   # The standby for zero-downtime deploys (scripts/deploy-image.sh): started on
@@ -90,6 +99,7 @@ services:
   # (Caddyfile: the second upstream) while `app` is recreated, then is stopped.
   # Never running between deploys.
   app-next:
+    <<: *browser
     logging: *default-logging
     image: ${APP_IMAGE:-chronopin:latest}
     env_file: env.prod.list
@@ -101,7 +111,6 @@ services:
       faiss:
         condition: service_started
     profiles: [next]
-    init: true
     restart: 'no'
 
   # A shared cache for the regional anonymous API answers (Docker/edgecache).
@@ -156,14 +165,15 @@ services:
     profiles: [static]
     restart: 'no'
 
-  # The build stage, source and dev dependencies included, for the one-off
+  # The tools image, source and dev dependencies included, for the one-off
   # scripts the standalone image leaves out:
   #   docker compose -f Docker/docker-compose.prod.yml run --rm tools npm run db:refresh
   tools:
+    <<: *browser
     build:
       context: ..
       dockerfile: Docker/Dockerfile
-      target: build
+      target: tools
     image: ${TOOLS_IMAGE:-chronopin-tools:latest}
     env_file: env.prod.list
     environment:

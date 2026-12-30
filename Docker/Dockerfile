@@ -1,7 +1,7 @@
 # Chronopin: Next.js standalone server on Node.js 24 LTS.
 #
 #   docker build -f Docker/Dockerfile -t chronopin .
-#   docker run --rm -p 9000:9000 --env-file Docker/env.prod.list chronopin
+#   docker compose -f Docker/docker-compose.prod.yml up app
 #
 # No database is needed to build: pages that read data render per request.
 #
@@ -10,43 +10,36 @@
 
 # The workflow passes NODE_IMAGE: AWS ECR Public normally, Google's Docker Hub
 # mirror when ECR Public answers 429 "Data limit exceeded" (2026-10-17).
-ARG NODE_IMAGE=public.ecr.aws/docker/library/node:24-alpine
+ARG NODE_IMAGE=public.ecr.aws/docker/library/node:24-bookworm-slim
 
-# --- Dependencies and build ---------------------------------------------------
-FROM ${NODE_IMAGE} AS build
+# Both the application and the event refresh tools use sandboxed Chromium.
+FROM ${NODE_IMAGE} AS base
+ENV NEXT_TELEMETRY_DISABLED=1 \
+    CHROMIUM_PATH=/usr/bin/chromium
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    chromium ca-certificates fonts-liberation bind9-dnsutils \
+    poppler-utils tesseract-ocr tesseract-ocr-eng \
+    && rm -rf /var/lib/apt/lists/*
+
+FROM base AS dependencies
 WORKDIR /code
-
-ENV NEXT_TELEMETRY_DISABLED=1
-
-# The npm download cache and Turbopack's build cache (.next/cache) are cache
-# mounts: they outlive each build on the VM, so a deploy recompiles only what
-# changed instead of the whole app. Neither ends up in an image.
 COPY package.json package-lock.json ./
 RUN --mount=type=cache,target=/root/.npm npm ci
 
-COPY . .
+FROM dependencies AS build
+COPY --chown=node:node . .
+# Compile the same browser and proxy code for the isolated image checks.
+RUN node_modules/.bin/tsc --target es2022 --module commonjs --esModuleInterop \
+    --skipLibCheck --strict --outDir .browser-check scripts/checkBrowser.ts
 RUN --mount=type=cache,target=/code/.next/cache npm run build
 
-# --- Runtime --------------------------------------------------------------------
-FROM ${NODE_IMAGE} AS runtime
+FROM build AS tools
+RUN chown node:node /code
+USER node
+
+FROM base AS runtime
 WORKDIR /app
-
-# Playwright uses Alpine's Chromium and fonts. bind-tools provides nslookup.
-#
-# poppler-utils and tesseract-ocr are the PDF reader
-# (src/server/scrape/pdfText.ts): pdftotext and pdfinfo for a filing's text
-# layer, pdftoppm and tesseract to OCR one that is a scan. Without them a PDF
-# source fails the whole scrape, because the fetch is the one stage that may.
-# tesseract-ocr-data-eng is the English model; tesseract ships no language data
-# of its own. Measured: they add about 72MB to the image.
-RUN apk add --no-cache chromium nss freetype harfbuzz ca-certificates ttf-freefont bind-tools \
-    poppler-utils tesseract-ocr tesseract-ocr-data-eng
-
-# This container cannot create nested user namespaces for Chromium.
 ENV NODE_ENV=production \
-    NEXT_TELEMETRY_DISABLED=1 \
-    CHROMIUM_DISABLE_SANDBOX=1 \
-    CHROMIUM_PATH=/usr/bin/chromium \
     PORT=9000 \
     HOSTNAME=0.0.0.0
 
@@ -61,22 +54,8 @@ COPY --from=build /code/public ./public
 # (src/server/jobs/prompt.ts).
 COPY --from=build /code/docs/okf ./docs/okf
 
+COPY --from=build /code/.browser-check ./.browser-check
+
 USER node
-
-# Exercise the standalone scraper dependency and system browser as the runtime user.
-RUN --network=none node --input-type=module <<'JS'
-import assert from 'node:assert/strict';
-import { chromium } from 'playwright-core';
-
-const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH });
-try {
-  const page = await browser.newPage();
-  await page.setContent('<main></main><script>document.querySelector("main").textContent = "ready"</script>');
-  assert.equal(await page.locator('main').innerText(), 'ready');
-} finally {
-  await browser.close();
-}
-JS
-
 EXPOSE 9000
 CMD ["node", "server.js"]

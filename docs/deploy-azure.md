@@ -1,4 +1,6 @@
-# Production on Azure
+# Legacy Azure deployment
+
+This page records the retired Node deployment. Only the Rust branch publishes releases.
 
 Chronopin runs on one Linux VM on the **Windows Azure MSDN - Visual Studio
 Professional** subscription (id `9cbdc0e0-b85f-4267-b19a-6fd55f4e2af5`), whose
@@ -67,30 +69,22 @@ a minute or two down; mind the $50 cap on the subscription if it stays large):
 `az vm resize --subscription 9cbdc0e0-b85f-4267-b19a-6fd55f4e2af5 -g Chronopin-US-West -n chronopin-web --size Standard_B2ms`,
 and the same with `Standard_B2s` to shrink it back.
 
-### Faster: build on GitHub, pull on the VM
+### Verify the legacy images
 
-`.github/workflows/build-image.yml` builds the app and tools images on every
-push to master and pushes them to `ghcr.io/123wowow123/chronopin` and
-`chronopin-tools`, tagged with the commit. `npm run deploy` (scripts/
-deploy-image.sh; also `deploy:image`) waits for that build, syncs `Docker/`, pulls the images and
-restarts only the app; Postgres, FAISS and Caddy keep running (their data is in
-named volumes either way). Schema files are applied only when `scripts/db`
-changed since `~/chronopin/.deployed-sha`. Roll back with
-`npm run deploy -- <sha>`. The script writes `Docker/.env` on the VM
-(`APP_IMAGE`, `TOOLS_IMAGE`) so a later `docker compose up` by hand uses the
-same image.
+On pushes to master, `.github/workflows/build-image.yml` builds the app and tools
+images on the runner and runs `Docker/check-browser.sh` with networking off.
+It checks that the runtime user has no capabilities, Chromium reports PID and network
+namespaces and seccomp, JavaScript renders, and the scraper proxy refuses loopback.
+Run the same check on a new host with `Docker/check-browser.sh "$APP_IMAGE" "$TOOLS_IMAGE"`
+after building the images locally. A host policy that prevents unprivileged user namespaces
+blocks rendering. Use a compatible host and keep the sandbox enabled.
 
-The image deploy prunes unused images before pulling and after restarting
-the app. Images referenced by containers and all data volumes are preserved.
-If a pull fails with `no space left on device`, free space on the VM with
-`docker image prune -af`, check `df -h /`, then retry `npm run deploy`.
-The Compose suggestion to build `app` can accompany a failed pull; disk
-exhaustion must be resolved first.
-
-One-time setup: push, let the first run finish, then in GitHub's package
-settings set both packages to **public** so the VM pulls without a login.
-`npm run deploy:vm` (build on the VM, `DEPLOY_ON_VM=1`) is only a fallback: the
-build swaps the 8GB box and the site 502s for its length (2026-10-10).
+The Compose profile in `Docker/chromium-seccomp.json` is adapted from
+[Moby's default allowlist](https://github.com/moby/profiles/blob/8c7b0d245fcc96dcb12ded02e1c2a976933cda90/seccomp/default.json)
+([Apache 2.0](../Docker/LICENSE.moby)) for x86-64 and ARM64. It allows Chromium to
+create user, PID and network namespaces and use `chroot` inside its user namespace.
+The containers drop all host capabilities and set `no-new-privileges`.
+Review the profile against upstream when updating the base image.
 
 Both deploy scripts source scripts/deploy-guard.sh: they refuse a
 non-interactive shell unless `DEPLOY_CONFIRMED=1`, refuse to overlap another
@@ -99,7 +93,7 @@ deploy, and refuse while the VM is already building.
 ## One-off scripts
 
 The runtime image is only the standalone server. Scripts run in the `tools`
-service, which is the Dockerfile's build stage (source and dev dependencies):
+service, which runs the Dockerfile's non-root tools stage with source and dev dependencies:
 
 ```sh
 cd chronopin
@@ -113,7 +107,7 @@ multilingual, see `Docker/faiss/app.py`) without emptying them first, so search
 keeps answering while it runs (a few minutes). Run it after a change to the
 service's models (`DEPLOY_ON_VM=1 npm run deploy:vm -- app faiss`), which leaves a new index empty.
 
-The service's image is built by CI too (`.github/workflows/build-faiss-image.yml`, only when `Docker/faiss` changes) and is not part of `npm run deploy`. After such a change run `npm run deploy:faiss`: it pulls that commit's image, restarts the container and fills the new index with `search:index:db`. Make the `chronopin-faiss` GHCR package public once, after its first build, so the VM can pull it without a login.
+The legacy FAISS workflow verifies the image locally on its runner when `Docker/faiss` changes.
 
 Rebuild it (`--profile tools build tools`) after a code change the script needs.
 

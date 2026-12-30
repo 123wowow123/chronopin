@@ -234,8 +234,6 @@ export const config = {
     },
   },
 
-  chromiumPath: env('CHROMIUM_PATH'),
-
   pdf: {
     // Reading a PDF's text layer costs milliseconds; OCR of a scan costs about
     // five seconds a page and pins a core while it runs. The text layer is

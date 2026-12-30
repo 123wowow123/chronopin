@@ -93,11 +93,15 @@ why Apple accounts are looked up by `appleId` before email.
 
 ## Docker
 
-Build: `docker build -f Docker/Dockerfile -t chronopin .` (no database needed at build time)
+Build and check both images on a Docker host that permits unprivileged user namespaces.
 
-Run: `docker run --rm -p 9000:9000 --env-file Docker/env.prod.list chronopin`
+```sh
+docker build -f Docker/Dockerfile --target tools -t chronopin-tools .
+docker build -f Docker/Dockerfile -t chronopin .
+Docker/check-browser.sh chronopin chronopin-tools
+```
 
-The standalone server listens on port 9000. The image sets `CHROMIUM_PATH=/usr/bin/chromium` and verifies that Playwright renders a page offline as the runtime user during the build. Production runs it on an Azure VM with Docker Compose and Caddy: see [docs/deploy-azure.md](docs/deploy-azure.md).
+The standalone server listens on port 9000. The application and tools run as `node` with Debian Chromium at `CHROMIUM_PATH=/usr/bin/chromium`. Production Compose applies [the browser profile](Docker/chromium-seccomp.json) to both web slots and the tools service. The scraper requires Chromium's sandbox. See the [deployment guide](docs/deploy-azure.md) for the host checks.
 
 ## Deploy to cloud
 
