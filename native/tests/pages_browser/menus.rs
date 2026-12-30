@@ -28,7 +28,7 @@ fn pointer(c: &mut Chrome, selector: &str, test_press: bool) -> Result<()> {
           const node=document.querySelector({selector:?});
           if (!node || !node.getClientRects().length) return null;
           // Center long menu rows without scrolling the page behind a modal.
-          if (node.closest('dialog,.nav-weather-scroll,.nav-account-body')) node.scrollIntoView({{block:'center',behavior:'instant'}});
+          if (node.closest('dialog,.nav-weather-scroll,.nav-account-body,.inbox-panel')) node.scrollIntoView({{block:'center',behavior:'instant'}});
           await new Promise(requestAnimationFrame);
           const rect=node.getBoundingClientRect();
           const x=rect.left+rect.width/2,y=rect.top+rect.height/2;
@@ -47,6 +47,8 @@ fn pointer(c: &mut Chrome, selector: &str, test_press: bool) -> Result<()> {
         c.wait(&format!(r#"(()=>{{
           const e=document.querySelector({selector:?});
           const s=getComputedStyle(e);
+          if(e.matches('.notice-subject'))return e.matches(':hover') && s.textDecorationLine==='underline' &&
+             getComputedStyle(e.closest('.notice')).backgroundColor!=='rgba(0, 0, 0, 0)';
           return e.matches(':hover') && s.backgroundColor!=='rgba(0, 0, 0, 0)' && s.textDecorationLine==='none';
         }})()"#))?;
     }
@@ -87,6 +89,127 @@ fn escape(c: &mut Chrome, trigger: &str) -> Result<()> {
         document.activeElement===document.querySelector({trigger:?})"#))
 }
 
+// Exercise each rendered row with actual pointer and keyboard modality. Cancel
+// activation in capture so this cannot follow a link or submit a form.
+fn rows(c: &mut Chrome, scope: &str, minimum: u64) -> Result<()> {
+    key(c, "Shift", 16)?;
+    let audit = c.eval(&format!(r#"(()=>{{
+        const root=document.querySelector({scope:?});
+        const selectors='.nav-profile, .nav-row, .nav-action, [data-view-switch] a, #theme,'+
+          '#inbox :is(.nav-forecast:enabled, .nav-horoscope, .notice-premium, .inbox-heading, .notice-subject)';
+        const items=[...root.querySelectorAll(selectors)].filter(e=>e.getClientRects().length);
+        const faults=[];
+        for(const [i,e] of items.entries()){{
+            e.dataset.probe=i;
+            e.focus({{preventScroll:true}});
+            const style=getComputedStyle(e);
+            if(!e.matches(':focus-visible') || style.outlineStyle==='none' ||
+               parseFloat(style.outlineWidth)<1 || e.tabIndex<0 || e.scrollWidth>e.clientWidth+1)
+                faults.push([e.outerHTML.slice(0,130),e.matches(':focus-visible'),style.outlineStyle,e.clientWidth,e.scrollWidth]);
+        }}
+        window.preventMenuNavigation=event=>{{event.preventDefault();event.stopImmediatePropagation();}};
+        document.addEventListener('click',window.preventMenuNavigation,true);
+        return [items.length,faults];
+    }})()"#))?;
+    let total = audit[0].as_u64().ok_or("Invalid row count")?;
+    assert!(total >= minimum, "Too few rows in {scope}: {audit}");
+    assert_eq!(audit[1], json!([]), "Keyboard focus or overflow in {scope}");
+    for i in 0..total {
+        let selector = format!(r#"[data-probe="{i}"]"#);
+        if let Err(error) = pointer(c, &selector, true) {
+            let link = c.eval(&format!(
+                "(()=>{{const e=document.querySelector({selector:?});const b=e.getBoundingClientRect(),s=getComputedStyle(e);return [e.textContent.slice(0,36),b.x,b.y,e.matches(':hover'),s.backgroundColor,s.textDecorationLine,s.scale,document.elementFromPoint(b.x+b.width/2,b.y+b.height/2)?.className]}})()"
+            ))?;
+            return Err(format!("Menu row {scope} {link}: {error}").into());
+        }
+    }
+    c.eval("document.removeEventListener('click',window.preventMenuNavigation,true);document.querySelectorAll('[data-probe]').forEach(e=>delete e.dataset.probe)")?;
+    println!("Checked {total} focus, hover and press targets in {scope}");
+    Ok(())
+}
+
+// Delay the HTTP replies in the page so the real navigation, native details,
+// dismissal, error and retry paths run without marking any fixture data read.
+fn notification_preview(c: &mut Chrome) -> Result<()> {
+    c.eval(r#"(()=>{
+        const fetch=window.fetch;
+        window.notifyTest={reads:0,requests:0,fetch};
+        window.fetch=(url,opts)=>{
+            const path=new URL(url,location.href).pathname;
+            if(path==='/api/traders/recent')return Promise.resolve(new Response('{"locked":true}'));
+            if(path==='/api/horoscope/me')return Promise.resolve(new Response('{}'));
+            if(path==='/notifications/preview'){
+                notifyTest.requests++;
+                return new Promise(resolve=>notifyTest.reply=(code,body='')=>resolve(new Response(body,{status:code})));
+            }
+            if(path==='/api/notifications/read'){
+                notifyTest.reads++;
+                return new Promise(resolve=>notifyTest.save=code=>resolve(new Response(null,{status:code})));
+            }
+            return fetch(url,opts);
+        };
+    })()"#)?;
+    pointer(c, BELL, true)?;
+    c.wait("notifyTest.requests===1 && document.querySelector('#inbox-items').ariaBusy==='true' && !!document.querySelector('#inbox-items .notice-empty')")?;
+    c.eval("notifyTest.reply(503)")?;
+    c.wait("!!document.querySelector('#inbox-items .notice-empty button') && !!document.querySelector('#inbox .notice-premium') && !!document.querySelector('#inbox .nav-horoscope')")?;
+    rows(c, "#inbox .inbox-panel", 4)?;
+    pointer(c, "#inbox-items .notice-empty button", true)?;
+    c.wait("notifyTest.requests===2 && document.activeElement.matches('#inbox > summary')")?;
+    c.eval("notifyTest.reply(401)")?;
+    c.wait("!!document.querySelector('#inbox-items a[href^=\"/login?\"]') && !document.querySelector('#inbox').hidden")?;
+    escape(c, BELL)?;
+    pointer(c, BELL, true)?;
+    c.wait("notifyTest.requests===3")?;
+    escape(c, BELL)?;
+    c.eval(r#"notifyTest.reply(200,
+        '<div class="notices" data-unread="14"><div class="notice-controls"><button data-read-all aria-label="Mark all as read"><svg class="nav-icon"></svg></button><span role="status"></span></div>'+
+        '<section class="notice-section"><h3>Following<span>2</span></h3><div class="notice-rows">'+
+        '<div class="notice"><strong data-new class="sr">New</strong><div class="notice-body"><a href="/person/page" class="notice-subject">Reader</a> has posted a pin.</div></div>'+
+        '<details class="notice-day"><summary>Today</summary><div class="notice"><div class="notice-body">Watched trade</div></div></details></div></section></div>')"#)?;
+    c.wait("notifyTest.reads===0 && document.querySelector('#inbox [data-unread-badge]').textContent==='9+' && document.querySelector('[data-drawer-inbox]').ariaLabel.includes('14')")?;
+    c.resize(390, 844)?;
+    pointer(c, TRIGGER, true)?;
+    c.wait("!document.querySelector('#site-menu').getAnimations().length")?;
+    c.eval("document.querySelector('[data-drawer-inbox]').scrollIntoView({block:'center',behavior:'instant'})")?;
+    visible(c, "[data-drawer-inbox] [data-unread-badge]")?;
+    escape(c, TRIGGER)?;
+    c.resize(1440, 844)?;
+    pointer(c, BELL, true)?;
+    c.wait(
+        "notifyTest.reads===1 && document.querySelector('#inbox-items [data-read-all]').disabled",
+    )?;
+    c.eval("notifyTest.save(503)")?;
+    c.wait("!!document.querySelector('#inbox-items [data-read-all]:enabled')")?;
+    rows(c, "#inbox-items", 1)?;
+    pointer(c, "#inbox-items .notice-day > summary", true)?;
+    c.wait("document.querySelector('#inbox').open && document.querySelector('#inbox-items .notice-day').open")?;
+    key(c, "Shift", 16)?;
+    assert_eq!(
+        c.eval(
+            r#"(()=>{
+        const link=document.querySelector('#inbox-items .notice-subject');
+        link.focus();
+        return link.matches(':focus-visible') && getComputedStyle(link).outlineStyle!=='none' &&
+          getComputedStyle(link.closest('.notice')).backgroundColor!=='rgba(0, 0, 0, 0)';
+    })()"#
+        )?,
+        true
+    );
+    pointer(c, "#inbox-items [data-read-all]", true)?;
+    c.wait(
+        "notifyTest.reads===2 && document.querySelector('#inbox-items [data-read-all]').disabled",
+    )?;
+    c.eval("notifyTest.save(204)")?;
+    c.wait("document.querySelector('[data-drawer-inbox] [data-unread-badge]').hidden && !document.querySelector('#inbox-items [data-new],#inbox-items [data-read-all]')")?;
+    c.eval("window.fetch=notifyTest.fetch;delete window.notifyTest")?;
+    escape(c, BELL)?;
+    println!(
+        "Notification preview loading, retry, sign-in, late delivery, drawer counts, disclosure and read recovery passed"
+    );
+    Ok(())
+}
+
 fn desktop(c: &mut Chrome, role: &str) -> Result<()> {
     c.resize(1440, 844)?;
     c.wait(
@@ -96,7 +219,7 @@ fn desktop(c: &mut Chrome, role: &str) -> Result<()> {
     if role == "guest" {
         pointer(c, WEATHER, true)?;
         visible(c, ".nav-weather-body")?;
-        c.wait(r#"document.querySelectorAll('.nav-weather-links a.nav-row').length===9"#)?;
+        c.wait(r#"document.querySelectorAll('.nav-weather-links a.nav-row').length===9 && !!document.querySelector('.nav-weather-scroll [data-guest-trades] > *')"#)?;
         // Disable the permission action during the check. Never request location.
         let disabled = c.eval(
             r#"(()=>{
@@ -110,6 +233,7 @@ fn desktop(c: &mut Chrome, role: &str) -> Result<()> {
         })()"#,
         )?;
         assert_eq!(disabled, true, "Forecast loading state");
+        rows(c, ".nav-weather-links", 9)?;
         escape(c, WEATHER)?;
     } else {
         c.wait("!!document.querySelector('.nav-account [data-username]') && document.querySelector('.nav-account [data-username]').textContent!=='Account'")?;
@@ -136,14 +260,24 @@ fn desktop(c: &mut Chrome, role: &str) -> Result<()> {
             r#"document.activeElement.matches('.nav-account-body .nav-profile:focus-visible') &&
              getComputedStyle(document.activeElement).outlineStyle!=='none'"#,
         )?;
+        rows(c, ".nav-account-body", 12)?;
+        key(c, "Tab", 9)?;
+        c.wait("!document.querySelector('.nav-member').open")?;
+        pointer(c, ACCOUNT, true)?;
+        visible(c, ".nav-account-body")?;
         escape(c, ACCOUNT)?;
     }
     // Opening via keyboard and pressing outside must work independently of the
     // mouse toggle. Escape above put focus back on this menu's own summary.
     key(c, "Enter", 13)?;
-    c.wait("!!document.querySelector('[data-navbar] details[open]')")?;
+    let popover = if role == "guest" {
+        ".nav-weather"
+    } else {
+        ".nav-member"
+    };
+    c.wait(&format!("document.querySelector({popover:?}).open"))?;
     pointer(c, "#site-search", false)?;
-    c.wait("!document.querySelector('[data-navbar] details[open]')")?;
+    c.wait(&format!("!document.querySelector({popover:?}).open"))?;
     key(c, "Escape", 27)?;
     Ok(())
 }
@@ -178,6 +312,15 @@ fn drawer(c: &mut Chrome, role: &str) -> Result<()> {
     }
     pointer(c, ".nav-more > summary", true)?;
     c.wait("document.querySelector('.nav-more').open && document.querySelector('#locale').value==='en'")?;
+    rows(c, "#site-menu", 18)?;
+    if c.eval("matchMedia('(prefers-reduced-motion:reduce)').matches")? == true {
+        let animations=c.eval(r#"document.querySelector('#site-menu').getAnimations({subtree:true}).map(a=>a.animationName||a.transitionProperty)"#)?;
+        assert_eq!(
+            animations,
+            json!([]),
+            "Unexpected motion in the open drawer"
+        );
+    }
     let old = c.eval("document.documentElement.dataset.theme")?;
     pointer(c, "#theme", false)?;
     c.wait(&format!("document.documentElement.dataset.theme!=={old} && localStorage.getItem('chronopin-theme')===document.documentElement.dataset.theme"))?;
@@ -199,6 +342,11 @@ async fn interaction_states() -> Result<()> {
         .redirect(reqwest::redirect::Policy::none())
         .build()?;
     let mut c = Chrome::launch(port)?;
+    c.call("Page.bringToFront", json!({}))?;
+    c.call(
+        "Emulation.setFocusEmulationEnabled",
+        json!({"enabled":true}),
+    )?;
     c.wait("document.readyState==='complete' && !!document.querySelector('[data-navbar]')")?;
     for role in ["guest", "reader", "admin"] {
         if role != "guest" {
@@ -214,7 +362,8 @@ async fn interaction_states() -> Result<()> {
             c.call("Network.clearBrowserCookies", json!({}))?;
             c.call("Network.setCookie",json!({"url":c.base,"name":"token","value":token,"httpOnly":true,"path":"/","sameSite":"Lax"}))?;
         }
-        for theme in ["dark", "light"] {
+        for theme in ["dark", "light", "cream"] {
+            c.call("Emulation.setEmulatedMedia",json!({"features":[{"name":"prefers-reduced-motion","value":if theme=="cream" {"reduce"} else {"no-preference"}}]}))?;
             c.resize(1440, 844)?;
             c.eval(&format!(
                 "localStorage.setItem('chronopin-theme',{theme:?})"
@@ -223,6 +372,9 @@ async fn interaction_states() -> Result<()> {
             c.call("Page.navigate", json!({"url":format!("{}{query}",c.base)}))?;
             c.wait(&format!("location.search==={query:?} && document.readyState==='complete' && document.documentElement.dataset.theme==={theme:?}"))?;
             c.eval("document.fonts.ready.then(()=>true)")?;
+            if role == "reader" && theme == "dark" {
+                notification_preview(&mut c)?;
+            }
             desktop(&mut c, role)?;
             c.resize(1100, 844)?;
             pointer(&mut c, "[data-today-bar] [aria-controls]", false)?;
@@ -237,6 +389,47 @@ async fn interaction_states() -> Result<()> {
             );
             println!("Menu interactions passed for {role} {theme} at 1440, 1100 and 390px");
         }
+    }
+    Ok(())
+}
+
+#[test]
+#[ignore = "requires Chrome"]
+fn notification_arrival() -> Result<()> {
+    for full in [true, false] {
+        let mut c = Chrome::launch(0)?;
+        c.call("Page.bringToFront", json!({}))?;
+        c.resize(390, 844)?;
+        c.eval(&format!(r#"(()=>{{
+          document.body.innerHTML='<details id="inbox"><summary aria-label="Notifications"><span data-unread-badge></span></summary><div id="inbox-items"></div></details>'+
+           '<main><div data-notice-arrival="{full}"><div data-premium-preview></div></div><div class="notices" data-unread="3">'+
+           '<div class="notice-controls"><button data-read-all>Read</button><span role="status"></span></div></div></main>';
+          Object.defineProperty(document,'prerendering',{{configurable:true,value:true}});
+          window.cpLabel=key=>key;
+          window.pagePath=path=>path;
+          window.acknowledgements=0;
+          window.fetch=async(url,opts)=>{{
+              if(url==='/api/notifications/read' && opts.method==='POST')acknowledgements++;
+              return new Response('{{"locked":true}}');
+          }};
+        }})()"#))?;
+        c.eval(include_str!("../../static/notices.js"))?;
+        assert_eq!(
+            c.eval("acknowledgements")?,
+            0,
+            "A prerender cannot clear alerts"
+        );
+        c.eval(
+            "delete document.prerendering;document.dispatchEvent(new Event('prerenderingchange'))",
+        )?;
+        c.wait("!!document.querySelector('main a.notice-premium')")?;
+        c.eval("document.dispatchEvent(new Event('visibilitychange'))")?;
+        assert_eq!(c.eval("acknowledgements")?, if full { 1 } else { 0 });
+        assert_eq!(
+            c.eval("document.querySelector('[data-unread-badge]').hidden")?,
+            full
+        );
+        assert!(c.errors.is_empty(), "{:?}", c.errors);
     }
     Ok(())
 }

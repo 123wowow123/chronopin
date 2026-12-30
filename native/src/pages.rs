@@ -182,6 +182,7 @@ pub fn routes() -> Router<App> {
                         include_str!("../static/panels.css"),
                         include_str!("../static/signin.css"),
                         include_str!("../static/profile.css"),
+                        include_str!("../static/plans.css"),
                         include_str!("../static/market.css"),
                         include_str!("../static/calendar.css"),
                         include_str!("../static/sections.css"),
@@ -464,6 +465,7 @@ fn rendered(
     let mut body = std::borrow::Cow::Borrowed(body);
     for src in [
         r#"src="/assets/forms.js""#,
+        r#"src="/assets/plans.js""#,
         r#"src="/assets/dashboard.js""#,
         r#"src="/assets/advertiser.js""#,
         r#"src="/assets/map-tools.js""#,

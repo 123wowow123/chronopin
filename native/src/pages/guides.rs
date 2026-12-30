@@ -95,40 +95,8 @@ fn km(a: f64, b: f64, c: f64, d: f64) -> f64 {
     12742. * arc.clamp(0., 1.).sqrt().asin()
 }
 
-async fn grid(
-    app: &App,
-    headers: &HeaderMap,
-    p: &Params,
-    path: &str,
-    ids: &[i32],
-) -> Result<String> {
-    let offset = p
-        .get("offset")
-        .and_then(|v| v.parse::<usize>().ok())
-        .unwrap_or(0)
-        .min(1000000);
-    let viewer = crate::auth::viewer(app, headers).await?;
-    let mut out = format!("<p>{} pins</p>", ids.len());
-    let visible = ids
-        .get(offset..ids.len().min(offset + 24))
-        .unwrap_or_default();
-    let pins = search::cards(app, visible, viewer, p.get("lang").map(String::as_str)).await?;
-    out.push_str(r#"<div class="results-grid">"#);
-    for pin in pins {
-        out.push_str(&card(&pin, zone(headers), false));
-    }
-    out.push_str("</div>");
-    out.push_str(&dashboard::pager(
-        p,
-        path,
-        offset as i64,
-        24,
-        ids.len() as i64,
-    ));
-    Ok(out)
-}
-const PRODUCTS: &str = r#"SELECT row_to_json(x) FROM (SELECT c.name::text AS company,p.id,p.name::text,p.summary,p.overview,p.facts
-    FROM "CompanyProduct" p JOIN "Company" c ON c.id=p."companyId" WHERE $1::text='' OR c.name=$1::text::citext ORDER BY p.rank,p.id) x"#;
+const PRODUCTS: &str = r#"SELECT row_to_json(x) FROM (SELECT c.name::text AS company,p.id,p."parentId",p.name::text,p.summary,p.overview,p.facts
+    FROM "CompanyProduct" p JOIN "Company" c ON c.id=p."companyId" WHERE NOT EXISTS(SELECT FROM "CompanyBlock" WHERE "userId"=$1 AND "companyId"=c.id) ORDER BY p.rank,p.id) x"#;
 
 pub(super) async fn product_links(app: &App, name: &str) -> Result<String> {
     let db = app.db().await?;
@@ -149,55 +117,198 @@ pub(super) async fn product_links(app: &App, name: &str) -> Result<String> {
     }
     Ok(out)
 }
+pub(super) fn product_tile(out: &mut String, pin: &Value, tz: Tz) {
+    let title = esc(field(pin, "title"));
+    let url = href(pin);
+    let badge = items(pin, "categories")
+        .first()
+        .and_then(Value::as_str)
+        .unwrap_or_default();
+    let gallery = catalog::gallery(pin, &url, &title, &esc(badge), None);
+    let _ = write!(
+        out,
+        r#"<article dir="auto">{gallery}<a class="product-caption" href="{url}">"#
+    );
+    if let Some(date) = day(pin, tz) {
+        let _ = write!(
+            out,
+            r#"<time datetime="{date}">{}</time>"#,
+            date.format("%b %-d, %Y")
+        );
+    }
+    let _ = write!(out, r#"<strong>{title}</strong>"#);
+    if let Some(text) = pin["description"].as_str().filter(|s| !s.is_empty()) {
+        let _ = write!(
+            out,
+            "<span>{}</span>",
+            esc(&text.chars().take(140).collect::<String>())
+        );
+    }
+    out.push_str("</a></article>");
+}
+
+fn product_header(row: &Value, products: &[Value], base: &str) -> String {
+    let company = esc(field(row, "company"));
+    let title = esc(field(row, "name"));
+    let mut out = format!(r#"<nav aria-label="Breadcrumb"><a href="{base}">{company}</a>"#);
+    let mut ancestors = Vec::new();
+    let mut node = row;
+    while let Some(parent) = node["parentId"]
+        .as_i64()
+        .and_then(|key| products.iter().find(|p| id(p) == key))
+    {
+        if id(parent) == id(row) || ancestors.contains(&parent) {
+            break;
+        }
+        ancestors.push(parent);
+        node = parent;
+    }
+    for ancestor in ancestors.iter().rev() {
+        let label = field(ancestor, "name");
+        let _ = write!(
+            out,
+            r#"<span aria-hidden="true">/</span><a href="{base}/{}">{}</a>"#,
+            component(&topic_slug(label)),
+            esc(label)
+        );
+    }
+    let _ = write!(
+        out,
+        r#"<span aria-hidden="true">/</span><span aria-current="page">{title}</span></nav><header class="topic-intro"><h1>{title}</h1>"#
+    );
+    if let Some(text) = row["summary"].as_str().filter(|s| !s.is_empty()) {
+        let _ = write!(out, r#"<p class="topic-description">{}</p>"#, esc(text));
+    }
+    out.push_str("</header>");
+    let facts = items(row, "facts");
+    let overview = field(row, "overview").trim();
+    if !overview.is_empty() || !facts.is_empty() {
+        out.push_str(r#"<div class="product-info">"#);
+        if !overview.is_empty() {
+            out.push_str("<div>");
+            let mut sources = Vec::new();
+            for paragraph in overview.split("\n\n").filter(|s| !s.is_empty()) {
+                out.push_str("<p>");
+                let mut parts = paragraph.split("[pin:");
+                out.push_str(&esc(parts.next().unwrap_or_default()));
+                for part in parts {
+                    if let Some((key, rest)) = part.split_once(']')
+                        && let Ok(pin) = key.parse::<i32>()
+                        && pin > 0
+                    {
+                        if !sources.contains(&pin) {
+                            sources.push(pin);
+                        }
+                        let n = sources.iter().position(|v| *v == pin).unwrap_or(0) + 1;
+                        let _ = write!(
+                            out,
+                            r#"<sup><a href="/pin/{pin}">[{n}]</a></sup>{}"#,
+                            esc(rest)
+                        );
+                    } else {
+                        let _ = write!(out, "[pin:{}", esc(part));
+                    }
+                }
+                out.push_str("</p>");
+            }
+            out.push_str("</div>");
+        }
+        if !facts.is_empty() {
+            let _ = write!(out, r#"<aside><h2>{title}</h2><dl>"#);
+            for fact in facts {
+                let label = esc(field(fact, "label"));
+                let value = esc(field(fact, "value"));
+                let _ = write!(out, "<dt>{label}</dt><dd>");
+                if let Some(pin) = fact["pinId"].as_i64().filter(|n| *n > 0) {
+                    let _ = write!(out, r#"<a href="/pin/{pin}">{value}</a>"#);
+                } else {
+                    out.push_str(&value);
+                }
+                out.push_str("</dd>");
+            }
+            out.push_str("</dl></aside>");
+        }
+        out.push_str("</div>");
+    }
+    let mut links = String::new();
+    for child in products
+        .iter()
+        .filter(|p| p["parentId"].as_i64() == Some(id(row)))
+    {
+        let name = field(child, "name");
+        let _ = write!(
+            links,
+            r#"<a href="{base}/{}">{}</a>"#,
+            component(&topic_slug(name)),
+            esc(name)
+        );
+    }
+    if !links.is_empty() {
+        let _ = write!(
+            out,
+            r#"<nav aria-label="Related products" class="topic-links">{links}</nav>"#
+        );
+    }
+    out
+}
 async fn product(
     State(app): State<App>,
     headers: HeaderMap,
     Path((slug, product)): Path<(String, String)>,
     Query(p): Query<Params>,
 ) -> Result<Html<String>> {
+    let viewer = crate::auth::viewer(&app, &headers).await?;
     let db = app.db().await?;
-    let row = db
-        .query(PRODUCTS, &[&""])
+    let products = db
+        .query(PRODUCTS, &[&viewer])
         .await
         .map_err(db_error)?
         .into_iter()
         .map(|r| r.get::<_, Value>(0))
-        .find(|v| {
-            topic_slug(field(v, "company")) == slug && topic_slug(field(v, "name")) == product
-        })
-        .ok_or(MISSING)?;
-    let rows=db.query(r#"WITH RECURSIVE branch AS (SELECT id,"companyId" FROM "CompanyProduct" WHERE id=$1
-        UNION SELECT p.id,p."companyId" FROM "CompanyProduct" p JOIN branch b ON p."parentId"=b.id AND p."companyId"=b."companyId")
-        SELECT DISTINCT p.id,p."utcStartDateTime" FROM "Pin" p JOIN "CompanyProductPin" l ON l."pinId"=p.id JOIN branch ON branch.id=l."productId"
-        WHERE p."utcDeletedDateTime" IS NULL ORDER BY 2 DESC,1 DESC"#,&[&(id(&row) as i32)]).await.map_err(db_error)?;
+        .filter(|v| topic_slug(field(v, "company")) == slug)
+        .collect::<Vec<_>>();
     drop(db);
-    let title = format!("{} · {}", field(&row, "name"), field(&row, "company"));
-    let path = format!("/company/{}/{}", component(&slug), component(&product));
-    let mut out = format!(
-        r#"<section class="workspace"><a href="/company/{}">{}</a><h1>{}</h1>"#,
-        component(&slug),
-        esc(field(&row, "company")),
-        esc(field(&row, "name"))
-    );
-    for k in ["summary", "overview"] {
-        if let Some(text) = row[k].as_str() {
-            let _ = write!(out, "<p>{}</p>", esc(text));
-        }
-    }
-    for fact in items(&row, "facts") {
-        let _ = write!(
-            out,
-            "<p><strong>{}</strong> {}</p>",
-            esc(field(fact, "label")),
-            esc(field(fact, "value"))
-        );
-    }
-    let ids = rows.into_iter().map(|r| r.get(0)).collect::<Vec<i32>>();
-    out.push_str(&grid(&app, &headers, &p, &path, &ids).await?);
-    out.push_str("</section>");
+    let row = products
+        .iter()
+        .find(|v| topic_slug(field(v, "name")) == product)
+        .ok_or(MISSING)?;
+    let title = format!("{} · {}", field(row, "name"), field(row, "company"));
+    let base = format!("/company/{}", component(&slug));
+    let path = format!("{base}/{}", component(&product));
+    let mut out = String::from(r#"<div class="results topic-page product-topic">"#);
+    out.push_str(&product_header(row, &products, &base));
+    let dates = browse::Dates::load(&app, "product", &id(row).to_string(), viewer).await?;
+    let (_, sections) = dates
+        .page(&app, viewer, zone(&headers), &p, &path, true)
+        .await?;
+    out.push_str(&sections);
+    out.push_str("</div>");
     Ok(doc(&title, "", &out))
 }
 
+#[test]
+fn product_breadcrumbs_include_ancestors_and_tiles_keep_public_pin_links() {
+    let row = json!({"id":7,"parentId":6,"name":"Phone","company":"A & B","overview":"Released [pin:9] and shipped [pin:9].","facts":[{"label":"Price","value":"<100","pinId":9}]});
+    let html = product_header(&row, &[json!({"id":6,"name":"Mobile"})], "/company/a-b");
+    assert!(
+        html.contains("/company/a-b/mobile")
+            && html.contains("A &amp; B")
+            && html.contains("&lt;100")
+    );
+    assert_eq!(html.matches("[1]").count(), 2);
+    let mut tile = String::new();
+    product_tile(
+        &mut tile,
+        &json!({"id":9,"title":"A < B","utcStartDateTime":"2026-12-30T00:00:00Z"}),
+        chrono_tz::UTC,
+    );
+    assert!(
+        tile.contains("/pin/9/")
+            && tile.contains("Dec 30, 2026")
+            && tile.contains("A &lt; B")
+            && tile.contains("catalog-gallery")
+    );
+}
 #[cfg(test)]
 mod tests {
     use super::*;

@@ -7,6 +7,8 @@ mod ad_switch;
 mod card_toggles;
 #[path = "pages_browser/chat.rs"]
 mod chat;
+#[path = "pages_browser/chat_delivery.rs"]
+mod chat_delivery;
 #[path = "pages_browser/layout.rs"]
 mod layout;
 #[path = "pages_browser/media_controls.rs"]
@@ -17,6 +19,8 @@ mod menus;
 mod panel_states;
 #[path = "pages_browser/photo_tags.rs"]
 mod photo_tags;
+#[path = "pages_browser/plans.rs"]
+mod plans;
 #[path = "pages_browser/range.rs"]
 mod range;
 #[path = "pages_browser/settings.rs"]
@@ -36,6 +40,50 @@ use std::{
 };
 
 type Result<T> = std::result::Result<T, Box<dyn std::error::Error>>;
+
+// Chrome may include binary multipart bytes as unpaired UTF-16 surrogates
+// in postData. Only the request URL and method are needed to enforce the
+// loopback allowlist. Ignore that body without weakening response parsing.
+fn browser_message(bytes: &[u8]) -> serde_json::Result<Value> {
+    #[derive(serde::Deserialize)]
+    struct RequestEvent {
+        method: String,
+        params: RequestParams,
+    }
+    #[derive(serde::Deserialize)]
+    #[serde(rename_all = "camelCase")]
+    struct RequestParams {
+        request_id: String,
+        resource_type: Option<String>,
+        request: RequestLine,
+    }
+    #[derive(serde::Deserialize)]
+    struct RequestLine {
+        method: String,
+        url: String,
+    }
+    serde_json::from_slice(bytes).or_else(|error| {
+        let Ok(event) = serde_json::from_slice::<RequestEvent>(bytes) else {return Err(error)};
+        if !matches!(event.method.as_str(),"Fetch.requestPaused"|"Network.requestWillBeSent"){
+            return Err(error);
+        }
+        let p=event.params;
+        Ok(json!({"method":event.method,"params":{"requestId":p.request_id,"resourceType":p.resource_type,
+            "request":{"url":p.request.url,"method":p.request.method}}}))
+    })
+}
+
+#[test]
+fn browser_upload_events_keep_the_request_guard() {
+    let event = browser_message(br#"{"method":"Fetch.requestPaused","params":{"requestId":"id","resourceType":"Fetch","request":{"url":"http://127.0.0.1:1111/api/messages/media","method":"POST","postData":"\ud856"}}}"#).unwrap();
+    assert_eq!(event["params"]["request"]["method"], "POST");
+    assert_eq!(
+        event["params"]["request"]["url"],
+        "http://127.0.0.1:1111/api/messages/media"
+    );
+    assert!(browser_message(br#"{"id":1,"result":{"value":"\ud856"}}"#).is_err());
+}
+
 struct Chrome {
     child: Child,
     io: BufReader<UnixStream>,
@@ -43,6 +91,8 @@ struct Chrome {
     id: u64,
     session: Option<String>,
     base: String,
+    // Opt-in disposable fixture only. Ordinary pages cannot write or load media.
+    media_port: Option<u16>,
     errors: Vec<Value>,
     status: Option<u64>,
 }
@@ -102,6 +152,7 @@ impl Chrome {
             io: BufReader::new(parent),
             id: 0,
             base: format!("http://127.0.0.1:{port}/"),
+            media_port: None,
             errors: vec![],
             session: None,
             status: None,
@@ -153,7 +204,7 @@ impl Chrome {
                 return Err("Chrome exited".into());
             }
             buf.pop();
-            let mut msg: Value = serde_json::from_slice(&buf)?;
+            let mut msg = browser_message(&buf)?;
             if msg["id"] == id {
                 if let Some(e) = msg.get("error") {
                     return Err(format!("{method}: {e}").into());
@@ -164,9 +215,11 @@ impl Chrome {
             match msg["method"].as_str() {
                 Some("Fetch.requestPaused") => {
                     let r = &p["request"];
-                    let allowed = r["url"].as_str().is_some_and(|u| u.starts_with(&self.base))
+                    let url = r["url"].as_str().unwrap_or_default();
+                    let allowed = url.starts_with(&self.base)
                         && r["method"] == "GET"
-                        && !matches!(p["resourceType"].as_str(), Some("Image" | "Media"));
+                        && !matches!(p["resourceType"].as_str(), Some("Image" | "Media"))
+                        || self.fixture_media(url, r["method"].as_str().unwrap_or_default());
                     if allowed {
                         self.send("Fetch.continueRequest", json!({"requestId":p["requestId"]}))?;
                     } else {
@@ -186,6 +239,29 @@ impl Chrome {
             }
         }
         Err(format!("Timeout in {method}").into())
+    }
+    fn fixture_media(&self, url: &str, method: &str) -> bool {
+        let Some(port) = self.media_port else {
+            return false;
+        };
+        if method == "GET" {
+            return url.starts_with(&format!("http://127.0.0.1:{port}/thumb/"));
+        }
+        let Some(path) = url.strip_prefix(&self.base) else {
+            return false;
+        };
+        let mut parts = path.split('?').next().unwrap_or_default().split('/');
+        let positive = |s: &str| s.parse::<i32>().is_ok_and(|id| id > 0);
+        match (parts.next(), parts.next(), parts.next(), parts.next()) {
+            (Some("api"), Some("messages"), Some("media"), None) => method == "POST",
+            (Some("api"), Some("messages"), Some(id), _) => {
+                positive(id) && matches!(method, "POST" | "DELETE")
+            }
+            (Some("api"), Some("pins"), Some(id), Some("photos" | "reviews")) => {
+                positive(id) && matches!(method, "POST" | "PUT" | "DELETE")
+            }
+            _ => false,
+        }
     }
     fn eval(&mut self, js: &str) -> Result<Value> {
         let mut result = self.call(

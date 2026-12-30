@@ -54,19 +54,21 @@
   const inbox=document.querySelector('#inbox');
   if(!inbox)return;
   const preview=inbox.querySelector('#inbox-items');
-  const badge=inbox.querySelector('summary > [data-unread-badge]');
+  const drawer=document.querySelector('[data-drawer-inbox]');
+  const badges=document.querySelectorAll('#inbox > summary > [data-unread-badge],[data-drawer-inbox] [data-unread-badge]');
   const trigger=inbox.querySelector('summary');
   const title=trigger.getAttribute('aria-label');
-  let loading=false,updated=0,generation=0,premiumTime=0,openedByReader=false;
+  let loading=false,updated=0,generation=0,premiumTime=0,premiumBusy=false,openedByReader=false;
   async function premium(){
-    const target=inbox.querySelector('[data-premium-preview]');
-    if(!target||Date.now()-premiumTime<60000)return;
+    const targets=document.querySelectorAll('[data-premium-preview]');
+    if(!targets.length||premiumBusy||Date.now()-premiumTime<60000)return;
+    premiumBusy=true;
     try{
       const since=new Date(Date.now()-86400000).toISOString().slice(0,10);
       const response=await fetch('/api/traders/recent?since='+since,{cache:'no-store',mode:'same-origin',redirect:'error'});
       if(!response.ok)return;
       const data=await response.json();
-      target.replaceChildren();
+      const target=document.createDocumentFragment();
       if(data.locked){
         const link=document.createElement('a');
         link.className='notice-premium';
@@ -83,13 +85,17 @@
           target.append(link);
         }
       }
+      for(const row of targets)row.replaceChildren(target.cloneNode(true));
       premiumTime=Date.now();
     }catch{/* Optional premium content must never block alerts. */}
+    finally{premiumBusy=false;}
   }
   function count(n){
-    badge.textContent=n>9?'9+':String(n);
-    badge.hidden=!(n>0);
-    trigger.setAttribute('aria-label',n>0?title+' ('+n+')':title);
+    for(const badge of badges){
+      badge.textContent=n>9?'9+':String(n);
+      badge.hidden=!(n>0);
+    }
+    for(const control of [trigger,drawer])control?.setAttribute('aria-label',n>0?title+' ('+n+')':title);
   }
   async function update(){
     if(!inbox.open||loading||document.hidden||Date.now()-updated<30000)return;
@@ -102,7 +108,16 @@
     }
     try{
       const response=await fetch(pagePath('/notifications/preview'),{mode:'same-origin',redirect:'error',cache:'no-store'});
-      if(response.status===401){inbox.hidden=true;return;}
+      if(response.status===401){
+        const signIn=document.createElement('a');
+        signIn.className='nav-row';
+        signIn.href=pagePath('/login')+'?redirect='+encodeURIComponent(pagePath('/notifications'));
+        signIn.textContent=document.querySelector('[data-login-label]')?.dataset.loginLabel||t('Sign in');
+        preview.replaceChildren(signIn);
+        inbox.querySelector('[data-premium-preview]')?.replaceChildren();
+        count(0);
+        return;
+      }
       if(!response.ok)throw Error();
       const html=await response.text();
       if(generation!==revision)return;
@@ -119,10 +134,12 @@
         markRead(list.querySelector('[data-read-all]'),true);
       }
     }catch{
+      if(generation!==revision)return;
+      preview.querySelector('.notice-empty')?.remove();
       const error=document.createElement('p'),again=document.createElement('button');
       error.className='notice-empty';
       again.textContent=t('Try again');
-      again.onclick=()=>{error.remove();update();};
+      again.onclick=()=>{trigger.focus({preventScroll:true});error.remove();update();};
       error.append(t('Notifications unavailable.')+' ',again);
       if(preview.querySelector('.notices'))preview.prepend(error);
       else preview.replaceChildren(error);
@@ -136,7 +153,24 @@
     if(inbox.open)update();
   });
   const existing=document.querySelector('main .notices');
-  if(existing)count(Number(existing.dataset.unread));
+  if(existing){
+    count(Number(existing.dataset.unread));
+    // Match the full feed on arrival. Never acknowledge a prefetch, a
+    // filtered list or an older pagination page, even on a signed-in GET.
+    const overview=document.querySelector('main [data-notice-arrival]');
+    if(overview){
+      const arrive=()=>{
+        if(document.hidden||document.prerendering)return;
+        document.removeEventListener('visibilitychange',arrive);
+        document.removeEventListener('prerenderingchange',arrive);
+        premium();
+        if(overview.dataset.noticeArrival==='true')markRead(existing.querySelector('[data-read-all]'),true);
+      };
+      document.addEventListener('visibilitychange',arrive);
+      document.addEventListener('prerenderingchange',arrive);
+      arrive();
+    }
+  }
   // Only acknowledge a deliberate opening, never a hover, background poll,
   // live count update or a response that arrived after the panel closed.
   trigger.addEventListener('click',()=>{openedByReader=!inbox.open;});
@@ -153,7 +187,7 @@
     if(e.key==='Escape'&&inbox.open){inbox.open=false;trigger.focus();}
   });
   document.addEventListener('click',e=>{
-    if(!inbox.contains(e.target))inbox.open=false;
+    if(!e.composedPath().includes(inbox))inbox.open=false;
     markRead(e.target.closest('[data-read-all]'),false);
   });
   async function markRead(button,automatic){
@@ -166,6 +200,10 @@
       if(!response.ok)throw Error();
       generation++;
       count(0);
+      if(document.activeElement===button){
+        const next=inbox.contains(button)?trigger:document.querySelector('.notice-filter select');
+        next?.focus({preventScroll:true});
+      }
       document.querySelectorAll('.notices [data-new],.notices [data-read-all]').forEach(el=>el.remove());
       document.querySelectorAll('.notices').forEach(el=>el.dataset.unread='0');
       if(!automatic)status.textContent=t('Saved.');

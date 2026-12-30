@@ -226,6 +226,7 @@ async fn account(
             if profile["emailVerifiedDateTime"].is_null() && !field(&profile, "email").is_empty() {
                 out.push_str(r#"<form class="profile-panel" method="post" action="/api/users/me/verification" data-request="resend"><p>Your email is unverified.</p><button disabled>Resend verification email</button><p role="status"></p></form>"#);
             }
+            super::special::plans::profile(&mut out, &db, viewer).await?;
             out.push_str(r#"<nav class="profile-panel profile-shortcuts" aria-label="Account"><a href="/messages">Messages</a><a href="/notifications">Notifications</a><a href="/profile/following">Following</a><a href="/search?f=watch">Watched pins</a><a href="/profile/search-alerts">Search alerts</a><a href="/listings">Listings</a><a href="/horoscope">Horoscope</a><a href="/create">Create a pin</a>"#);
             if profile["role"] == "admin" {
                 out.push_str(r#"<a href="/admin/users">Administration</a>"#);
@@ -246,11 +247,16 @@ async fn verify(Query(q): Query<Params>) -> Html<String> {
         }
         _ => "The verification link is invalid. Request a new one from your profile.",
     };
+    let class = if q.get("status").is_some_and(|s| s == "ok") {
+        "success"
+    } else {
+        "error"
+    };
     doc(
-        "Verify email",
+        "Confirm your email",
         "",
         &format!(
-            r#"<section class="prose"><h1>Verify email</h1><p>{message}</p><nav><a href="/profile">My profile</a><a href="/">Timeline</a></nav></section>"#
+            r#"<section class="account auth-entry auth-confirm"><h1>Confirm your email</h1><p class="{class}">{message}</p><div class="entry-actions"><a class="plan-login" href="/">Go to the timeline</a><a href="/profile">My profile</a></div></section>"#
         ),
     )
 }
@@ -315,6 +321,12 @@ async fn notifications(
     if trades {
         html.push_str(&dashboard::table(&values));
     } else {
+        let _ = write!(
+            html,
+            r#"<div class="notice-overview" data-notice-arrival="{}">{}<div data-premium-preview></div></div>"#,
+            offset == 0 && kind.is_none(),
+            navigation::forecast()
+        );
         html.push_str(&notices::selector(kind));
         html.push_str(&notices::list(&values, unread));
     }

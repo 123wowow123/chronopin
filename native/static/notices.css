@@ -11,6 +11,12 @@
   min-width:16px; height:16px; padding-inline:4px; border-radius:12px;
   color:white; background:#dc2626; font:700 10px/1 var(--font-sans);
 }
+.nav-bell {display:flex;position:relative;flex:none}
+.notice-overview {margin-bottom:16px;border-radius:14px;overflow:clip;background:var(--panel);border:1px solid var(--line)}
+.notice-overview .nav-forecast {background:none;color:var(--muted);font-weight:400;border-radius:0}
+.notice-overview .notice-premium {border-bottom:0;border-top:1px solid var(--line)}
+.notice-overview .notice-premium:active {scale:.99}
+.notice-overview :is(a,button):focus-visible {outline-offset:-2px}
 .inbox-panel {inset-inline-end:20px; width:var(--nav-popover-width,44rem); max-width:calc(100vw - 1rem); text-align:start}
 .inbox-heading,.notice-premium {
   display:flex; align-items:center; gap:12px; padding:10px 16px; font-weight:600;
@@ -31,8 +37,11 @@
 .notices,.notice-trades,.notice-empty {font:400 14px/20px var(--font-sans); color:var(--ink); overflow-wrap:anywhere}
 .workspace .notices {background:var(--panel); border-radius:14px; border:1px solid var(--line); overflow:clip}
 .notice-empty {text-align:center; color:var(--subtle); margin:0; padding:24px 16px}
+.notice-empty button {padding:6px 10px;border-radius:8px;font-weight:600;color:var(--link)}
+.notice-empty button:is(:hover,:focus-visible) {background:var(--raised);text-decoration:none}
 .notice-controls {display:flex; align-items:center; padding:8px 16px; gap:6px; font-size:12px}
-.notice-controls button {display:flex; align-items:center; gap:6px; border-radius:50%; padding:6px}
+.notice-controls button {display:flex; align-items:center; gap:6px; border-radius:8px; padding:6px}
+#inbox-items .notice-controls button {border-radius:50%}
 .notice-controls button:disabled {opacity:.55; cursor:wait}
 #inbox-items {position:relative}
 #inbox-items .notice-controls {position:absolute; inset-block-start:-37px; inset-inline-end:44px; padding:0; flex-direction:row-reverse}
@@ -49,6 +58,9 @@
 .workspace .notice-section h3 {top:52px}
 .notice-section h3 span {display:flex; align-items:center; gap:12px; flex:none}
 .notice-section h3 a,.notice-trade-title a,.notice-more {font-size:12px; font-weight:500; letter-spacing:normal; text-transform:none}
+.notice-section a:active {color:var(--link);text-decoration:underline}
+.notice-section a:focus-visible {outline-offset:1px}
+.notice-section .notice-face-link:focus-visible {outline-offset:2px}
 .notice-section + .notice-section,.notice-rows > * + *,.notice-day + .notice-day,.notice-day > .notice {border-block-start:1px solid var(--line)}
 .notice {margin:0; display:flex; align-items:center; gap:12px; padding:10px 16px; min-width:0}
 .notice:has(> [data-new]) {background:color-mix(in oklab,var(--accent) 10%,transparent)}
@@ -96,4 +108,8 @@
   .notice-day > summary {gap:8px; padding:8px}
   .notice-totals > span {padding:5px}
   .notice {padding:10px; gap:8px}
+}
+@media (prefers-reduced-motion:reduce) {
+  .inbox-heading span {transition:none}
+  .inbox-heading:hover span {translate:none}
 }

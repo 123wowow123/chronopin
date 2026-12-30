@@ -103,7 +103,7 @@ main:has(>.catalog) {max-width:none; margin:0; padding:0; width:100%}
 }
 .catalog-gallery[data-hero]>b {top:22px; inset-inline-start:22px; padding:8px 10px}
 .catalog-gallery figcaption {position:absolute; bottom:56px; inset-inline:27px; z-index:1; pointer-events:none}
-.catalog-gallery figcaption a {display:block; text-decoration:none; color:white}
+.catalog-gallery figcaption a {display:block; pointer-events:auto; text-decoration:none; color:white}
 .catalog-gallery figcaption a:focus-visible {outline:2px solid white}
 .catalog-gallery figcaption small {display:block; font-size:11px; color:#e2e5d9; margin:0 0 8px}
 .catalog-gallery figcaption h2 {font:400 44px/1.1 Georgia,serif; margin:0 0 14px; letter-spacing:normal; display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden}
@@ -300,3 +300,153 @@ body:has(.music-dock:not([hidden])) {padding-bottom:calc(138px + env(safe-area-i
 .insight figure input[type=range]:disabled {opacity:.45; cursor:default}
 .model-plot [data-point] {cursor:pointer}
 .model-plot [data-point]:focus-visible {outline:none; stroke:var(--color-ink); stroke-width:3}
+
+/* Topic overviews and dated product tiles share the public directory margins. */
+#content:has(> .topic-page, .desk-detail) {min-height:0}
+.topic-page {overflow-wrap:anywhere}
+.topic-page > nav[aria-label=Breadcrumb] {
+  gap:6px; margin:0 0 16px; color:var(--subtle); font-size:12px; line-height:16px;
+}
+.topic-page > nav[aria-label=Breadcrumb] a {color:inherit}
+.topic-page > nav[aria-label=Breadcrumb] a:hover {color:var(--ink)}
+.topic-page > nav[aria-label=Breadcrumb] [aria-current] {color:var(--muted)}
+.topic-intro {max-width:48rem; min-width:0}
+.topic-intro h1 {
+  display:flex; align-items:center; gap:12px; margin:0 0 12px; font:600 30px/1.25 var(--font-display);
+  letter-spacing:-.025em; text-wrap:pretty;
+}
+.topic-intro h1 img {width:32px; height:32px; border-radius:6px; object-fit:contain}
+.topic-intro p {margin:0}
+.topic-intro .topic-counts {color:var(--muted); font:14px/20px var(--font-sans); font-variant-numeric:tabular-nums}
+.topic-intro .topic-next {margin-top:4px; font-size:16px; line-height:26px}
+.topic-next a {font-weight:500}
+.topic-intro .topic-description {margin-top:12px; font-size:15px; line-height:1.625}
+.topic-page .topic-links {margin:12px 0 0; display:flex; flex-wrap:wrap; align-items:center; gap:4px 16px; font-size:14px; line-height:20px}
+.topic-page > .topic-links {margin-top:32px; border-top:1px solid var(--line); padding-top:24px}
+.topic-page .calendar-subscribe > summary {padding-block:4px}
+@media(width < 40rem) {
+  .topic-page .calendar-subscribe > summary {padding-block:6px}
+}
+.topic-profile {
+  display:flex; gap:20px; flex-direction:column; padding:80px 20px 24px; border:1px solid var(--line);
+  background:linear-gradient(90deg,color-mix(in srgb,var(--accent) 30%,transparent),transparent) top/100% 80px no-repeat var(--panel);
+  border-radius:16px;
+}
+.topic-profile > div:empty {display:none}
+.topic-profile img {display:block; width:128px; aspect-ratio:3/4; object-fit:cover; margin-top:-56px; border-radius:16px; box-shadow:0 0 0 4px var(--panel)}
+.topic-profile h1 {margin-bottom:4px}
+.topic-profile .topic-job {color:var(--muted); font-size:16px; line-height:24px}
+.topic-profile .topic-job::first-letter {text-transform:uppercase}
+.topic-profile .topic-links {margin-top:28px}
+.topic-profile .topic-intro {padding-top:0}
+@media(min-width:40rem) {
+  .topic-profile {flex-direction:row; padding:96px 28px 24px; background-size:100% 96px}
+  .topic-profile img {width:160px; margin-top:-64px}
+  .topic-profile h1 {font-size:36px}
+  .topic-profile .topic-intro {padding-top:16px}
+}
+.topic-section {margin-top:40px}
+.topic-section > h2 {margin:0 0 16px; font:600 20px/28px var(--font-display); letter-spacing:-.025em}
+.product-topic :is(.topic-intro h1,.topic-section > h2) {font-size:24px; line-height:32px; margin:0}
+.product-topic .topic-section > h2 {margin-bottom:20px}
+.product-topic .topic-section + .topic-section {margin-top:48px}
+.product-info {display:grid; gap:32px; margin-top:24px; font-size:15px; line-height:1.625}
+.product-info p {margin:0 0 16px}
+.product-info aside {padding:16px; border:1px solid var(--line); background:var(--panel); border-radius:12px; align-self:start}
+.product-info h2 {margin:0; font-size:16px}
+.product-info :is(dl,dd) {margin:0}
+.product-info dt {font-size:12px; color:var(--subtle); text-transform:uppercase; padding-top:10px}
+.product-info dd {font-size:14px; padding-bottom:10px}
+.product-info dd + dt {border-top:1px solid var(--line)}
+.product-tiles {display:grid; gap:20px; grid-template-columns:minmax(0,1fr)}
+.product-tiles article {padding:0; border-radius:16px; display:flex; flex-direction:column}
+.product-tiles article:hover {box-shadow:0 8px 18px #0002}
+.product-tiles .catalog-gallery {aspect-ratio:1.6; background:var(--panel)}
+.product-tiles .catalog-mark {font-size:48px; color:var(--link)}
+.product-tiles .catalog-gallery b {background:#0009; color:white; border-radius:99px; text-transform:none; font-size:11px}
+.product-caption {display:flex; flex-direction:column; gap:6px; flex:1; padding:16px; color:var(--ink)}
+.product-caption:hover {text-decoration:none}
+.product-caption:focus-visible {outline-offset:-4px}
+.product-caption time {font-size:12px; line-height:16px; color:var(--subtle)}
+.product-caption strong {font-size:17px; font-weight:600; line-height:1.375}
+.product-caption span {font-size:14px; line-height:20px; color:var(--muted)}
+.product-caption :is(strong,span) {display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden}
+@media(min-width:40rem) {.product-tiles {grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(min-width:64rem) {
+  .product-tiles {grid-template-columns:repeat(3,minmax(0,1fr))}
+  .product-info:has(> div + aside) {grid-template-columns:minmax(0,1fr) 26rem}
+}
+@media(max-width:600px) {.product-tiles .catalog-gallery {aspect-ratio:1.75}}
+.forecast-desk .catalog-wordmark a.desk-back:last-child:not(:first-child) {
+  margin-inline-start:0; color:inherit; font-size:14px; font-weight:400; letter-spacing:normal;
+}
+.forecast-desk .desk-detail p {max-width:395px}
+.forecast-desk .desk-detail + .desk-grid {margin-top:32px}
+.forecast-desk .desk-detail + .desk-grid .desk-card {padding:12px}
+.forecast-desk .desk-detail + .desk-grid .desk-card small {font-size:12px; letter-spacing:.6px; padding-inline-end:28px}
+.forecast-desk .desk-detail + .desk-grid .desk-card h3 {font-size:14px; margin:2px 20px 12px 0}
+
+/* People use the public disclosures and compiled wiki for the current profile. */
+.person-topic .topic-profile {flex-wrap:wrap; border-radius:12px; box-shadow:0 25px 44px -12px #0002}
+.person-topic .topic-profile > div:first-child small {display:block; max-width:160px; margin-top:6px; color:var(--subtle); font-size:10px}
+.person-topic .topic-intro {flex:1}
+.topic-profile dl,.person-numbers {flex-basis:100%; margin:0; display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr))}
+.topic-profile dl > div,.person-numbers > div {border-top:1px solid var(--line); padding:14px 8px}
+.person-topic dt {font-size:11px; font-weight:500; color:var(--subtle); text-transform:uppercase; letter-spacing:.4px}
+.person-topic dd {margin:2px 0 0; font-size:14px; line-height:1.6}
+.person-topic .person-jump {margin:16px 0 0; gap:8px}
+.person-jump a,.person-watch button {
+  border-radius:99px; padding:4px 12px; font-size:12px; line-height:16px; color:var(--muted);
+  background:var(--field); box-shadow:inset 0 0 0 1px var(--line); font-weight:500;
+}
+.person-jump a:hover,.person-watch button:enabled:hover {color:var(--ink); background:var(--raised); text-decoration:none}
+.person-section {margin-top:48px; scroll-margin-top:80px; min-width:0; font-size:14px; line-height:1.6}
+.person-section > h2 {margin:0 0 16px; font:600 24px/32px var(--font-display); letter-spacing:-.025em}
+.person-section > p {margin:8px 0 16px; color:var(--muted)}
+.person-section > details,.person-records,.phase-chart {padding:16px; border-radius:16px; border:1px solid var(--line); background:var(--panel)}
+.person-section > details + details {margin-top:10px}
+.person-section details details {border-top:1px solid var(--line); padding:10px 0}
+.person-section summary {color:var(--ink); font-weight:600; line-height:24px}
+.person-section summary:hover {color:var(--link)}
+.person-section summary:active {opacity:.75}
+.person-section :is(summary,button,a,[tabindex]):focus-visible {outline:2px solid var(--link); outline-offset:2px}
+.phase-chart {display:grid; grid-template-columns:minmax(0,1fr); align-items:center; gap:20px}
+.person-section details .phase-chart {padding:0; border:none}
+.phase-chart svg {width:100%; justify-self:center; border-radius:16px; background:radial-gradient(ellipse closest-side,#1d3163,#0a1025)}
+.phase-chart path {stroke-dasharray:4 3}
+.phase-chart .phase-index {stroke:#aab1be; fill:#0a1025}
+.phase-chart .phase-label {font-size:11px}
+.person-topic #phases > :is(h2,p) {border-inline-start:4px solid var(--accent); margin:0; padding-inline-start:16px}
+.person-topic #phases > h2 small {font:500 12px/20px var(--font-sans); background:var(--raised); border-radius:99px; padding:2px 10px; margin-inline-start:10px; vertical-align:middle; letter-spacing:normal}
+.person-topic #phases > p {max-width:788px; padding-top:4px; font-size:12px; line-height:19.5px; color:var(--subtle); margin-bottom:20px}
+.person-topic #phases summary {display:flex; align-items:center; gap:6px; width:fit-content; border-radius:99px; padding:4px 12px; background:var(--field)}
+.person-topic #phases summary::before {content:""; border:1px solid currentColor; width:9px; height:9px; border-radius:50%}
+.person-topic #phases details[open] summary {background:var(--accent); color:white; margin-bottom:16px}
+.person-topic #phases summary:hover {filter:brightness(1.15)}
+.person-topic #phases p:empty {display:none}
+.phase-chart :is(path,polygon) {fill:none; stroke:#627294; stroke-width:.75}
+.phase-chart circle {fill:var(--link)}
+.phase-chart .phase-fill {stroke:var(--link); fill:color-mix(in srgb,var(--link) 16%,transparent); stroke-width:2}
+.phase-chart text {fill:#b7c4d6; dominant-baseline:central; font:8px var(--font-sans)}
+.phase-chart text:not(.phase-label) {text-anchor:middle}
+.phase-chart ol {margin:0; padding-inline-start:20px}
+.phase-chart li {padding:8px 0; border-bottom:1px solid var(--line)}
+.phase-chart li:last-child {border-bottom:0}
+.phase-chart li span {margin-inline-end:8px}
+.phase-chart small,.person-records small,.person-years small {display:block; color:var(--muted); font-size:12px}
+.phase-chart span + small {display:inline}
+@media(min-width:48rem) {.phase-chart {grid-template-columns:minmax(0,3fr) minmax(0,1fr)}}
+.person-years {display:flex; gap:16px; padding:2px 2px 14px; overflow-x:auto; overscroll-behavior-x:contain; scroll-snap-type:x proximity}
+.person-years article {flex:0 0 min(300px,100%); scroll-snap-align:start}
+.person-years h3 {font-size:12px; color:var(--subtle); margin:0}
+.person-years strong {font-size:24px; font-weight:600; line-height:1.25; font-variant-numeric:tabular-nums}
+.person-records {margin:12px 0 0; display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr)); list-style:none; gap:12px 24px}
+.person-records li {border-top:1px solid var(--line); padding:10px 0 6px; min-width:0}
+.person-records li > :is(strong,span) {display:block; font-weight:400; margin-top:4px; font-variant-numeric:tabular-nums}
+.person-records li p {margin:6px 0}
+.person-section details .person-records {background:transparent; border:0; padding:0}
+.person-watch,.person-watch form {display:flex; align-items:center; gap:6px 16px; flex-wrap:wrap}
+.person-watch button {font-size:14px; line-height:20px; padding:8px 16px}
+.person-watch button:disabled {opacity:.6}
+.person-watch [role=status]:empty {display:none}
+.person-topic #pins .topic-section {margin-top:20px}

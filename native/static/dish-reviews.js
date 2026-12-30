@@ -141,19 +141,22 @@
     const average=Number(summary.average).toFixed(1);
     score.textContent=count?t(count===1?'{average} from {count} review':'{average} from {count} reviews')
       .replace('{average}',average).replace('{count}',count):t('No reviews yet. Be the first to rate it.');
+    if(count)window.cpReviewScore?.(score,Number(average));
     for(const dish of dishes)if(dish.dataset.rateDish===current.dataset.rateDish){
       rate(dish,summary);
     }
     editorFor(url,reviews.find(review=>review.mine));
     for(const review of reviews){
       const article=element('article',null,list);
-      element('strong',review.mine?t('Your review'):review.userName,article);
-      const stars=element('span','★'.repeat(Math.min(5,Number(review.stars)||0)),article);
+      const byline=element('div',null,article);
+      byline.className='review-byline';
+      element('strong',review.mine?t('Your review'):review.userName,byline);
+      const stars=element('span','★'.repeat(Math.min(5,Number(review.stars)||0)),byline);
       stars.className='review-stars';
       stars.setAttribute('aria-label',review.stars+'/5');
       const date=new Date(review.utcUpdatedDateTime);
       if(Number.isFinite(date.getTime())){
-        element('time',date.toLocaleDateString(document.documentElement.lang||'en'),article).dateTime=date.toISOString();
+        element('time',date.toLocaleDateString(document.documentElement.lang||'en'),byline).dateTime=date.toISOString();
       }
       if(review.comment)element('p',review.comment,article);
       if(review.photos?.length){

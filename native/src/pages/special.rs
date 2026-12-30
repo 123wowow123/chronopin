@@ -3,6 +3,7 @@ use crate::db_error;
 use std::sync::LazyLock;
 
 mod elections;
+pub(super) mod plans;
 mod trades;
 mod weekly;
 
@@ -17,86 +18,113 @@ pub(super) fn routes() -> Router<App> {
         .route("/trades/outlook", get(trades::page))
         .route("/assets/weekly-outlook.js", get(weekly::script))
         .route("/advertise", get(advertise))
-        .route("/premium", get(plans))
-        .route("/heavy-use", get(plans))
+        .route("/assets/plans.js", get(plans::script))
+        .route("/premium", get(plans::page))
+        .route("/heavy-use", get(plans::page))
+}
+
+// Same illustrative 5,000-view package as the campaign editor. The sample
+// never calls the ad inventory or records impressions and clicks.
+fn sample_report() -> String {
+    let mut bars = String::new();
+    let mut views = 0;
+    let mut clicks = 0;
+    let mut people = 0;
+    for (i, (share, wobble)) in [
+        (3, 0),
+        (5, 1),
+        (6, 0),
+        (8, 2),
+        (9, 1),
+        (6, 0),
+        (5, 1),
+        (8, 2),
+        (10, 3),
+        (11, 2),
+        (9, 1),
+        (7, 0),
+        (7, 1),
+        (6, 1),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let v = share * 18;
+        let c = (v * 35 + 500) / 1000 + wobble - 1;
+        let u = (v * 78 + 50) / 100;
+        views += v;
+        clicks += c;
+        people += u;
+        let label = format!("Day {} · {v} views · {u} people · {c} clicks", i + 1);
+        let _ = write!(
+            bars,
+            r#"<button type="button" aria-label="{label}"><svg aria-hidden="true" viewBox="0 0 20 200" preserveAspectRatio="none"><rect width="20" height="{v}" y="{}" rx="3"/></svg></button>"#,
+            200 - v
+        );
+    }
+    let ctr = clicks as f64 * 100.0 / views as f64;
+    let mut out = format!(
+        r#"<div class="ad-example">
+        <section><h2>A sample ad</h2><p>Here’s how a reader sees the headline, description and picture.</p>
+        <article><img src="/ads/example-bagels.png" alt="" width="72" height="72" loading="lazy"><small>Sponsored · example.com</small><h3>Sample Bagel Shop</h3>Fresh bagels baked every morning, a block from the park.</article></section>
+        <section><h2>A sample live report</h2><p>Example figures for a $10 package of 5,000 views after two weeks.</p>
+        <article><b>{views} views · {} people · {clicks} clicks · {ctr:.2}% CTR</b>
+        <div class="ad-days" role="group" aria-label="Example daily views">{bars}</div>
+        <p role="status">Choose a day to see views, people and clicks.</p><h3>Clicks by city</h3><dl>"#,
+        (people * 8 + 5) / 10
+    );
+    let mut left = clicks;
+    for (city, share) in [
+        ("Los Angeles", 34),
+        ("New York", 27),
+        ("Chicago", 20),
+        ("London", 0),
+    ] {
+        let count = if share == 0 {
+            left
+        } else {
+            (clicks * share + 50) / 100
+        };
+        left -= count;
+        let _ = write!(out, "<dt>{city}</dt><dd>{count}</dd>");
+    }
+    out.push_str(
+        r#"</dl></article></section></div><script defer src="/assets/plans.js"></script>"#,
+    );
+    out
 }
 
 async fn advertise() -> Html<String> {
     doc(
         "Advertise on Chronopin",
         "",
-        r#"<section class="prose"><h1>Advertise on Chronopin</h1><p>Reach readers on the timeline, on pin pages and in guides. Each ad has a headline, a short description, a link and an optional picture.</p>
-        <h2>Campaigns</h2><ul><li>1,000 views for $5</li><li>5,000 views for $10</li><li>15,000 views for $20 a month</li></ul>
-        <p>Custom campaigns start at 10,000 views and cost $1.75 per thousand views.</p>
-        <nav><a href="/profile/ads">My ads</a><a href="/contact">Contact Chronopin</a></nav></section>"#,
+        &format!(
+            r##"<section class="plan-page advertise">
+        <div class="plan-intro"><strong>Advertise on Chronopin</strong>
+        <h1>Put your business in front of people who follow what's next</h1>
+        <p>Your ad sits beside the pins people already care about. Buy a fixed number of views or subscribe monthly, and see exactly how it does.</p>
+        <div class="entry-actions"><a class="plan-login" href="/profile/ads">Create an ad</a><a class="plan-login" href="#pricing">See pricing</a></div></div>
+        <h2>Where it shows</h2><p>The same ad appears in every place readers look.</p>
+        <div class="plan-perks">
+        <article><h3>The timeline</h3><p>Between the days people scroll to see what is coming and what just happened.</p></article>
+        <article><h3>Pin pages</h3><p>Beside the event, release or launch a reader is already looking at.</p></article>
+        <article><h3>Guides and lists</h3><p>In restaurant, product and car guides, and the side panel and menu.</p></article></div>
+        {}
+        <h2 id="pricing">Pricing</h2><p>Choose a package to start a draft. You can review your ad before paying.</p>
+        <div class="plan-perks">
+        <a href="/profile/ads?plan=1000"><h3>1,000 views</h3><b>$5</b> once</a>
+        <a href="/profile/ads?plan=5000"><h3>5,000 views</h3><b>$10</b> once</a>
+        <a href="/profile/ads?plan=monthly"><h3>15,000 views</h3><b>$20</b> per month</a>
+        <a href="/profile/ads?plan=custom"><h3>Custom campaign</h3><b>$1.75</b> per thousand views<p>From 10,000 to 1,000,000 views.</p></a></div>
+        <h2>How it works</h2><ol>
+        <li>Write a headline and a short description, then add your link and an optional picture.</li>
+        <li>Choose how many views to buy. Only the monthly plan renews.</li>
+        <li>Pay and submit the ad for review.</li>
+        <li>Track daily views, unique visitors and clicks in <a href="/profile/ads">My ads</a>.</li></ol>
+        <a href="/contact">Contact Chronopin</a></section>"##,
+            sample_report()
+        ),
     )
-}
-
-async fn plans(
-    State(app): State<App>,
-    headers: HeaderMap,
-    OriginalUri(uri): OriginalUri,
-) -> Result<Html<String>> {
-    let premium = uri.path() == "/premium";
-    let (title, copy) = if premium {
-        (
-            "Premium",
-            r#"<p>Follow disclosed trades, estimated portfolio changes and investor alerts for $20 a month.</p><nav><a href="/trades">Explore disclosed trades</a><a href="/predictions">Prediction history</a></nav>"#,
-        )
-    } else {
-        (
-            "Heavy user plan",
-            r#"<p>Read the timeline and guides without ads. Choose one month for $5 or a recurring subscription for $4 a month.</p>
-          <h2>Reading limits</h2><p>When requests arrive unusually quickly, Chronopin may briefly pause access. Wait a moment and try again. This plan is for individual readers and still has limits on automated access.</p><a href="/">Return to the timeline</a>"#,
-        )
-    };
-    let mut out = format!(r#"<section class="prose"><h1>{title}</h1>{copy}"#);
-    let viewer = crate::auth::viewer(&app, &headers).await?;
-    if viewer > 0 {
-        let db = app.db().await?;
-        let sql = if premium {
-            r#"SELECT status::text,"currentPeriodEnd"::date::text,"cancelAtPeriodEnd" FROM "PremiumSubscription" WHERE "userId"=$1"#
-        } else {
-            r#"SELECT status::text,"currentPeriodEnd"::date::text,"cancelAtPeriodEnd" FROM "HeavyUserPlan" WHERE "userId"=$1"#
-        };
-        if let Some(row) = db.query_opt(sql, &[&viewer]).await.map_err(db_error)? {
-            let status = esc(row.get::<_, Option<&str>>(0).unwrap_or("unknown"));
-            let _ = write!(out, "<h2>Your subscription</h2><p>Status · {status}</p>");
-            if let Some(end) = row.get::<_, Option<&str>>(1) {
-                let label = if row.get::<_, Option<bool>>(2) == Some(true) {
-                    "Ends"
-                } else {
-                    "Current period ends"
-                };
-                let _ = write!(out, "<p>{label} {}</p>", esc(end));
-            }
-        } else {
-            out.push_str("<p>No subscription found.</p>");
-        }
-        if premium {
-            let rows=db.query(r#"SELECT "traderName",count(*) FROM "TraderPosition" GROUP BY 1 ORDER BY 2 DESC,1 LIMIT 100"#,&[]).await.map_err(db_error)?;
-            if !rows.is_empty() {
-                out.push_str("<h2>Investors tracked</h2><ul>");
-                for row in rows {
-                    let name = row.get::<_, &str>(0);
-                    let _ = write!(
-                        out,
-                        r#"<li><a href="/search?q={}">{}</a> · {} positions</li>"#,
-                        component(&format!("person:\"{name}\"")),
-                        esc(name),
-                        row.get::<_, i64>(1)
-                    );
-                }
-                out.push_str("</ul>");
-            }
-        }
-    } else {
-        out.push_str(
-            r#"<p><a href="/login?redirect=%2Fpremium">Sign in to check your subscription</a></p>"#,
-        );
-    }
-    out.push_str(r#"<p><a href="/contact">Contact us about plans</a></p></section>"#);
-    Ok(doc(title, "", &out))
 }
 
 #[cfg(test)]

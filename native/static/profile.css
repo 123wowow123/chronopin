@@ -9,25 +9,34 @@
 .profile-page :is(.profile-intro,[role=status]):empty { display:none }
 .profile-page :is(form,div,nav,label) { min-width:0 }
 .profile-page [hidden] { display:none }
-.profile-page .profile-tabs {
+:is(.profile-page,.admin-workspace) .profile-tabs {
   flex-wrap:nowrap; gap:4px; margin:0 0 24px; border-bottom:1px solid var(--line);
 }
-.profile-tabs > div {
-  display:flex; flex:1; overflow-x:auto; overscroll-behavior-inline:contain; scrollbar-width:none; margin-bottom:-1px;
+.tab-strip { position:relative; display:flex; min-width:0; margin-bottom:-1px }
+.tab-scroll {
+  display:flex; min-width:0; gap:6px; overflow-x:auto; overscroll-behavior-inline:contain; scrollbar-width:none;
 }
-.profile-tabs > div::-webkit-scrollbar { display:none }
+.tab-scroll::-webkit-scrollbar { display:none }
+.tab-scroll > span { flex:none; width:1px; margin-block:12px; background:var(--line) }
 .profile-tabs a {
   flex:none; padding:12px 8px; white-space:nowrap; color:var(--subtle); border-bottom:2px solid transparent;
-  font-weight:600; font-size:20px; letter-spacing:-.025em; line-height:28px;
+  font:600 20px/28px var(--font-sans); letter-spacing:-.025em;
 }
-.profile-tabs a[aria-current] { color:var(--ink); border-color:var(--accent) }
+.profile-tabs .tab-scroll a[aria-current] { color:var(--ink); border-color:var(--accent); text-decoration:none }
 .profile-tabs a:hover { text-decoration:none; color:var(--ink) }
 .profile-tabs a:focus-visible { outline-offset:-3px }
-.profile-tabs [data-open-menu] {
-  display:flex; flex:none; margin-inline-start:-6px; padding:6px; border-radius:50%; color:var(--muted);
+.profile-tabs [data-tab-step]:not([hidden]) {
+  position:absolute; inset-block:0 2px; display:flex; align-items:center; pointer-events:none;
 }
-.profile-tabs [data-open-menu]:hover { background:var(--raised); color:var(--ink) }
-[dir=rtl] .profile-tabs svg { transform:scaleX(-1) }
+.profile-tabs [data-tab-step="-1"] { left:0; padding-right:24px; background:linear-gradient(to right,var(--page) 60%,transparent) }
+.profile-tabs [data-tab-step="1"] { right:0; padding-left:24px; background:linear-gradient(to left,var(--page) 60%,transparent) }
+nav.profile-tabs button, nav.profile-tabs [data-tab-step] button {
+  display:flex; flex:none; padding:6px; background:none; border-radius:50%; color:var(--muted); pointer-events:auto;
+}
+nav.profile-tabs button:hover { background:var(--raised); color:var(--ink) }
+nav.profile-tabs button:active { scale:.9 }
+.profile-tabs [data-open-menu] { margin-inline-start:-6px }
+[dir=rtl] .profile-tabs [data-open-menu] svg { transform:scaleX(-1) }
 .profile-links { margin:-4px 0 24px; gap:12px 20px }
 .profile-links [aria-current] { color:var(--ink); font-weight:600 }
 .profile-grid,.profile-stack,.profile-pair,.profile-password {
@@ -48,10 +57,10 @@
 .profile-page :is(input:not([type=checkbox],[type=file]),select,textarea):focus { outline:2px solid var(--link); outline-offset:-2px }
 .profile-page input[type=checkbox] { width:16px; height:16px; margin:0 6px 0 0; accent-color:var(--accent); vertical-align:middle }
 .profile-page small { font-size:14px; color:var(--subtle); margin-top:-10px }
-.profile-page button:not([data-open-menu],[data-relation]) {
+.profile-page button:not([data-open-menu],[data-relation],[data-tab-step] button) {
   justify-self:start; border-radius:8px; background:var(--accent); color:white; padding:8px 16px; font-weight:600;
 }
-.profile-page button:not([data-open-menu],[data-relation]):enabled:hover { background:var(--color-accent-hover); text-decoration:none }
+.profile-page button:not([data-open-menu],[data-relation],[data-tab-step] button):enabled:hover { background:var(--color-accent-hover); text-decoration:none }
 .profile-page button:disabled { opacity:.55; cursor:wait }
 .profile-page [role=status]:not(:empty) { color:var(--muted) }
 .profile-picture { display:grid; grid-template-columns:80px minmax(0,1fr); align-items:center; gap:16px }
@@ -88,11 +97,12 @@
 @media (min-width:40rem) {
   .profile-page { padding-block:40px }
   .profile-tabs a { padding-inline:16px }
+  .tab-scroll { gap:12px }
   .profile-pair { grid-template-columns:repeat(2,minmax(0,1fr)) }
 }
 @media (min-width:64rem) {
   .profile-page { max-width:64rem }
-  .profile-tabs [data-open-menu] { display:none }
+  nav.profile-tabs [data-open-menu] { display:none }
   .profile-grid { grid-template-columns:repeat(2,minmax(0,1fr)) }
   .profile-password { grid-template-columns:repeat(3,minmax(0,1fr)) }
 }

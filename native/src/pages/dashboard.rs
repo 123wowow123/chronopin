@@ -3,6 +3,8 @@
 use super::*;
 use crate::db_error;
 use tokio_postgres::IsolationLevel;
+mod inventory;
+mod traffic;
 
 struct Report {
     path: &'static str,
@@ -43,29 +45,29 @@ const REPORTS: &[Report] = &[
         path: "views",
         title: "Pin views",
         source: r#"SELECT v."pinId" AS pin,p.title,count(*) AS views,count(DISTINCT v.viewer) AS viewers,max(v.day) AS latest
-        FROM "PinView" v JOIN "Pin" p ON p.id=v."pinId" WHERE v.day>=current_date-($1-1) GROUP BY v."pinId",p.title"#,
+        FROM "PinView" v JOIN "Pin" p ON p.id=v."pinId" WHERE ($1::integer=0 OR v.day>=current_date-($1-1)) GROUP BY v."pinId",p.title"#,
         order: "views DESC,pin DESC",
     },
     Report {
         path: "bots",
         title: "Crawler visits",
         source: r#"SELECT day,bot,kind,sum(hits) AS hits,count(DISTINCT path) AS paths,max("utcLastDateTime") AS latest
-        FROM "BotVisit" WHERE day>=current_date-($1-1) GROUP BY day,bot,kind"#,
+        FROM "BotVisit" WHERE ($1::integer=0 OR day>=current_date-($1-1)) GROUP BY day,bot,kind"#,
         order: "day DESC,hits DESC,bot,kind",
     },
     Report {
         path: "landing",
         title: "Landing pages",
         source: r#"SELECT v.path,v.hits,v.sources,coalesce(c.clicks,0) AS clicks,v.latest FROM
-        (SELECT path,sum(hits) AS hits,count(DISTINCT source) AS sources,max(day) AS latest FROM "LandingVisit" WHERE day>=current_date-($1-1) GROUP BY path) v
-        LEFT JOIN (SELECT "fromPath",sum(hits) clicks FROM "LandingClick" WHERE day>=current_date-($1-1) GROUP BY 1) c ON c."fromPath"=v.path"#,
+        (SELECT path,sum(hits) AS hits,count(DISTINCT source) AS sources,max(day) AS latest FROM "LandingVisit" WHERE ($1::integer=0 OR day>=current_date-($1-1)) GROUP BY path) v
+        LEFT JOIN (SELECT "fromPath",sum(hits) clicks FROM "LandingClick" WHERE ($1::integer=0 OR day>=current_date-($1-1)) GROUP BY 1) c ON c."fromPath"=v.path"#,
         order: "hits DESC,path",
     },
     Report {
         path: "clicks",
         title: "Shop clicks",
         source: r#"SELECT s.store,s."pinId" AS pin,p.title,count(*) AS clicks,max(s."utcCreatedDateTime") AS latest
-        FROM "ShopClick" s LEFT JOIN "Pin" p ON p.id=s."pinId" WHERE s."utcCreatedDateTime">=current_date-($1-1) GROUP BY 1,2,3"#,
+        FROM "ShopClick" s LEFT JOIN "Pin" p ON p.id=s."pinId" WHERE ($1::integer=0 OR s."utcCreatedDateTime">=current_date-($1-1)) GROUP BY 1,2,3"#,
         order: "clicks DESC,store,pin",
     },
     Report {
@@ -73,7 +75,7 @@ const REPORTS: &[Report] = &[
         title: "Ad placements",
         source: r#"SELECT a.id,a.program,a.kind,a.store,a.active,a.weight,a."rewardUsd" AS reward_usd,
         coalesce(c.clicks,0) AS clicks FROM "Ad" a LEFT JOIN
-        (SELECT program,count(*) AS clicks FROM "AdClick" WHERE "utcCreatedDateTime">=current_date-($1-1) GROUP BY program) c ON c.program=a.program"#,
+        (SELECT program,count(*) AS clicks FROM "AdClick" WHERE ($1::integer=0 OR "utcCreatedDateTime">=current_date-($1-1)) GROUP BY program) c ON c.program=a.program"#,
         order: "active DESC,id DESC",
     },
     Report {
@@ -95,8 +97,13 @@ const REPORTS: &[Report] = &[
     Report {
         path: "listings",
         title: "Marketplace listings",
-        source: r#"SELECT l.id,l.title,l."pinId" AS pin,u."userName" AS seller,l.kind,l.status,l.price,l.currency,l."utcUpdatedDateTime" AS updated
-        FROM "Listing" l JOIN "User" u ON u.id=l."userId" WHERE l."utcDeletedDateTime" IS NULL"#,
+        source: r#"SELECT * FROM (
+            SELECT l.id,l.title,l."pinId" AS pin,u."userName" AS seller,l.kind,
+                CASE WHEN l."utcDeletedDateTime" IS NOT NULL THEN 'removed'
+                WHEN l.status='sold' THEN 'closed' WHEN l.status='pending' THEN 'pending' ELSE 'open' END AS status,
+                l.price,l.currency,l."utcUpdatedDateTime" AS updated
+            FROM "Listing" l JOIN "User" u ON u.id=l."userId") listings
+            WHERE ($4::text='all' OR status=$4) AND ($5::text='all' OR kind=$5)"#,
         order: "updated DESC,id DESC",
     },
     Report {
@@ -156,7 +163,7 @@ pub(super) fn routes() -> Router<App> {
     let mut r = Router::new()
         .route(
             "/admin",
-            get(|| async { Redirect::temporary("/admin/users") }),
+            get(|| async { Redirect::temporary("/admin/views") }),
         )
         .route(
             "/admin/lint",
@@ -182,7 +189,7 @@ pub(super) fn routes() -> Router<App> {
 fn sql(report: &Report) -> String {
     format!(
         r#"SELECT row_to_json(item.*),count(*) OVER() FROM ({}) item
-        WHERE $1::integer>0 AND ($2::text='' OR strpos(lower(row_to_json(item.*)::text),lower($2))>0)
+        WHERE $1::integer>=0 AND ($2::text='' OR strpos(lower(row_to_json(item.*)::text),lower($2))>0)
         ORDER BY {} LIMIT 50 OFFSET $3"#,
         report.source, report.order
     )
@@ -287,6 +294,62 @@ pub(super) fn pager(p: &Params, path: &str, offset: i64, size: i64, total: i64) 
     out
 }
 
+pub(super) fn navigation(path: &str) -> String {
+    let group = if path == "restaurants" {
+        "settings"
+    } else {
+        path.split('/').next().unwrap_or(path)
+    };
+    let mut links = String::new();
+    for (route, label) in [
+        ("views", "Views"),
+        ("clicks", "Clicks"),
+        ("ads", "Ads"),
+        ("sponsored", "Sponsored"),
+        ("bots", "Bots"),
+        ("landing", "Landing"),
+        ("search", "Search"),
+        ("users", "Users"),
+        ("digest", "Digest"),
+        ("pins", "Pins"),
+        ("comments", "Comments"),
+        ("listings", "Listings"),
+        ("jobs", "Jobs"),
+        ("settings", "Settings"),
+    ] {
+        if matches!(route, "jobs" | "settings") {
+            links.push_str(r#"<span aria-hidden="true"></span>"#);
+        }
+        let current = if route == group {
+            r#" aria-current="page""#
+        } else {
+            ""
+        };
+        let _ = write!(links, r#"<a href="/admin/{route}"{current}>{label}</a>"#);
+    }
+    let mut out = account::tab_row("Administration", &links);
+    let children: &[(&str, &str)] = match group {
+        "jobs" => &[("jobs", "Daily jobs"), ("jobs/lint", "Lint")],
+        "settings" => &[
+            ("settings", "Settings"),
+            ("settings/translations", "Translations"),
+            ("restaurants", "Restaurants"),
+        ],
+        _ => return out,
+    };
+    let _ = write!(out, r#"<nav class="admin-children" aria-label="{group}">"#);
+    for &(route, label) in children {
+        let current = if route == path {
+            r#" aria-current="page""#
+        } else {
+            ""
+        };
+        let _ = write!(out, r#"<a href="/admin/{route}"{current}>{label}</a>"#);
+    }
+    out.push_str("</nav>");
+    out
+}
+
 async fn page(
     State(app): State<App>,
     headers: HeaderMap,
@@ -321,25 +384,58 @@ async fn page(
         return Err(StatusCode::FORBIDDEN);
     }
     let param = |key: &str| q.get(key).map(String::as_str).unwrap_or("").trim();
-    let days = param("days").parse::<i32>().unwrap_or(30).clamp(1, 365);
+    let days = match param("days") {
+        "all" => 0,
+        value => value.parse::<i32>().unwrap_or(30).clamp(1, 365),
+    };
+    let period = if days == 0 {
+        "all".to_owned()
+    } else {
+        days.to_string()
+    };
+    let mut out = String::from(r#"<section class="workspace admin-workspace">"#);
+    out.push_str(&navigation(report.path));
+    let _ = write!(out, r#"<h1 class="sr">{}</h1>"#, report.title);
+    // Only run the more expensive paginated search on explicit requests.
+    let records = param("records") == "1" || q.contains_key("q") || q.contains_key("offset");
+    if !records && let Some(charts) = traffic::report(&tx, report.path, days).await? {
+        tx.commit().await.map_err(db_error)?;
+        out.push_str(&charts);
+        let _ = write!(
+            out,
+            r#"<a href="?days={period}&amp;records=1">Browse and filter records</a></section>"#
+        );
+        return Ok((
+            [(header::CACHE_CONTROL, "private, no-store")],
+            doc(report.title, "", &out),
+        )
+            .into_response());
+    }
     let offset = param("offset")
         .parse::<i64>()
         .unwrap_or(0)
         .clamp(0, 1000000);
     let (filter, rule, severity) = (param("q"), param("check"), param("severity"));
+    let listing_status = match param("status") {
+        value @ ("all" | "pending" | "closed" | "removed" | "open") => value,
+        _ if !filter.is_empty() => "all",
+        _ => "open",
+    };
+    let listing_kind = match param("kind") {
+        value @ ("item" | "vehicle" | "home" | "job") => value,
+        _ => "all",
+    };
     let mut args: Vec<&(dyn tokio_postgres::types::ToSql + Sync)> = vec![&days, &filter, &offset];
     if report.path == "jobs/lint" {
         args.push(&rule);
         args.push(&severity);
+    } else if report.path == "listings" {
+        args.push(&listing_status);
+        args.push(&listing_kind);
     }
     let rows = tx.query(&sql(report), &args).await.map_err(db_error)?;
-    // The preview must not depend on the 50 pins on the current report page.
-    let mut distribution = Vec::new();
-    if report.path == "pins" {
-        let scores=tx.query(r#"SELECT c.score::int,count(*) FROM "Pin" p LEFT JOIN "PinConfidence" c ON c."pinId"=p.id WHERE p."utcDeletedDateTime" IS NULL GROUP BY c.score"#,&[]).await.map_err(db_error)?;
-        for row in scores {
-            distribution.push((row.get::<_, Option<i32>>(0), row.get::<_, i64>(1)));
-        }
+    if matches!(report.path, "pins" | "listings") {
+        out.push_str(&inventory::report(&tx, report.path == "pins", days).await?);
     }
     tx.commit().await.map_err(db_error)?;
     let total = rows.first().map(|r| r.get::<_, i64>(1)).unwrap_or(0);
@@ -347,31 +443,8 @@ async fn page(
         .into_iter()
         .map(|r| r.get::<_, Value>(0))
         .collect::<Vec<_>>();
-    let mut out = String::from(r#"<section class="workspace"><nav aria-label="Administration">"#);
-    for r in REPORTS {
-        let current = if r.path == report.path {
-            r#" aria-current="page""#
-        } else {
-            ""
-        };
-        let _ = write!(
-            out,
-            r#"<a href="/admin/{}"{current}>{}</a>"#,
-            r.path, r.title
-        );
-    }
-    out.push_str(r#"<a href="/admin/restaurants">Restaurants</a>"#);
-    let _ = write!(out, "</nav><h1>{}</h1>", report.title);
-    if report.path == "pins" {
-        let distribution = esc(&json!(distribution).to_string());
-        let _ = write!(
-            out,
-            r#"<div class="setting-grid"><form data-setting="timeline-confidence" data-scores="{distribution}" method="post">
-        <fieldset disabled><legend>Timeline confidence filter</legend>
-        <p>This setting affects the home timeline and the default pins map. Search and watched lists are unchanged. Pins without a score remain eligible.</p>
-        <div></div><button disabled>Save</button></fieldset><p role="status">Loading…</p>
-        </form></div><script defer src="/assets/dashboard.js"></script>"#
-        );
+    if report.source.contains("$1") {
+        let _ = write!(out, r#"<a href="?days={period}">Back to report</a>"#);
     }
     if report.path == "sponsored" {
         out.push_str(&ads::controls(true));
@@ -391,7 +464,15 @@ async fn page(
         r#"<form class="filters"><label>Filter results<input type="search" name="q" value="{}"></label>"#,
         esc(filter)
     );
-    if report.source.contains("$1") {
+    if matches!(report.path, "pins" | "listings") {
+        let _ = write!(out, r#"<input type="hidden" name="days" value="{period}">"#);
+    }
+    if report.path == "listings" {
+        inventory::filters(&mut out, listing_status, listing_kind);
+    }
+    if report.source.contains("$1") && days == 0 {
+        out.push_str(r#"<input type="hidden" name="days" value="all">"#);
+    } else if report.source.contains("$1") {
         let _ = write!(
             out,
             r#"<label>Past days<input type="number" min="1" max="365" name="days" value="{days}"></label>"#
@@ -426,6 +507,20 @@ async fn page(
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn navigation_includes_every_report_and_marks_parent_tabs() {
+        for report in REPORTS {
+            let html = navigation(report.path);
+            assert!(html.contains(&format!(
+                r#"href="/admin/{}" aria-current="page""#,
+                report.path
+            )));
+            let group = report.path.split('/').next().unwrap();
+            assert!(html.contains(&format!(r#"href="/admin/{group}" aria-current="page""#)));
+        }
+        assert!(navigation("settings").contains(r#"href="/admin/restaurants""#));
+    }
+
     #[test]
     fn registered_reports_have_unique_routes_and_no_account_secrets() {
         let mut seen = std::collections::HashSet::new();

@@ -25,6 +25,18 @@ pub(super) async fn defaults(app: &App, id: i32, p: &mut Params) -> Result<bool>
     Ok(true)
 }
 
+pub(super) fn tab_row(label: &str, links: &str) -> String {
+    format!(
+        r#"<nav class="profile-tabs" aria-label="{label}">
+    <button type="button" data-open-menu aria-haspopup="dialog" aria-controls="site-menu" aria-expanded="false" aria-label="Menu"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7"/></svg></button>
+    <div dir="ltr" class="tab-strip">
+      <div class="tab-scroll">{links}</div>
+      <span hidden data-tab-step="-1"><button type="button" aria-label="Previous" tabindex="-1"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></button></span>
+      <span hidden data-tab-step="1"><button type="button" aria-label="Next" tabindex="-1"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button></span>
+    </div></nav>"#
+    )
+}
+
 // The tabs are the page heading. Following and saved searches are deeper
 // notification views, kept directly addressable on their existing routes.
 pub(super) fn tabs(path: &str) -> String {
@@ -32,10 +44,7 @@ pub(super) fn tabs(path: &str) -> String {
         "/profile/following" | "/profile/search-alerts" => "/profile/notifications",
         _ => path,
     };
-    let mut out = String::from(
-        r#"<nav class="profile-tabs" aria-label="My profile">
-    <button type="button" data-open-menu aria-haspopup="dialog" aria-controls="site-menu" aria-expanded="false" aria-label="Menu"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7"/></svg></button><div>"#,
-    );
+    let mut links = String::new();
     let english = locale::current().unwrap_or("en") == "en";
     for (url, label) in [
         ("/profile", if english { "Profile" } else { "My profile" }),
@@ -50,9 +59,9 @@ pub(super) fn tabs(path: &str) -> String {
         } else {
             ""
         };
-        let _ = write!(out, r#"<a href="{url}"{selected}>{label}</a>"#);
+        let _ = write!(links, r#"<a href="{url}"{selected}>{label}</a>"#);
     }
-    out.push_str("</div></nav>");
+    let mut out = tab_row("My profile", &links);
     if current == "/profile/notifications" {
         out.push_str(r#"<nav class="profile-links" aria-label="Notifications">"#);
         for (url, label) in [

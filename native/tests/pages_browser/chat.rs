@@ -73,7 +73,7 @@ fn visit(c: &mut Chrome, path: &str) -> Result<()> {
 
 // Use actual mouse and touch gestures so clipping, stacking and pointer-event
 // mistakes cannot silently pass through HTMLElement.click().
-fn press(c: &mut Chrome, selector: &str, touch: bool) -> Result<()> {
+pub(super) fn press(c: &mut Chrome, selector: &str, touch: bool) -> Result<()> {
     let point = c.eval(&format!(
         r#"(()=>{{
       const target=document.querySelector({selector:?});
@@ -101,7 +101,7 @@ fn press(c: &mut Chrome, selector: &str, touch: bool) -> Result<()> {
     }
     Ok(())
 }
-fn key(c: &mut Chrome, key: &str, code: u8, shift: bool) -> Result<()> {
+pub(super) fn key(c: &mut Chrome, key: &str, code: u8, shift: bool) -> Result<()> {
     for kind in ["keyDown", "keyUp"] {
         let mut e = json!({"type":kind,"key":key,"code":key,"windowsVirtualKeyCode":code,"modifiers":if shift{8}else{0}});
         if key == "Enter" && kind == "keyDown" {
@@ -118,7 +118,7 @@ fn check(c: &mut Chrome) -> Result<()> {
     Ok(())
 }
 
-fn screenshot(c: &mut Chrome, name: &str) -> Result<()> {
+pub(super) fn screenshot(c: &mut Chrome, name: &str) -> Result<()> {
     use base64::Engine;
     if env::var_os("CHAT_PROOF").is_some() {
         let shot = c.call(
@@ -346,6 +346,66 @@ async fn compose_and_reply() -> Result<()> {
         "mock.viewer=7;window.dispatchEvent(new PageTransitionEvent('pageshow',{persisted:true}))",
     )?;
     c.wait("visible('.chat-page a[href=\"/login\"]') && !q('.chat-thread')")?;
+    check(&mut c)
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+#[ignore = "requires Chrome"]
+async fn delivery_interrupted_after_commit() -> Result<()> {
+    let mut c = fixture(1440, false).await?;
+    visit(&mut c, "messages?with=2")?;
+    c.wait("!!q('.chat-compose textarea:enabled') && mock.reads.length===1")?;
+    // Losing a response after the server saved a message is distinct from a
+    // rejected request. Reopening the stream must retire just that retry.
+    c.eval(
+        r#"(()=>{
+        const real=window.fetch;
+        window.fetch=async(url,init={})=>{
+            const response=await real(url,init);
+            if(url==='/api/messages/2'&&init.method==='POST'&&mock.loseResponse) {
+                mock.loseResponse=false;
+                throw new TypeError('connection lost after saving');
+            }
+            if(url==='/api/messages/2/read'&&mock.holdRead){
+                mock.holdRead=false;
+                await new Promise(resolve=>mock.releaseRead=resolve);
+            }
+            return response;
+        };
+        mock.send=body=>{
+            const input=q('.chat-compose textarea');
+            input.value=body;
+            input.dispatchEvent(new Event('input'));
+            q('.chat-compose').requestSubmit();
+        };
+        // "Hi" already exists in the thread. A previous identical row
+        // must never confirm a new send.
+        mock.loseResponse=true;
+        mock.send('Hi');
+    })()"#,
+    )?;
+    c.wait("visible('.chat-retry') && mock.messages[2].length===3")?;
+    c.eval("emit('cp-live-open')")?;
+    c.wait("!q('.chat-retry') && document.querySelectorAll('.chat-list article').length===3")?;
+    assert_eq!(c.eval("mock.posts.length")?, 1);
+    // A manual retry before the live connection returns also checks the
+    // history before posting. Intentional repeated sends are still allowed.
+    c.eval("mock.loseResponse=true;mock.send('Hi')")?;
+    c.wait("visible('.chat-retry')")?;
+    press(&mut c, ".chat-retry", false)?;
+    c.wait("!q('.chat-retry') && document.querySelectorAll('.chat-list article').length===4")?;
+    assert_eq!(c.eval("mock.posts.length")?, 2);
+    c.eval("mock.failNext=true;mock.send('Hi')")?;
+    c.wait("visible('.chat-retry')")?;
+    c.eval("mock.send('Hi')")?;
+    c.wait("document.querySelectorAll('.chat-list article').length===5")?;
+    assert_eq!(c.eval("visible('.chat-retry')")?, true);
+    // The server handled the first receipt, but its response and a second
+    // incoming message crossed in transit. Read the second message too.
+    c.eval("mock.holdRead=true;mock.arrive(2,'First')")?;
+    c.wait("!!mock.releaseRead")?;
+    c.eval("mock.arrive(2,'Second');mock.releaseRead()")?;
+    c.wait("mock.reads.length===3")?;
     check(&mut c)
 }
 

@@ -1,6 +1,38 @@
 // Runs after the shared locale and theme helpers in timeline.js.
 (() => {
-  document.querySelector('.profile-tabs [aria-current="page"]')?.scrollIntoView({block:'nearest', inline:'nearest'});
+  for (const strip of document.querySelectorAll('.profile-tabs .tab-strip')) {
+    const row = strip.querySelector('.tab-scroll');
+    const before = strip.querySelector('[data-tab-step="-1"]');
+    const after = strip.querySelector('[data-tab-step="1"]');
+    const measure = () => {
+      before.hidden = row.scrollLeft <= 1;
+      after.hidden = row.scrollLeft + row.clientWidth >= row.scrollWidth - 1;
+    };
+    // Keep the selected link clear of the arrows without scrolling the document.
+    const reveal = link => {
+      if (!link) return;
+      const left = link.offsetLeft, right = left + link.offsetWidth;
+      const inset = Math.min(48, Math.max(0, (row.clientWidth - link.offsetWidth) / 2));
+      if (left < row.scrollLeft + inset) row.scrollLeft = left - inset;
+      else if (right > row.scrollLeft + row.clientWidth - inset) row.scrollLeft = right - row.clientWidth + inset;
+      measure();
+    };
+    const align = () => {
+      reveal(row.querySelector(':focus') || row.querySelector('[aria-current="page"]'));
+      measure();
+    };
+    for (const step of [before, after]) {
+      step.querySelector('button').addEventListener('click', () => row.scrollBy({
+        left: Number(step.dataset.tabStep) * row.clientWidth * .7,
+        behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth'
+      }));
+    }
+    row.addEventListener('scroll', measure, {passive:true});
+    row.addEventListener('focusin', event => reveal(event.target));
+    new ResizeObserver(align).observe(row);
+    document.fonts.ready.then(align);
+    align();
+  }
   const menu = document.getElementById('site-menu');
   const input = document.getElementById('site-search');
   if (!menu || !input) return;
@@ -99,9 +131,18 @@
   document.addEventListener('pointerdown', event => {
     for (const popover of menus) if (popover.open && !popover.contains(event.target)) popover.open = false;
   });
+  // Tabbing beyond the final link should not leave an open panel covering the
+  // next focused control. Keep the panel while focus moves to a child dialog.
+  document.addEventListener('focusin', event => {
+    if (event.target.closest('dialog')) return;
+    for (const popover of menus) if (popover.open && !popover.contains(event.target)) popover.open = false;
+  });
   document.addEventListener('click', event => {
+    // A retry or dismissal can remove the original button before this event
+    // reaches the document. Its event path still identifies the owning menu.
+    const path = event.composedPath();
     for (const popover of menus) {
-      if (popover.open && (!popover.contains(event.target) ||
+      if (popover.open && (!path.includes(popover) ||
           (event.target.closest('a[href]') && !event.defaultPrevented))) popover.open = false;
     }
   });
@@ -312,7 +353,7 @@
   }
   if (sun) {
     for (const peek of document.querySelectorAll('[data-weather-peek]:empty')) peek.append(sun.cloneNode(true));
-    if (wide.matches) setTimeout(() => refreshWeather(),500);
+    if (wide.matches || document.querySelector('.notice-overview')) setTimeout(() => refreshWeather(),500);
   }
   const signs = ['aries','taurus','gemini','cancer','leo','virgo','libra','scorpio','sagittarius','capricorn','aquarius','pisces'];
   const dates = ['Mar 21 – Apr 19','Apr 20 – May 20','May 21 – Jun 20','Jun 21 – Jul 22','Jul 23 – Aug 22',

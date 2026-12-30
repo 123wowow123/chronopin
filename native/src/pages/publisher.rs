@@ -207,10 +207,15 @@ async fn listings(
     Ok(doc("My listings", "", &out).into_response())
 }
 
-async fn ads(State(app): State<App>, headers: HeaderMap) -> Result<Response> {
+async fn ads(
+    State(app): State<App>,
+    headers: HeaderMap,
+    OriginalUri(uri): OriginalUri,
+) -> Result<Response> {
     let user = crate::auth::viewer(&app, &headers).await?;
     if user <= 0 {
-        return Ok(Redirect::temporary("/login").into_response());
+        let target = signin::link("/login", &uri.to_string());
+        return Ok(Redirect::temporary(&target).into_response());
     }
     let db = app.db().await?;
     let records=db.query(r#"SELECT row_to_json(a) FROM (SELECT id,title,status,plan,"priceCents"/100.0 AS price_usd,"impressionsBought" AS purchased,

@@ -40,20 +40,38 @@ async fn responsive_pages() -> Result<()> {
     let mut errors = vec![];
     let mut count = 0;
     let mut cases = 0;
-    for file in include_str!("../legacy-paths.txt")
+    let mut pages: Vec<_> = include_str!("../legacy-paths.txt")
         .lines()
         .filter(|f| f.ends_with("/page.tsx"))
-    {
-        let path = routes::path_for(file);
-        let role = if path.starts_with("/admin/") || path.starts_with("/update/") {
-            2
-        } else if file.contains("(account)")
-            && !matches!(path.as_str(), "/login" | "/signup" | "/verify-email")
-        {
-            1
-        } else {
-            0
-        };
+        .map(|file| {
+            let path = routes::path_for(file);
+            let role = if path.starts_with("/admin/") || path.starts_with("/update/") {
+                2
+            } else if file.contains("(account)")
+                && !matches!(path.as_str(), "/login" | "/signup" | "/verify-email")
+            {
+                1
+            } else {
+                0
+            };
+            (path, role)
+        })
+        .collect();
+    assert_eq!(pages.len(), 80, "The legacy route inventory changed");
+    // Widget and error responses have standalone documents. The two newer
+    // authenticated pages don't have a page.tsx entry in the legacy inventory.
+    pages.extend([
+        ("/admin/restaurants".into(), 2),
+        ("/profile/search-alerts".into(), 1),
+        ("/embed/pin/994001".into(), 0),
+        ("/embed/pin/994001?view=thread".into(), 0),
+        ("/pin-not-found".into(), 0),
+        ("/pin-not-found?lang=ar&page".into(), 0),
+    ]);
+    let expected = pages.len();
+    for (path, role) in pages {
+        let widget = path.starts_with("/embed/pin/");
+        let missing = path.starts_with("/pin-not-found");
         if role != previous {
             c.call("Network.clearBrowserCookies", json!({}))?;
             if role > 0 {
@@ -67,13 +85,18 @@ async fn responsive_pages() -> Result<()> {
         c.call("Page.navigate", json!({"url":url}))?;
         let layout = (|| -> Result<()> {
             c.wait("document.readyState==='complete' && !!document.body")?;
-            if c.status != Some(200) {
+            if c.status != Some(if missing { 404 } else { 200 }) {
                 return Err(format!("Page returned {:?}", c.status).into());
             }
             if role > 0 && c.eval("location.pathname.endsWith('/login')")? == true {
                 return Err("Fixture redirected to sign in".into());
             }
             let component = match path.as_str() {
+                "/admin/restaurants" => "#catalog select[name=kind]",
+                "/profile/search-alerts" => "form[data-request=alert] input[name=query]",
+                "/embed/pin/994001" => "body > a[target=_blank]",
+                "/embed/pin/994001?view=thread" => "body > time",
+                _ if missing => "main.prose a",
                 "/products" | "/music" => ".catalog .catalog-wordmark",
                 "/cars" | "/travel" => ".catalog #selections",
                 "/construction" => ".projects.builds",
@@ -96,6 +119,22 @@ async fn responsive_pages() -> Result<()> {
                 "/login" => ".auth-entry",
                 _ => "main",
             };
+            if widget {
+                assert_eq!(
+                    c.eval("!!document.querySelector('body > strong[data-countdown]')")?,
+                    !path.contains("view=thread"),
+                    "{path}"
+                );
+                assert_eq!(c.eval("!!document.querySelector('footer a[href=\"/\"]') && [...document.links].every(a=>a.relList.contains('noopener'))")?, true, "{path}");
+            }
+            if missing {
+                let rtl = path.contains("lang=ar");
+                assert_eq!(c.eval("document.documentElement.dir==='rtl'")?, rtl);
+                assert_eq!(
+                    c.eval("document.querySelector('main a').pathname")?,
+                    if rtl { "/ar/" } else { "/" }
+                );
+            }
             for width in [1440, 390] {
                 c.resize(width, 844)?;
                 if c.eval(&format!(
@@ -107,7 +146,7 @@ async fn responsive_pages() -> Result<()> {
                 let v=c.eval(r#"(async()=>{
                   await document.fonts.ready;
                   for(let i=0;i<3;i++)await new Promise(requestAnimationFrame);
-                  const bar=document.querySelector('[data-navbar]'),main=document.querySelector('main');
+                  const bar=document.querySelector('[data-navbar]'),main=document.querySelector('main')||document.body;
                   const exceeds=document.documentElement.scrollWidth>innerWidth+1;
                   const label=e=>e?.nodeName+'.'+e?.className;
                   return {w:innerWidth,bar:bar?.getBoundingClientRect().height,
@@ -117,7 +156,11 @@ async fn responsive_pages() -> Result<()> {
                 })()"#)?;
                 cases += 1;
                 if v["w"] != width
-                    || v["bar"] != 52
+                    || if widget || missing {
+                        !v["bar"].is_null()
+                    } else {
+                        v["bar"] != 52
+                    }
                     || v["main"] != true
                     || v["title"] != true
                     || v["overflow"] != false
@@ -165,10 +208,10 @@ async fn responsive_pages() -> Result<()> {
             errors.push(format!("{path}: {e}"))
         }
         count += 1;
-        println!("layout {count}/80 {path}");
+        println!("layout {count}/{expected} {path}");
     }
     println!("Checked {count} routes in {cases} viewports");
     assert!(errors.is_empty(), "{}", errors.join("\n"));
-    assert_eq!((count, cases), (80, 160));
+    assert_eq!((count, cases), (expected, expected * 2));
     Ok(())
 }

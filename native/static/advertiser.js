@@ -59,7 +59,15 @@
     fields.namedItem('title').focus();
   }
   el('ad-new').onclick=()=>edit(null);
-  if(!admin)fields.package.onchange=()=>fields.impressions.parentElement.hidden=fields.package.value!=='custom';
+  if(!admin){
+    fields.package.onchange=()=>fields.impressions.parentElement.hidden=fields.package.value!=='custom';
+    const plan=new URLSearchParams(location.search).get('plan');
+    if(['1000','5000','monthly','custom'].includes(plan)){
+      edit(null);
+      fields.package.value=plan;
+      fields.package.onchange();
+    }
+  }
   syncEditor();
   form.onsubmit=event=>{
     event.preventDefault();

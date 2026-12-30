@@ -22,7 +22,7 @@ static CATALOG: LazyLock<Option<Catalog>> = LazyLock::new(|| {
     }
     Some(all)
 });
-pub(super) async fn profiles(app: &App, slug: &str) -> Result<(String, V)> {
+pub(crate) async fn profiles(app: &App, slug: &str) -> Result<(String, V)> {
     let row=rows(app,r#"SELECT p.name,h.portfolios FROM "Person" p LEFT JOIN "PersonHoldings" h ON h."personId"=p.id WHERE p.slug=$1"#,&[&slug]).await?.pop().ok_or(MISSING)?;
     let name = row["name"].as_str().ok_or(MISSING)?;
     let data = CATALOG.as_ref().ok_or(S::SERVICE_UNAVAILABLE)?;

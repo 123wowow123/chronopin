@@ -1,6 +1,8 @@
 use super::*;
 use crate::db_error;
 
+mod person;
+
 pub(super) fn routes() -> Router<App> {
     let mut routes = Router::new()
         .route("/map", get(map_page))
@@ -671,18 +673,333 @@ pub(crate) async fn topic_name(app: &App, kind: &str, slug: &str) -> Result<Stri
         .map(|e| e.name)
         .ok_or(MISSING)
 }
+// Keep the two lists in opposite chronological order. Counts and first-date
+// summaries use the same visibility rules as the cards, even on later pages.
+pub(super) struct Dates {
+    upcoming: Vec<i32>,
+    recent: Vec<i32>,
+}
+impl Dates {
+    pub(super) async fn load(app: &App, kind: &str, key: &str, viewer: i32) -> Result<Self> {
+        let predicate = match kind {
+            "company" => r#"p."companyId"=(SELECT id FROM "Company" WHERE name=$1::text::citext)"#,
+            "tag" => {
+                r#"EXISTS(SELECT FROM "PinTagView" t WHERE t."pinId"=p.id AND t.name=$1::text::citext)"#
+            }
+            "person" => {
+                r#"EXISTS(SELECT FROM "PinPerson" l JOIN "Person" pe ON pe.id=l."personId" WHERE l."pinId"=p.id AND pe.slug=$1::text)"#
+            }
+            "product" => {
+                r#"p.id IN (WITH RECURSIVE branch AS (
+                SELECT id,"companyId" FROM "CompanyProduct" WHERE id=$1::text::int
+                UNION SELECT c.id,c."companyId" FROM "CompanyProduct" c JOIN branch b ON c."parentId"=b.id AND c."companyId"=b."companyId")
+                SELECT l."pinId" FROM "CompanyProductPin" l JOIN branch ON branch.id=l."productId")"#
+            }
+            _ => return Err(MISSING),
+        };
+        let sql = format!(
+            r#"SELECT p.id,p."utcStartDateTime">=now() AS upcoming
+            FROM "Pin" p LEFT JOIN "PinConfidence" c ON c."pinId"=p.id
+            WHERE p."utcDeletedDateTime" IS NULL AND {predicate}
+            AND (coalesce(c.score,100)>=coalesce((SELECT CASE WHEN value->>'enabled'='false' THEN 0 ELSE (value->>'threshold')::int END
+                FROM "AppSetting" WHERE key='timelineConfidence'),70)
+                OR EXISTS(SELECT FROM "PinTagView" t WHERE t."pinId"=p.id AND (t.name='Predicted' OR (p."dateConfidence"='estimated' AND t.name='Prediction Market'))))
+            AND ($2::int=0 OR (
+                NOT EXISTS(SELECT FROM "UserBlock" WHERE ("blockerId","blockedId") IN (($2,p."userId"),(p."userId",$2)))
+                AND NOT EXISTS(SELECT FROM "PinNotInterested" WHERE "userId"=$2 AND "pinId"=p.id)
+                AND NOT EXISTS(SELECT FROM "CompanyBlock" WHERE "userId"=$2 AND "companyId"=p."companyId")))
+            ORDER BY p."utcStartDateTime",p.id"#
+        );
+        let db = app.db().await?;
+        let mut upcoming = vec![];
+        let mut recent = vec![];
+        for row in db.query(&sql, &[&key, &viewer]).await.map_err(db_error)? {
+            if row.get("upcoming") {
+                upcoming.push(row.get(0))
+            } else {
+                recent.push(row.get(0))
+            }
+        }
+        recent.reverse();
+        Ok(Self { upcoming, recent })
+    }
+
+    pub(super) async fn page(
+        &self,
+        app: &App,
+        viewer: i32,
+        tz: Tz,
+        p: &Params,
+        path: &str,
+        tiles: bool,
+    ) -> Result<(Option<Value>, String)> {
+        const SIZE: usize = 24;
+        let offset = p
+            .get("offset")
+            .and_then(|s| s.parse::<usize>().ok())
+            .unwrap_or(0)
+            .min(1_000_000);
+        let first = self.upcoming.first().or(self.recent.first());
+        let sections = [("Upcoming", &self.upcoming), ("Recent", &self.recent)];
+        let mut ids = Vec::new();
+        if offset > 0 && !tiles {
+            ids.extend(first.copied());
+        }
+        for (_, list) in sections {
+            ids.extend(list.iter().skip(offset).take(SIZE).copied());
+        }
+        let pins = search::cards(app, &ids, viewer, p.get("lang").map(String::as_str)).await?;
+        let mut by_id: HashMap<_, _> = pins.into_iter().map(|pin| (id(&pin) as i32, pin)).collect();
+        let lead = first.and_then(|key| by_id.get(key)).cloned();
+        let mut out = String::new();
+        for (heading, list) in sections {
+            let mut cards = String::new();
+            for key in list.iter().skip(offset).take(SIZE) {
+                if let Some(pin) = by_id.remove(key) {
+                    if tiles {
+                        guides::product_tile(&mut cards, &pin, tz)
+                    } else {
+                        cards.push_str(&card(&pin, tz, false))
+                    }
+                }
+            }
+            if !cards.is_empty() {
+                let class = if tiles {
+                    "product-tiles"
+                } else {
+                    "results-grid"
+                };
+                let _ = write!(
+                    out,
+                    r#"<section class="topic-section"><h2>{heading}</h2><div class="{class}">{cards}</div></section>"#
+                );
+            }
+        }
+        let count = self.upcoming.len().max(self.recent.len());
+        if count > SIZE || offset > 0 {
+            out.push_str(&dashboard::pager(
+                p,
+                path,
+                offset as i64,
+                SIZE as i64,
+                count as i64,
+            ));
+        }
+        Ok((lead, out))
+    }
+
+    fn summary(&self, pin: Option<&Value>, tz: Tz) -> String {
+        let mut out = format!(
+            r#"<p class="topic-counts">Upcoming dates: {} · All pins: {}</p>"#,
+            self.upcoming.len(),
+            self.upcoming.len() + self.recent.len()
+        );
+        if let Some(pin) = pin
+            && let Some(date) = day(pin, tz)
+        {
+            let label = if self.upcoming.is_empty() {
+                "Nothing upcoming yet. Latest"
+            } else {
+                "Next"
+            };
+            let _ = write!(
+                out,
+                r#"<p class="topic-next">{label}: <a href="{}">{}</a>, <time datetime="{date}">{}</time>.</p>"#,
+                href(pin),
+                esc(field(pin, "title")),
+                date.format("%B %-d, %Y")
+            );
+        }
+        out
+    }
+}
+
+fn topic_intro(kind: &str, name: &str, profile: &Value, summary: &str, calendar: &str) -> String {
+    let (directory, label) = match kind {
+        "company" => ("companies", "Companies"),
+        "tag" => ("tags", "Tags"),
+        _ => ("people", "People"),
+    };
+    let query = component(&format!("{kind}:\"{}\"", name.replace('"', "")));
+    let name = esc(name);
+    let mut out = format!(
+        r#"<nav aria-label="Breadcrumb"><a href="/">Chronopin</a><span aria-hidden="true">/</span><a href="/{directory}">{label}</a><span aria-hidden="true">/</span><span aria-current="page">{name}</span></nav>"#
+    );
+    let photo = field(
+        profile,
+        if kind == "person" {
+            "photoUrl"
+        } else {
+            "image"
+        },
+    );
+    let image = if safe_url(photo) {
+        format!(
+            r#"<img src="{}" alt="" referrerpolicy="no-referrer">"#,
+            esc(photo)
+        )
+    } else {
+        String::new()
+    };
+    if kind == "person" {
+        let credit = field(profile, "photoCredit");
+        let portrait = if !image.is_empty() && !credit.is_empty() {
+            format!("{image}<small>{}</small>", esc(credit))
+        } else {
+            image
+        };
+        let _ = write!(
+            out,
+            r#"<header class="topic-profile"><div>{portrait}</div><div class="topic-intro"><h1>{name}</h1>"#
+        );
+        let office = profile["office"]
+            .as_str()
+            .filter(|s| !s.is_empty())
+            .unwrap_or_else(|| match field(profile, "role") {
+                "other" => "Other notable people",
+                "vice-president" => "Vice president",
+                "arts" => "Arts and letters",
+                "science" => "Science and technology",
+                "media" => "Media and public life",
+                role => role,
+            });
+        let job = [
+            office,
+            field(profile, "jurisdiction"),
+            field(profile, "party"),
+        ]
+        .into_iter()
+        .filter(|s| !s.is_empty())
+        .collect::<Vec<_>>()
+        .join(" · ");
+        if !job.is_empty() {
+            let _ = write!(out, r#"<p class="topic-job">{}</p>"#, esc(&job));
+        }
+    } else {
+        let _ = write!(
+            out,
+            r#"<header class="topic-intro"><h1>{image}{name}: upcoming dates</h1>{summary}"#
+        );
+    }
+    if let Some(text) = profile["description"].as_str().filter(|s| !s.is_empty()) {
+        let _ = write!(out, r#"<p class="topic-description">{}</p>"#, esc(text));
+    }
+    let search = if kind == "person" {
+        format!("All pins mentioning {name}")
+    } else {
+        format!("All {name} pins in search")
+    };
+    let _ = write!(
+        out,
+        r#"<div class="topic-links">{calendar}<a href="/search?q={query}">{search}</a>"#
+    );
+    for (key, label) in [("wikiUrl", "Wikipedia"), ("websiteUrl", "Website")] {
+        let url = field(profile, key);
+        if safe_url(url) {
+            let _ = write!(
+                out,
+                r#"<a href="{}" target="_blank" rel="noopener noreferrer">{label}</a>"#,
+                esc(url)
+            );
+        }
+    }
+    out.push_str("</div>");
+    if kind == "person" {
+        out.push_str("</div>");
+        person::facts(&mut out, profile);
+    }
+    out.push_str("</header>");
+    out
+}
+
 async fn topic(
     State(app): State<App>,
     headers: HeaderMap,
     OriginalUri(uri): OriginalUri,
     Path(slug): Path<String>,
-    Query(mut p): Query<Params>,
+    Query(p): Query<Params>,
 ) -> Result<Html<String>> {
     let kind = uri.path().split('/').nth(1).ok_or(MISSING)?;
-    let name = super::topic_name(&app, kind, &slug).await?;
-    p.insert("q".into(), format!("{kind}:\"{}\"", name.replace('"', "")));
     let viewer = crate::auth::viewer(&app, &headers).await?;
-    search::listing(&app, &p, zone(&headers), viewer, &name, uri.path(), "TRUE").await
+    let tz = zone(&headers);
+    if kind == "person" {
+        return person::page(&app, viewer, tz, &slug, &p, uri.path()).await;
+    }
+    let name = super::topic_name(&app, kind, &slug).await?;
+    let profile = if kind == "company" {
+        let db = app.db().await?;
+        db.query_opt(r#"SELECT row_to_json(x) FROM (SELECT "logoUrl" AS image,description,"wikiUrl","websiteUrl" FROM "Company" WHERE name=$1::text::citext AND NOT EXISTS(SELECT FROM "CompanyBlock" WHERE "userId"=$2 AND "companyId"="Company".id))x"#,&[&name,&viewer])
+            .await.map_err(db_error)?.map(|row|row.get(0)).unwrap_or_default()
+    } else {
+        Value::Null
+    };
+    let dates = Dates::load(&app, kind, &name, viewer).await?;
+    let (lead, sections) = dates.page(&app, viewer, tz, &p, uri.path(), false).await?;
+    let summary = dates.summary(lead.as_ref(), tz);
+    let mut out = String::from(r#"<div class="results topic-page">"#);
+    out.push_str(&topic_intro(
+        kind,
+        &name,
+        &profile,
+        &summary,
+        &calendar::menu(&app.origin, uri.path()),
+    ));
+    out.push_str(&sections);
+    if kind == "company" && !profile.is_null() {
+        let links = guides::product_links(&app, &name).await?;
+        if !links.is_empty() {
+            let _ = write!(
+                out,
+                r#"<nav class="topic-links" aria-label="Company and products">{links}</nav>"#
+            );
+        }
+    }
+    out.push_str("</div>");
+    let title = format!("{name}: upcoming dates");
+    Ok(doc(&title, "", &out))
+}
+
+#[test]
+fn topic_intro_preserves_dates_and_safe_links() {
+    let dates = Dates {
+        upcoming: vec![],
+        recent: vec![12],
+    };
+    let pin = json!({"id":12,"title":"Launch <A>","utcStartDateTime":"2026-01-01T02:00:00Z"});
+    let summary = dates.summary(Some(&pin), chrono_tz::America::New_York);
+    let html = topic_intro(
+        "company",
+        "A & B",
+        &json!({"image":"javascript:unsafe","websiteUrl":"https://example.org/"}),
+        &summary,
+        "Calendar",
+    );
+    assert!(
+        html.contains("A &amp; B: upcoming dates")
+            && html.contains("Upcoming dates: 0 · All pins: 1")
+    );
+    assert!(
+        html.contains("Latest:")
+            && html.contains("Launch &lt;A&gt;")
+            && html.contains("December 31, 2025")
+    );
+    assert!(
+        html.contains("company%3A%22A%20%26%20B%22")
+            && html.contains("Website")
+            && !html.contains("javascript:")
+    );
+    let person = topic_intro(
+        "person",
+        "Sample",
+        &json!({"office":"Governor","party":"Independent"}),
+        "",
+        "Calendar",
+    );
+    assert!(
+        person.contains("/people")
+            && person.contains("Governor · Independent")
+            && !person.contains("upcoming dates")
+    );
 }
 async fn history(
     State(app): State<App>,

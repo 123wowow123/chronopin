@@ -321,17 +321,57 @@ fn reviews(pin: i32, viewer: i32, rows: &Value, summary: &Value) -> String {
                 &format!("{:.1}", summary["average"].as_f64().unwrap_or_default()),
             )
     };
-    let _ = write!(html, r#"<p class="review-summary">{}</p>"#, esc(&line));
-    let mut own = &Value::Null;
-    for review in rows.as_array().into_iter().flatten() {
-        if review["mine"] == true {
-            own = review;
+    let _ = write!(
+        html,
+        r#"<p class="review-summary" data-average="{:.1}">{}</p>"#,
+        summary["average"].as_f64().unwrap_or_default(),
+        esc(&line)
+    );
+    let own = rows
+        .as_array()
+        .into_iter()
+        .flatten()
+        .find(|review| review["mine"] == true)
+        .unwrap_or(&Value::Null);
+    if viewer > 0 {
+        let _ = write!(
+            html,
+            r#"<div class="review-editor"><form method="post" action="/api/pins/{pin}/reviews" data-request="review" data-method="PUT">
+            <label>Your rating<input required name="stars" type="number" min="1" max="5" value="{}"></label>
+            <label>{}<textarea name="comment" rows="3" maxlength="1000" placeholder="{}">{}</textarea></label><label>Add photos (up to five in total)<input type="file" name="photos" multiple accept="image/*"></label>"#,
+            own["stars"]
+                .as_u64()
+                .map(|s| s.to_string())
+                .unwrap_or_default(),
+            esc(locale::label(lang, "Comment (optional)")),
+            esc(locale::label(lang, "What did you think?")),
+            esc(field(own, "comment"))
+        );
+        review_photos(&mut html, own, true);
+        let submit = if own.is_null() {
+            "Post review"
+        } else {
+            "Update review"
+        };
+        let _ = write!(
+            html,
+            r#"<button type="submit" disabled>{}</button><span role="status"></span></form>"#,
+            esc(locale::label(lang, submit))
+        );
+        if !own.is_null() {
+            let _ = write!(
+                html,
+                r#"<form method="post" action="/api/pins/{pin}/reviews" data-request="remove" data-method="DELETE"><button disabled>Remove my review</button><span role="status"></span></form>"#
+            );
         }
+        html.push_str("</div>");
+    }
+    for review in rows.as_array().into_iter().flatten() {
         let stars = review["stars"].as_u64().unwrap_or_default().min(5);
         let date = esc(field(review, "utcUpdatedDateTime"));
         let _ = write!(
             html,
-            r#"<article><strong>{}</strong> <span class="review-stars" aria-label="{stars}/5">{}</span> <time datetime="{date}">{}</time><p>{}</p>"#,
+            r#"<article><div class="review-byline"><strong>{}</strong><span class="review-stars" aria-label="{stars}/5">{}</span><time datetime="{date}">{}</time></div><p>{}</p>"#,
             esc(if review["mine"] == true {
                 locale::label(lang, "Your review")
             } else {
@@ -345,30 +385,21 @@ fn reviews(pin: i32, viewer: i32, rows: &Value, summary: &Value) -> String {
         );
         if !items(review, "photos").is_empty() {
             review_photos(&mut html, review, false);
+            if items(review, "photos")
+                .iter()
+                .any(|pic| pic["hidden"] == true)
+            {
+                let _ = write!(
+                    html,
+                    "<small>{}</small>",
+                    esc(locale::label(
+                        lang,
+                        "Hidden after flags and under review. Only you can see it."
+                    ))
+                );
+            }
         }
         html.push_str("</article>");
-    }
-    if viewer > 0 {
-        let _ = write!(
-            html,
-            r#"<details open><summary>Review this pin</summary><form method="post" action="/api/pins/{pin}/reviews" data-request="review" data-method="PUT">
-            <label>Your rating<input required name="stars" type="number" min="1" max="5" value="{}"></label>
-            <label>Your review<textarea name="comment" rows="3" maxlength="1000">{}</textarea></label><label>Add photos (up to five in total)<input type="file" name="photos" multiple accept="image/*"></label>"#,
-            own["stars"]
-                .as_u64()
-                .map(|s| s.to_string())
-                .unwrap_or_default(),
-            esc(field(own, "comment"))
-        );
-        review_photos(&mut html, own, true);
-        html.push_str(r#"<button disabled>Save review</button><span role="status"></span></form>"#);
-        if !own.is_null() {
-            let _ = write!(
-                html,
-                r#"<form method="post" action="/api/pins/{pin}/reviews" data-request="remove" data-method="DELETE"><button disabled>Delete review</button><span role="status"></span></form>"#
-            );
-        }
-        html.push_str("</details>");
     }
     html.push_str("</section>");
     html

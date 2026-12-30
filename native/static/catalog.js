@@ -1,7 +1,7 @@
 // Landing guides work as scrollable links and standard audio controls
 // before enhancements. Start a provider player only on an explicit click.
 ;(() => {
-  const guide = document.querySelector('.catalog');
+  const guide = document.querySelector('.catalog, .product-topic');
   if (!guide) return;
   let video, dismissAudio = () => {};
   function stopVideo(restore = false) {

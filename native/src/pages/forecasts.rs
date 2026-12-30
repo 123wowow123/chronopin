@@ -105,8 +105,13 @@ fn hero(out: &mut String, panels: &[Value], industry: Option<&str>) {
         let name = esc(name);
         let _ = write!(
             out,
-            r#"<a href="/forecasts">← All forecasts</a></div><div class="catalog-hero desk-detail"><div><h1>{name} <em>forecasts</em></h1><p>{} {name} forecasts on Chronopin with cited projections and data, each with its publisher, date and quote.</p></div></div>"#,
-            panels.len()
+            r#"<a class="desk-back" href="/forecasts">All forecasts</a></div><div class="catalog-hero desk-detail"><div><strong>THE NUMBERS, WITH RECEIPTS.</strong><h1>{name} forecasts</h1><p>{} {name} {} on Chronopin: cited projections and data, each with its publisher, date and quote.</p></div></div>"#,
+            panels.len(),
+            if panels.len() == 1 {
+                "forecast"
+            } else {
+                "forecasts"
+            }
         );
         return;
     }
@@ -427,6 +432,10 @@ mod tests {
         assert!(html.contains("<span>1</span>publishers"));
         let detail = render(&[p], Some("AI"), "");
         assert!(detail.contains("All forecasts"));
+        assert!(
+            detail.contains("THE NUMBERS, WITH RECEIPTS.")
+                && detail.contains("<h1>AI forecasts</h1>")
+        );
         assert!(detail.contains("desk-chart"));
         assert!(!detail.contains("desk-short"));
     }

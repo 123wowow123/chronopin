@@ -222,8 +222,10 @@ pub(super) async fn page(State(app): State<App>, h: HeaderMap) -> Result<Respons
     let tx = db.transaction().await.map_err(db_error)?;
     admin(&tx, viewer).await?;
     tx.commit().await.map_err(db_error)?;
-    let mut body = String::from(
-        r#"<section class="workspace"><a href="/admin/settings">Administration</a><h1>Restaurant guides</h1>
+    let mut body = String::from(r#"<section class="workspace admin-workspace">"#);
+    body.push_str(&dashboard::navigation("restaurants"));
+    body.push_str(
+        r#"<h1 class="sr">Restaurant guides</h1>
  <form class="filters" id="catalog"><label>Records<select name="kind"><option value="content">Content</option><option value="specials">Special venues</option></select></label>
  <label>Region<input name="region" list="regions" placeholder="All regions"></label><button>Find</button><button type="button" id="new-record">New record</button></form>
  <div id="records" class="scrolltable"></div>

@@ -62,7 +62,7 @@ mod external;
 pub(crate) use external::json as provider_json;
 pub(crate) mod forecasts;
 pub(crate) mod guide;
-mod holdings;
+pub(crate) mod holdings;
 mod jinsei;
 mod live;
 pub(crate) use live::direct;

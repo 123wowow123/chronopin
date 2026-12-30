@@ -304,6 +304,10 @@ body:has(#map-filter) [data-site-footer] {display:none}
 :is(.brand,.nav-row,.nav-action,.nav-profile,.nav-account,.nav-menu-trigger,.nav-messages,#inbox > summary,.nav-weather > summary,.nav-drawer-weather > summary,.nav-forecast,.nav-horoscope,.nav-preferences button,[data-view-switch] a):not(:disabled,[aria-disabled=true]):active {scale:.97}
 :is(.nav-row,.nav-action,.nav-preferences button):is(:disabled,[aria-disabled=true]) {opacity:.6; cursor:not-allowed}
 :is(.nav-row,.nav-profile,.nav-forecast,.nav-horoscope,.nav-drawer-weather > summary):focus-visible {outline-offset:-2px}
+@media (prefers-reduced-motion:reduce) {
+  :is([data-navbar],#site-menu) :is(a,button,summary,form,svg,.nav-avatar,[data-watched] span),
+  :is([data-navbar],#site-menu) [data-watched] span::before {transition:none}
+}
 
 /* A filter term reads as a pill until its raw query is being edited. */
 .search-tokens:not([hidden]) {

@@ -212,7 +212,7 @@ fn drawer(languages: &str, action: &str, member: bool) -> String {
             watched(),
             format!(
                 r#"<div class="nav-group" data-member><h2>You</h2>
-<a class="nav-row" href="/notifications">{bell}{name}<span data-weather-peek>{sun}</span></a>{links}</div>"#,
+<a class="nav-row" href="/notifications" data-drawer-inbox><span class="nav-bell">{bell}<span data-unread-badge aria-hidden="true" hidden></span></span>{name}<span data-weather-peek>{sun}</span></a>{links}</div>"#,
                 bell = icon(BELL),
                 name = text("Notifications", "Notifications"),
                 sun = icon(SUN),
@@ -364,6 +364,9 @@ mod tests {
         assert!(!html.contains("/logout"));
         assert_eq!(html.matches("data-guest-trades").count(), 2);
         let (desktop, drawer) = html.split_once("</header>").unwrap();
+        assert!(
+            desktop.contains(r#"class="brand" aria-label="Chronopin"><svg aria-hidden="true""#)
+        );
         for path in [
             "/people",
             "/forecasts",

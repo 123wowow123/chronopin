@@ -23,7 +23,7 @@ pub(super) async fn remove_review(
  SELECT id FROM removed"#,&[&pin,&id,&menu]).await.map_err(db_error)?.ok_or(MISSING)?;
     Ok(S::NO_CONTENT)
 }
-async fn input(req: Request) -> Result<(V, Vec<Media>)> {
+async fn input(req: Request) -> Result<(V, Vec<(Option<String>, Media)>)> {
     let mut pictures = Vec::new();
     if !req
         .headers()
@@ -38,8 +38,18 @@ async fn input(req: Request) -> Result<(V, Vec<Media>)> {
     }
     let mut form = Multipart::from_request(req, &()).await.map_err(|_| BAD)?;
     let mut body = json!({});
+    let mut nonce = None;
+    let mut tokens = std::collections::HashSet::new();
     while let Some(f) = form.next_field().await.map_err(|_| BAD)? {
         match f.name().unwrap_or("") {
+            "uploadId" => {
+                let value = f.text().await.map_err(|_| BAD)?;
+                upload_key(&value)?;
+                if nonce.is_some() || !tokens.insert(value.clone()) {
+                    return Err(BAD);
+                }
+                nonce = Some(value);
+            }
             "photos" => {
                 if pictures.len() >= 5 || !f.content_type().is_some_and(|t| t.starts_with("image/"))
                 {
@@ -49,11 +59,12 @@ async fn input(req: Request) -> Result<(V, Vec<Media>)> {
                 if data.len() > 15 * MB {
                     return Err(LARGE);
                 }
-                pictures.push(
+                pictures.push((
+                    nonce.take(),
                     tokio::task::spawn_blocking(move || image_data(data.to_vec(), "photo"))
                         .await
                         .map_err(|_| BAD)??,
-                );
+                ));
             }
             "stars" => {
                 body["stars"] = json!(
@@ -71,6 +82,9 @@ async fn input(req: Request) -> Result<(V, Vec<Media>)> {
             }
             _ => {}
         }
+    }
+    if nonce.is_some() {
+        return Err(BAD);
     }
     Ok((body, pictures))
 }
@@ -123,14 +137,24 @@ pub(super) async fn save(
  SELECT 1 FROM menus,jsonb_array_elements(list) m,jsonb_array_elements(m->'items') i WHERE trim(i->>'name')=$2 LIMIT 1"#,&[&key,&menu]).await.map_err(db_error)?.ok_or(BAD)?;
  }
  tx.query_one("SELECT pg_advisory_xact_lock(4490,$1)",&[&id]).await.map_err(db_error)?;
- if !pictures.is_empty()&&!admin&&tx.query_one(r#"SELECT count(*) FROM "PinPhoto" WHERE "userId"=$1 AND "utcCreatedDateTime">now()-interval '1 day'"#,&[&id]).await.map_err(db_error)?.get::<_,i64>(0)+pictures.len() as i64>20{return Err(S::TOO_MANY_REQUESTS)}
  let review:i32=tx.query_one(r#"INSERT INTO "PinReview"("pinId","userId",stars,comment,"menuItem") VALUES($1,$2,$3,$4,$5) ON CONFLICT ("pinId","userId","menuItem") WHERE "utcDeletedDateTime" IS NULL DO UPDATE SET stars=excluded.stars,comment=excluded.comment,"utcUpdatedDateTime"=now() RETURNING id"#,&[&pin,&id,&stars,&comment,&menu]).await.map_err(db_error)?.get(0);
- let n=tx.execute(r#"UPDATE "PinPhoto" SET "utcDeletedDateTime"=now() WHERE "reviewId"=$1 AND "userId"=$2 AND "utcDeletedDateTime" IS NULL AND id=ANY($3)"#,&[&review,&id,&removed]).await.map_err(db_error)?;
- if n!=removed.len() as u64{return Err(BAD)}
+ if !removed.is_empty(){
+    // A previous PUT may have removed these photos before its reply was
+    // lost. Accept retries only when all IDs belong to this same review.
+    let owned:i64=tx.query_one(r#"SELECT count(*) FROM "PinPhoto" WHERE "reviewId"=$1 AND "userId"=$2 AND id=ANY($3)"#,&[&review,&id,&removed]).await.map_err(db_error)?.get(0);
+    if owned!=removed.len() as i64{return Err(BAD)}
+    tx.execute(r#"UPDATE "PinPhoto" SET "utcDeletedDateTime"=now() WHERE "reviewId"=$1 AND "userId"=$2 AND "utcDeletedDateTime" IS NULL AND id=ANY($3)"#,&[&review,&id,&removed]).await.map_err(db_error)?;
+ }
+ let mut new_photos=Vec::new();
+ for (token,pic) in pictures{
+    if let Some(value)=token.as_deref()&&previous_photo(&tx,id,pin,Some(review),value).await?.is_some(){continue}
+    new_photos.push((token,pic));
+ }
+ if !new_photos.is_empty()&&!admin&&tx.query_one(r#"SELECT count(*) FROM "PinPhoto" WHERE "userId"=$1 AND "utcCreatedDateTime">now()-interval '1 day'"#,&[&id]).await.map_err(db_error)?.get::<_,i64>(0)+new_photos.len() as i64>20{return Err(S::TOO_MANY_REQUESTS)}
  let count:i64=tx.query_one(r#"SELECT count(*) FROM "PinPhoto" WHERE "reviewId"=$1 AND "utcDeletedDateTime" IS NULL"#,&[&review]).await.map_err(db_error)?.get(0);
- if count+pictures.len() as i64>5{return Err(BAD)}
- for pic in pictures{
- let name=format!("user-photo-{id}-{}.{}",uuid()?,pic.ext);
+ if count+new_photos.len() as i64>5{return Err(BAD)}
+ for (token,pic) in new_photos{
+ let name=photo_name(id,token.as_deref(),pic.ext)?;
  let mut opts=PutOptions::default();
  opts.attributes.insert(Attribute::ContentType,pic.mime.into());
  store()?.put_opts(&key(&name),pic.bytes.into(),opts).await.map_err(|_|OFF)?;

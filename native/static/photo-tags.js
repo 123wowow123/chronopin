@@ -2,6 +2,11 @@
 (()=>{
   const t=key=>window.cpLabel?.(key)||key;
   const maxBytes=15*1024*1024;
+  // Keep one id per selected file, even when the server committed the
+  // upload but the browser lost its response and the reader retries.
+  function uploadId(){
+    return Array.from(crypto.getRandomValues(new Uint8Array(16)),byte=>byte.toString(16).padStart(2,'0')).join('');
+  }
   function validate(files){
     if(files.some(file=>!file.type.startsWith('image/')||!file.size))return t('Choose an image file.');
     if(files.some(file=>file.size>maxBytes))return t('Photos can be up to 15 MB.');
@@ -262,7 +267,7 @@
       status.textContent=validate(files);
       if(status.textContent)return;
       discard();
-      queue=files.map(file=>({file,url:URL.createObjectURL(file)}));
+      queue=files.map(file=>({file,url:URL.createObjectURL(file),id:uploadId()}));
       show();
       form.scrollIntoView({block:'nearest',behavior:'instant'});
     });
@@ -287,6 +292,7 @@
       try{
         while(queue.length){
           const data=new FormData();
+          data.set('uploadId',queue[0].id);
           data.set('file',queue[0].file);
           if(single&&caption.value.trim())data.set('caption',caption.value.trim());
           if(form.elements.stars.value)data.set('stars',form.elements.stars.value);
@@ -356,7 +362,7 @@
           box.remove();
           update();
         });
-        pending.set(url,file);
+        pending.set(url,{file,id:uploadId()});
         box.append(preview(url),remove);
         grid.append(box);
       }
@@ -366,7 +372,10 @@
       const data=event.formData;
       data.set('removePhotoIds',JSON.stringify(saved.filter(node=>node.hidden).map(node=>Number(node.dataset.attached))));
       data.delete('photos');
-      for(const file of pending.values())data.append('photos',file);
+      for(const {file,id} of pending.values()){
+        data.append('uploadId',id);
+        data.append('photos',file);
+      }
     });
     update();
     return ()=>{
@@ -377,6 +386,21 @@
 
   // The per-dish dialog creates its form only when the reader opens a dish.
   window.cpReviewAttachments=review;
+  window.cpReviewScore=(node,value)=>{
+    if(!node||!Number.isFinite(value)||value<=0)return;
+    const stars=document.createElement('span');
+    stars.className='review-stars';
+    stars.setAttribute('aria-hidden','true');
+    stars.style.setProperty('--score',Math.min(100,20*value)+'%');
+    stars.textContent='★★★★★';
+    node.prepend(stars);
+  };
+  const summary=document.querySelector('#reviews .review-summary');
+  if(summary)window.cpReviewScore(summary,Number(summary.dataset.average));
+  for(const time of document.querySelectorAll('#reviews article time')){
+    const when=new Date(time.dateTime);
+    if(Number.isFinite(when.getTime()))time.textContent=when.toLocaleDateString(document.documentElement.lang||'en');
+  }
   for(const form of document.querySelectorAll('.reader-library form[data-request=photo]'))photos(form);
   for(const form of document.querySelectorAll('form[data-request=review]'))review(form);
 })();

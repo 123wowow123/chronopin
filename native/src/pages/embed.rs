@@ -63,7 +63,16 @@ async fn docs(State(app): State<App>, Query(p): Query<Params>) -> Result<Html<St
 <script async src="{base}/embed/widget.js"></script>"#
     );
     let mut out = format!(
-        r#"<section class="prose account"><h1>Embed a pin</h1><p>Choose a pin, preview the widget and copy a snippet into your website.</p><form><label>Pin ID<input type="number" name="pin" min="1" required value="{n}"></label>"#
+        r#"<section class="prose document embed-doc"><h1>Embed widget</h1>
+        <p>Put a live countdown to any pin, or the whole thread it belongs to, on your blog, newsletter archive or news site. The widget updates itself and links back to the pin page, where you can check the sources and how certain the date is.</p>
+        <h2>Quick start</h2><ul><li>Open a pin and find its number. For example, <code>chronopin.com/pin/<b>123</b>/title</code> is pin 123.</li>
+        <li>Preview your pin below. Copy either snippet into your website where you want the widget to appear.</li></ul>
+        <p>Live example for <a href="/pin/{n}">pin {n}</a></p>"#
+    );
+    let _ = write!(
+        out,
+        r#"<iframe src="/embed/pin/{n}?view={view}&amp;theme={theme}" width="100%" height="{height}" title="Widget preview"></iframe>
+        <div class="account"><h2>Customize the widget</h2><form><label>Pin ID<input type="number" name="pin" min="1" required value="{n}"></label>"#
     );
     for (key, selected, values) in [
         ("view", view, "countdown thread"),
@@ -81,11 +90,11 @@ async fn docs(State(app): State<App>, Query(p): Query<Params>) -> Result<Html<St
     }
     let _ = write!(
         out,
-        r#"<button>Preview</button></form><h2>Preview</h2><iframe src="/embed/pin/{n}?view={view}&amp;theme={theme}" width="100%" height="{height}" title="Widget preview"></iframe><h2>HTML iframe</h2><textarea readonly rows="5">{}</textarea><h2>Auto-sizing widget</h2><textarea readonly rows="6">{}</textarea></section>"#,
-        esc(&frame),
-        esc(&script)
+        r#"<button>Preview</button></form></div><h2 id="script-snippet">Script snippet (recommended)</h2><p>The script keeps the widget at the right height as its contents change.</p><textarea aria-labelledby="script-snippet" readonly rows="6">{}</textarea><h2 id="iframe-snippet">HTML iframe</h2><p>Use this version on sites that accept HTML but block external scripts.</p><textarea aria-labelledby="iframe-snippet" readonly rows="5">{}</textarea></section>"#,
+        esc(&script),
+        esc(&frame)
     );
-    Ok(doc("Embed a pin", "", &out))
+    Ok(doc("Embed widget", "", &out))
 }
 
 fn widget_link(p: &Value) -> String {

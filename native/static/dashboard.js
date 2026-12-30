@@ -4,6 +4,7 @@ for (const form of document.querySelectorAll('[data-setting]')) {
   const section=form.querySelector('fieldset'), target=form.querySelector('div'), status=form.querySelector('[role=status]');
   const save=form.querySelector('button');
   const scores=JSON.parse(form.dataset.scores || '[]');
+  const updatePreview=key==='timeline-confidence' ? pinPreview(form,scores) : null;
   function confidence(value){
     const checked=target.querySelector('[name=enabled]');
     const input=target.querySelector('[name=threshold]');
@@ -36,8 +37,9 @@ for (const form of document.querySelectorAll('[data-setting]')) {
       const valid=input.value!==''&&input.validity.valid;
       reset.hidden=valid&&value.enabled===checked.checked&&value.threshold===range.valueAsNumber;
       save.disabled=(checked.checked&&!valid)||reset.hidden;
+      const threshold=checked.checked?range.valueAsNumber:0;
+      updatePreview(threshold);
       if(scores.length){
-        const threshold=checked.checked?range.valueAsNumber:0;
         let low=0,unscored=0,total=0;
         for(const [score,n] of scores){
           total+=n;
@@ -62,7 +64,8 @@ for (const form of document.querySelectorAll('[data-setting]')) {
     if(typeof value==='boolean'){input.type='checkbox';input.setAttribute('role','switch');input.checked=value;}
     else if(typeof value==='number'){input.type='number';input.value=value;input.required=true;input.min=0;input.max=100;}
     else{input.type='text';input.value=value??'';input.maxLength=200;}
-    label.append(key==='timeline-confidence'&&name==='enabled'?'Hide low-confidence pins on the home timeline':name.replaceAll('-',' '),input);
+    if (key==='timeline-confidence'&&name==='enabled') label.append(input,'Hide low-confidence pins from the home timeline');
+    else label.append(name.replaceAll('-',' '),input);
     target.append(label);
   }
   function show(value) {
@@ -102,4 +105,195 @@ for (const form of document.querySelectorAll('[data-setting]')) {
     }catch{status.textContent='Unable to confirm this change. Please refresh.';}
     finally{section.disabled=false;}
   });
+}
+
+// Keyboard users can move across periods with the arrow keys or read the table.
+for (const svg of document.querySelectorAll('.traffic-canvas svg')) {
+  // The table and SVG are emitted newest first. Navigate and size bars in
+  // left-to-right chronological order, matching the time axis.
+  const columns = [...svg.querySelectorAll('g')].reverse();
+  if (!columns.length) continue;
+  const tip = document.createElement('div');
+  tip.className = 'traffic-tooltip';
+  tip.hidden = true;
+  tip.setAttribute('aria-hidden','true');
+  svg.closest('.traffic-canvas').append(tip);
+  svg.setAttribute('role','group');
+  const hide = () => { tip.hidden = true; };
+  const show = (column, x, y) => {
+    tip.textContent = column.getAttribute('aria-label');
+    tip.hidden = false;
+    tip.style.left = Math.max(8,Math.min(x+12,innerWidth-tip.offsetWidth-8))+'px';
+    tip.style.top = Math.max(8,y+tip.offsetHeight+16<innerHeight ? y+12 : y-tip.offsetHeight-12)+'px';
+  };
+  columns.forEach((column, index) => {
+    const title = column.querySelector('title');
+    column.setAttribute('role','img');
+    column.setAttribute('aria-label',title.textContent);
+    title.remove();
+    column.tabIndex = index === 0 ? 0 : -1;
+    column.addEventListener('pointermove', event => show(column,event.clientX,event.clientY));
+    column.addEventListener('pointerleave', hide);
+    column.addEventListener('blur', hide);
+    column.addEventListener('focus', () => {
+      const rect = column.getBoundingClientRect();
+      show(column,rect.x+rect.width/2,rect.y);
+    });
+    column.addEventListener('keydown', event => {
+      if (event.key === 'Escape') return hide();
+      const next = {ArrowLeft:index-1, ArrowRight:index+1, Home:0, End:columns.length-1}[event.key];
+      if (!columns[next]) return;
+      event.preventDefault();
+      column.tabIndex = -1;
+      columns[next].tabIndex = 0;
+      columns[next].focus();
+    });
+  });
+  // Preserve the full hit area even for a report with just one nonempty day.
+  new ResizeObserver(() => {
+    hide();
+    const width = svg.clientWidth / columns.length;
+    if (!width) return;
+    const bar = Math.max(1,Math.min(24,width-2));
+    columns.forEach((column, index) => {
+      for (const rect of column.querySelectorAll('rect:not(:first-child)')) {
+        rect.setAttribute('x',index*width+(width-bar)/2);
+        rect.setAttribute('width',bar);
+      }
+    });
+  }).observe(svg);
+  addEventListener('scroll',hide,{passive:true});
+}
+
+// Inventory periods are rendered together so switching the chart preserves
+// an unsaved slider draft and never submits the settings form.
+for (const report of document.querySelectorAll('[data-inventory]')) {
+  const periods = report.querySelectorAll('[data-period]');
+  const panels = report.querySelectorAll('[data-period-panel]');
+  const chart = panel => panel.querySelector('input[value=table]');
+  for (const link of periods) link.addEventListener('click', event => {
+    if (event.button || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return;
+    event.preventDefault();
+    const mode = chart(report.querySelector('[data-period-panel]:not([hidden])')).checked;
+    for (const candidate of periods) candidate.removeAttribute('aria-current');
+    link.setAttribute('aria-current','page');
+    for (const panel of panels) {
+      panel.hidden = panel.dataset.periodPanel !== link.dataset.period;
+      if (!panel.hidden) {
+        panel.querySelector(mode ? 'input[value=table]' : 'input[value=chart]').checked = true;
+      }
+    }
+    const url = new URL(location.href);
+    url.searchParams.set('days',link.dataset.period === '0' ? 'all' : link.dataset.period);
+    history.replaceState(history.state,'',url);
+    const days = report.parentElement.querySelector('.filters input[name=days]');
+    if (days) days.value = url.searchParams.get('days');
+  });
+}
+
+function pinPreview(form, scores) {
+  const report = form.closest('.admin-workspace')?.querySelector('[data-inventory]');
+  if (!report) return () => {};
+  const grouped = report.querySelector('[data-score-groups]');
+  const groups = JSON.parse(grouped.dataset.scoreGroups) || [];
+  const groupBy = grouped.querySelector('select');
+  const histogram = report.querySelector('[data-distribution] div');
+  const number = value => value.toLocaleString();
+  const counts = (rows, threshold) => {
+    let shown=0, hidden=0;
+    for (const [score,n] of rows) {
+      if (score!==null && score<threshold) hidden+=n;
+      else shown+=n;
+    }
+    return [shown,hidden];
+  };
+  const periods = [...report.querySelectorAll('[data-buckets]')].map(stats => {
+    const panel=stats.closest('[data-period-panel]');
+    const svg=panel.querySelector('svg');
+    const bars=svg.querySelectorAll('g');
+    const rows=panel.querySelectorAll('tbody tr');
+    const buckets=JSON.parse(stats.dataset.buckets);
+    return threshold => {
+      let low=0;
+      buckets.forEach((entries,i) => {
+        const [shown,hidden]=counts(entries,threshold);
+        const total=shown+hidden;
+        low+=hidden;
+        const row=rows[i], bar=bars[i], scale=Number(svg.dataset.scale);
+        row.cells[2].textContent=number(shown);
+        row.cells[3].textContent=number(hidden);
+        bar.setAttribute('aria-label',row.cells[0].textContent+' · '+number(total)+' pins added · Showing '+number(shown)+' · Hidden '+number(hidden));
+        const paint=(series,offset,amount)=>{
+          const rect=bar.querySelector(series);
+          rect.setAttribute('y',(100-100*offset/scale)+'%');
+          rect.setAttribute('height',(100*amount/scale)+'%');
+        };
+        paint('.c0',total,shown);
+        paint('.c1',hidden,hidden);
+      });
+      stats.querySelector('[data-hidden]').textContent=number(low);
+    };
+  });
+  function breakdown(target, rows, table) {
+    const total = Math.max(1,...rows.map(([,shown,hidden])=>shown+hidden));
+    const body = document.createElement(table?'table':'div');
+    if (table) {
+      const header=body.createTHead().insertRow();
+      for (const text of [groupBy.selectedOptions[0].textContent,'Showing','Hidden','Total']) {
+        const th=document.createElement('th');
+        th.textContent=text;
+        header.append(th);
+      }
+    } else body.className='visibility-bars';
+    const tbody=table ? body.createTBody() : null;
+    for (const [name,shown,hidden] of rows) {
+      if (table) {
+        const row=tbody.insertRow();
+        for (const text of [name,number(shown),number(hidden),number(shown+hidden)]) row.insertCell().textContent=text;
+        continue;
+      }
+      const line=document.createElement('div'), label=document.createElement('span');
+      label.textContent=name;
+      const track=document.createElement('div');
+      for (const [index,value] of [shown,hidden].entries()) {
+        const bar=document.createElement('span');
+        bar.className='c'+index;
+        bar.style.width=(value*100/total)+'%';
+        track.append(bar);
+      }
+      line.title=name+' · '+number(shown)+' showing · '+number(hidden)+' hidden';
+      line.setAttribute('aria-label',line.title);
+      line.append(label,track,number(shown+hidden));
+      body.append(line);
+    }
+    target.replaceChildren(body);
+  }
+  let current=0;
+  const drawGroups=()=>{
+    const byName = new Map();
+    for(const [type,label,score,n] of groups) {
+      if (type!==groupBy.value) continue;
+      if (!byName.has(label)) byName.set(label,[]);
+      byName.get(label).push([score,n]);
+    }
+    const rows=[...byName].map(([name,values])=>[name,...counts(values,current)]);
+    breakdown(grouped.querySelector('.traffic-table'),rows,grouped.querySelector('[value=table]').checked);
+  };
+  grouped.addEventListener('change',drawGroups);
+  return threshold => {
+    current=threshold;
+    const [shown,hidden]=counts(scores,current);
+    const cards=report.querySelectorAll('[data-visibility] section');
+    [shown,hidden].forEach((value,i)=>{
+      cards[i].querySelector('strong').textContent=number(value);
+      cards[i].querySelector('small').textContent=Math.round(value*100/Math.max(1,shown+hidden))+'% of '+number(shown+hidden)+' pins';
+    });
+    for(const update of periods) update(current);
+    const bins=Array.from({length:10},(_,i)=>{
+      const from=i*10,to=i===9?100:from+9;
+      return [from+'–'+to,...counts(scores.filter(([score])=>score!==null&&score>=from&&score<=to),threshold)];
+    });
+    breakdown(histogram,bins,false);
+    drawGroups();
+  };
 }

@@ -237,6 +237,119 @@ fn tags(raw: &str) -> Result<V> {
     }
     Ok(V::Array(out))
 }
+// The browser assigns one random key per queued photo. Its scope includes
+// the account, pin and (if any) review, and the existing per-user transaction
+// lock serializes overlapping retries. Older clients may omit the key.
+fn upload_key(raw: &str) -> Result<&str> {
+    if raw.len() != 32 || !raw.bytes().all(|b| b.is_ascii_hexdigit()) {
+        return Err(BAD);
+    }
+    Ok(raw)
+}
+async fn previous_photo(
+    tx: &deadpool_postgres::Transaction<'_>,
+    id: i32,
+    pin: i32,
+    review: Option<i32>,
+    key: &str,
+) -> Result<Option<i32>> {
+    let prefix = format!("user-photo-{id}-{key}-");
+    let row = tx
+        .query_opt(
+            r#"SELECT id, "utcDeletedDateTime" IS NULL FROM "PinPhoto"
+        WHERE "userId"=$1 AND "pinId"=$2 AND "reviewId" IS NOT DISTINCT FROM $3::integer
+        AND starts_with("blobName",$4) LIMIT 1"#,
+            &[&id, &pin, &review, &prefix],
+        )
+        .await
+        .map_err(db_error)?;
+    match row {
+        Some(row) if !row.get::<_, bool>(1) => Err(S::CONFLICT),
+        Some(row) => Ok(Some(row.get(0))),
+        None => Ok(None),
+    }
+}
+fn photo_name(id: i32, nonce: Option<&str>, ext: &str) -> Result<String> {
+    let name = uuid()?;
+    Ok(match nonce {
+        Some(token) => format!("user-photo-{id}-{token}-{name}.{ext}"),
+        None => format!("user-photo-{id}-{name}.{ext}"),
+    })
+}
+
+async fn save_photo(
+    app: &App,
+    id: i32,
+    pin: i32,
+    admin: bool,
+    fields: &HashMap<String, String>,
+    media: Media,
+    opts: PutOptions,
+) -> Result<Response> {
+    let tags = tags(fields.get("tags").map_or("", String::as_str))?;
+    let caption = fields
+        .get("caption")
+        .map(|s| s.trim())
+        .filter(|s| !s.is_empty());
+    if caption.is_some_and(|s| s.encode_utf16().count() > 200 || s.contains('\0')) {
+        return Err(BAD);
+    }
+    let stars = fields
+        .get("stars")
+        .filter(|s| !s.is_empty())
+        .map(|s| {
+            s.parse::<i16>()
+                .ok()
+                .filter(|n| (1..=5).contains(n))
+                .ok_or(BAD)
+        })
+        .transpose()?;
+    let nonce = fields.get("uploadId").map(|s| upload_key(s)).transpose()?;
+    let mut db = app.db().await?;
+    let tx = db.transaction().await.map_err(db_error)?;
+    tx.query_opt(
+        r#"SELECT id FROM "Pin" WHERE id=$1 AND "utcDeletedDateTime" IS NULL FOR SHARE"#,
+        &[&pin],
+    )
+    .await
+    .map_err(db_error)?
+    .ok_or(MISSING)?;
+    tx.query_one("SELECT pg_advisory_xact_lock(4490,$1)", &[&id])
+        .await
+        .map_err(db_error)?;
+    let sql = format!(
+        "SELECT row_to_json(r) FROM ({}) r WHERE id=$3",
+        crate::api::public::PHOTOS
+    );
+    if let Some(nonce) = nonce
+        && let Some(photo) = previous_photo(&tx, id, pin, None, nonce).await?
+    {
+        let data: V = tx
+            .query_opt(&sql, &[&pin, &id, &photo])
+            .await
+            .map_err(db_error)?
+            .ok_or(S::CONFLICT)?
+            .get(0);
+        return Ok((S::OK, Json(data)).into_response());
+    }
+    if !admin&&tx.query_one(r#"SELECT count(*) FROM "PinPhoto" WHERE "userId"=$1 AND "utcCreatedDateTime">now()-interval '1 day'"#,&[&id]).await.map_err(db_error)?.get::<_,i64>(0)>=20{return Err(S::TOO_MANY_REQUESTS)}
+    let name = photo_name(id, nonce, media.ext)?;
+    let photo:i32=tx.query_one(r#"INSERT INTO "PinPhoto" ("pinId","userId","blobName",width,height,caption,stars,tags) VALUES ($1,$2,$3,$4,$5,$6,$7::smallint,$8) RETURNING id"#,&[&pin,&id,&name,&media.w,&media.h,&caption,&stars,&tags]).await.map_err(db_error)?.get(0);
+    let data: V = tx
+        .query_one(&sql, &[&pin, &id, &photo])
+        .await
+        .map_err(db_error)?
+        .get(0);
+    store()?
+        .put_opts(&key(&name), media.bytes.into(), opts)
+        .await
+        .map_err(|_| OFF)?;
+    if let Err(err) = tx.commit().await {
+        discard(&name).await;
+        return Err(db_error(err));
+    }
+    Ok((S::CREATED, Json(data)).into_response())
+}
 async fn upload(
     State(app): State<App>,
     h: HeaderMap,
@@ -277,7 +390,7 @@ async fn upload(
                 return Err(BAD);
             }
             file = Some((mime, data.to_vec()));
-        } else if matches!(name.as_str(), "tags" | "caption" | "stars") {
+        } else if matches!(name.as_str(), "tags" | "caption" | "stars" | "uploadId") {
             let s = field.text().await.map_err(|_| BAD)?;
             if s.len() > 32768 {
                 return Err(LARGE);
@@ -315,12 +428,6 @@ async fn upload(
     } else {
         return Err(BAD);
     };
-    let prefix = if purpose == "photo" {
-        "user-photo-".into()
-    } else {
-        format!("{purpose}/")
-    };
-    let name = format!("{prefix}{id}-{}.{}", uuid()?, media.ext);
     let mut opts = PutOptions::default();
     opts.attributes
         .insert(Attribute::ContentType, media.mime.into());
@@ -328,60 +435,33 @@ async fn upload(
         Attribute::CacheControl,
         "public, max-age=31536000, immutable".into(),
     );
-    let prepared = if purpose == "photo" {
+    if purpose == "photo" {
         let pin = args
             .get("id")
             .and_then(|s| s.parse::<i32>().ok())
             .ok_or(BAD)?;
-        let tags = tags(fields.get("tags").map_or("", String::as_str))?;
-        let caption = fields
-            .get("caption")
-            .map(|s| s.trim())
-            .filter(|s| !s.is_empty());
-        if caption.is_some_and(|s| s.encode_utf16().count() > 200 || s.contains('\0')) {
-            return Err(BAD);
-        }
-        let stars = fields
-            .get("stars")
-            .filter(|s| !s.is_empty())
-            .map(|s| {
-                s.parse::<i16>()
-                    .ok()
-                    .filter(|n| (1..=5).contains(n))
-                    .ok_or(BAD)
-            })
-            .transpose()?;
-        Some((pin, tags, caption, stars))
-    } else {
-        None
-    };
+        return save_photo(&app, id, pin, admin, &fields, media, opts).await;
+    }
+    let name = format!("{purpose}/{id}-{}.{}", uuid()?, media.ext);
     store()?
         .put_opts(&key(&name), media.bytes.into(), opts)
         .await
         .map_err(|_| OFF)?;
-    let result=async{
- if let Some((pin,tags,caption,stars))=prepared{
- let mut db=app.db().await?;
- let tx=db.transaction().await.map_err(db_error)?;
- tx.query_opt(r#"SELECT id FROM "Pin" WHERE id=$1 AND "utcDeletedDateTime" IS NULL FOR SHARE"#,&[&pin]).await.map_err(db_error)?.ok_or(MISSING)?;
- tx.query_one("SELECT pg_advisory_xact_lock(4490,$1)",&[&id]).await.map_err(db_error)?;
- if !admin&&tx.query_one(r#"SELECT count(*) FROM "PinPhoto" WHERE "userId"=$1 AND "utcCreatedDateTime">now()-interval '1 day'"#,&[&id]).await.map_err(db_error)?.get::<_,i64>(0)>=20{return Err(S::TOO_MANY_REQUESTS)}
- let photo:i32=tx.query_one(r#"INSERT INTO "PinPhoto" ("pinId","userId","blobName",width,height,caption,stars,tags) VALUES ($1,$2,$3,$4,$5,$6,$7::smallint,$8) RETURNING id"#,&[&pin,&id,&name,&media.w,&media.h,&caption,&stars,&tags]).await.map_err(db_error)?.get(0);
- let sql=format!("SELECT row_to_json(r) FROM ({}) r WHERE id=$3",crate::api::public::PHOTOS);
- let data=tx.query_one(&sql,&[&pin,&id,&photo]).await.map_err(db_error)?.get::<_,V>(0);
- tx.commit().await.map_err(db_error)?;
- Ok((S::CREATED,Json(data)).into_response())
- }else if purpose=="avatar"{
- avatar(&app,id,Some(&name)).await?;
- Ok(Json(json!({"pictureUrl":name})).into_response())
- }else if purpose=="listing"{
- Ok((S::CREATED,Json(json!({"name":name,"type":if media.w>0{"photo"}else{"video"}}))).into_response())
- }else{Ok((S::CREATED,Json(json!({"name":name}))).into_response())}
- }.await;
-    if result.is_err() {
-        discard(&name).await
+    if purpose == "avatar" {
+        if let Err(error) = avatar(&app, id, Some(&name)).await {
+            discard(&name).await;
+            return Err(error);
+        }
+        Ok(Json(json!({"pictureUrl":name})).into_response())
+    } else if purpose == "listing" {
+        Ok((
+            S::CREATED,
+            Json(json!({"name":name,"type":if media.w>0{"photo"}else{"video"}})),
+        )
+            .into_response())
+    } else {
+        Ok((S::CREATED, Json(json!({"name":name}))).into_response())
     }
-    result
 }
 async fn remove(
     State(app): State<App>,
@@ -447,6 +527,74 @@ async fn react(
     tx.commit().await.map_err(db_error)?;
     Ok(Json(json!({"reactions":reactions,"myReaction":reaction})).into_response())
 }
+#[test]
+fn camera_orientation_and_bounds() {
+    let colors = [[255u8, 0, 0], [0, 255, 0], [0, 0, 255], [255, 255, 0]];
+    let quadrants = image::RgbImage::from_fn(64, 32, |x, y| {
+        image::Rgb(colors[usize::from(x >= 32) + 2 * usize::from(y >= 16)])
+    });
+    let mut jpeg = Vec::new();
+    image::codecs::jpeg::JpegEncoder::new_with_quality(&mut jpeg, 95)
+        .encode_image(&quadrants)
+        .unwrap();
+    // The stored JPEG must have the same dimensions and top-left region
+    // the browser showed when the reader positioned the tags.
+    for (i, corner) in [0, 1, 3, 2, 0, 2, 3, 1].into_iter().enumerate() {
+        let exif = [
+            255,
+            225,
+            0,
+            34,
+            69,
+            120,
+            105,
+            102,
+            0,
+            0,
+            73,
+            73,
+            42,
+            0,
+            8,
+            0,
+            0,
+            0,
+            1,
+            0,
+            18,
+            1,
+            3,
+            0,
+            1,
+            0,
+            0,
+            0,
+            i as u8 + 1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+        ];
+        let tagged = [&jpeg[..2], &exif[..], &jpeg[2..]].concat();
+        let media = image_data(tagged, "photo").unwrap();
+        assert_eq!((media.w, media.h), if i < 4 { (64, 32) } else { (32, 64) });
+        let pixels = image::load_from_memory(&media.bytes).unwrap().to_rgb8();
+        for (actual, expected) in pixels.get_pixel(8, 8).0.into_iter().zip(colors[corner]) {
+            assert!(actual.abs_diff(expected) < 16, "EXIF orientation {}", i + 1);
+        }
+    }
+    // Reject oversized dimensions from headers before allocating a full image.
+    let sof = jpeg.windows(2).position(|b| b == [0xff, 0xc0]).unwrap();
+    jpeg[sof + 5..sof + 9].copy_from_slice(&[0x20, 0, 0x20, 0]);
+    assert!(matches!(image_data(jpeg, "photo"), Err(LARGE)));
+    assert!(upload_key("00000000000000000000000000000000").is_ok());
+    assert!(upload_key("0000000000000000000000000000000/").is_err());
+    assert!(upload_key("").is_err());
+}
+
 #[test]
 fn limits() {
     assert!(tags(r#"[{"item":"a","x":0.99,"y":0,"w":0.2,"h":0.5}]"#).is_err());

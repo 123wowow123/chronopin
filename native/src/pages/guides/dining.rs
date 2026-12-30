@@ -344,7 +344,7 @@ pub(super) async fn restaurants(
         esc(get("q"))
     );
     hidden(&mut out, &p, "q");
-    out.push_str(r#"<button aria-label="Search"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg></button></form><nav class="dining-tabs" aria-label="Guide sections">"#);
+    out.push_str(r#"<button aria-label="Search"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg></button></form><nav class="dining-tabs" aria-label="Guide sections">"#);
     for (key, label, _) in VIEWS {
         let n = total(&pages[key]);
         if n > 0 || key == view || matches!(key, "upcoming" | "new" | "top") {

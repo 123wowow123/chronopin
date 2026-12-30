@@ -2,6 +2,8 @@
 //! pictures and in-memory API responses. No account is contacted.
 use super::*;
 use std::fmt::Write as _;
+#[path = "photo_roundtrip.rs"]
+mod photo_roundtrip;
 #[path = "../../src/pages/discussion/photos.rs"]
 mod photos;
 
@@ -69,7 +71,7 @@ fn fixture(c: &mut Chrome, width: i32, menu: bool) -> Result<()> {
         window.fetch=async (url,options={})=>{
             if(!options.method||options.method==='GET')return new Response('{}');
             const data=options.body;
-            sent.push({method:options.method,caption:data.get('caption'),name:data.get('file')?.name,
+            sent.push({method:options.method,caption:data.get('caption'),name:data.get('file')?.name,ids:data.getAll('uploadId'),
                 stars:data.get('stars'),tags:JSON.parse(data.get('tags')),removed:JSON.parse(data.get('removePhotoIds')),
                 review:data.getAll('photos').map(photo=>photo.name)});
             return new Response('{}',{status:results.shift()||503});
@@ -191,6 +193,7 @@ fn multi_upload_and_review_attachments() -> Result<()> {
     c.wait("sent.length===2 && !q('.reader-library fieldset').disabled && q('.photo-choices').children.length===1")?;
     c.eval("results.push(201);tap('.photo-submit button')")?;
     c.wait("sent.length===3 && !q('.reader-library').open")?;
+    assert_eq!(c.eval("sent[0].ids[0].length===32 && sent[0].ids[0]!==sent[1].ids[0] && sent[1].ids[0]===sent[2].ids[0]")?,true);
     assert_eq!(
         c.eval("sent.map(s=>s.name)")?,
         json!(["first.png", "second.png", "second.png"])

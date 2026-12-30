@@ -21,13 +21,13 @@ pub(super) const PHASES: &str = r#"SELECT "origin", "label", "startYear", "endYe
          WHERE "personId" = $1 ORDER BY "origin" DESC, "startYear" NULLS LAST, "id""#;
 pub(super) const RESEARCH_NOTES: &str = r#"SELECT "topic", "coverage", "checkedDate"::text AS "checkedDate", "note", "unciteable"
          FROM "PersonResearchNote" WHERE "personId" = $1 ORDER BY "topic""#;
-pub(super) const CYCLES: &str = r#"SELECT "cycle", "fecCandidateId", "office", "state", "district", "status", "party", "receipts"::float8 AS "receipts", "disbursements"::float8 AS "disbursements", "cashOnHand"::float8 AS "cashOnHand", "individual"::float8 AS "individual", "pac"::float8 AS "pac", "partyCommittee"::float8 AS "partyCommittee", "selfFunded"::float8 AS "selfFunded", "debts"::float8 AS "debts", "votePct"::float8 AS "votePct",
+pub(crate) const CYCLES: &str = r#"SELECT "cycle", "fecCandidateId", "office", "state", "district", "status", "party", "receipts"::float8 AS "receipts", "disbursements"::float8 AS "disbursements", "cashOnHand"::float8 AS "cashOnHand", "individual"::float8 AS "individual", "pac"::float8 AS "pac", "partyCommittee"::float8 AS "partyCommittee", "selfFunded"::float8 AS "selfFunded", "debts"::float8 AS "debts", "votePct"::float8 AS "votePct",
                 "coverageEnd"::text AS "coverageEnd", "sourceUrl"
          FROM "PersonCampaign" WHERE "personId" = $1 ORDER BY "cycle" DESC"#;
-pub(super) const RIVALS: &str = r#"SELECT "cycle", "fecCandidateId", "name", "party", "status", "receipts"::float8 AS "receipts", "disbursements"::float8 AS "disbursements", "cashOnHand"::float8 AS "cashOnHand", "votePct"::float8 AS "votePct", "general", "sourceUrl"
+pub(crate) const RIVALS: &str = r#"SELECT "cycle", "fecCandidateId", "name", "party", "status", "receipts"::float8 AS "receipts", "disbursements"::float8 AS "disbursements", "cashOnHand"::float8 AS "cashOnHand", "votePct"::float8 AS "votePct", "general", "sourceUrl"
          FROM "PersonCampaignRival" WHERE "personId" = $1 ORDER BY "votePct" DESC NULLS LAST, "receipts" DESC NULLS LAST"#;
-pub(super) const PACS: &str = r#"SELECT "cycle", "committeeId", "name", "amount"::float8 AS "amount", "count", "sourceUrl" FROM "PersonCampaignPac" WHERE "personId" = $1 ORDER BY "amount" DESC"#;
-pub(super) const TRADES: &str = r#"SELECT "id", "chamber", "filingId", "owner", "asset", "ticker", "assetType", "txType", "txDate"::text AS "txDate",
+pub(crate) const PACS: &str = r#"SELECT "cycle", "committeeId", "name", "amount"::float8 AS "amount", "count", "sourceUrl" FROM "PersonCampaignPac" WHERE "personId" = $1 ORDER BY "amount" DESC"#;
+pub(crate) const TRADES: &str = r#"SELECT "id", "chamber", "filingId", "owner", "asset", "ticker", "assetType", "txType", "txDate"::text AS "txDate",
   "notifiedDate"::text AS "notifiedDate", "filedDate"::text AS "filedDate", "amountLow"::float8 AS "amountLow", "amountHigh"::float8 AS "amountHigh", "note", "sourceUrl", COALESCE((SELECT jsonb_agg(DISTINCT jsonb_build_object('committee', pc."name", 'sector', x."sector", 'strong', cardinality(pc."sectors") <= 2))
   FROM (SELECT COALESCE((SELECT ts."sector" FROM "TickerSector" ts WHERE ts."ticker" = "PersonTrade"."ticker"), "PersonTrade"."sector") AS "sector") x
   JOIN "PersonCommittee" pc ON x."sector" = ANY (pc."sectors")

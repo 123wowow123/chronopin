@@ -253,6 +253,7 @@
     for(const type of ['cp-dm','cp-messages','cp-live-open','cp-chat-updated','visibilitychange']){
       document.addEventListener(type,queue);
     }
+    window.addEventListener('online',queue);
     return {start,highlight,reset};
   }
   window.cpChatUI={face,el,t,share,mount,valid,panel,presenceLifetime};

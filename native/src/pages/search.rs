@@ -1105,10 +1105,6 @@ pub(super) async fn listing(
         esc(title),
         calendar::menu(&app.origin, path)
     );
-    if path.starts_with("/company/") {
-        let links = guides::product_links(app, title).await?;
-        let _ = write!(body, "<nav>{links}</nav>");
-    }
     if pins.is_empty() {
         body.push_str("<p>No matching pins.</p>");
     }

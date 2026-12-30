@@ -70,7 +70,7 @@
     if(response.status===204)return;
     if(!response.ok){
       const failure=await response.json().catch(()=>({}));
-      throw Object.assign(Error(failedText()),{code:failure?.code});
+      throw Object.assign(Error(failedText()),{code:failure?.code,status:response.status});
     }
     return response.json();
   }
@@ -280,6 +280,7 @@
   }
   document.addEventListener('cp-live-open',refresh);
   document.addEventListener('visibilitychange',refresh);
+  window.addEventListener('online',refresh);
   // A restored history entry can have an older account's DOM. Withhold it
   // until the current server identity is known, even if cookies changed.
   window.addEventListener('pagehide',e=>{
@@ -703,7 +704,12 @@
         const response=await fetch(url+'/read',{method:'POST',mode:'same-origin',redirect:'error',signal});
         if(response.ok){lastRead=last.id;notify();}
       }catch{ /* Retry on the next visibility change or refresh. */ }
-      finally{reading=false;}
+      finally{
+        reading=false;
+        // A second message can arrive while the previous receipt is pending.
+        const latest=[...messages.values()].at(-1);
+        if(!signal.aborted&&latest?.id>last.id)markRead(latest);
+      }
     }
     function replaceMessage(m){
       if(messages.has(m.id))messages.set(m.id,m);
@@ -729,6 +735,7 @@
       blocked.hidden=true;form.hidden=false;
       readThrough=Math.max(readThrough,data.otherLastReadMessageId||0);
       const rows=data.messages||[];
+      if(!fromTop&&!earlier&&queued.size)for(const message of rows)reconcile(message);
       if(fromTop){
         more=!!data.hasMore;
         older=true;
@@ -940,17 +947,47 @@
       if(!full)remember();
       updateComposer();
       const key=++sequence;
-      queued.set(key,{payload,row});
+      queued.set(key,{payload,row,after:[...messages.keys()].at(-1)||0});
       submitPending(key);
     }
     function delivered(key){
       queued.get(key)?.row.remove();
       queued.delete(key);
     }
+    // An interrupted request can still have committed. Reconcile an
+    // unseen echo at most once, preferring an active send over an older
+    // uncertain one. A definite rejection must keep its own retry button.
+    function reconcile(message){
+      if(message.senderId!==viewer||message.unsent||messages.has(message.id))return;
+      let uncertain;
+      for(const [key,item] of queued){
+        const {payload}=item;
+        if(message.id<=item.after||payload.body!==message.body||
+            payload.replyToId!==(message.replyTo?.id||null)||
+            payload.listingId!==(message.listingId||null)||
+            JSON.stringify(payload.images)!==JSON.stringify(message.images||[]))continue;
+        if(item.sending){delivered(key);return;}
+        if(item.uncertain)uncertain??=key;
+      }
+      if(uncertain!==undefined)delivered(uncertain);
+    }
     async function submitPending(key){
       const current=queued.get(key);
-      if(!current||current.sending||!ready||signal.aborted)return;
+      if(!current||current.sending||current.checking||!ready||signal.aborted)return;
       const {payload,row}=current;
+      if(current.uncertain){
+        current.checking=true;
+        try{
+          const data=await request(url,{signal});
+          if(signal.aborted||!active||!ready)return;
+          if(data.blocked){accept(data);return;}
+          for(const message of data.messages||[]){
+            reconcile(message);
+            if(!queued.has(key)){refresh();return;}
+          }
+        }catch {return;}
+        finally{current.checking=false;}
+      }
       current.sending=true;
       row.querySelector('button.chat-retry')?.remove();
       row.setAttribute('aria-busy','true');
@@ -966,6 +1003,7 @@
       }catch(error){
         if(signal.aborted||!queued.has(key))return;
         current.sending=false;
+        current.uncertain=!error.status;
         row.setAttribute('aria-busy','false');
         const retry=button(t('Not sent · Tap to try again'),'',()=>submitPending(key));
         retry.className='chat-retry';
@@ -996,13 +1034,7 @@
         draw();
         if(listings.length)refresh();
       }else if(!earlier&&event.kind==='message'&&number(msg?.id)&&ready&&active){
-        if(msg.senderId!==peer){
-          for(const [key,p] of queued){
-            if(p.sending&&p.payload.body===msg.body&&JSON.stringify(p.payload.images)===JSON.stringify(msg.images||[])&&p.payload.replyToId===(msg.replyTo?.id||null)){
-              delivered(key);break;
-            }
-          }
-        }
+        reconcile(msg);
         integrate(msg);
       }
     }
