@@ -186,7 +186,12 @@ test('a pasted picture is sent as a photo message', async ({ page, playwright, b
   const send = chat.getByRole('button', { name: 'Send' });
   await expect(send).toBeEnabled();
   await box.fill(`Here it is ${stamp}`);
+  // The local photo preview can render before the recipient can read it.
+  const delivered = page.waitForResponse((res) =>
+    res.request().method() === 'POST' && new URL(res.url()).pathname === `/api/messages/${friend.id}`,
+  );
   await box.press('Enter');
+  expect((await delivered).status()).toBe(201);
 
   const photo = chat.getByRole('button', { name: 'View photo' }).locator('img');
   await expect(photo).toHaveCount(1);

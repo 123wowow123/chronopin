@@ -33,7 +33,7 @@ async function signUp(page: Page) {
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Password', { exact: true }).fill(password);
   await page.getByLabel('Confirm Password').fill(password);
-  await page.getByRole('button', { name: 'Sign up' }).click();
+  await page.getByRole('button', { name: 'Sign up', exact: true }).click();
   await expect(page.getByRole('button', { name: `@${handle}` })).toBeVisible();
   await confirmEmail(page);
 }
@@ -59,8 +59,8 @@ test.describe.serial('a signed-in author', () => {
     // what was read, and the rest is filled in there.
     await page.goto('/create');
     await page.getByLabel('Link').fill(sourceUrl);
-    await page.getByRole('button', { name: 'Create pin' }).click();
-    await expect(page.getByRole('button', { name: 'Submit' })).toBeVisible({ timeout: 150_000 });
+    await page.getByRole('button', { name: 'Create pin', exact: true }).click();
+    await expect(page.getByRole('button', { name: 'Submit', exact: true })).toBeVisible({ timeout: 150_000 });
     await expect(page.getByLabel('Source URL')).toHaveValue(sourceUrl);
     await page.getByLabel('Title').fill(`E2E launch ${stamp}`);
     // Exact: a timed pin's form also has a "Start time" beside it.
@@ -82,7 +82,7 @@ test.describe.serial('a signed-in author', () => {
     await page.getByLabel('Why').fill('A target, per the source');
     await page.getByLabel('Episodes').fill('8');
     await page.getByLabel('What that counts').selectOption('planned');
-    await page.getByRole('button', { name: 'Submit' }).click();
+    await page.getByRole('button', { name: 'Submit', exact: true }).click();
     // Earlier runs leave pins with this link and date behind, so the form may
     // first offer them as duplicates; this run posts its own pin regardless.
     const postMine = page.getByRole('button', { name: /post my pin/ });
@@ -90,7 +90,7 @@ test.describe.serial('a signed-in author', () => {
     if (await postMine.isVisible()) await postMine.click();
 
     await expect(page).toHaveURL(/\/pin\/\d+\/e2e-launch/);
-    await expect(page.getByRole('button', { name: 'Submit' })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Submit', exact: true })).toHaveCount(0);
     const pinUrl = page.url();
     const pinId = pinUrl.match(/\/pin\/(\d+)\//)![1];
     await expect(page.getByRole('heading', { level: 1 })).toContainText(`E2E launch ${stamp}`);
@@ -102,7 +102,7 @@ test.describe.serial('a signed-in author', () => {
     // Edit only the title; everything else must survive the save.
     await page.goto(`/update/${pinId}`);
     await page.getByLabel('Title').fill(`E2E launch ${stamp} edited`);
-    await page.getByRole('button', { name: 'Submit' }).click();
+    await page.getByRole('button', { name: 'Submit', exact: true }).click();
     await expect(page).toHaveURL(/edited/);
     await expect(page.getByRole('heading', { level: 1 })).toContainText('edited');
 
@@ -131,12 +131,13 @@ test.describe.serial('a signed-in author', () => {
     await article.getByRole('button', { name: /^Watch this pin/ }).click();
     await expect(article.getByRole('button', { name: 'Stop watching (1 watching)' })).toBeVisible();
     await page.getByPlaceholder('Add a comment...').fill('First!');
-    await page.getByRole('button', { name: 'Post' }).click();
+    await page.getByRole('button', { name: 'Post', exact: true }).click();
     await expect(page.getByText('First!')).toBeVisible();
     await expect(page.getByTitle('Edit comment')).toHaveCount(0);
     // The comment's own menu (each "More like this" card has one too).
-    await page.locator('li[id^="comment-"]').filter({ hasText: 'First!' }).getByRole('button', { name: 'More actions' }).click();
-    await page.getByRole('menuitem', { name: 'Remove' }).click();
+    const comment = page.locator('li[id^="comment-"]').filter({ hasText: 'First!' });
+    await comment.getByRole('button', { name: 'More actions', exact: true }).click();
+    await comment.getByRole('menuitem', { name: 'Remove', exact: true }).click();
     await expect(page.getByText('First!')).toHaveCount(0);
 
     // Take the pin down again. Nothing on the pin page does this, so it goes
@@ -157,20 +158,20 @@ test.describe.serial('a signed-in author', () => {
     await page.goto('/login');
     await page.getByLabel('Email').fill(email);
     await page.getByLabel('Password').fill(password);
-    await page.getByRole('button', { name: 'Login' }).click();
+    await page.getByRole('button', { name: 'Login', exact: true }).click();
     await page.waitForURL((url) => !url.pathname.startsWith('/login'));
 
     await page.goto('/create');
     await page.getByLabel('Link').fill(`${sourceUrl}-quick`);
     await page.getByLabel(/What is this pin about/).fill('The bridge opening, not the groundbreaking');
-    await page.getByRole('button', { name: 'Create pin' }).click();
+    await page.getByRole('button', { name: 'Create pin', exact: true }).click();
     await expect(page.getByRole('status')).toContainText('Reading the page');
 
     await expect(page.getByText(/The AI (is not available|could not find)/)).toBeVisible({ timeout: 150_000 });
     await expect(page.getByLabel('Source URL')).toHaveValue(`${sourceUrl}-quick`);
     // The note starts the description (the editor; the preview card shows it too).
     await expect(page.locator('[contenteditable="true"]').first()).toContainText('The bridge opening, not the groundbreaking');
-    await expect(page.getByRole('button', { name: 'Submit' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Submit', exact: true })).toBeVisible();
   });
 
   test('a signed-out visitor is sent to log in, and logging in works', async ({ page }) => {
@@ -178,7 +179,7 @@ test.describe.serial('a signed-in author', () => {
     await expect(page).toHaveURL(/\/login\?redirect=%2Fprofile/);
     await page.getByLabel('Email').fill(email);
     await page.getByLabel('Password').fill(password);
-    await page.getByRole('button', { name: 'Login' }).click();
+    await page.getByRole('button', { name: 'Login', exact: true }).click();
     await expect(page).toHaveURL(/\/profile$/);
     await expect(page.getByLabel('Birthday')).toHaveValue(birthday);
     await expect(page.getByLabel('Phone Number')).toHaveValue(phone);
@@ -192,7 +193,7 @@ test.describe.serial('a signed-in author', () => {
     await page.goto('/login');
     await page.getByLabel('Email').fill(email);
     await page.getByLabel('Password').fill(password);
-    await page.getByRole('button', { name: 'Login' }).click();
+    await page.getByRole('button', { name: 'Login', exact: true }).click();
     await page.waitForURL((url) => !url.pathname.startsWith('/login'));
 
     // Nothing chosen yet follows the device, here a dark one.
@@ -228,13 +229,19 @@ test.describe.serial('a signed-in author', () => {
     await page.goto('/login');
     await page.getByLabel('Email').fill(email);
     await page.getByLabel('Password').fill(password);
-    await page.getByRole('button', { name: 'Login' }).click();
+    await page.getByRole('button', { name: 'Login', exact: true }).click();
     await page.waitForURL((url) => !url.pathname.startsWith('/login'));
     await page.goto('/profile');
 
-    await page.locator('input[type=file]').setInputFiles({ name: 'me.png', mimeType: 'image/png', buffer: onePixelPng() });
-    const remove = page.getByRole('button', { name: 'Remove picture' });
-    const undo = page.getByRole('button', { name: 'Undo' });
+    const chooser = page.waitForEvent('filechooser');
+    await page.getByText('Upload picture', { exact: true }).click();
+    const upload = page.waitForResponse((res) =>
+      res.request().method() === 'PUT' && new URL(res.url()).pathname === '/api/users/me/picture',
+    );
+    await (await chooser).setFiles({ name: 'me.png', mimeType: 'image/png', buffer: onePixelPng() });
+    expect((await upload).ok()).toBe(true);
+    const remove = page.getByRole('button', { name: 'Remove picture', exact: true });
+    const undo = page.getByRole('button', { name: 'Undo', exact: true });
     await expect(remove).toBeVisible();
     const picture = async () => ((await (await page.request.get('/api/users/me')).json()) as { pictureUrl?: string | null }).pictureUrl;
     const uploaded = await picture();
@@ -258,7 +265,7 @@ test.describe.serial('a signed-in author', () => {
     await expect.poll(picture).toBeFalsy();
     await page.goto('/profile');
     await expect(page.getByText('Upload picture')).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Undo' })).toHaveCount(0);
+    await expect(undo).toHaveCount(0);
   });
 
   // The default location (0066): picked from a search, taken from the device,
@@ -269,7 +276,7 @@ test.describe.serial('a signed-in author', () => {
     await page.goto('/login');
     await page.getByLabel('Email').fill(email);
     await page.getByLabel('Password').fill(password);
-    await page.getByRole('button', { name: 'Login' }).click();
+    await page.getByRole('button', { name: 'Login', exact: true }).click();
     await page.waitForURL((url) => !url.pathname.startsWith('/login'));
     await page.route('**/api/place/search?*', (route) =>
       route.fulfill({ json: [{ latitude: 45.52, longitude: -122.68, name: 'Portland, Oregon, United States' }] }),
@@ -315,12 +322,13 @@ test('a new account without a birthday or phone is asked for them, and goes on',
 
   await page.goto('/signup/details?redirect=%2Fprofile');
   await expect(page.getByRole('heading', { name: 'A little more about you' })).toBeVisible();
+  const save = page.getByRole('button', { name: 'Save', exact: true });
   await page.getByLabel('Phone Number').fill('12');
-  await page.getByRole('button', { name: 'Save' }).click();
+  await save.click();
   await expect(page.getByText('Please enter a phone number of 7 to 15 digits')).toBeVisible();
 
   await page.getByLabel('Phone Number').fill(phone);
-  await page.getByRole('button', { name: 'Save' }).click();
+  await save.click();
   await expect(page).toHaveURL(/\/profile$/);
   await expect(page.getByLabel('Phone Number')).toHaveValue(phone);
   // Skipped, the birthday stays empty rather than being cleared to anything.
@@ -330,7 +338,7 @@ test('a new account without a birthday or phone is asked for them, and goes on',
   // already on the account comes back filled in.
   await page.goto('/signup/details?redirect=%2Fprofile');
   await expect(page.getByLabel('Phone Number')).toHaveValue(phone);
-  await page.getByRole('button', { name: 'Skip for now' }).click();
+  await page.getByRole('button', { name: 'Skip for now', exact: true }).click();
   await expect(page).toHaveURL(/\/profile$/);
 });
 

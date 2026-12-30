@@ -45,18 +45,25 @@ test('a reader marks a pin not interested and brings it back', async ({ page }) 
   await expect(card).toHaveCount(1);
 });
 
-// The three-dot menus are for signed-in readers only: everything in them
-// needs an account.
-test('a signed-out visitor gets no three-dot menus', async ({ page }) => {
+// Sharing is public. Hiding a pin and blocking its author require an account.
+test('a signed-out visitor can only share from the card and pin menus', async ({ page }) => {
+  const checkShareOnly = async () => {
+    const menu = page.getByRole('menu');
+    await expect(menu).toBeVisible();
+    const choices = menu.getByRole('menuitem');
+    await expect(choices).toHaveCount(1);
+    await expect(choices).toHaveAccessibleName(/^Share\b/);
+    await page.keyboard.press('Escape');
+    await expect(menu).toBeHidden();
+  };
+
   await page.goto('/search?q=user:TechDesk');
-  await expect(page.getByRole('article').first()).toBeVisible();
-  await page.waitForLoadState('networkidle');
-  await expect(page.getByRole('button', { name: 'More actions' })).toHaveCount(0);
-  const pins = await page.request.get('/api/pins').then(async (r) => {
-    const body = await r.json();
-    return Array.isArray(body) ? body : body.pins;
-  });
-  await page.goto(`/pin/${pins[0].id}`);
-  await page.waitForLoadState('networkidle');
-  await expect(page.getByRole('button', { name: /^(More actions|Pin actions)$/ })).toHaveCount(0);
+  const card = page.getByRole('article').first();
+  await card.getByRole('button', { name: 'More actions', exact: true }).click();
+  await checkShareOnly();
+
+  await card.locator('h2 a').first().click();
+  await page.waitForURL(/\/pin\/\d+\//);
+  await page.getByRole('button', { name: 'Pin actions', exact: true }).click();
+  await checkShareOnly();
 });

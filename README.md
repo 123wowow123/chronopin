@@ -157,6 +157,8 @@ Node is pinned by `.nvmrc` (`nvm use`). Run `npm outdated` to list what packages
 
 Run `npm test` for the Vitest unit tests and `npm run test:e2e` for the Playwright tests against a running app (`npm run build && npm start`, or `npm run dev`; `BASE_URL` picks the server). The e2e specs sign up throwaway accounts and post pins as them; the run removes both when it ends (`KEEP_E2E_DATA=1` keeps them for a look at a failure, and `npm run clean:e2e` removes them later). A run against a `BASE_URL` elsewhere leaves its own database alone.
 
+For a local production build, export `BASE_URL=http://localhost:3000` and `NEXT_PUBLIC_SITE_URL="$BASE_URL"` before building. Keep both set for the server and Playwright so form submissions, canonical links and the sitemap use the same origin. Use a disposable local database for the run. The upload tests need Azurite, free-text search needs a populated local FAISS index, and the individual trade watch needs a profile with a ledger. The test suite creates more accounts than a single server allows in an hour. Run signup-heavy specs in separate batches against fresh local server processes. The ten-reporter test in `comments.spec.ts` needs its own batch.
+
 
 
 ### Loaders Animations

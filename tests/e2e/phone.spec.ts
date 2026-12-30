@@ -19,7 +19,10 @@ async function scrolls(page: import('@playwright/test').Page) {
 test('the drawer lends the page its filters behind one row, the tag cloud folded away', async ({ page }) => {
   await page.goto('/');
   const drawer = page.getByRole('dialog', { name: 'Menu' });
-  await page.getByRole('button', { name: /open menu/i }).click();
+  // Opening the drawer makes the rest of the page inert.
+  const trigger = page.getByRole('button', { name: /open menu/i });
+  const triggerBox = await trigger.boundingBox();
+  await trigger.click();
   await expect(drawer).toBeVisible();
   // The filters are the page's own panels, lent to the drawer behind one
   // "Filters" row (FloatingControls' merged panel). Opened, the sliders are
@@ -40,9 +43,8 @@ test('the drawer lends the page its filters behind one row, the tag cloud folded
   expect(await scrolls(page)).toBe(false);
   // The drawer's own menu button stands exactly where the one that opened it
   // does, so its three lines come to rest over that button's three.
-  const trigger = page.getByRole('button', { name: /open menu/i });
   const inDrawer = drawer.getByRole('button', { name: /^close menu$/i }).first();
-  expect(await inDrawer.boundingBox()).toEqual(await trigger.boundingBox());
+  expect(await inDrawer.boundingBox()).toEqual(triggerBox);
 
   // One button closes it - the menu mark in its open state at the head of the
   // drawer - since the cross opposite went (9c2e2a7): the mark, the dimmed
@@ -50,7 +52,7 @@ test('the drawer lends the page its filters behind one row, the tag cloud folded
   await expect(drawer.getByRole('button', { name: /^close menu$/i })).toHaveCount(1);
   await page.keyboard.press('Escape');
   await expect(drawer).toBeHidden();
-  await page.getByRole('button', { name: /open menu/i }).click();
+  await trigger.click();
   await expect(drawer).toBeVisible();
   await inDrawer.click();
   await expect(drawer).toBeHidden();
@@ -75,15 +77,16 @@ test('closing the tag cloud opened from the drawer goes back to the page', async
   await expect.poll(() => scrolls(page)).toBe(true);
 });
 
-// A search started from the page leaves the timeline mounted and hidden for a
-// moment behind the results, rather than blanking the screen between them.
 test("tapping a card's category searches for it and gives the page back", async ({ page }) => {
   await page.goto('/');
-  await expect(page.locator('article').first()).toBeVisible();
-  // A card's category label: a plain search for the pins sharing it.
-  await page.locator('article a[href*="q=tag%3A"]').first().click();
-  await expect(page).toHaveURL(/\/search\?/);
-  await expect(page.locator('article').first()).toBeVisible();
+  // The old timeline can stay mounted and hidden behind the search results.
+  const cards = page.getByRole('article');
+  await expect(cards.first()).toBeVisible();
+  const category = cards.locator('a[href^="/search?q=tag%3A"]').first();
+  const query = await category.evaluate((link: HTMLAnchorElement) => new URL(link.href).searchParams.get('q'));
+  await category.click();
+  await expect(page).toHaveURL((url) => url.pathname === '/search' && url.searchParams.get('q') === query);
+  await expect(cards.first()).toBeVisible();
   await expect.poll(() => scrolls(page)).toBe(true);
 });
 
@@ -92,8 +95,8 @@ test("tapping a card's category searches for it and gives the page back", async 
 test('the sort rides in the bottom left corner, not over the results', async ({ page }) => {
   await page.goto('/search?q=anime');
   await expect(page.locator('article').first()).toBeVisible();
-  // One of the three SortToggles is shown at this width: the floating one.
-  const sort = page.getByRole('group', { name: 'Sort results by' });
+  // Only the floating sort control is visible at this width.
+  const sort = page.getByRole('group', { name: 'Sort', exact: true });
   await expect(sort).toHaveCount(1);
   const box = (await sort.boundingBox())!;
   const view = page.viewportSize()!;
@@ -108,7 +111,7 @@ test('the sort rides in the bottom left corner, not over the results', async ({ 
   const moved = (await sort.boundingBox())!;
   expect(moved.y).toBeGreaterThan(view.height / 2);
   // Sorting by date brings "Today" up beside it, which must not push it over.
-  await expect(page.getByRole('button', { name: 'Today' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Today', exact: true })).toBeVisible();
   expect(moved.x).toBe(box.x);
 });
 
@@ -142,7 +145,7 @@ test.describe('the arrow back to the drawer', () => {
   test.beforeEach(async ({ page }, testInfo) => {
     const stamp = `${Date.now().toString(36)}${testInfo.testId.slice(0, 4)}`;
     await page.goto('/signup');
-    await page.getByLabel('User Handle').fill(`e2eback${stamp}`);
+    await page.getByLabel('User Handle').fill(`e2e${stamp}`);
     await page.getByLabel('First Name').fill('End');
     await page.getByLabel('Last Name').fill('ToEnd');
     await page.getByLabel('Email').fill(`e2e-back-${stamp}@example.com`);

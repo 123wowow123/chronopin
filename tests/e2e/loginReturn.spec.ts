@@ -167,7 +167,9 @@ test.describe.serial('leaving a page to sign in or out', () => {
     await page.locator('[role="listitem"][id^="pin-"] h2 a').first().click();
     await page.waitForURL(/\/pin\/\d+\//);
     const pinUrl = page.url();
-    const cards = page.locator('section[aria-labelledby="related-heading"] article');
+    const related = page.locator('section[aria-labelledby="related-heading"]');
+    await related.scrollIntoViewIfNeeded();
+    const cards = related.locator('article');
     await expect(cards.first()).toBeVisible();
     const card = cards.nth(2);
     await card.scrollIntoViewIfNeeded();

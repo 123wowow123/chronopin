@@ -46,20 +46,23 @@ test('search results page in as they are scrolled, by date and by relevance', as
   // Every pin a curator account posted: several pages' worth in the seed data,
   // most of them before today.
   await page.goto('/search?q=user:@GameDesk');
-  const dateCards = page.locator('[class*="lg:before:left"] article');
+  const dateCards = page.locator('section[data-day] article');
   await expect(dateCards.first()).toBeVisible();
-  const firstPage = await dateCards.count();
-
-  // Each scroll to the top brings in an earlier page.
-  await page.evaluate(() => window.scrollTo(0, 0));
-  await expect.poll(() => dateCards.count(), { timeout: 15_000 }).toBeGreaterThan(firstPage);
-  const secondPage = await dateCards.count();
-  await page.evaluate(() => window.scrollTo(0, 0));
-  await expect.poll(() => dateCards.count(), { timeout: 15_000 }).toBeGreaterThan(secondPage);
+  // Wait for the opening scroll and the restored anchor after a prepend.
+  // A real wheel event also releases the timeline's initial hold on today.
+  const viewport = page.viewportSize()!;
+  await page.mouse.move(viewport.width / 2, viewport.height / 2);
+  for (let i = 0; i < 2; i++) {
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
+    const before = await dateCards.count();
+    const height = await page.evaluate(() => document.documentElement.scrollHeight);
+    await page.mouse.wheel(0, -height);
+    await expect.poll(() => dateCards.count(), { timeout: 15_000 }).toBeGreaterThan(before);
+  }
 
   await page.getByRole('button', { name: 'relevance' }).first().click();
   await expect(page).toHaveURL(/sort=relevance/);
-  const ranked = page.locator('ul:visible > li > article');
+  const ranked = page.locator('li[id^="rank-"]:visible > article');
   await expect(ranked).toHaveCount(24);
   await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
   await expect.poll(() => ranked.count(), { timeout: 15_000 }).toBeGreaterThan(24);
@@ -78,25 +81,32 @@ test('picking a category searches without blanking the page', async ({ page }) =
   const filters = page.getByRole('button', { name: /^Filters:/ });
   if ((await filters.getAttribute('aria-expanded')) === 'false') await filters.click();
   await page.getByRole('button', { name: /^Tags:/ }).click();
-  // The cloud's words, which stay up across the search they start.
+  // Picks accumulate in the open cloud. Closing it submits the search.
   const pills = page.getByRole('dialog').getByRole('group', { name: 'Filter by tag' }).getByRole('button');
   await expect(pills.first()).toBeVisible();
+
+  const tag = (await pills.first().textContent())!;
+  await pills.first().click();
+  await expect(page.getByRole('button', { name: 'Edit tag ' + tag, exact: true })).toBeVisible();
+  await expect(page).not.toHaveURL(/\/search/);
 
   // Every frame from the click to the results: a page of its own for the
   // search would put an empty one between them for as long as it took.
   await page.evaluate(() => {
     const counter = Object.assign(window, { blankFrames: 0 });
     const tick = () => {
-      const card = document.querySelector('article');
-      if (!card || !card.getClientRects().length) counter.blankFrames += 1;
+      const visible = Array.from(document.querySelectorAll('article')).some((card) => card.getClientRects().length && getComputedStyle(card).visibility === 'visible');
+      if (!visible) counter.blankFrames += 1;
       requestAnimationFrame(tick);
     };
     requestAnimationFrame(tick);
   });
 
-  await pills.first().click();
+  await page.getByRole('button', { name: 'Close tag cloud' }).click();
+  await expect(page.getByRole('dialog', { name: 'Tag cloud' })).toBeHidden();
   await expect(page).toHaveURL(/\/search\?q=tag/);
-  await expect(pills.first()).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1 })).toContainText(tag);
+  await expect(page.getByRole('article').first()).toBeVisible();
   expect(await page.evaluate(() => (window as unknown as { blankFrames: number }).blankFrames)).toBe(0);
 });
 
@@ -127,16 +137,20 @@ test('leaving a pin page pauses its video', async ({ page }) => {
   // A stand-in for the player, so the test turns on what the page sends it
   // rather than on YouTube loading. It answers the handshake as a playing
   // video does.
+  // The player is torn down on navigation. Keep its messages outside the
+  // frame so its final commands survive the frame being unloaded.
+  const sent: unknown[] = [];
+  await page.exposeFunction('recordPlayerMessage', (message: unknown) => { sent.push(message); });
   await page.route('https://www.youtube.com/embed/**', (route) =>
     route.fulfill({
       status: 200,
       contentType: 'text/html',
       body: `<!doctype html><html><body><script>
-        window.sent = [];
         addEventListener('message', (e) => {
-          window.sent.push(e.data);
           try {
-            if (JSON.parse(e.data).event === 'listening') e.source.postMessage(JSON.stringify({ event: 'onStateChange', info: 1 }), '*');
+            const message = JSON.parse(e.data);
+            window.recordPlayerMessage(message);
+            if (message.event === 'listening') e.source.postMessage(JSON.stringify({ event: 'onStateChange', info: 1 }), '*');
           } catch {}
         });
       </script></body></html>`,
@@ -155,13 +169,13 @@ test('leaving a pin page pauses its video', async ({ page }) => {
     if (found) break;
   }
   expect(found, 'no anime pin among the first few has a video').toBe(true);
-  const sent = () => page.frames().find((f) => f.url().includes('youtube.com/embed'))?.evaluate(() => (window as unknown as { sent: string[] }).sent);
-  await expect.poll(sent).toContain('{"event":"listening"}');
+  await expect.poll(() => sent).toContainEqual(expect.objectContaining({ event: 'listening' }));
+  sent.length = 0;
 
   await page.getByRole('combobox', { name: 'Search' }).fill('gollum');
   await page.getByRole('combobox', { name: 'Search' }).press('Enter');
   await expect(page).toHaveURL(/\/search\?q=gollum/);
-  await expect.poll(sent).toContain('{"event":"command","func":"pauseVideo","args":[]}');
+  await expect.poll(() => sent).toContainEqual(expect.objectContaining({ event: 'command', func: 'pauseVideo', args: [] }));
 });
 
 test('the map plots pins', async ({ page }) => {
@@ -170,15 +184,17 @@ test('the map plots pins', async ({ page }) => {
 });
 
 test('browser Back restores the pin and its thread map', async ({ page }) => {
-  await page.goto('/pin/2311');
-  const title = 'OpenAI Retires 6 GPT-5 and o3 Models';
+  // The Major seasons have distinct locations. Single-location threads
+  // deliberately only draw a single marker and have no Thread toggle.
+  await page.goto('/pin/5281');
+  const title = 'Major S3 Premieres';
   const map = page.getByRole('group', { name: `Map of ${title}` });
   const thread = map.getByRole('button', { name: 'Thread' });
   const numberedMarkers = map.locator('div.leaflet-marker-icon');
   await expect(numberedMarkers.first()).toBeVisible();
 
-  await page.getByRole('link', { name: /GPT-4o Released/ }).first().click();
-  await expect(page.getByRole('heading', { name: 'GPT-4o Released', level: 1 })).toBeVisible();
+  await page.getByRole('region', { name: 'Thread' }).getByRole('link', { name: /Major S4 Premieres/ }).click();
+  await expect(page.getByRole('heading', { name: 'Major S4 Premieres', level: 1 })).toBeVisible();
   await page.goBack();
 
   await expect(page.getByRole('heading', { name: title, level: 1 })).toBeVisible();
@@ -300,9 +316,10 @@ test('a picked tag clicked again is left out, and a third click drops it', async
   await expect(anime).toHaveAttribute('aria-pressed', 'true');
 
   await anime.click();
-  await expect(page).toHaveURL(/[?&]q=-tag(%3A|:)Anime(&|$)/);
   await expect(cloud.getByRole('button', { name: /^Anime,.*left out$/ })).toBeVisible();
   await page.keyboard.press('Escape');
+  await expect(cloud).toBeHidden();
+  await expect(page).toHaveURL(/[?&]q=-tag(%3A|:)Anime(&|$)/);
   await expect(page.locator('[data-pill]').filter({ hasText: 'Anime' })).toContainText('not tag');
   await expect
     .poll(async () => {
@@ -313,5 +330,8 @@ test('a picked tag clicked again is left out, and a third click drops it', async
 
   await openCloud();
   await cloud.getByRole('button', { name: /^Anime,/ }).click();
+  await expect(page.getByRole('button', { name: 'Edit not tag Anime' })).toBeHidden();
+  await page.keyboard.press('Escape');
+  await expect(cloud).toBeHidden();
   await expect(page).not.toHaveURL(/Anime/);
 });

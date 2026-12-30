@@ -29,20 +29,24 @@ async function finishLogin(page: Page, button: Locator) {
 for (const location of ['timeline', 'search', 'detail'] as const) {
   for (const action of ['watch', 'like'] as const) {
     test(`${action} from ${location} finishes after login and survives reload`, async ({ page }) => {
-      await page.goto(location === 'search' ? '/search?q=category%3AAnime&posted=all' : '/');
+      // All posting dates is the default, so the site removes posted=all on hydration.
+      const search = '/search?q=category%3AAnime';
+      await page.goto(location === 'search' ? search : '/');
+      if (location === 'search') await expect(page).toHaveURL(search);
+      const title = page.getByRole('article').locator('h2 a').first();
+      const pinHref = await title.getAttribute('href');
       if (location === 'timeline') {
-        const href = await page.locator('[role="listitem"][id^="pin-"] h2 a').first().getAttribute('href');
-        const pinId = href!.match(/\/pin\/(\d+)\//)![1];
+        const pinId = pinHref!.match(/\/pin\/(\d+)\//)![1];
+        // Opening around this pin changes the first card. Act on the pin we opened.
         await page.goto(`/?pin=${pinId}`);
       }
       if (location === 'detail') {
-        await page.locator('[role="listitem"][id^="pin-"] h2 a').first().click();
+        await title.click();
         await page.waitForURL(/\/pin\/\d+\//);
       }
       await expect(page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Log in' })).toBeVisible({ timeout: 15_000 });
-      const first = page.locator('article').first();
-      const pinHref = await first.locator('h1 a, h2 a').first().getAttribute('href');
-      const article = location === 'detail' ? first : page.locator('article').filter({ has: page.locator(`h2 a[href="${pinHref}"]`) }).first();
+      const cards = page.getByRole('article');
+      const article = location === 'detail' ? cards.first() : cards.filter({ has: page.locator(`h2 a[href="${pinHref}"]`) }).first();
       const start = action === 'watch' ? /^Watch this pin/ : /^Like this pin/;
       const stop = action === 'watch' ? /^Stop watching \(/ : /^Unlike this pin/;
       // Remember the exact card, even if login changes the first timeline card.

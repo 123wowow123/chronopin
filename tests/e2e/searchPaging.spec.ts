@@ -20,7 +20,7 @@ import { expect, test, type APIRequestContext, type Page } from '@playwright/tes
 // search service: only free text is sent to FAISS.
 const FILTERED = 'category:Transport';
 // And one of free text, which is sent - the pins FAISS matched, ranked.
-const TEXT = 'iphone';
+const TEXT = 'nintendo';
 // Free text naming a place, which matches two ways at once: the pins FAISS
 // ranked, each by its own score, and every pin whose address says Chicago,
 // all of them scored the same. So one walk down the ranking crosses both a
@@ -64,7 +64,7 @@ async function walk(request: APIRequestContext, baseURL: string | undefined, q: 
 // Every pin the search matches, in date order, in one answer.
 async function everything(request: APIRequestContext, baseURL: string | undefined, q: string) {
   const { pins } = await search(request, baseURL, `?${new URLSearchParams({ q })}`);
-  expect(pins.length, `"${q}" matches nothing, so it cannot test paging`).toBeGreaterThan(24);
+  expect(pins.length, `"${q}" needs more than one page of results`).toBeGreaterThan(24);
   return pins;
 }
 
@@ -139,7 +139,10 @@ const shownIds = (page: Page) =>
     );
 
 async function scrollForMore(page: Page, to: 'top' | 'bottom', had: number) {
-  await page.evaluate((edge) => window.scrollTo(0, edge === 'top' ? 0 : document.documentElement.scrollHeight), to);
+  const viewport = page.viewportSize()!;
+  await page.mouse.move(viewport.width / 2, viewport.height / 2);
+  const height = await page.evaluate(() => document.documentElement.scrollHeight);
+  await page.mouse.wheel(0, to === 'top' ? -height : height);
   try {
     await expect.poll(async () => (await shownIds(page)).length, { timeout: 15_000 }).toBeGreaterThan(had);
     return true;
@@ -154,6 +157,7 @@ test('search results page in both upward and downward, drawing each pin once', a
   // The results open on today, which is what tells the sentinels at the two
   // ends that a scroll from here is the reader's and not that jump.
   expect((await shownIds(page)).length).toBeGreaterThan(0);
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
 
   for (const edge of ['top', 'bottom'] as const) {
     const before = (await shownIds(page)).length;

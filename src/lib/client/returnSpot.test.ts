@@ -29,7 +29,7 @@ beforeEach(() => {
 afterEach(() => { vi.unstubAllGlobals(); });
 
 function redirect(href: string) {
-  return new URL(href, location).searchParams.get('redirect');
+  return new URL(href, location.href).searchParams.get('redirect');
 }
 
 it('restores a selected pin and its offset, preserving filters and removing page cursors', () => {
@@ -45,7 +45,7 @@ it('still restores the top card when logging in from navigation', () => {
 
 it('keeps search and pin pages at their original URLs for card actions', () => {
   for (const path of ['/search?q=apple', '/pin/7/story']) {
-    location.href = new URL(path, location).href;
+    location.href = new URL(path, location.href).href;
     expect(redirect(loginForPinAction(2))).toBe(path);
   }
 });

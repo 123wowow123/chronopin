@@ -2,7 +2,7 @@ import { execFile } from 'node:child_process';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
-import { expect, test, type APIRequestContext } from '@playwright/test';
+import { expect, test, type APIRequestContext, type Page } from '@playwright/test';
 import sharp from 'sharp';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
@@ -22,14 +22,22 @@ async function member(api: APIRequestContext, who: string) {
   return { id: me.id as number, userName };
 }
 
+async function startItemListing(page: Page) {
+  const pinId = Number(/^\s*(\d+)\s*$/m.exec((await run('npx', ['tsx', 'scripts/data/e2eProductPin.ts'], { cwd: root })).stdout)?.[1]);
+  expect(pinId).toBeGreaterThan(0);
+  await page.goto(`/pin/${pinId}`);
+  const sell = page.getByRole('button', { name: 'Sell this item here' });
+  await expect(sell, `Pin ${pinId} must offer item listings`).toBeVisible();
+  await sell.click();
+  return pinId;
+}
+
 // Marketplace listings (0095): "Sell this item here" on a product pin opens
 // the item form with its preview; the listing shows on the pin; a buyer's
 // question opens a chat whose bar offers a rating after seven turns; the
 // seller's Listings page marks it sold and shows the rating they were given.
 test('a reader lists a pin’s product, chats with a buyer and rates them after seven turns', async ({ page, playwright, baseURL }) => {
   test.setTimeout(120_000);
-  const pinId = Number(/^\s*(\d+)\s*$/m.exec((await run('npx', ['tsx', 'scripts/data/e2eProductPin.ts'], { cwd: root })).stdout)?.[1]);
-  expect(pinId).toBeGreaterThan(0);
   const buyerApi = await playwright.request.newContext({ baseURL });
   const buyer = await member(buyerApi, 'buyer');
   const seller = await member(page.request, 'seller');
@@ -39,8 +47,7 @@ test('a reader lists a pin’s product, chats with a buyer and rates them after 
     route.fulfill({ json: [{ latitude: 32.72, longitude: -117.16, name: 'San Diego, California', label: 'San Diego', detail: 'California', kind: 'city' }] }),
   );
 
-  await page.goto(`/pin/${pinId}`);
-  await page.getByRole('button', { name: 'Sell this item here' }).click();
+  const pinId = await startItemListing(page);
   const form = page.getByRole('dialog', { name: 'Item for sale' });
   await expect(form.getByRole('heading', { name: 'Item for sale' })).toBeVisible();
 
@@ -49,18 +56,21 @@ test('a reader lists a pin’s product, chats with a buyer and rates them after 
   // The preview follows what is typed.
   await expect(form.getByText(title).last()).toBeVisible();
 
-  // Publishing with no photo points at the photos.
-  await form.getByRole('button', { name: 'Publish' }).click();
-  await expect(form.getByRole('alert').first()).toBeVisible();
-
-  const photo = await sharp({ create: { width: 400, height: 300, channels: 3, background: '#c33' } }).jpeg().toBuffer();
-  await form.locator('input[type=file][accept="image/*"]').setInputFiles({ name: 'jacket.jpg', mimeType: 'image/jpeg', buffer: photo });
-  await expect(form.getByRole('img', { name: 'Photo 1' })).toBeVisible();
   await form.getByRole('spinbutton', { name: 'Price' }).fill('240');
   await form.getByRole('combobox', { name: 'Category' }).selectOption('mensClothing');
   await form.getByRole('combobox', { name: 'Condition' }).selectOption('likeNew');
   await form.getByRole('combobox', { name: 'Location', exact: true }).fill('San Diego');
   await form.getByRole('option', { name: /San Diego/ }).click();
+
+  // Publishing with no photo points at the photos.
+  await form.getByRole('button', { name: 'Publish' }).click();
+  const missingMedia = form.locator('[data-field="photos"]').getByRole('alert');
+  await expect(missingMedia).toBeVisible();
+  await expect(missingMedia).toHaveText('Add at least one photo or video');
+
+  const photo = await sharp({ create: { width: 400, height: 300, channels: 3, background: '#c33' } }).jpeg().toBuffer();
+  await form.locator('input[type=file][accept="image/*"]').setInputFiles({ name: 'jacket.jpg', mimeType: 'image/jpeg', buffer: photo });
+  await expect(form.getByRole('img', { name: 'Photo 1' })).toBeVisible();
   await form.getByRole('button', { name: 'Publish' }).click();
 
   await expect(page.getByRole('status').filter({ hasText: 'Your listing is live.' })).toBeVisible();
@@ -83,8 +93,8 @@ test('a reader lists a pin’s product, chats with a buyer and rates them after 
   await expect(page.getByRole('link', { name: new RegExp(title) }).first()).toBeVisible();
   await expect(page.getByRole('button', { name: 'Rate buyer' })).toHaveCount(0);
   for (let i = 0; i < 3; i++) {
-    await page.request.post(`/api/messages/${buyer.id}`, { data: { body: `Yes, still here ${i}` } });
-    await buyerApi.post(`/api/messages/${seller.id}`, { data: { body: `Great ${i}` } });
+    expect((await page.request.post(`/api/messages/${buyer.id}`, { data: { body: `Yes, still here ${i}` } })).status()).toBe(201);
+    expect((await buyerApi.post(`/api/messages/${seller.id}`, { data: { body: `Great ${i}` } })).status()).toBe(201);
   }
   await expect(page.getByRole('button', { name: 'Rate buyer' })).toBeVisible();
   await page.getByRole('button', { name: 'Rate buyer' }).click();
@@ -113,14 +123,12 @@ test('a reader lists a pin’s product, chats with a buyer and rates them after 
 // A visitor who clicks "Sell this item here" logs in first, and comes back to
 // the pin with the form already open - once: a reload leaves it shut.
 test('a visitor who clicks Sell this item here logs in and lands back on the open form', async ({ page, playwright, baseURL }) => {
-  const pinId = Number(/^\s*(\d+)\s*$/m.exec((await run('npx', ['tsx', 'scripts/data/e2eProductPin.ts'], { cwd: root })).stdout)?.[1]);
   const api = await playwright.request.newContext({ baseURL });
   const email = `e2e-visitor-${stamp}@example.com`;
   expect((await api.post('/api/users', { data: { userName: `@e2evisitor${stamp}`, firstName: 'Market', lastName: 'visitor', email, password } })).ok()).toBe(true);
   await api.dispose();
 
-  await page.goto(`/pin/${pinId}`);
-  await page.getByRole('button', { name: 'Sell this item here' }).click();
+  const pinId = await startItemListing(page);
   await expect(page).toHaveURL(/\/login\?redirect=/);
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Password').fill(password);

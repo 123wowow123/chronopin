@@ -49,12 +49,19 @@ test('a comment takes one reaction from each reader', async ({ page, playwright,
   const comment = page.locator(`#comment-${id}`);
   const total = comment.locator('[data-count="total"]');
   await expect(total).toHaveText('1');
+  const trigger = comment.getByRole('button', { name: 'Choose a reaction' });
   const picker = comment.getByRole('group', { name: 'Choose a reaction' });
   const pick = async (name: string) => {
     await comment.hover();
-    await comment.getByRole('button', { name: 'Choose a reaction' }).click();
+    await trigger.click();
+    // The count updates optimistically. Wait for the write before reloading
+    // the page or reading the saved reactions from the author's account.
+    const saved = page.waitForResponse((response) =>
+      response.request().method() === 'PUT' && new URL(response.url()).pathname === `/api/pins/${pinId}/comment/${id}/reaction`,
+    );
     await picker.getByRole('button', { name, exact: true }).click();
     await expect(picker).toHaveCount(0);
+    expect((await saved).status()).toBe(200);
   };
 
   await pick('Like');
@@ -62,10 +69,11 @@ test('a comment takes one reaction from each reader', async ({ page, playwright,
   await page.reload();
   await expect(total).toHaveText('2');
   await comment.hover();
-  await comment.getByRole('button', { name: 'Choose a reaction' }).click();
+  await trigger.click();
   await expect(picker.getByRole('button', { name: 'Like', exact: true })).toHaveAttribute('aria-pressed', 'true');
   await page.keyboard.press('Escape');
   await expect(picker).toHaveCount(0);
+  await expect(trigger).toBeFocused();
 
   // Haha takes the like's place.
   await pick('Haha');
@@ -190,7 +198,7 @@ test('a comment reported ten times is hidden until an admin dismisses the report
   expect(hidden.sentiment ?? null).toBeNull();
 
   await page.goto(`/pin/${pinId}`);
-  const comment = page.locator(`#comment-${id}`);
+  const comment = page.getByRole('region', { name: 'Comments', exact: true }).locator(`#comment-${id}`);
   await expect(comment).toContainText('Hidden after reports from readers.');
   await expect(page.getByText(text)).toHaveCount(0);
 
@@ -204,6 +212,6 @@ test('a comment reported ten times is hidden until an admin dismisses the report
   await expect(row).toHaveCount(0);
 
   await page.goto(`/pin/${pinId}`);
-  await expect(page.locator(`#comment-${id}`)).toContainText(text);
+  await expect(comment).toContainText(text);
   await author.dispose();
 });
