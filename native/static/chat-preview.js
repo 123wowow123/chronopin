@@ -116,8 +116,40 @@
     const list=container.querySelector('[data-message-preview]');
     let conversations=null, people=[], filter='user', failed=false, searchFailed=false;
     let lookup, loading, debounce, presenceTimer, searching=false;
+    // Keep the original click target mounted while a mouse or finger is down.
+    // Live responses can still update the model. Paint only the latest one.
+    let pressed=null, releaseTimer, pending=false;
+    function release() {
+      clearTimeout(releaseTimer);
+      pressed=null;
+      if (pending) {
+        pending=false;
+        render();
+      }
+    }
+    list.addEventListener('pointerdown',event=>{
+      if (!event.isPrimary || event.button!==0) return;
+      clearTimeout(releaseTimer);
+      pressed=event.pointerId;
+    },true);
+    window.addEventListener('pointerup',event=>{
+      if (pressed!==event.pointerId) return;
+      // A release outside the link may not produce a click. Leave room for
+      // browsers that synthesize touch clicks after pointerup.
+      releaseTimer=setTimeout(release,event.pointerType==='touch'?450:100);
+    },true);
+    window.addEventListener('click',()=>{
+      if (pressed===null) return;
+      clearTimeout(releaseTimer);
+      releaseTimer=setTimeout(release,0);
+    },true);
+    window.addEventListener('pointercancel',event=>{
+      if (pressed===event.pointerId) release();
+    },true);
+    window.addEventListener('blur',release);
     function render() {
       if (!active() || !container.isConnected) return;
+      if (pressed!==null) {pending=true;return;}
       const q=handle(input.value);
       const all=conversations||[];
       const ids=new Set(all.map(c=>c.other.id));
@@ -223,6 +255,8 @@
     select(tabs[0]);
     input.addEventListener('input',search);
     function reset() {
+      pending=false;
+      release();
       clearTimeout(debounce);
       clearTimeout(presenceTimer);
       clearTimeout(refreshTimer);

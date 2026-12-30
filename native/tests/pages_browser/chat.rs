@@ -73,7 +73,7 @@ fn visit(c: &mut Chrome, path: &str) -> Result<()> {
 
 // Use actual mouse and touch gestures so clipping, stacking and pointer-event
 // mistakes cannot silently pass through HTMLElement.click().
-pub(super) fn press(c: &mut Chrome, selector: &str, touch: bool) -> Result<()> {
+fn hit_point(c: &mut Chrome, selector: &str) -> Result<Value> {
     let point = c.eval(&format!(
         r#"(()=>{{
       const target=document.querySelector({selector:?});
@@ -85,6 +85,10 @@ pub(super) fn press(c: &mut Chrome, selector: &str, touch: bool) -> Result<()> {
     if !point.is_array() {
         return Err(format!("Missing or covered chat control {selector}").into());
     }
+    Ok(point)
+}
+pub(super) fn press(c: &mut Chrome, selector: &str, touch: bool) -> Result<()> {
+    let point = hit_point(c, selector)?;
     if touch {
         c.call(
             "Input.dispatchTouchEvent",
@@ -320,10 +324,18 @@ async fn compose_and_reply() -> Result<()> {
     c.wait("visible('.chat-photo-viewer')")?;
     key(&mut c, "Escape", 27, false)?;
     c.wait("!visible('.chat-photo-viewer')")?;
-    c.eval("mock.arrive(5,'Other chat')")?;
+    // Hold a real press across an inbox refresh. Replacing the anchor between
+    // pointerdown and pointerup used to send the click to its parent instead.
+    let point = hit_point(&mut c, ".chat-page-list [data-peer='4']")?;
+    for kind in ["mouseMoved", "mousePressed"] {
+        c.call("Input.dispatchMouseEvent",json!({"type":kind,"x":point[0],"y":point[1],"button":"left","buttons":if kind=="mousePressed"{1}else{0},"clickCount":1}))?;
+    }
+    c.eval("window.callsBefore=mock.calls.length;mock.arrive(5,'Other chat')")?;
+    c.wait("mock.calls.slice(callsBefore).some(([path])=>path==='/api/messages') && !q('.chat-page-list [aria-busy=true]')")?;
     assert_eq!(c.eval("!!q('.chat-bubble,.chat-window')")?, false);
-    press(&mut c, ".chat-page-list [data-peer='4']", false)?;
-    c.wait("location.search==='?with=4' && visible('[data-message=\"5\"]') && !q('[data-message=\"3\"]')")?;
+    c.call("Input.dispatchMouseEvent",json!({"type":"mouseReleased","x":point[0],"y":point[1],"button":"left","buttons":0,"clickCount":1}))?;
+    c.wait(r#"location.search==='?with=4' && visible('[data-message="5"]') && !q('[data-message="3"]')"#)?;
+    c.wait(r#"q('.chat-page-list [data-peer="5"]')?.textContent.includes('Other chat')"#)?;
     press(&mut c, "#page-chats-marketplace", false)?;
     c.wait("visible('.chat-page-list [data-peer=\"3\"]')")?;
     press(&mut c, ".chat-page-list [data-peer='3']", false)?;
