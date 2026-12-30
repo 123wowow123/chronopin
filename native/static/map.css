@@ -1,5 +1,7 @@
 /* One viewport beneath the fixed-height navbar, including all map controls. */
 main:has(.map-screen) { min-height:0 }
+/* Scaling Leaflet's translated marker would move it out from under a press. */
+.leaflet-marker-icon[role=button]:active { scale:1 }
 .map-screen {
   position:relative; isolation:isolate; height:calc(100dvh - 52px);
   color:var(--color-ink); font:14px/20px var(--font-sans);

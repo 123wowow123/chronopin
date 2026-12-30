@@ -162,6 +162,23 @@ async fn sliders_and_switches() -> Result<()> {
     "#}))?;
     visit(&mut c, "map?posted=1w")?;
     c.wait("!!window.rangeMap && !!document.querySelector('.map-location')")?;
+    // A long selection can truncate, but must not split the Filters label.
+    assert_eq!(
+        c.eval(
+            r#"(()=>{
+      const summary=document.querySelector('.timeline-controls > summary');
+      const label=summary.querySelector('b'),selection=summary.querySelector('[data-active]');
+      const before=selection.textContent;
+      selection.textContent='Disaster · Last week · Within 25 miles · Next year';
+      const fits=label.offsetHeight<=Math.ceil(parseFloat(getComputedStyle(label).lineHeight)) &&
+        selection.clientWidth>0 && selection.clientWidth<selection.scrollWidth &&
+        summary.scrollWidth<=summary.clientWidth+1;
+      selection.textContent=before;
+      return fits;
+    })()"#
+        )?,
+        true
+    );
     c.eval("window.rangeMap.setView([38.7,-9.1],9,{animate:false}); window.rangeMapReady.then(()=>true)")?;
     filters(&mut c, false)?;
     c.wait("document.querySelector('#map-filter').elements.created_within.value==='1w' && ['past','future'].every(name=>document.querySelector('#map-filter').elements[name].value==='1y')")?;

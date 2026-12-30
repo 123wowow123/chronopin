@@ -21,6 +21,7 @@
 .timeline-controls > summary:hover, .panel-body > a:hover, [data-today-bar] > *:hover,
 .panel-highlights li a:hover { background:var(--color-raised); text-decoration:none }
 .timeline-controls > summary b, .panel-body > a b { font-weight:600 }
+.timeline-controls > summary b { flex:none; white-space:nowrap }
 .timeline-controls > summary span, [data-today-bar] > * span {
   min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; font-weight:500;
 }
