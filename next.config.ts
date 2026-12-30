@@ -8,6 +8,8 @@ const nextConfig: NextConfig = {
   compress: false,
   reactCompiler: true,
   cacheComponents: true,
+  // Keep the existing per-link prefetch behavior for this app.
+  partialPrefetching: false,
   // Hide the "N" dev-tools badge; compile and runtime errors still show.
   devIndicators: false,
   // Every page is under src/app/[lang], so a URL no page matches gets
