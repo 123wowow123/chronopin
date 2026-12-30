@@ -1,4 +1,4 @@
-// Runs inside the scraped page (puppeteer's page.evaluate). It collects what
+// Runs inside the scraped page (Playwright's page.evaluate). It collects what
 // the page's markup can give that reading its text cannot: images with real
 // dimensions, and embedded YouTube/Twitter media. Title, description, price
 // and dates come from the LLM pass in ../extract instead.

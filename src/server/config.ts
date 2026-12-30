@@ -234,7 +234,7 @@ export const config = {
     },
   },
 
-  chromiumPath: env('CHROMIUM_PATH') || env('PUPPETEER_EXECUTABLE_PATH'),
+  chromiumPath: env('CHROMIUM_PATH'),
 
   pdf: {
     // Reading a PDF's text layer costs milliseconds; OCR of a scan costs about

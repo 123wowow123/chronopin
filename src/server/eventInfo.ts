@@ -10,6 +10,8 @@
 //   text, using only what they state about this event on this date;
 // - a ticket link must be one the pages carry, never constructed.
 
+import type { Browser } from 'playwright-core';
+import { withPage } from './scrape/browser';
 import type Anthropic from '@anthropic-ai/sdk';
 import * as db from './db';
 import { describeError, MODEL } from './extract';
@@ -143,37 +145,27 @@ export async function eventPins({ ids, hours = 0, limit = 500 }: { ids?: number[
     }));
 }
 
-type Browser = Awaited<ReturnType<typeof import('./scrape').launchBrowser>>;
-
 // One page as the browser sees it: its text (cut to maxChars), the links that
 // look like tickets, and what its own Event markup says about this pin's event.
 export async function readPage(browser: Browser, url: string, pin: EventPin, maxChars = 12_000): Promise<PageRead | null> {
-  const page = await browser.newPage();
   try {
-    page.setDefaultNavigationTimeout(20_000);
-    await page.setUserAgent((await browser.userAgent()).replace('HeadlessChrome', 'Chrome'));
-    try {
-      await page.goto(url, { waitUntil: 'networkidle2' });
-    } catch (err) {
-      if ((err as Error).name !== 'TimeoutError') throw err;
-    }
-    const text = String((await page.evaluate('document.body ? document.body.innerText : ""').catch(() => '')) || '');
-    const meta = (await page.evaluate(IN_PAGE_META).catch(() => null)) as PageMetadata | null;
-    const links = (await page
-      .evaluate(`[...document.querySelectorAll('a[href]')].map((a) => ({ text: (a.innerText || a.getAttribute('aria-label') || '').trim().slice(0, 80), href: a.href }))`)
-      .catch(() => [])) as { text: string; href: string }[];
-    const ticketLinks = links
-      .filter((l) => /^https?:/.test(l.href) && (TICKET_WORDS.test(l.text) || TICKET_WORDS.test(l.href)))
-      .filter((l, i, all) => all.findIndex((o) => o.href === l.href) === i)
-      .slice(0, 25);
-    const event = findEventNode(meta?.jsonLd, pin);
-    const markup = event ? eventInfoFromMarkup(event) : null;
-    return { url, text: text.replace(/\n{3,}/g, '\n\n').slice(0, maxChars), ticketLinks, markup: hasEventInfo(markup) ? markup : null };
+    return await withPage(url, { browser, timeout: 20_000, allowPartial: true }, async page => {
+      const text = await page.evaluate(() => document.body?.innerText ?? '').catch(() => '');
+      const meta = (await page.evaluate(IN_PAGE_META).catch(() => null)) as PageMetadata | null;
+      const links = (await page
+        .evaluate(`[...document.querySelectorAll('a[href]')].map((a) => ({ text: (a.innerText || a.getAttribute('aria-label') || '').trim().slice(0, 80), href: a.href }))`)
+        .catch(() => [])) as { text: string; href: string }[];
+      const ticketLinks = links
+        .filter((l) => /^https?:/.test(l.href) && (TICKET_WORDS.test(l.text) || TICKET_WORDS.test(l.href)))
+        .filter((l, i, all) => all.findIndex((o) => o.href === l.href) === i)
+        .slice(0, 25);
+      const event = findEventNode(meta?.jsonLd, pin);
+      const markup = event ? eventInfoFromMarkup(event) : null;
+      return { url, text: text.replace(/\n{3,}/g, '\n\n').slice(0, maxChars), ticketLinks, markup: hasEventInfo(markup) ? markup : null };
+    });
   } catch (err) {
     console.log(`    could not read ${url}: ${(err as Error).message}`);
     return null;
-  } finally {
-    await page.close().catch(() => undefined);
   }
 }
 

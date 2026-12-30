@@ -133,7 +133,7 @@ if (!g.__chronopinPinListeners) {
   // those when a link comes or goes (services/sourceWiki.ts).
   const refreshWiki = (pin: Row, options?: PinEventOptions) => {
     if (options?.prebuiltWikis) return;
-    Promise.all([import('./services/sourceWiki'), import('./scrape')])
+    Promise.all([import('./services/sourceWiki'), import('./scrape/browser')])
       .then(([{ refreshPin }, { noBrowser }]) => noBrowser.run(!!options?.noBrowser, () => refreshPin(Number(pin.id))))
       .catch((err) => log.warn(`wiki refresh failed for pin ${pin.id}:`, (err as Error).message));
   };

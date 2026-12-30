@@ -1,4 +1,3 @@
-import { AsyncLocalStorage } from 'node:async_hooks';
 import getVideoId from 'get-video-id';
 import _ from 'lodash';
 import config from '../config';
@@ -15,7 +14,8 @@ import { inBackground } from '../background';
 import Source from '../model/source';
 import { fetchJson } from '../util/fetchJson';
 import log from '../util/log';
-import { assertSafeFetchUrl, guardBrowserPage } from '../util/safeUrl';
+import { assertSafeFetchUrl } from '../util/safeUrl';
+import { withPage } from './browser';
 import { parseScrapedStocks, type ScrapedStock } from '@/lib/stocks';
 import { parseScrapedCompetitors, type ScrapedCompetitor } from '@/lib/competitors';
 import { categoryList, hasCategory, parseCategories } from '@/lib/categories';
@@ -240,35 +240,6 @@ export async function youtubeMedium(pageUrl: string) {
 
 /* Any other web page */
 
-// Set around work that must never start Chromium (a pin an admin API call just
-// posted: the batch runs on the small production VM, which one browser per
-// reference brings to its knees). Anything that would launch one fails instead.
-export const noBrowser = new AsyncLocalStorage<boolean>();
-
-export async function launchBrowser() {
-  if (noBrowser.getStore()) throw new Error('A browser is not launched for this request');
-  // Loaded lazily: puppeteer is heavy and only page loads need it.
-  const puppeteer = (await import('puppeteer')).default;
-  return puppeteer.launch({
-    executablePath: config.chromiumPath,
-    // Chromium's sandbox needs privileges the container does not grant.
-    // No crashpad handler: it is a child process that outlives Chromium.
-    args: ['--no-sandbox', '--disable-breakpad'],
-    acceptInsecureCerts: true,
-    headless: true,
-    defaultViewport: { width: 1280, height: 1200 },
-  });
-}
-
-// Closes a browser from launchBrowser and makes sure it is gone: a close that
-// hangs or throws would otherwise leave Chromium (and its helpers) running, or
-// replace the error the caller is already handling.
-export async function closeBrowser(browser: Awaited<ReturnType<typeof launchBrowser>>) {
-  const proc = browser.process();
-  await Promise.race([browser.close(), new Promise((resolve) => setTimeout(resolve, 30000))]).catch(() => undefined);
-  if (proc && proc.exitCode === null && !proc.killed) proc.kill('SIGKILL');
-}
-
 async function webScrape(pageUrl: string, note?: string, links?: Promise<NoteLink[]>): Promise<{
   pin: Pin;
   trailer?: Medium;
@@ -280,75 +251,47 @@ async function webScrape(pageUrl: string, note?: string, links?: Promise<NoteLin
   entries?: PageEntries;
   llmTasks?: LlmTask[];
 }> {
-  const browser = await launchBrowser();
-
-  let pageText: string;
-  let headings: InPageHeadings | null;
-  let pageMeta: PageMetadata | null;
-  // Where the page links, for the maker's own listing of its product.
-  let pageLinks: string[];
-  let pin: Pin;
-  try {
-    const [page] = await browser.pages();
-    page.setDefaultNavigationTimeout(NAVIGATION_WAIT_MS);
-    // Cloudflare holds "HeadlessChrome" on its challenge page (help.openai.com
-    // among others); the same browser named plainly is let through.
-    await page.setUserAgent((await browser.userAgent()).replace('HeadlessChrome', 'Chrome'));
-    // Stay on the page asked for and block file://, non-http(s), Docker peers,
-    // cloud IMDS, and private-IP DNS rebinding across all frames/subresources.
-    await guardBrowserPage(page, { stayOnPageUrl: pageUrl });
-
-    try {
-      await page.goto(pageUrl);
-    } catch (err) {
-      // A slow page is still worth scraping for what did load.
-      if ((err as Error).name !== 'TimeoutError') {
-        throw err;
-      }
-    }
-
+  const { extracted, pageText, headings, pageMeta, pageLinks } = await withPage(pageUrl, {
+    timeout: NAVIGATION_WAIT_MS,
+    allowPartial: true,
+    stayOnPage: true,
+  }, async (page) => {
     // Scrolling wakes lazy-loaded players.
+    const player = page.locator('iframe[src*="www.youtube.com"]').first();
     await page.keyboard.press('PageDown');
-    await page.waitForSelector('iframe[src*="www.youtube.com"]', { timeout: 500 }).catch(() => undefined);
+    await player.waitFor({ state: 'attached', timeout: 500 }).catch(() => undefined);
     await page.evaluate('window.scrollTo(0, document.body.scrollHeight)');
-    await page.waitForSelector('iframe[src*="www.youtube.com"]', { timeout: 500 }).catch(() => undefined);
+    await player.waitFor({ state: 'attached', timeout: 500 }).catch(() => undefined);
 
-    const found = (await page.evaluate(IN_PAGE_SCRAPE)) as InPageResult;
-    // Body text for the LLM pass below, read while the page is still open.
-    pageText = ((await page.evaluate('document.body ? document.body.innerText : ""').catch(() => '')) as string) || '';
-    headings = (await page.evaluate(IN_PAGE_HEADINGS).catch((err) => {
-      log.warn('reading headings failed:', (err as Error).message);
-      return null;
-    })) as InPageHeadings | null;
-
-    pageMeta = (await page.evaluate(IN_PAGE_META).catch(() => null)) as PageMetadata | null;
-    pageLinks = ((await page.evaluate('[...document.querySelectorAll("a[href]")].map((a) => a.href).slice(0, 3000)').catch(() => [])) as string[]) || [];
-
-    pin = new Pin();
-    // A page without a usable picture or embed still gets a list to add to.
-    pin.media = [];
-    (found.media || []).forEach((m) => {
-      if (m.width > 150 && m.height > 150) {
-        pin.addMedium(
-          new Medium({ type: mediumID.image, originalWidth: m.width, originalHeight: m.height, originalUrl: m.originalUrl }),
-        );
-      }
-    });
-
-    const embeds = await Promise.all([
-      ...(found.youtube || []).map((url) => youtubeMedium(unwrapEmbedly(url)).catch(() => null)),
-      ...(found.twitter || []).map((url) => twitterMedium(url).catch(() => null)),
+    const [extracted, pageText, headings, pageMeta, pageLinks] = await Promise.all([
+      page.evaluate<InPageResult>(IN_PAGE_SCRAPE),
+      page.evaluate(() => document.body?.innerText ?? '').catch(() => ''),
+      page.evaluate<InPageHeadings>(IN_PAGE_HEADINGS).catch((err) => {
+        log.warn('reading headings failed:', (err as Error).message);
+        return null;
+      }),
+      page.evaluate<PageMetadata>(IN_PAGE_META).catch(() => null),
+      page.evaluate(() => Array.from(document.links, a => a.href).slice(0, 3000)).catch(() => []),
     ]);
-    embeds.forEach((embed) => {
-      if (embed && !pin.findMediumByOriginalUrl(embed.medium.originalUrl)) {
-        pin.unshiftMedium(embed.medium);
-      }
-    });
-  } catch (err) {
-    console.error((err as Error).message);
-    throw { err: (err as Error).message };
-  } finally {
-    await closeBrowser(browser);
+    return { extracted, pageText, headings, pageMeta, pageLinks };
+  });
+
+  // Release Chromium before fetching external media.
+  const pin = new Pin();
+  pin.media = [];
+  for (const m of extracted.media ?? []) {
+    if (m.width > 150 && m.height > 150) {
+      pin.addMedium(new Medium({ type: mediumID.image, originalWidth: m.width, originalHeight: m.height, originalUrl: m.originalUrl }));
+    }
+  }
+  const embeds = await Promise.all([
+    ...(extracted.youtube || []).map((url) => youtubeMedium(unwrapEmbedly(url)).catch(() => null)),
+    ...(extracted.twitter || []).map((url) => twitterMedium(url).catch(() => null)),
+  ]);
+  for (const embed of embeds) {
+    if (embed && !pin.findMediumByOriginalUrl(embed.medium.originalUrl)) {
+      pin.unshiftMedium(embed.medium);
+    }
   }
 
   // Kept for the page's wiki, written once a pin cites it, so that need not

@@ -6,7 +6,7 @@ Built with [Next.js](https://nextjs.org) 16 (App Router, Cache Components), Reac
 
 ## Getting started
 
-1. `nvm use` (Node 24, see `.nvmrc`), then `npm ci`.
+1. `nvm use` (Node 24, see `.nvmrc`), then `npm ci`. For local scraping or end-to-end tests, install Chromium with `npx playwright install chromium`. The scraper can also use an existing Chromium executable via `CHROMIUM_PATH`.
 2. Start the local services: `docker compose -f Docker/docker-compose.dev.yml up -d` (PostgreSQL + PostGIS, FAISS). Thumbnails use the Azurite emulator on `127.0.0.1:10000`.
 3. Create `.env.local` (never committed):
 
@@ -97,7 +97,7 @@ Build: `docker build -f Docker/Dockerfile -t chronopin .` (no database needed at
 
 Run: `docker run --rm -p 9000:9000 --env-file Docker/env.prod.list chronopin`
 
-The image is the Next.js standalone server on port 9000 with Chromium for the scraper. Production runs it on an Azure VM with Docker Compose and Caddy: see [docs/deploy-azure.md](docs/deploy-azure.md).
+The standalone server listens on port 9000. The image sets `CHROMIUM_PATH=/usr/bin/chromium` and verifies that Playwright renders a page offline as the runtime user during the build. Production runs it on an Azure VM with Docker Compose and Caddy: see [docs/deploy-azure.md](docs/deploy-azure.md).
 
 ## Deploy to cloud
 
@@ -157,7 +157,9 @@ Run `npm run lint` to check the project. Oxlint checks JSX, accessibility and im
 
 Keep `@next/eslint-plugin-next` aligned with `next`. After a linter update, run `npm test -- scripts/eslint.test.ts` to check both tools against valid and invalid TSX.
 
-Puppeteer downloads Chrome for local development. Docker uses system Chromium and sets `PUPPETEER_SKIP_DOWNLOAD=true`. When Puppeteer or esbuild changes, review the new install script and use `npm install-scripts approve <package>` for that package. Verify with `npm ci --strict-peer-deps --strict-allow-scripts`.
+The scraper reads static pages over HTTP first. JavaScript rendering uses a fresh browser context for each visit and a local proxy that checks public destinations on every connection. Setting `CHROMIUM_PATH` also runs the offline browser integration test during `npm test`. CI sets it to the runner's Chrome executable.
+
+Keep `playwright-core` and `@playwright/test` on the same version and rerun `npx playwright install chromium` after upgrading them. When esbuild changes, review the new install script and use `npm install-scripts approve <package>` for that package. Verify with `npm ci --strict-peer-deps --strict-allow-scripts`.
 
 ## Testing
 

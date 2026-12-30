@@ -28,7 +28,7 @@ const nextConfig: NextConfig = {
   // instead of being bundled.
   serverExternalPackages: [
     'pg',
-    'puppeteer',
+    'playwright-core',
     'jimp',
     'mmdb-lib',
     'web-push',
@@ -38,6 +38,11 @@ const nextConfig: NextConfig = {
     '@aws-sdk/client-sns',
     '@anthropic-ai/sdk',
   ],
+
+  // Keep the ESM entry for the image smoke test and Playwright's dynamic browser manifest.
+  outputFileTracingIncludes: {
+    '/api/scrape': ['./node_modules/playwright-core/index.mjs', './node_modules/playwright-core/browsers.json'],
+  },
 
   images: {
     // Local development serves thumbnails from Azurite on 127.0.0.1, which the

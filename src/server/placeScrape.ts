@@ -33,12 +33,6 @@ export type ScrapedPlace = {
   busy: PlaceBusy | null;
 };
 
-const PLACE_URL = 'https://www.google.com/maps/place/?q=place_id:';
-const NAVIGATION_MS = 45000;
-// How long to wait for the rating to render. The panel is slow and sometimes
-// arrives reduced; this is what separates a real miss from an early read.
-const RATING_MS = 20000;
-
 // Reads one place. Returns null when the page never showed a rating, which is
 // a real answer for a place nobody has rated. Throws only if the browser
 // itself fails, so callers can tell a bad page from a bad Chromium.
@@ -46,41 +40,14 @@ export async function scrapeGooglePlace(placeId: string): Promise<ScrapedPlace |
   if (!placeId) {
     return null;
   }
-  const { launchBrowser, closeBrowser } = await import('./scrape');
-  const browser = await launchBrowser();
-  try {
-    const [page] = await browser.pages();
-    page.setDefaultNavigationTimeout(NAVIGATION_MS);
-    // The same rename the scraper uses: bot checks look for "HeadlessChrome".
-    await page.setUserAgent((await browser.userAgent()).replace('HeadlessChrome', 'Chrome'));
-    // The labels below are only in a language we can read back.
-    await page.setExtraHTTPHeaders({ 'Accept-Language': 'en-US,en;q=0.9' });
-    await page.goto(`${PLACE_URL}${encodeURIComponent(placeId)}&hl=en&gl=us`, { waitUntil: 'domcontentloaded' });
-
-    let rated = true;
-    try {
-      await page.waitForSelector('[aria-label*="stars"]', { timeout: RATING_MS });
-    } catch {
-      // Either an unrated place or a reduced panel; readPlace tells them apart
-      // by whether it found a name.
-      rated = false;
-    }
-
-    const read = await page.evaluate(() => ({
-      labels: Array.from(document.querySelectorAll('[aria-label]'))
-        .map((el) => el.getAttribute('aria-label') || '')
-        .filter(Boolean),
-      text: document.body?.innerText || '',
-      heading: document.querySelector('h1')?.textContent || null,
-    }));
-    if (!rated && !read.heading) {
-      log.error('placeScrape: no panel for', placeId);
-      return null;
-    }
-    return readPlace(read);
-  } finally {
-    await closeBrowser(browser);
+  const { readMapPanel } = await import('./scrape/maps');
+  const panel = await readMapPanel(placeId, 'rating');
+  const place = readPlace(panel);
+  if (place.rating === null && !panel.heading) {
+    log.error('placeScrape: no panel for', placeId);
+    return null;
   }
+  return place;
 }
 
 // Pulls the numbers out of what the Maps page said. Every read is guarded and

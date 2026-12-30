@@ -3,7 +3,6 @@
 
 import dns from 'node:dns/promises';
 import { isIP } from 'node:net';
-import type { Page } from 'puppeteer';
 import { HttpError } from './httpError';
 
 const BLOCKED_HOSTNAMES = new Set([
@@ -208,71 +207,6 @@ export async function readResponseBuffer(res: Response, maxBytes: number): Promi
     reader.releaseLock();
   }
   return Buffer.concat(chunks, total);
-}
-
-// Attaches Puppeteer request interception to block file://, non-HTTP(S) frames,
-// Docker peers, cloud IMDS, and private-IP DNS rebinding across all frames and
-// subresources.
-export async function guardBrowserPage(
-  page: Page,
-  { stayOnPageUrl }: { stayOnPageUrl?: string } = {},
-): Promise<void> {
-  const hostSafeCache = new Map<string, Promise<boolean>>();
-  const checkHostSafe = (host: string): Promise<boolean> => {
-    const clean = host.replace(/^\[|\]$/g, '').toLowerCase();
-    if (isBlockedHostname(clean)) return Promise.resolve(false);
-    if (isIP(clean)) return Promise.resolve(!isPrivateOrReservedIp(clean));
-    let pending = hostSafeCache.get(clean);
-    if (!pending) {
-      pending = dns
-        .lookup(clean, { all: true, verbatim: true })
-        .then((records) => records.length > 0 && records.every((r) => !isPrivateOrReservedIp(r.address)))
-        .catch(() => false);
-      hostSafeCache.set(clean, pending);
-    }
-    return pending;
-  };
-
-  await page.setRequestInterception(true);
-  page.on('request', (req) => {
-    void (async () => {
-      try {
-        const reqUrl = req.url();
-        const isTopNav = req.isNavigationRequest() && req.frame() === page.mainFrame();
-        if (!isTopNav && (/^data:/i.test(reqUrl) || /^blob:/i.test(reqUrl) || reqUrl === 'about:blank')) {
-          await req.continue();
-          return;
-        }
-        let parsed: URL;
-        try {
-          parsed = new URL(reqUrl);
-        } catch {
-          await req.abort('accessdenied');
-          return;
-        }
-        if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
-          await req.abort('accessdenied');
-          return;
-        }
-        if (!(await checkHostSafe(parsed.hostname))) {
-          await req.abort('accessdenied');
-          return;
-        }
-        if (
-          stayOnPageUrl &&
-          isTopNav &&
-          reqUrl !== stayOnPageUrl &&
-          reqUrl.split('://')[1] !== stayOnPageUrl.split('://')[1]
-        ) {
-          await req.respond(req.redirectChain().length ? { body: '' } : { status: 204 });
-          return;
-        }
-        await req.continue();
-      } catch {
-        // Request may already be settled if the page closed mid-flight.
-      }
-    })();
-  });
 }
 
 // Redacts query-string API keys and tokens before URLs enter Error messages or

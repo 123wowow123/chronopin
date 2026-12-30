@@ -157,11 +157,10 @@ async function run() {
 
   // Pages a session found for a pin, read alongside its own.
   const extra = (flags.extra ? JSON.parse(readFileSync(flags.extra, 'utf8')) : {}) as Record<string, string[]>;
-  const { launchBrowser } = await import('@/server/scrape');
-  const browser = await launchBrowser();
+  const { withBrowser } = await import('@/server/scrape/browser');
   const tasks: unknown[] = [];
   const tally = { stored: 0, empty: 0, failed: 0 };
-  try {
+  await withBrowser(async browser => {
     for (const pin of pins) {
       console.log(`#${pin.id} ${pin.title} (${pin.utcStartDateTime.slice(0, 10)})`);
       const pages = await readEventPages(browser, pin);
@@ -197,9 +196,7 @@ async function run() {
       }
       await sleep(Number(flags.pause));
     }
-  } finally {
-    await browser.close();
-  }
+  });
 
   if (flags.export) {
     writeFileSync(flags.export, JSON.stringify({ rules: EVENT_INFO_PROMPT, answerShape: EVENT_INFO_SCHEMA, tasks }, null, 2));

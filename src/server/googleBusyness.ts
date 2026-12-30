@@ -53,8 +53,6 @@ export type PlaceBusy = {
   trend: 'much-less' | 'less' | 'usual' | 'more' | 'much-more' | null;
 };
 
-const PLACE_URL = 'https://www.google.com/maps/place/?q=place_id:';
-const NAVIGATION_MS = 30000;
 // Busyness is the fastest-moving thing on the panel, but each read costs a
 // browser, so it is not read more often than this per place.
 const TTL = 10 * 60 * 1000;
@@ -178,31 +176,8 @@ function breakerOpen(): boolean {
 }
 
 async function scrape(placeId: string): Promise<PlaceBusy | null> {
-  // Imported here, not at the top: puppeteer is heavy and most pins never
-  // reach this file at all.
-  const { launchBrowser, closeBrowser } = await import('./scrape');
-  const browser = await launchBrowser();
-  try {
-    const [page] = await browser.pages();
-    page.setDefaultNavigationTimeout(NAVIGATION_MS);
-    // The same rename the scraper uses: "HeadlessChrome" in the user agent is
-    // what bot checks look for.
-    await page.setUserAgent((await browser.userAgent()).replace('HeadlessChrome', 'Chrome'));
-    // Popular times are only labelled in a language we can read back.
-    await page.setExtraHTTPHeaders({ 'Accept-Language': 'en-US,en;q=0.9' });
-    await page.goto(`${PLACE_URL}${encodeURIComponent(placeId)}&hl=en&gl=us`, { waitUntil: 'networkidle2' });
-    // The page only collects; the reading happens in Node, where it can be
-    // tested against a captured page without a browser (googleBusyness.test.ts).
-    const read = await page.evaluate(() => ({
-      labels: Array.from(document.querySelectorAll('[aria-label]'))
-        .map((el) => el.getAttribute('aria-label') || '')
-        .filter(Boolean),
-      text: document.body?.innerText || '',
-    }));
-    return readBusyness(read);
-  } finally {
-    await closeBrowser(browser);
-  }
+  const { readMapPanel } = await import('./scrape/maps');
+  return readBusyness(await readMapPanel(placeId, 'busyness'));
 }
 
 // Reads the busyness out of what the Maps page said. Everything it looks for

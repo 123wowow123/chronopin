@@ -1,11 +1,12 @@
 import _ from 'lodash';
-import { tweetText, twitterMedium, youtubeMedium, launchBrowser, closeBrowser } from '.';
+import { tweetText, twitterMedium, youtubeMedium } from '.';
+import { withPage } from './browser';
 import { AUDIO_PATH, sourceKind, type SourceKind } from '@/lib/sourceKind';
 import { clinicalTrialsId, fetchClinicalTrial } from './clinicalTrials';
 import { fetchPdfText, looksLikePdf } from './pdfText';
 import { fetchPodcastTranscript } from './podcast';
 import { fetchTranscript } from './transcript';
-import { assertSafeFetchUrl, guardBrowserPage, readResponseBuffer, safeFetch } from '../util/safeUrl';
+import { assertSafeFetchUrl, readResponseBuffer, safeFetch } from '../util/safeUrl';
 
 export type { SourceKind };
 
@@ -173,20 +174,8 @@ const CHALLENGE_WAIT_MS = 12000;
 
 async function renderedText(url: string): Promise<SourceText> {
   url = (await assertSafeFetchUrl(url)).toString();
-  const browser = await launchBrowser();
-  try {
-    const [page] = await browser.pages();
-    page.setDefaultNavigationTimeout(NAVIGATION_WAIT_MS);
-    // Cloudflare holds "HeadlessChrome"; the same browser named plainly is let through.
-    await page.setUserAgent((await browser.userAgent()).replace('HeadlessChrome', 'Chrome'));
-    await guardBrowserPage(page);
-    try {
-      await page.goto(url);
-    } catch (err) {
-      // A slow page is still worth reading for what did load.
-      if ((err as Error).name !== 'TimeoutError') throw err;
-    }
-    const read = async () => ((await page.evaluate('document.body ? document.body.innerText : ""').catch(() => '')) as string) || '';
+  return withPage(url, { timeout: NAVIGATION_WAIT_MS, allowPartial: true }, async page => {
+    const read = () => page.evaluate(() => document.body?.innerText ?? '').catch(() => '');
     let text = await read();
     // A JavaScript challenge resolves by itself after a few seconds.
     for (const started = Date.now(); looksBlocked(text) && Date.now() - started < CHALLENGE_WAIT_MS; ) {
@@ -194,9 +183,7 @@ async function renderedText(url: string): Promise<SourceText> {
       text = await read();
     }
     return { title: await page.title().catch(() => undefined), text };
-  } finally {
-    await closeBrowser(browser);
-  }
+  });
 }
 
 const ENTITIES: Record<string, string> = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ', mdash: '—', ndash: '–', hellip: '…', rsquo: '’', lsquo: '‘', rdquo: '”', ldquo: '“' };

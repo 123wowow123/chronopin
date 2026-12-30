@@ -968,9 +968,8 @@ export const TOOLS: JobTool[] = [
       const pins = await eventPins({ hours: EVENT_INFO_HOURS, limit: int(input.limit, 2, 1, 4) });
       const due = (await eventPins({ hours: EVENT_INFO_HOURS, limit: 1000 })).length;
       if (!pins.length) return { rules: EVENT_INFO_PROMPT, pins: [], remaining: 0 };
-      const { launchBrowser, closeBrowser } = await import('../scrape');
-      const browser = await launchBrowser();
-      try {
+      const { withBrowser } = await import('../scrape/browser');
+      return withBrowser(async browser => {
         const read = [];
         for (const pin of pins) {
           const pages = (await readEventPages(browser, pin, EVENT_INFO_PAGE_CHARS)).map((p) => ({ ...p, ticketLinks: p.ticketLinks.slice(0, 12) }));
@@ -978,9 +977,7 @@ export const TOOLS: JobTool[] = [
           read.push({ pinId: pin.id, event: describeEvent(pin), pages: pagesForReading(pages) });
         }
         return { rules: EVENT_INFO_PROMPT, answerShape: EVENT_INFO_SCHEMA, pins: read, remaining: Math.max(0, due - pins.length) };
-      } finally {
-        await closeBrowser(browser);
-      }
+      });
     },
   },
   {

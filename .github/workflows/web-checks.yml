@@ -19,7 +19,6 @@ jobs:
     timeout-minutes: 15
     env:
       NEXT_TELEMETRY_DISABLED: "1"
-      PUPPETEER_SKIP_DOWNLOAD: "true"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -32,4 +31,7 @@ jobs:
       - run: npm run lint
       - run: npm exec -- next typegen
       - run: npm run typecheck
-      - run: npm test
+      - name: Run unit and Chromium integration tests
+        run: |
+          chrome="$(command -v google-chrome)"
+          CHROMIUM_PATH="$chrome" npm test

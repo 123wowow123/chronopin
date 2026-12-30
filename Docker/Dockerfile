@@ -16,9 +16,7 @@ ARG NODE_IMAGE=public.ecr.aws/docker/library/node:24-alpine
 FROM ${NODE_IMAGE} AS build
 WORKDIR /code
 
-# Chromium for the scraper comes from apk in the runtime image.
-ENV PUPPETEER_SKIP_DOWNLOAD=true \
-    NEXT_TELEMETRY_DISABLED=1
+ENV NEXT_TELEMETRY_DISABLED=1
 
 # The npm download cache and Turbopack's build cache (.next/cache) are cache
 # mounts: they outlive each build on the VM, so a deploy recompiles only what
@@ -33,7 +31,7 @@ RUN --mount=type=cache,target=/code/.next/cache npm run build
 FROM ${NODE_IMAGE} AS runtime
 WORKDIR /app
 
-# Chromium and fonts for puppeteer (page scraping); bind-tools for nslookup.
+# Playwright uses Alpine's Chromium and fonts. bind-tools provides nslookup.
 #
 # poppler-utils and tesseract-ocr are the PDF reader
 # (src/server/scrape/pdfText.ts): pdftotext and pdfinfo for a filing's text
@@ -44,10 +42,11 @@ WORKDIR /app
 RUN apk add --no-cache chromium nss freetype harfbuzz ca-certificates ttf-freefont bind-tools \
     poppler-utils tesseract-ocr tesseract-ocr-data-eng
 
+# This container cannot create nested user namespaces for Chromium.
 ENV NODE_ENV=production \
     NEXT_TELEMETRY_DISABLED=1 \
-    PUPPETEER_SKIP_DOWNLOAD=true \
-    PUPPETEER_EXECUTABLE_PATH=/usr/bin/chromium \
+    CHROMIUM_DISABLE_SANDBOX=1 \
+    CHROMIUM_PATH=/usr/bin/chromium \
     PORT=9000 \
     HOSTNAME=0.0.0.0
 
@@ -63,5 +62,21 @@ COPY --from=build /code/public ./public
 COPY --from=build /code/docs/okf ./docs/okf
 
 USER node
+
+# Exercise the standalone scraper dependency and system browser as the runtime user.
+RUN --network=none node --input-type=module <<'JS'
+import assert from 'node:assert/strict';
+import { chromium } from 'playwright-core';
+
+const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH });
+try {
+  const page = await browser.newPage();
+  await page.setContent('<main></main><script>document.querySelector("main").textContent = "ready"</script>');
+  assert.equal(await page.locator('main').innerText(), 'ready');
+} finally {
+  await browser.close();
+}
+JS
+
 EXPOSE 9000
 CMD ["node", "server.js"]
