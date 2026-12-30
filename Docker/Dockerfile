@@ -30,7 +30,8 @@ FROM dependencies AS build
 COPY --chown=node:node . .
 # Compile the same browser and proxy code for the isolated image checks.
 RUN node_modules/.bin/tsc --target es2022 --module commonjs --esModuleInterop \
-    --skipLibCheck --strict --outDir .browser-check scripts/checkBrowser.ts
+    --skipLibCheck --strict --outDir .browser-check scripts/checkBrowser.ts \
+    && printf '%s\n' '{"type":"commonjs"}' > .browser-check/package.json
 RUN --mount=type=cache,target=/code/.next/cache npm run build
 
 FROM build AS tools
