@@ -213,7 +213,7 @@
     "eslint-plugin-jsx-a11y-x": "^0.2.1",
     "eslint-plugin-react-hooks": "^7.1.1",
     "globals": "^16.4.0",
-    "js-yaml": "^4.3.2",
+    "js-yaml": "^4.3.3",
     "tailwindcss": "^4.3.3",
     "tsx": "^4.23.13",
     "typescript": "^5",
