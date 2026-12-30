@@ -124,6 +124,26 @@ async fn responsive_pages() -> Result<()> {
                 {
                     errors.push(format!("{path} {v}"));
                 }
+                if path == "/products"
+                    && c.eval("document.querySelectorAll('[data-shelf-link]').length > 1")? == true
+                {
+                    let switched = c.eval(r#"(() => {
+                      const tabs = document.querySelectorAll('[data-shelf-link]');
+                      const key = tabs[1].dataset.shelfLink;
+                      tabs[1].click();
+                      const visible = document.querySelectorAll('.product-browser > [data-shelf]:not([hidden])');
+                      return visible.length === 1 && visible[0].dataset.shelf === key &&
+                        visible[0].getBoundingClientRect().height > 0 &&
+                        tabs[1].ariaCurrent === 'location' &&
+                        new URLSearchParams(location.search).get('shelf') === key;
+                    })()"#)?;
+                    assert_eq!(switched, true, "Shelf selection at {width}px");
+                    c.eval("history.back()")?;
+                    c.wait(r#"!location.search.includes('shelf=') &&
+                      document.querySelector('[data-shelf-link]').ariaCurrent === 'location' &&
+                      document.querySelectorAll('.product-browser > [data-shelf]:not([hidden])').length === 1"#)?;
+                    println!("Product shelf selection and Back passed at {width}px");
+                }
             }
             if path == "/companies" {
                 c.eval(

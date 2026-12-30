@@ -61,6 +61,56 @@
   }
 
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+  const shelves = guide.querySelector('.product-browser .catalog-shelves');
+  if (shelves) {
+    const tabs = [...shelves.querySelectorAll('[data-shelf-link]')];
+    const panels = guide.querySelectorAll('.product-browser > [data-shelf]');
+    function reveal() {
+      const active = shelves.querySelector('[aria-current]');
+      if (!active) return;
+      const tab = active.getBoundingClientRect(), nav = shelves.getBoundingClientRect();
+      if (tab.left < nav.left || tab.right > nav.right) {
+        shelves.scrollBy({left:(tab.left + tab.right - nav.left - nav.right) / 2,
+          behavior:reduced.matches ? 'instant' : 'smooth'});
+      }
+    }
+    function showShelf() {
+      const key = new URLSearchParams(location.search).get('shelf');
+      const active = tabs.find(t => t.dataset.shelfLink === key) || tabs[0];
+      if (!active) return;
+      for (const tab of tabs) {
+        if (tab === active) tab.setAttribute('aria-current','location');
+        else tab.removeAttribute('aria-current');
+      }
+      for (const panel of panels) {
+        panel.hidden = panel.dataset.shelf !== active.dataset.shelfLink;
+        if (panel.hidden && video && panel.contains(video.player)) stopVideo();
+      }
+      reveal();
+    }
+    shelves.addEventListener('click', event => {
+      const tab = event.target.closest('[data-shelf-link]');
+      if (!tab || event.defaultPrevented || event.button || event.metaKey ||
+          event.ctrlKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      if (tab.hasAttribute('aria-current')) return;
+      const url = new URL(location.href);
+      url.searchParams.set('shelf', tab.dataset.shelfLink);
+      url.searchParams.delete('page');
+      url.hash = '';
+      history.pushState(null,'',url);
+      showShelf();
+    });
+    shelves.addEventListener('wheel', event => {
+      if (event.ctrlKey || Math.abs(event.deltaX) >= Math.abs(event.deltaY)) return;
+      const before = shelves.scrollLeft;
+      shelves.scrollLeft += event.deltaY;
+      if (before !== shelves.scrollLeft) event.preventDefault();
+    },{passive:false});
+    addEventListener('popstate',showShelf);
+    addEventListener('resize',reveal);
+    reveal();
+  }
   for (const gallery of guide.querySelectorAll('.catalog-gallery')) {
     const track = gallery.querySelector('.catalog-track');
     const slides = Array.from(track.children);

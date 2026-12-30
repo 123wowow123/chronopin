@@ -9,72 +9,20 @@ use tokio::sync::OnceCell;
 const PUBLIC: &str = r#"NOT EXISTS(SELECT FROM "UserBlock" WHERE ("blockerId","blockedId") IN (($1,p."userId"),(p."userId",$1)))
  AND NOT EXISTS(SELECT FROM "CompanyBlock" WHERE "userId"=$1 AND "companyId"=p."companyId")"#;
 
-// Resolve the first eligible shelf per pin before ranking. One row per
-// product, with curated notes and actual listings ahead of recency.
-const PRODUCTS: &str = r#"
-WITH candidates AS MATERIALIZED (
-  SELECT p.id, p."productName" AS name,p."utcStartDateTime" AS event_time,
-    extract(year FROM p."utcStartDateTime" AT TIME ZONE 'UTC')::int AS year,t.shelf
-  FROM "Pin" p
-  JOIN (
-    SELECT "pinId", min(ord) AS shelf
-    FROM "PinTag" t JOIN unnest(ARRAY['Electronics','Audio','Fashion','Watches','Gaming',
-      'Tabletop','Collectibles','Ice Cream','Snack','Alcoholic Drinks','Comics']::citext[]) WITH ORDINALITY s(name,ord) USING (name)
-    WHERE t.kind<>'reserved' GROUP BY "pinId"
-  ) t ON t."pinId"=p.id
-  WHERE p."utcDeletedDateTime" IS NULL AND {public} AND nullif(trim(p."productName"),'') IS NOT NULL
-    AND coalesce((SELECT score FROM "PinConfidence" WHERE "pinId"=p.id),100)>=
-      coalesce((SELECT CASE WHEN value->>'enabled'='false' THEN 0 ELSE (value->>'threshold')::int END
-        FROM "AppSetting" WHERE key='timelineConfidence'),70)
-    AND p."utcStartDateTime"<date_trunc('year',now())+interval '1 year'
-    AND NOT EXISTS(SELECT FROM "PinTag" x WHERE x."pinId"=p.id
-        AND x.name IN ('Restaurant','Restaurant Opening','Top Restaurants','Movie','Festival','Conference'))
-), years AS (
-  SELECT DISTINCT year FROM candidates ORDER BY year DESC LIMIT 6
-), selected AS (
-  SELECT coalesce((SELECT year FROM years WHERE year=$2),(SELECT max(year) FROM years)) AS year
-), picked AS (
-  SELECT DISTINCT ON (lower(c.name)) c.*, b."pinId" IS NOT NULL AS curated,
-      EXISTS(SELECT FROM "Merchant" m WHERE m."pinId"=c.id) AS listed
-  FROM candidates c JOIN selected USING (year)
-  LEFT JOIN "ProductBlurb" b ON b."pinId"=c.id
-  ORDER BY lower(c.name), curated DESC, listed DESC, event_time DESC,c.id
-), ranked AS (
-  SELECT *, row_number() OVER(PARTITION BY shelf ORDER BY curated DESC,listed DESC,event_time DESC,id) AS rank
-  FROM picked
-), cards AS (
-  SELECT r.id,r.name,r.shelf,r.rank,p.title,c.name AS company, m.media,
-    left(coalesce(nullif(tr.blurb,''),nullif(b.blurb,''),p.description),260) AS blurb,
-    b."ratingScore",b."ratingMax",b."ratingSource"
-  FROM ranked r JOIN "Pin" p ON p.id=r.id
-  LEFT JOIN "Company" c ON c.id=p."companyId"
-  LEFT JOIN "ProductBlurb" b ON b."pinId"=r.id
-  LEFT JOIN "ProductBlurbTranslation" tr ON tr."pinId"=r.id AND tr.locale=$3
-  LEFT JOIN LATERAL (
-    SELECT json_agg(media) AS media FROM (
-      SELECT m."thumbName",m."originalUrl",m.type,m."authorName"
-      FROM "PinMedium" pm JOIN "Medium" m ON m.id=pm."mediumId"
-      WHERE pm."pinId"=r.id AND pm."utcDeletedDateTime" IS NULL AND coalesce(pm.weight,1)>=1
-        AND (m."thumbName" IS NOT NULL OR m.type IN ('1','3'))
-      ORDER BY m.type='1' DESC,pm.weight DESC,pm.id LIMIT 10
-    ) media
-  ) m ON true WHERE r.rank<=12
-)
-SELECT jsonb_build_object('years',(SELECT jsonb_agg(year ORDER BY year DESC) FROM years),
-  'year',(SELECT year FROM selected),'cards',(SELECT jsonb_agg(c ORDER BY shelf,rank) FROM cards c))
-"#;
-const SHELVES: [&str; 11] = [
-    "Electronics",
-    "Audio",
-    "Fashion",
-    "Watches",
-    "Video Games",
-    "Board & Card Games",
-    "Collectibles",
-    "Ice Cream",
-    "Snacks",
-    "Alcoholic Drinks",
-    "Comics",
+const PRODUCTS: &str = include_str!("catalog/products.sql");
+// The original share URLs use the tag key, independent of the visible label.
+const SHELVES: [(&str, &str); 11] = [
+    ("electronics", "Electronics"),
+    ("audio", "Audio"),
+    ("fashion", "Fashion"),
+    ("watches", "Watches"),
+    ("gaming", "Video Games"),
+    ("tabletop", "Board & Card Games"),
+    ("collectibles", "Collectibles"),
+    ("ice-cream", "Ice Cream"),
+    ("snack", "Snacks"),
+    ("alcoholic-drinks", "Alcoholic Drinks"),
+    ("comics", "Comics"),
 ];
 
 struct Slide {
@@ -334,6 +282,15 @@ fn hero(music: bool, description: &str, feature: Option<(&Value, String)>) -> St
                 "See the product",
             )
         };
+        let caption = if !music && entry["kidsFriendly"] == true {
+            if caption.is_empty() {
+                "Kids friendly".into()
+            } else {
+                format!("{caption} · Kids friendly")
+            }
+        } else {
+            caption
+        };
         let title = esc(name);
         let copy = format!(
             r#"<small>{caption}</small><h2 dir="auto">{title}</h2><span>{} <i aria-hidden="true">↗</i></span>"#,
@@ -370,11 +327,11 @@ pub(super) async fn products(
     Ok(doc(
         &format!("Products of {year}"),
         "",
-        &product_page(&data, &year),
+        &product_page(&data, &year, q.get("shelf").map(String::as_str)),
     ))
 }
 
-fn product_page(data: &Value, year: &str) -> String {
+fn product_page(data: &Value, year: &str, requested: Option<&str>) -> String {
     let cards = items(data, "cards");
     let featured = cards.iter().find(|p| has_picture(p)).or(cards.first());
     let mut html = hero(
@@ -402,56 +359,110 @@ fn product_page(data: &Value, year: &str) -> String {
         };
         let _ = write!(html, r#"<a href="/products{suffix}"{current}>{n}</a>"#);
     }
-    html.push_str(r#"</nav><nav class="catalog-shelves" aria-label="Product shelf">"#);
+    html.push_str("</nav>");
+    if cards.is_empty() {
+        html.push_str(r#"<p>There are no products on the shelves yet. <a href="/search?q=tag%3AElectronics">Browse electronics</a></p></div></div>"#);
+        return html;
+    }
+    html.push_str(r#"<section id="products" class="product-browser" aria-label="Browse products"><div class="shelf-heading"><div><small>THE SHELVES</small><h2>Something good on every shelf.</h2></div></div><nav class="catalog-shelves" aria-label="Product shelf">"#);
+    let mut groups: [_; SHELVES.len()] = std::array::from_fn(|_| Vec::new());
+    for card in cards {
+        if let Some(index) = card["shelf"].as_u64().and_then(|s| s.checked_sub(1))
+            && let Some(group) = groups.get_mut(index as usize)
+        {
+            group.push(card);
+        }
+    }
+    let selected = SHELVES
+        .iter()
+        .enumerate()
+        .find(|(i, (key, _))| Some(*key) == requested && !groups[*i].is_empty())
+        .map(|(i, _)| i)
+        .or_else(|| groups.iter().position(|shelf| !shelf.is_empty()));
+    let year_query = if items(data, "years").first().and_then(Value::as_i64) == year.parse().ok() {
+        String::new()
+    } else {
+        format!("year={}&amp;", component(year))
+    };
     let mut body = String::new();
-    for (index, name) in SHELVES.iter().enumerate() {
-        let shelf = cards
-            .iter()
-            .filter(|c| c["shelf"].as_u64() == Some(index as u64 + 1))
-            .collect::<Vec<_>>();
+    for (index, ((key, name), shelf)) in SHELVES.into_iter().zip(groups).enumerate() {
         if shelf.is_empty() {
             continue;
         }
-        let key = slug(name);
         let label = esc(name);
-        let _ = write!(html, "<a href=\"#{key}\">{label}</a>");
+        let (current, hidden) = if selected == Some(index) {
+            (r#" aria-current="location""#, "")
+        } else {
+            ("", " hidden")
+        };
+        let _ = write!(
+            html,
+            r#"<a href="/products?{year_query}shelf={key}" data-shelf-link="{key}"{current}>{label} <small>{:02}</small></a>"#,
+            shelf.len()
+        );
         let _ = write!(
             body,
-            r#"<section id="{key}"><h2>{label}<small>{:02}</small></h2><div class="catalog-grid">"#,
+            r#"<section id="{key}" data-shelf="{key}" aria-labelledby="{key}-title"{hidden}><h2 id="{key}-title">{label} <small>{:02}</small></h2><p>Why each one is worth a look.</p><div class="catalog-grid">"#,
             shelf.len()
         );
         for item in shelf {
             let url = href(item);
             let _ = write!(
                 body,
-                r#"<article>{}<div><small>{}"#,
+                r#"<article><button class="explore-like" type="button" data-toggle="/api/pins/{}/like" aria-label="Like" aria-pressed="{}">♥</button>{}<div><small>{}"#,
+                id(item),
+                item["liked"] == true,
                 gallery(item, &url, &esc(field(item, "name")), &label, None),
                 esc(field(item, "company"))
             );
+            if item["kidsFriendly"] == true {
+                body.push_str(r#"<span class="kids-badge">Kids friendly</span>"#);
+            }
             if let (Some(score), Some(max)) =
                 (item["ratingScore"].as_f64(), item["ratingMax"].as_f64())
             {
+                let source = field(item, "ratingUrl");
+                let rating = format!("★ {score}/{max} {}", esc(field(item, "ratingSource")));
+                if source.starts_with("https://") && safe_url(source) {
+                    let _ = write!(
+                        body,
+                        r#" <a href="{}" target="_blank" rel="noopener noreferrer nofollow">{rating}</a>"#,
+                        esc(source)
+                    );
+                } else {
+                    let _ = write!(body, " <span>{rating}</span>");
+                }
+            }
+            let _ = write!(
+                body,
+                r#"</small><h3><a href="{url}" dir="auto">{}</a></h3>"#,
+                esc(field(item, "name")),
+            );
+            if key == "alcoholic-drinks"
+                && let Ok(date) = field(item, "releaseDate").parse::<chrono::NaiveDate>()
+            {
+                let status = if item["upcoming"] == true {
+                    "Coming"
+                } else {
+                    "Released"
+                };
                 let _ = write!(
                     body,
-                    " <span>★ {score}/{max} {}</span>",
-                    esc(field(item, "ratingSource"))
+                    r#"<small>{status} <time datetime="{date}">{}</time></small>"#,
+                    date.format("%b %-d, %Y")
                 );
             }
             let _ = write!(
                 body,
-                r#"</small><h3><a href="{url}" dir="auto">{}</a></h3><p dir="auto">{}</p></div></article>"#,
-                esc(field(item, "name")),
+                r#"<p dir="auto">{}</p></div></article>"#,
                 esc(field(item, "blurb"))
             );
         }
         body.push_str("</div></section>");
     }
     html.push_str("</nav>");
-    if body.is_empty() {
-        html.push_str(r#"<p>There are no products on the shelves yet. <a href="/search?q=tag%3AElectronics">Browse electronics</a></p>"#);
-    }
     html.push_str(&body);
-    html.push_str("</div></div>");
+    html.push_str("</section></div></div>");
     html
 }
 
@@ -858,7 +869,11 @@ mod tests {
                 {"id":45,"title":"Sound quality","name":"Headphones","shelf":2,"originalUrl":"https://example.test/sound.jpg"}
             ]}),
             "2025",
+            Some("gaming"),
         );
+        assert!(html.contains(r#"href="/products?year=2025&amp;shelf=gaming" data-shelf-link="gaming" aria-current="location""#));
+        assert!(html.contains(r#"aria-labelledby="audio-title" hidden"#));
+        assert!(html.contains(r#"aria-labelledby="gaming-title"><h2"#));
         assert!(html.contains(r#"href="/products?year=2025" aria-current="location""#));
         assert!(html.contains(r#"class="catalog-feature" href="/pin/45/sound-quality""#));
         assert!(
@@ -871,7 +886,25 @@ mod tests {
                 && !html.contains("<script>")
                 && !html.contains("javascript:")
         );
-        assert!(product_page(&json!({}), "2026").contains("Browse electronics"));
+        assert!(product_page(&json!({}), "2026", None).contains("Browse electronics"));
+    }
+
+    #[test]
+    fn products_fall_back_to_first_populated_shelf_and_keep_direct_links() {
+        let data = json!({"years":[2026],"cards":[
+            {"id":1,"title":"Card game","name":"Card game","shelf":6,"liked":true,"kidsFriendly":true},
+            {"id":2,"title":"New release","name":"Release","shelf":10,"releaseDate":"2026-08-23","ratingScore":8,"ratingMax":10,"ratingUrl":"javascript:alert(1)"}
+        ]});
+        for key in [None, Some("audio"), Some("unknown")] {
+            let html = product_page(&data, "2026", key);
+            assert!(html.contains(r#"href="/products?shelf=tabletop" data-shelf-link="tabletop" aria-current="location""#));
+            assert!(html.contains(r#"aria-labelledby="alcoholic-drinks-title" hidden"#));
+            assert!(html.contains(
+                r#"data-toggle="/api/pins/1/like" aria-label="Like" aria-pressed="true""#
+            ));
+            assert!(html.contains("Kids friendly") && html.contains("Aug 23, 2026"));
+            assert!(!html.contains("javascript:"));
+        }
     }
 
     #[test]

@@ -133,9 +133,6 @@ main:has(>.catalog) {max-width:none; margin:0; padding:0; width:100%}
 .song-actions audio {max-width:100%; height:34px}
 .song-actions button,.song-actions .song-full {padding:6px 14px; font-size:12px; line-height:16px; font-weight:600; color:#fffef0; border-radius:999px; background:#244d39ed; box-shadow:0 4px 8px #0003}
 .song-actions .song-full {background:#dc2626eb}
-.catalog .product-years {flex-wrap:nowrap; overflow-x:auto; scrollbar-width:thin; gap:0; padding-block:18px 4px}
-.catalog .product-years a {flex:none; padding:7px 12px 11px; color:var(--soft); border:0; border-bottom:2px solid transparent; border-radius:0; font-size:15px; font-weight:600; background:none}
-.catalog .product-years a[aria-current] {background:none; color:var(--green); border-color:var(--green)}
 @media(max-width:420px) {
  .catalog-gallery .song-actions {inset-inline-end:12px; gap:4px}
  .catalog-gallery .song-actions :is(button,a) {font-size:11px; padding:6px 8px}
@@ -144,4 +141,97 @@ main:has(>.catalog) {max-width:none; margin:0; padding:0; width:100%}
 @media(prefers-reduced-motion:reduce) {
  .catalog-track img {transition:none}
  .catalog-track a:hover img {transform:none}
+}
+
+/* Products use the same tab treatment for release years and shelves.
+   The shelf rail is also the offset parent for revealing the selected tab. */
+.catalog .product-browser {padding-block:47px 0; min-width:0; scroll-margin-top:76px}
+.product-browser .shelf-heading {margin-bottom:25px}
+.product-browser .shelf-heading small {
+  display:block; margin-bottom:11px; color:var(--green); font-size:10px; line-height:1.5;
+  font-weight:700; text-transform:uppercase; letter-spacing:2px;
+}
+.product-browser .shelf-heading h2 {
+  margin:0; font:400 32px/1.2 Georgia,serif; letter-spacing:-.8px;
+}
+.catalog :is(.product-years,.product-browser>.catalog-shelves) {
+  position:relative; min-width:0; max-width:100%; display:flex; flex-wrap:nowrap;
+  gap:5px; padding-block:22px; border-block:1px solid var(--rule);
+  overflow-x:auto; overscroll-behavior-x:contain; scrollbar-width:thin;
+  scrollbar-color:var(--rule) transparent;
+}
+.catalog .catalog-years.product-years:not(:has(a+a)),
+.catalog .product-browser>.catalog-shelves:empty {display:none}
+.catalog :is(.product-years,.product-browser>.catalog-shelves) a {
+  display:inline-flex; flex:none; align-items:center; justify-content:center; padding:9px 13px;
+  border:0; border-radius:4px; color:var(--soft); background:none; font-size:11px;
+  line-height:1.5; font-weight:600; font-variant-numeric:tabular-nums; white-space:nowrap;
+}
+.catalog :is(.product-years,.product-browser>.catalog-shelves) a:hover {
+  text-decoration:none; background:var(--rule); color:var(--text);
+}
+.catalog :is(.product-years,.product-browser>.catalog-shelves) a[aria-current=location] {
+  background:var(--text); color:var(--paper);
+}
+.catalog :is(.product-years,.product-browser>.catalog-shelves) a[aria-current=location]:hover {
+  background:var(--green);
+}
+.product-browser .catalog-shelves a small {font:inherit; color:inherit}
+.product-browser .catalog-shelves a small::before {content:'·'; margin-inline:.375em}
+.product-browser>section[data-shelf] {padding:0; margin-top:33px; border:0; scroll-margin-top:76px}
+.product-browser>section[data-shelf][hidden] {display:none}
+.product-browser>section[data-shelf]>h2 {margin:0; letter-spacing:normal}
+.product-browser>section[data-shelf]>h2 small {
+  font-size:10px; line-height:1.5; font-weight:400; font-variant-numeric:tabular-nums;
+}
+.product-browser>section[data-shelf]>p {
+  margin:6px 0 22px; color:var(--soft); font-size:11px; line-height:1.5;
+}
+.product-browser .catalog-gallery>b {
+  top:14px; inset-inline-start:14px; padding:7px 9px; border-radius:2px; color:#3b452b;
+  background:#edf0cf; font-size:8px; font-weight:750; letter-spacing:.9px;
+}
+.product-browser .catalog-grid article>div>small {align-items:center; gap:6px; margin-bottom:8px}
+.product-browser .catalog-grid small>:is(a,span:not(.kids-badge)) {
+  margin-inline-start:auto; padding:2px 8px; border-radius:999px; color:var(--ink);
+  background:#f59e0b1a; box-shadow:inset 0 0 0 1px #f59e0b4d; text-decoration:none;
+  font-size:12px; line-height:16px; font-weight:600; font-variant-numeric:tabular-nums;
+}
+.product-browser .catalog-grid small>:is(a,span:not(.kids-badge))::first-letter {color:#f59e0b}
+.product-browser .kids-badge {
+  display:inline-flex; align-items:center; padding:1px 5px; border-radius:3px;
+  background:#263c2e; color:#c6daa4; font-size:9px; line-height:1.4; font-weight:600;
+}
+:root:is([data-theme=light],[data-theme=cream]) .product-browser .kids-badge {
+  background:#edf0cf; color:#244d39;
+}
+.product-browser .explore-like {
+  width:30px; height:28px; border-radius:6px; padding:0; font-size:0;
+  background:color-mix(in srgb,var(--paper) 90%,transparent); color:var(--soft);
+  box-shadow:0 4px 6px -1px #0002; backdrop-filter:blur(4px);
+}
+.product-browser .explore-like::before {content:'♡'; font:18px/1 var(--font-sans)}
+.product-browser .explore-like:hover,.product-browser .explore-like[aria-pressed=true] {color:var(--color-danger)}
+.product-browser .explore-like[aria-pressed=true]::before {content:'♥'}
+.product-browser .catalog-grid h3 {margin:0}
+.product-browser .catalog-grid h3 a:hover {text-underline-offset:4px}
+@media(max-width:760px) {
+  .product-browser .shelf-heading h2 {font-size:29px}
+}
+@media(max-width:600px) {
+  .catalog :is(.product-years,.product-browser>.catalog-shelves) {
+    gap:8px; padding-block:16px 17px; scrollbar-width:none;
+    background:linear-gradient(var(--rule),var(--rule)) left 0 bottom 12px/100% 1px no-repeat;
+  }
+  .catalog :is(.product-years,.product-browser>.catalog-shelves)::-webkit-scrollbar {display:none}
+  .catalog :is(.product-years,.product-browser>.catalog-shelves) a {
+    flex:1 0 auto; min-height:44px; padding:7px 12px 13px; border-radius:0;
+    border-bottom:2px solid transparent; font-size:16px; line-height:1.4;
+  }
+  .catalog :is(.product-years,.product-browser>.catalog-shelves) a:hover {background:none}
+  .catalog :is(.product-years,.product-browser>.catalog-shelves) a[aria-current=location],
+  .catalog :is(.product-years,.product-browser>.catalog-shelves) a[aria-current=location]:hover {
+    color:var(--green); background:none; border-bottom-color:var(--green);
+  }
+  .catalog :is(.product-years,.product-browser>.catalog-shelves) a:focus-visible {outline-offset:-3px}
 }
