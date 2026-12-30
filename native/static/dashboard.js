@@ -323,6 +323,7 @@ function pinPreview(form, scores) {
   for (let x=-150; x<=150; x+=30) L.polyline([[-90,x],[90,x]],grid).addTo(map);
   for (let y=-60; y<=60; y+=30) L.polyline([[y,-180],[y,180]],grid).addTo(map);
   const points = L.featureGroup().addTo(map);
+  let selected;
   const largest = Math.max(...buttons.map(button => Number(button.dataset.hits)));
   const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
   for (const button of buttons) {
@@ -337,6 +338,8 @@ function pinPreview(form, scores) {
     button.hidden = false;
     button.title = 'Show on map';
     const locate = () => {
+      selected?.closeTooltip();
+      selected = dot;
       map.setView(position,Math.max(3,map.getZoom()),{animate:false});
       dot.openTooltip();
     };
@@ -348,7 +351,8 @@ function pinPreview(form, scores) {
     });
   }
   const overview = () => {
-    map.closeTooltip();
+    selected?.closeTooltip();
+    selected = null;
     map.fitBounds(points.getBounds(),{padding:[32,32],maxZoom:1,animate:false});
   };
   const reset = report.querySelector('[data-map-overview]');

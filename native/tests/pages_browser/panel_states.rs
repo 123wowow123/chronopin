@@ -543,14 +543,22 @@ fn pin_extras(c: &mut Chrome) -> Result<()> {
         c.eval("document.querySelector('#photos .reader-show').scrollIntoView({block:'center',behavior:'instant'})")?;
         click(c, "#photos .reader-show")?;
         c.wait("document.querySelector('.reader-library').open")?;
-        click(c, ".reader-library-grid button")?;
+        // The viewer keeps every photo mounted. A person cannot flag their own
+        // upload, so open the first reportable photo when one is available.
+        let index=c.eval("Math.max(0,[...document.querySelectorAll('.reader-viewer article')].findIndex(a=>a.querySelector('.photo-flag')))+1")?;
+        click(
+            c,
+            &format!(".reader-library-grid button:nth-child({index})"),
+        )?;
         c.wait("document.querySelector('.reader-viewer').open")?;
-        if c.eval("!!document.querySelector('.reader-viewer .photo-flag')")? == true {
-            click(c, ".reader-viewer .photo-flag")?;
-            visible(c, ".reader-viewer [data-reason]")?;
+        if c.eval("!!document.querySelector('.reader-viewer article:not([hidden]) .photo-flag')")?
+            == true
+        {
+            click(c, ".reader-viewer article:not([hidden]) .photo-flag")?;
+            visible(c, ".reader-viewer article:not([hidden]) [data-reason]")?;
             key(c, "Escape", 27)?;
             c.wait(
-                "document.activeElement.matches('.reader-viewer .photo-flag[aria-expanded=false]')",
+                "document.activeElement.matches('.reader-viewer article:not([hidden]) .photo-flag[aria-expanded=false]')",
             )?;
             println!("Reader photo report choices and dismissal passed");
         }

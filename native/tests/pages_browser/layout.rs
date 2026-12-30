@@ -167,6 +167,15 @@ async fn responsive_pages() -> Result<()> {
                 {
                     errors.push(format!("{path} {v}"));
                 }
+                if path == "/admin/views"
+                    && c.eval("!!document.querySelector('[data-traffic-map]')")? == true
+                {
+                    c.wait("!!document.querySelector('[data-traffic-map].leaflet-container')")?;
+                    c.eval("document.querySelector('[data-locate-place]').click()")?;
+                    c.wait("!!document.querySelector('[data-traffic-map] .leaflet-tooltip')")?;
+                    c.eval("document.querySelector('[data-map-overview]').click()")?;
+                    c.wait("!document.querySelector('[data-traffic-map] .leaflet-tooltip')")?;
+                }
                 if path == "/products"
                     && c.eval("document.querySelectorAll('[data-shelf-link]').length > 1")? == true
                 {
