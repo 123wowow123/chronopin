@@ -181,6 +181,9 @@ pub fn routes() -> Router<App> {
                         include_str!("../static/catalog.css"),
                         include_str!("../static/explore.css"),
                         include_str!("../static/predictions.css"),
+                        include_str!("../static/elections.css"),
+                        include_str!("../static/trades.css"),
+                        include_str!("../static/weekly.css"),
                         include_str!("../static/map.css")
                     ),
                 )
@@ -202,7 +205,9 @@ pub fn routes() -> Router<App> {
                         "\n;",
                         include_str!("../static/projects.js"),
                         "\n;",
-                        include_str!("../static/directory.js")
+                        include_str!("../static/directory.js"),
+                        "\n;",
+                        include_str!("../static/trades.js")
                     ),
                 )
             }),

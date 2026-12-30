@@ -78,7 +78,11 @@ a.day-chip:hover { text-decoration:none; filter:brightness(1.15) }
 .day-chip.date::after { content:""; position:absolute; top:50%; inset-inline-start:100%; width:14px; height:1px; background:var(--rail) }
 .today .day-chip.date::after { background:color-mix(in oklab,var(--today) 45%,transparent) }
 .today-dot + .day-tags .date::after { width:23px }
-.today-dot + .day-tags .date { text-transform:uppercase; letter-spacing:.05em; font-size:12px }
+.today-dot + .day-tags .date { text-transform:uppercase; letter-spacing:.05em }
+@media(width >= 64rem){
+  .today-dot + .day-tags .date { font-size:12px }
+  .today-dot + .day-tags :is(.holiday,.tradition,.history) span { -webkit-line-clamp:5 }
+}
 .today :is(.rail-marker,.date,.countdown) {
   color:var(--color-warning-soft); background:color-mix(in oklab,var(--today) 15%,var(--page));
   border-color:color-mix(in oklab,var(--today) 40%,transparent);
@@ -118,5 +122,11 @@ a.day-chip:hover { text-decoration:none; filter:brightness(1.15) }
   .day-tags:has(.holiday) .trivia { display:none }
   .day-chip:is(.trivia,.holiday) { flex:0 1 auto; min-width:36px; max-width:65vw; padding-inline:7px }
   .day-chip.holiday ~ .day-chip.holiday { flex-shrink:0; max-width:44vw }
+  /* The standalone TODAY marker has no date or countdown. Its specialty
+     day and history can share the row with holidays. Keep customs hidden. */
+  .today-dot + .day-tags .day-chip:is(.trivia.specialty,.history,.holiday) {
+    display:block; flex:0 1 auto; min-width:44px; max-width:none; padding-inline:10px;
+  }
+  .today-dot + .day-tags .day-chip.holiday ~ .day-chip.holiday { flex-shrink:0 }
 }
 @media(prefers-reduced-motion:reduce){.rail-marker{transition:none}}

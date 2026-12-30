@@ -79,6 +79,8 @@ async fn responsive_pages() -> Result<()> {
                 "/construction" => ".projects.builds",
                 "/dams" => ".projects.dams",
                 "/predictions" => ".prediction-report .forecast-intro",
+                "/election/2026" => ".chambers .seat-bar",
+                "/trades" | "/trades/outlook" => ".trade-page .trade-heading",
                 "/companies" | "/people" | "/tags" | "/forecasts" => {
                     ".directory [data-directory-results]"
                 }

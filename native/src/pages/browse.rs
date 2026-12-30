@@ -309,6 +309,26 @@ fn highlight_row(out: &mut String, p: &Value) {
 }
 
 #[cfg(test)]
+mod marker_tests {
+    use super::*;
+
+    #[test]
+    fn standalone_today_keeps_its_calendar_row_between_dated_pins() {
+        let pins = [
+            json!({"id":41,"title":"Past","utcStartDateTime":"2001-01-01T00:00:00Z"}),
+            json!({"id":42,"title":"Future","utcStartDateTime":"2099-01-01T00:00:00Z"}),
+        ];
+        let html = groups(&pins, &[], chrono_tz::UTC, true);
+        let (before, after) = html.split_once(r#"class="today-dot""#).unwrap();
+        assert!(before.contains(r#"id="pin-41""#));
+        assert!(after.starts_with(r#"></div><div class="day-tags"><a class="day-chip date""#));
+        assert!(after.contains(r#"id="pin-42""#));
+        assert_eq!(html.matches(r#"class="day-chip countdown""#).count(), 2);
+        assert!(!groups(&pins, &[], chrono_tz::UTC, false).contains("today-dot"));
+    }
+}
+
+#[cfg(test)]
 mod panel_tests {
     use super::*;
 
