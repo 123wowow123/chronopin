@@ -537,11 +537,35 @@ fn user_options(c: &mut Chrome, mobile: bool) -> Result<()> {
     Ok(())
 }
 
-// Some fixtures include a venue menu and a reader photo on the sample pin.
-// Open the flag reasons without submitting a report.
+// Empty related results must not reserve space or move the photo controls
+// when the viewport observer finishes loading them.
+fn empty_related(c: &mut Chrome) -> Result<()> {
+    let occupied = c.eval(r#"(() => {
+        const section=document.querySelector('[data-related]');
+        if (!section || section.querySelector('.pin-card')) return null;
+        const style=getComputedStyle(section);
+        return section.getBoundingClientRect().height+parseFloat(style.marginTop)+parseFloat(style.marginBottom);
+    })()"#)?;
+    assert_eq!(
+        occupied.as_f64(),
+        Some(0.0),
+        "Empty related section takes up space"
+    );
+    Ok(())
+}
+
+// Manually supplied layout servers may lack venue data. Our disposable
+// browser fixture always includes two menus and a reportable reader photo.
 fn pin_extras(c: &mut Chrome) -> Result<()> {
     load(c, "pin/994001/first-page", ".pin-story")?;
-    if c.eval("!!document.querySelector('#restaurant-menu .dish-tabs [role=tab]')")? == true {
+    let required = env::var_os("CHRONOPIN_BROWSER_DB_PORT").is_some();
+    if required {
+        empty_related(c)?;
+    }
+    if required
+        || c.eval("!!document.querySelector('#restaurant-menu .dish-tabs [role=tab]')")? == true
+    {
+        c.wait("document.querySelectorAll('#restaurant-menu .dish-tabs [role=tab]').length>=2")?;
         c.eval("document.querySelector('#restaurant-menu .dish-tabs [role=tab]').focus()")?;
         key(c, "End", 35)?;
         c.wait("document.activeElement.matches('.dish-tabs [role=tab][aria-selected=true]:last-child')")?;
@@ -549,7 +573,20 @@ fn pin_extras(c: &mut Chrome) -> Result<()> {
         c.wait("document.activeElement.matches('.dish-tabs [role=tab][aria-selected=true]:first-child')")?;
         println!("Restaurant menu tab navigation passed");
     }
-    if c.eval("!!document.querySelector('#photos .reader-grid button')")? == true {
+    if required || c.eval("!!document.querySelector('#photos .reader-grid button')")? == true {
+        if required {
+            c.wait("!!document.querySelector('#photos .reader-grid .reader-show')")?;
+            let position = c.eval(
+                r#"(() => {
+                const button=document.querySelector('#photos .reader-show');
+                button.scrollIntoView({block:'center',behavior:'instant'});
+                return button.getBoundingClientRect().top;
+            })()"#,
+            )?;
+            c.wait("!!document.querySelector('[data-related][aria-busy=false][hidden] h2:not([hidden])')")?;
+            empty_related(c)?;
+            c.wait(&format!("Math.abs(document.querySelector('#photos .reader-show').getBoundingClientRect().top-{position})<1"))?;
+        }
         click(c, "#photos .reader-show")?;
         c.wait("document.querySelector('.reader-library').open")?;
         // The viewer keeps every photo mounted. A person cannot flag their own
@@ -560,8 +597,10 @@ fn pin_extras(c: &mut Chrome) -> Result<()> {
             &format!(".reader-library-grid button:nth-child({index})"),
         )?;
         c.wait("document.querySelector('.reader-viewer').open")?;
-        if c.eval("!!document.querySelector('.reader-viewer article:not([hidden]) .photo-flag')")?
-            == true
+        if required
+            || c.eval(
+                "!!document.querySelector('.reader-viewer article:not([hidden]) .photo-flag')",
+            )? == true
         {
             click(c, ".reader-viewer article:not([hidden]) .photo-flag")?;
             visible(c, ".reader-viewer article:not([hidden]) [data-reason]")?;

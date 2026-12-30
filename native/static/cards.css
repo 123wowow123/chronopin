@@ -1,5 +1,6 @@
-/* Leave the related section measurable while the viewport observer waits. */
-.related { max-width:1280px; margin:0 auto 80px; padding:32px 24px 0; border-top:1px solid var(--line) }
+/* Keep the observer target in the layout. An empty result must not move the photo controls above it. */
+.related { max-width:1280px; margin-inline:auto; padding-inline:24px }
+.related:has(.results-grid > .pin-card) { margin-bottom:80px; padding-top:32px; border-top:1px solid var(--line) }
 .related > h2 { margin:0 0 16px; font-size:20px; line-height:28px }
 @media (max-width:640px) { .related { padding-inline:6px } }
 @media (scripting:none) { .related { display:none } }

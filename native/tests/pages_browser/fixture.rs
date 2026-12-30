@@ -70,16 +70,17 @@ async fn start(media: bool) -> Result<Fixture> {
         return Err("Expected a disposable PostGIS password".into());
     }
     let dsn = format!("postgres://postgres:{password}@127.0.0.1:{port}/chronopin_browser");
-    SEEDED
-        .get_or_try_init(|| async {
-            let (db, connection) = tokio_postgres::connect(&dsn, tokio_postgres::NoTls).await?;
-            tokio::spawn(connection);
-            seed::pages(&db, &env::var("CHRONOPIN_FIXTURE_PASSWORD")?).await;
-            db.batch_execute(include_str!("venue.sql")).await?;
-            db.batch_execute(include_str!("related.sql")).await?;
-            Ok::<_, Box<dyn std::error::Error>>(())
-        })
-        .await?;
+    let seed = SEEDED.get_or_try_init(|| async {
+        let (db, connection) = tokio_postgres::connect(&dsn, tokio_postgres::NoTls).await?;
+        tokio::spawn(connection);
+        seed::pages(&db, &env::var("CHRONOPIN_FIXTURE_PASSWORD")?).await;
+        db.batch_execute(include_str!("venue.sql")).await?;
+        db.batch_execute(include_str!("related.sql")).await?;
+        Ok::<_, Box<dyn std::error::Error>>(())
+    });
+    tokio::time::timeout(Duration::from_secs(120), seed)
+        .await
+        .map_err(|_| "PostGIS did not finish seeding browser fixtures")??;
 
     let bind = std::net::TcpListener::bind(("127.0.0.1", 0))?.local_addr()?;
     let origin = format!("http://{bind}");
