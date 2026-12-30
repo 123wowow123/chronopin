@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from 'react';
 import { dayKeyParts } from '@/lib/format';
+import { isNavigationPending } from './navigationProgress';
 
 // The day the home timeline is scrolled to, kept in the URL's hash
 // ("/#2026-10-03", "/#-2560-01-01" for 2561 BC) so a reload or a shared link
@@ -80,7 +81,9 @@ export function useDayHash({
       engaged = true;
     };
     const settle = () => {
-      if (!engaged || !latest.current.ready()) return;
+      // Next treats replaceState as a navigation. A delayed hash write
+      // would cancel a link followed just after scrolling, such as View all.
+      if (!engaged || !latest.current.ready() || isNavigationPending()) return;
       const day = topDay();
       if (!day || day === readDayHash()) return;
       writeDayHash(day);

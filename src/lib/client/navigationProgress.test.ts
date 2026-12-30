@@ -68,6 +68,26 @@ describe('navigationProgress', () => {
     expect(listener.mock.calls.length).toBe(afterUnsubscribeCount);
   });
 
+  it('keeps the safety timeout when the same transition starts twice', () => {
+    startNavigationProgress();
+    vi.advanceTimersByTime(400);
+    const progress = getNavigationProgress().progress;
+    startNavigationProgress();
+    expect(getNavigationProgress().progress).toBe(progress);
+    vi.advanceTimersByTime(12500);
+    expect(getNavigationProgress()).toEqual({ progress: 0, visible: false });
+  });
+
+  it('tracks a new transition started while the previous one is fading out', () => {
+    startNavigationProgress();
+    finishNavigationProgress();
+    startNavigationProgress();
+    vi.advanceTimersByTime(500);
+    expect(getNavigationProgress().visible).toBe(true);
+    expect(getNavigationProgress().progress).toBeGreaterThan(20);
+    expect(getNavigationProgress().progress).toBeLessThan(100);
+  });
+
   it('auto-finishes after safety timeout', () => {
     startNavigationProgress();
     expect(getNavigationProgress().visible).toBe(true);

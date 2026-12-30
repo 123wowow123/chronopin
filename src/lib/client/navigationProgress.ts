@@ -26,6 +26,11 @@ export function getNavigationProgress(): NavigationProgressState {
   return state;
 }
 
+// At 100% the URL has committed, even while the bar fades out.
+export function isNavigationPending(): boolean {
+  return state.visible && state.progress < 100;
+}
+
 export function subscribeNavigationProgress(listener: Listener): () => void {
   listeners.add(listener);
   return () => {
@@ -42,15 +47,11 @@ export function startNavigationProgress() {
     clearTimeout(resetTimer);
     resetTimer = null;
   }
-  if (safetyTimer) {
-    clearTimeout(safetyTimer);
-    safetyTimer = null;
-  }
-
-  // If already navigating, let the existing progress continue crawling
-  if (state.visible && state.progress > 0) {
-    return;
-  }
+  // A second start can be a click followed by router.push. Keep the bar
+  // moving and renew its deadline in case the navigation is abandoned.
+  if (safetyTimer) clearTimeout(safetyTimer);
+  safetyTimer = setTimeout(finishNavigationProgress, 12000);
+  if (isNavigationPending()) return;
 
   state = { visible: true, progress: 20 };
   notify();
@@ -64,11 +65,6 @@ export function startNavigationProgress() {
       notify();
     }
   }, 200);
-
-  // Safety timer so the bar never gets stuck if navigation is aborted
-  safetyTimer = setTimeout(() => {
-    finishNavigationProgress();
-  }, 12000);
 }
 
 export function finishNavigationProgress() {

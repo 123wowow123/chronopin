@@ -82,6 +82,7 @@ export function MessengerButton({ className = '' }: { className?: string }) {
   const startChat = useStartChat();
 
   useEffect(() => {
+    if (!open) return;
     const close = (event: MouseEvent) => {
       if (!rootRef.current?.contains(event.target as Node)) setOpen(false);
     };
@@ -94,7 +95,7 @@ export function MessengerButton({ className = '' }: { className?: string }) {
       document.removeEventListener('mousedown', close);
       removeEscape(escape);
     };
-  }, []);
+  }, [open]);
 
   return (
     <div ref={rootRef} className={`relative ${className}`}>

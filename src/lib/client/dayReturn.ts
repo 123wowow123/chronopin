@@ -66,12 +66,18 @@ export function settleDayTrip() {
 }
 
 // Back to the spot the trip left. `back` and `push` are the router's.
-export function backToTimeline(router: { back: () => void; push: (href: string) => void }) {
+export function backToTimeline(router: { back: () => void; push: (href: string, options?: { scroll: boolean }) => void }) {
   const trip = dayTrip();
   if (trip && liveTrip === trip.q) {
     router.back();
     return;
   }
-  if (trip?.spot) keepSpot(trip.spot, trip.href);
+  if (trip?.spot) {
+    keepSpot(trip.spot, trip.href);
+    // Timeline restores the card in its layout effect. Next's default scroll
+    // would then send the reader back to the top of the newly loaded page.
+    router.push(trip.href, { scroll: false });
+    return;
+  }
   router.push(trip?.href ?? '/');
 }

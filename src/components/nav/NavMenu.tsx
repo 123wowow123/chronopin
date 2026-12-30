@@ -198,6 +198,7 @@ export function NavMenu() {
   }
 
   useEffect(() => {
+    if (!accountOpen) return;
     const close = (event: MouseEvent) => {
       if (!accountRef.current?.contains(event.target as Node)) setAccountOpen(false);
     };
@@ -210,7 +211,7 @@ export function NavMenu() {
       document.removeEventListener('mousedown', close);
       removeEscape(escape);
     };
-  }, []);
+  }, [accountOpen]);
 
   const groups = accountGroups(isAdmin);
 
