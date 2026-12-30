@@ -87,7 +87,7 @@ export const marketDayOf = (instant: Date) => dayFormat.format(instant);
 // Minutes New York is behind UTC at an instant (240 in summer, 300 in winter).
 function zoneLag(instant: Date): number {
   const name = new Intl.DateTimeFormat('en-US', { timeZone: MARKET_ZONE, timeZoneName: 'shortOffset' }).formatToParts(instant).find((p) => p.type === 'timeZoneName')!.value;
-  const [, sign, h, m] = /GMT([+-])(\d+)(?::(\d+))?/.exec(name) ?? [, '-', '5', '0'];
+  const [, sign, h, m] = /GMT([+-])(\d+)(?::(\d+))?/.exec(name) ?? ['', '-', '5', '0'];
   return (sign === '-' ? 1 : -1) * (Number(h) * 60 + Number(m ?? 0));
 }
 

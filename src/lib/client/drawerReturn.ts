@@ -61,7 +61,7 @@ export function leaveDrawer(to: string) {
 // within the section (an admin tab). Home, reached any other way. The mark is
 // taken off.
 export function backFromDrawer(): { back: true } | { back: false; href: string } {
-  let trip: Trip | null = null;
+  let trip: Trip | null;
   try {
     trip = JSON.parse(read(TRIP) || 'null');
   } catch {

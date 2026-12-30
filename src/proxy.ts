@@ -461,7 +461,9 @@ async function checkTopicPath(request: NextRequest, path: string, locale: Locale
   let raw = match[2];
   try {
     raw = decodeURIComponent(raw);
-  } catch {}
+  } catch {
+    // Keep the original slug if its percent encoding is malformed.
+  }
   const slug = topicSlug(raw);
   // A merged tag's old URL goes to the page of the spelling that kept it.
   const moved = kind === 'tag' ? movedTagSlug(slug) : null;

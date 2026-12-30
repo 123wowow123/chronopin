@@ -18,7 +18,8 @@ export async function runPriceSlot(slot: string) {
 }
 
 export async function recordPriceRefresh(runId: number) {
-  let report = '', error: string | null = null;
+  let report = '';
+  let error: string | null;
   try {
     const result = await refreshComponentPrices();
     report = result.saved.join(', ') + (result.productionVerified ? '. Production verified.' : '');

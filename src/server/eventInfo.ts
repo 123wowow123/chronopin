@@ -52,7 +52,7 @@ The event is given by its title, its date and its venue. Pages often cover more 
 - ticketUrl: the link for buying tickets or registering, copied exactly from the links listed with the page, else "".
 - sourceUrl: the page the answer mostly came from.
 
-A museum, park, stadium or theater (the event's \"kind\" is "venue") has no performance date: its dates are when it opened. Report its standard admission - the cheapest and dearest paid ticket (adult, senior, student), ignoring free tiers such as children or members, with ticketUrl its own admission page - and no performers. Free admission: 0 and 0.
+A museum, park, stadium or theater (the event's "kind" is "venue") has no performance date: its dates are when it opened. Report its standard admission - the cheapest and dearest paid ticket (adult, senior, student), ignoring free tiers such as children or members, with ticketUrl its own admission page - and no performers. Free admission: 0 and 0.
 
 The page's own schema.org markup, when it has any, is given as "markup": trust it, and fill only what it leaves out.`;
 

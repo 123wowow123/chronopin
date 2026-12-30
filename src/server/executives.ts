@@ -87,8 +87,8 @@ function text(html: string): string {
     .replace(/&#x([0-9a-f]+);/gi, (_, h) => String.fromCodePoint(parseInt(h, 16)))
     .replace(/&#(\d+);/g, (_, d) => String.fromCodePoint(Number(d)))
     .replace(/&([a-z]+);/gi, (m, n) => ENTITIES[n.toLowerCase()] ?? m)
-    .replace(/[​‌﻿]/g, '')
-    .replace(/[ \t ]+/g, ' ')
+    .replace(/[\u200b\u200c\ufeff]/g, '')
+    .replace(/[ \t\u00a0]+/g, ' ')
     .replace(/ *\n */g, '\n')
     .replace(/\n+/g, '\n')
     .trim();

@@ -93,7 +93,7 @@ function estimateExpectedPrice(markets: any[]): { expectedPrice: number; summary
   for (const m of sorted) {
     const ask = Number(m.yes_ask_dollars);
     const bid = Number(m.yes_bid_dollars);
-    let prob = 0.5;
+    let prob: number;
     if (Number.isFinite(ask) && Number.isFinite(bid) && ask < 1.0 && bid > 0.0) {
       prob = (ask + bid) / 2;
     } else if (Number.isFinite(Number(m.last_price_dollars)) && Number(m.last_price_dollars) > 0 && Number(m.last_price_dollars) < 1) {
@@ -155,11 +155,11 @@ export async function fetchBrentMonthlyMarkets(): Promise<MonthlyCommodityData[]
     const expValNum = first.expiration_value ? parseFloat(first.expiration_value) : null;
     const realizedPrice = expValNum !== null && Number.isFinite(expValNum) ? expValNum : undefined;
 
-    let reasoning = '';
+    let reasoning: string;
     let accuracyAssessment: 'on_point' | 'missed' | undefined;
-    let dateConfidenceReasoning = '';
-    let description = '';
-    let longFormSummary = '';
+    let dateConfidenceReasoning: string;
+    let description: string;
+    let longFormSummary: string;
 
     if (isFinalized && realizedPrice !== undefined) {
       // Realized analysis
@@ -288,11 +288,11 @@ export async function fetchWtiMonthlyMarkets(): Promise<MonthlyCommodityData[]> 
     const expValNum = first.expiration_value ? parseFloat(first.expiration_value) : null;
     const realizedPrice = expValNum !== null && Number.isFinite(expValNum) ? expValNum : undefined;
 
-    let reasoning = '';
+    let reasoning: string;
     let accuracyAssessment: 'on_point' | 'missed' | undefined;
-    let dateConfidenceReasoning = '';
-    let description = '';
-    let longFormSummary = '';
+    let dateConfidenceReasoning: string;
+    let description: string;
+    let longFormSummary: string;
 
     if (isFinalized && realizedPrice !== undefined) {
       if (monthKey === '2026-09') {

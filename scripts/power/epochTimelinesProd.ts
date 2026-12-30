@@ -10,7 +10,8 @@ const token = readFileSync('.scrape/admin.token', 'utf8').trim();
 const call = async (method: string, route: string, body?: unknown) => {
   const res = await fetch(BASE + route, { method, headers: { 'Content-Type': 'application/json', 'User-Agent': 'chronopin-datacenter/1.0', Authorization: `Bearer ${token}` }, body: body === undefined ? undefined : JSON.stringify(body) });
   const text = await res.text();
-  let data: any = text; try { data = JSON.parse(text); } catch {}
+  let data: any;
+  try { data = JSON.parse(text); } catch { data = text; }
   return { status: res.status, data };
 };
 

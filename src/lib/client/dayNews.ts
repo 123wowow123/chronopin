@@ -34,7 +34,9 @@ function remember(day: string, total: number) {
     const days = Object.keys(totals);
     for (const old of days.slice(0, Math.max(0, days.length - MAX_DAYS))) delete totals[old];
     localStorage.setItem(KEY, JSON.stringify(totals));
-  } catch {}
+  } catch {
+    // Saving totals for the next visit is optional when storage is full or blocked.
+  }
 }
 
 // The totals as they were when the site opened in this tab: what this visit

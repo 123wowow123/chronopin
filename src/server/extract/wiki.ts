@@ -20,7 +20,7 @@ import Anthropic from '@anthropic-ai/sdk';
 import type { WikiDraft, WikiPage } from '../model/source';
 import type { SourceKind } from '@/lib/sourceKind';
 import { citeLabels } from './references';
-import { describeError, getClient, MODEL, PRODUCT_FEATURES_RULE, UNIQUE_VALUE_RULE } from '.';
+import { describeError, getClient, MODEL, modelError, PRODUCT_FEATURES_RULE, UNIQUE_VALUE_RULE } from '.';
 
 // Text per wiki call; a longer source is split into parts of about this size.
 export const PART_CHARS = 60000;
@@ -149,7 +149,7 @@ export async function structured<T>(anthropic: Anthropic, system: string, schema
       unavailableUntil = Date.now() + BACKOFF_MS;
       throw new ServiceError(describeError(err));
     }
-    throw new Error(describeError(err));
+    throw modelError(err);
   }
   if (response.stop_reason === 'refusal') {
     throw new Error('declined by the model');

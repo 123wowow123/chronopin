@@ -26,8 +26,8 @@ function verifySameOriginMutation(maybeRequest: unknown): void {
   if (!MUTATING_METHODS.has(maybeRequest.method.toUpperCase())) return;
   // Bearer-token API callers (CLI scripts, jobs) do not rely on ambient cookies.
   if (maybeRequest.headers.get('authorization')?.startsWith('Bearer ')) return;
-  let pathname = '';
-  let reqHost = '';
+  let pathname: string;
+  let reqHost: string;
   try {
     const u = new URL(maybeRequest.url);
     pathname = u.pathname;

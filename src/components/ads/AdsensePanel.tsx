@@ -43,7 +43,9 @@ function useAdsenseUnit(unit: string) {
         try {
           const queue = ((window as unknown as { adsbygoogle?: unknown[] }).adsbygoogle ??= []);
           queue.push({});
-        } catch {}
+        } catch {
+          // Leave the slot empty if AdSense rejects the request.
+        }
       },
       { rootMargin: '100% 0px' },
     );

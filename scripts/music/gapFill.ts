@@ -13,7 +13,9 @@ async function lookup(id: number, store: string) {
     try {
       const r = await fetch(`https://itunes.apple.com/lookup?id=${id}&entity=song&country=${store}`, { signal: AbortSignal.timeout(15000) });
       if (r.ok) return ((await r.json()) as any).results as any[];
-    } catch {}
+    } catch {
+      // Retry failed requests and unreadable responses after the same delay.
+    }
     await sleep(1500);
   }
   return [];

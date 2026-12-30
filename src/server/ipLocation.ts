@@ -54,7 +54,7 @@ export async function locate(ips: string[]): Promise<Map<string, IpPlace>> {
   if (!ips.length) return found;
   const reader = await open(state, FILE, 'city', IDLE_MS);
   for (const ip of ips) {
-    let record: CityResponse | null = null;
+    let record: CityResponse | null;
     try {
       record = reader.get(ip);
     } catch {

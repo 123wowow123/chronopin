@@ -49,7 +49,7 @@ export function leaveTimelineForDay(searchHref: string) {
 // The trip, while the reader is still on the day search it opened; null on
 // any other page or search.
 export function dayTrip(): Trip | null {
-  let trip: Trip | null = null;
+  let trip: Trip | null;
   try {
     trip = JSON.parse(sessionStorage.getItem(KEY) || 'null');
   } catch {

@@ -26,7 +26,7 @@ export const PUT = route(async (request: NextRequest) => {
     if (problem) throw new HttpError(422, '', { code: `birth.place`, message: locationMessage(problem).replace('location.', 'place.') });
     const latitude = roundCoordinate(body.place.latitude);
     const longitude = roundCoordinate(body.place.longitude);
-    let timeZone: string | null = null;
+    let timeZone: string | null;
     try {
       timeZone = tzlookup(latitude, longitude);
     } catch {

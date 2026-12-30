@@ -55,7 +55,7 @@ export function parseSenateReport(html: string): ParsedTrade[] {
     out.push({
       owner: OWNERS[text(cells[2]).toLowerCase()] ?? 'self',
       asset: asset.slice(0, 300),
-      ticker: /^[A-Z][A-Z0-9.\-]{0,15}$/.test(tickerText) ? tickerText : null,
+      ticker: /^[A-Z][A-Z0-9.-]{0,15}$/.test(tickerText) ? tickerText : null,
       assetType: ASSET_CODES.find(([re]) => re.test(typeName))?.[1] ?? 'OT',
       txType,
       txDate: iso(date),

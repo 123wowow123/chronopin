@@ -61,7 +61,9 @@ export function ThreadSuggestion({ pinId }: { pinId: number }) {
   function keep() {
     try {
       localStorage.setItem(dismissKey(pinId, parent!.id), '1');
-    } catch {}
+    } catch {
+      // Dismiss the suggestion on this page even if storage is blocked.
+    }
     setSuggestion(null);
   }
 

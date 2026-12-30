@@ -21,7 +21,9 @@ async function slugOf(params: Props['params']) {
   let raw = slug;
   try {
     raw = decodeURIComponent(slug);
-  } catch {}
+  } catch {
+    // Keep the original slug if its percent encoding is malformed.
+  }
   return { raw, slug: topicSlug(raw) };
 }
 

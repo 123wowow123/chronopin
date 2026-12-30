@@ -33,7 +33,7 @@ export function readFilings(raw: unknown): FilingInput[] {
       trades.push({
         owner: OWNERS.find((x) => x === t.owner) ?? 'self',
         asset: t.asset.trim().slice(0, 300),
-        ticker: typeof t.ticker === 'string' && /^[A-Z][A-Z0-9.\-]{0,15}$/.test(t.ticker) ? t.ticker : null,
+        ticker: typeof t.ticker === 'string' && /^[A-Z][A-Z0-9.-]{0,15}$/.test(t.ticker) ? t.ticker : null,
         assetType: typeof t.assetType === 'string' && /^[A-Z]{2}$/.test(t.assetType) ? t.assetType : null,
         txType,
         txDate,

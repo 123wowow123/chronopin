@@ -282,11 +282,11 @@ async function webScrape(pageUrl: string, note?: string, links?: Promise<NoteLin
 }> {
   const browser = await launchBrowser();
 
-  let pageText = '';
-  let headings: InPageHeadings | null = null;
-  let pageMeta: PageMetadata | null = null;
+  let pageText: string;
+  let headings: InPageHeadings | null;
+  let pageMeta: PageMetadata | null;
   // Where the page links, for the maker's own listing of its product.
-  let pageLinks: string[] = [];
+  let pageLinks: string[];
   let pin: Pin;
   try {
     const [page] = await browser.pages();

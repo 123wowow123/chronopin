@@ -126,7 +126,7 @@ export function readEdit(body: unknown): ConflictEdit {
   if (b.tickers !== undefined) {
     if (!Array.isArray(b.tickers) || b.tickers.length > 500) throw new Error('tickers: an array of at most 500 { ticker, sector }');
     edit.tickers = b.tickers.map((t: { ticker?: unknown; sector?: unknown }) => {
-      if (typeof t?.ticker !== 'string' || !/^[A-Za-z0-9.\-]{1,20}$/.test(t.ticker)) throw new Error('tickers[].ticker must be a ticker symbol');
+      if (typeof t?.ticker !== 'string' || !/^[A-Za-z0-9.-]{1,20}$/.test(t.ticker)) throw new Error('tickers[].ticker must be a ticker symbol');
       if (t.sector !== null && !isSector(t.sector)) throw new Error(`tickers[].sector must be null or one of ${SECTORS.join(', ')}`);
       return { ticker: t.ticker.toUpperCase(), sector: t.sector as Sector | null };
     });

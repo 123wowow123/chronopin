@@ -27,6 +27,8 @@ export const POST = route(async (request: NextRequest) => {
   }
   try {
     invalidatePeople();
-  } catch {}
+  } catch {
+    // The campaign changes are already saved even if cache invalidation fails.
+  }
   return json({ saved, missing });
 });

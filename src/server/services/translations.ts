@@ -154,13 +154,13 @@ export async function translatePin(
   }
 }
 
-// Outside a request (the backfill script) there is no page cache to expire;
-// the pages pick the translations up when theirs runs out.
 async function expirePin(pinId: number) {
   try {
     const { invalidatePin } = await import('./cache');
     invalidatePin(pinId);
-  } catch {}
+  } catch {
+    // Backfills run outside Next. Pages pick up the translation when their cache expires.
+  }
 }
 
 const PIN_WORDS = `"id", "title", "description", "longFormSummary", "dateConfidenceReasoning", "delayReasoning"`;

@@ -97,7 +97,7 @@ export function parseOge278T(text: string): OgeReport {
   }
   for (const t of trades) {
     t.asset = t.asset.replace(/\s+/g, ' ');
-    const ticker = /\(([A-Z][A-Z0-9.\-]{0,9})\)\s*$/.exec(t.asset);
+    const ticker = /\(([A-Z][A-Z0-9.-]{0,9})\)\s*$/.exec(t.asset);
     t.ticker = ticker ? ticker[1] : null;
     t.asset = t.asset.replace(/\s+/g, ' ').replace(/\s*See Endnote$/i, '').trim();
   }

@@ -166,7 +166,9 @@ function report(ad: AdJson, slot: AdSlot, pinId: number | undefined) {
   try {
     const page = `${location.pathname}${location.search}`.slice(0, 500);
     navigator.sendBeacon('/api/ads/click', new Blob([JSON.stringify({ key: ad.key, slot, pinId, page, store: ad.store })], { type: 'application/json' }));
-  } catch {}
+  } catch {
+    // A failed tracking beacon must not interrupt the ad link.
+  }
 }
 
 export function useAdText() {

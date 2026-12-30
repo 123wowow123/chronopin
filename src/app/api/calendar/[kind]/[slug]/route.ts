@@ -9,7 +9,9 @@ export async function GET(_request: Request, { params }: { params: Promise<{ kin
   let key = slug.slice(0, -'.ics'.length);
   try {
     key = decodeURIComponent(key);
-  } catch {}
+  } catch {
+    // Try the original calendar key if its percent encoding is malformed.
+  }
   const body = await calendarFeed(kind as CalendarKind, key);
   if (body == null) return new Response('Not found', { status: 404 });
   return new Response(body, {

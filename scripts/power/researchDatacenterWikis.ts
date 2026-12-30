@@ -67,7 +67,7 @@ function synthesizeWikiForSource(
 ): PrebuiltWiki | null {
   if (!url || !/^https?:\/\//i.test(url)) return null;
 
-  let host = '';
+  let host: string;
   try {
     host = new URL(url).hostname.replace(/^www\./, '');
   } catch {
@@ -78,8 +78,8 @@ function synthesizeWikiForSource(
   const stateMatch = url.match(/usa\/([a-z-]+)/);
   const state = stateMatch ? stateMatch[1].replace(/-/g, ' ') : '';
 
-  let title = '';
-  let summary = '';
+  let title: string;
+  let summary: string;
   const facts: string[] = [];
   const tags = new Set<string>(['data center', 'infrastructure']);
 

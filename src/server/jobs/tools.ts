@@ -878,7 +878,7 @@ export const TOOLS: JobTool[] = [
       const kind = input.kind === 'video' ? 'video' : input.kind === 'llm' ? 'llm' : null;
       if (!kind) throw new Error("kind must be 'llm' or 'video'");
       const body = { ...(input.scores ?? {}), basis: input.basis, sourceUrl: input.sourceUrl || null, reviews: (input.reviews ?? []).map((r: Record<string, unknown>) => ({ ...r, publishedDate: r.publishedDate || null })), rubricYear: 2026, source: 'session' };
-      let reviewCount = 0;
+      let reviewCount: number;
       let saved: boolean;
       if (kind === 'llm') {
         const checked = llmPerfProblem(body);

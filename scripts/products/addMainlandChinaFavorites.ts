@@ -841,7 +841,7 @@ async function main() {
     }
 
     // --- 2. LOCAL PIN CREATION ---
-    let localPinId: number = 0;
+    let localPinId: number;
     const searchLocalPin = await db.query<{ id: number }>(
       `SELECT "id" FROM "Pin" WHERE "utcDeletedDateTime" IS NULL AND ("productName" = $1 OR "sourceUrl" = $2 OR "title" = $3)`,
       [item.productName, item.sourceUrl, item.title]

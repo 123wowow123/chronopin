@@ -70,7 +70,9 @@ export function setOfferedLocales(locales: OtherLocale[]) {
 const safeRevalidateTag = (tag: string, options?: any) => {
   try {
     revalidateTag(tag, options);
-  } catch {}
+  } catch {
+    // Command-line jobs can update pins outside Next's cache context.
+  }
 };
 
 // The pin's own page expires at once, so its author sees the edit they just

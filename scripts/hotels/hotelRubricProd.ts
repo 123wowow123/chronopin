@@ -64,7 +64,7 @@ async function run() {
   const { host } = new URL(BASE);
   const tokenFile = path.resolve(host === 'www.chronopin.com' ? '.scrape/admin.token' : `.scrape/admin-${host.replace(/\W+/g, '_')}.token`);
   const kept = existsSync(tokenFile) ? readFileSync(tokenFile, 'utf8').trim() : '';
-  let token = '';
+  let token: string;
   // /api/users/me answers 200 with null for an expired token, so the body must name a user.
   if (kept && (await call('GET', '/api/users/me', kept)).data?.id) {
     token = kept;

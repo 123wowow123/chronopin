@@ -179,9 +179,10 @@ export function countryOfHost(url: string): string | undefined {
   try {
     const labels = new URL(url).hostname.toLowerCase().split('.');
     const tld = labels[labels.length - 1];
-    if (labels.length > 1 && tld.length === 2) return CCTLD_COUNTRY[tld];
-  } catch {}
-  return undefined;
+    return labels.length > 1 && tld.length === 2 ? CCTLD_COUNTRY[tld] : undefined;
+  } catch {
+    return undefined;
+  }
 }
 
 // Whether a link works for a viewer in this country. Unknown country or an

@@ -15,10 +15,11 @@ export async function storeFiling(personId: number, filing: TradeFiling): Promis
   const added = await PersonTrade.addFiling(personId, filing);
   if (!added) return 0;
   try {
-    // Outside the web server (the importer script) there is no page cache to clear.
     try {
       invalidatePeople();
-    } catch {}
+    } catch {
+      // The importer can notify watchers even when there is no page cache to clear.
+    }
     const userIds = (await Notification.createForTradeWatchers({ personId, filingId: filing.filingId })).map((row) => Number(row.userId));
     if (!userIds.length) return added;
     const profile = await Person.profile(personId);

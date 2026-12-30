@@ -39,7 +39,7 @@ const T = {
 const D = { nc: '2025-08-18', ncRel: '2025-09-18', sdhc: '2025-09-17', loan: '2024-06-13', lacava: '2024-07-30', tosd: '2025-09-18', nbc: '2024-08-03', fox: '2025-09-18', county: '2025-09-17' };
 
 // ---- verbatim quote check ----
-const norm = (s) => s.replace(/&#8217;|&rsquo;|[’‘]/g, "'").replace(/&#8220;|&#8221;|[“”]/g, '"').replace(/&amp;/g, '&').replace(/&#8211;|&#8212;|[–—]/g, '-').replace(/&nbsp;|&#160;| /g, ' ').replace(/\s+/g, ' ').replace(/" /g, '"').replace(/ "/g, '"').toLowerCase().trim();
+const norm = (s) => s.replace(/&#8217;|&rsquo;|[’‘]/g, "'").replace(/&#8220;|&#8221;|[“”]/g, '"').replace(/&amp;/g, '&').replace(/&#8211;|&#8212;|[–—]/g, '-').replace(/&nbsp;|&#160;|\u00a0/g, ' ').replace(/\s+/g, ' ').replace(/" /g, '"').replace(/ "/g, '"').toLowerCase().trim();
 const pages = {};
 async function text(key) {
   if (pages[key]) return pages[key];

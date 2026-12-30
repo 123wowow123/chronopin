@@ -31,7 +31,9 @@ export function restaurantOpenTableUrl(sourceUrl: string | null | undefined, pla
     try {
       const url = new URL(value);
       if (url.protocol === 'https:' && ['opentable.com', 'www.opentable.com', 'opentable.ca', 'www.opentable.ca'].includes(url.hostname)) return value;
-    } catch {}
+    } catch {
+      continue;
+    }
   }
   return null;
 }

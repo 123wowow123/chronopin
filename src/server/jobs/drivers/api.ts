@@ -6,7 +6,7 @@
 // loop stops itself at a turn and spending limit.
 
 import Anthropic from '@anthropic-ai/sdk';
-import { describeError, getClient, MODEL } from '../../extract';
+import { describeError, getClient, MODEL, modelError } from '../../extract';
 import log from '../../util/log';
 import { runTool, TOOLS, type JobContext } from '../tools';
 
@@ -79,7 +79,7 @@ export async function runWithApi(system: string, kickoff: string, ctx: JobContex
         .finalMessage();
     } catch (err) {
       if (totals.turns === 0 && unavailable(err)) throw new LlmUnavailable(describeError(err));
-      throw new Error(describeError(err));
+      throw modelError(err);
     }
     totals.turns++;
     const u = response.usage;

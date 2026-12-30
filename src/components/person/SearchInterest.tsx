@@ -23,7 +23,9 @@ export function useSearchInterest(symbols: string[]): Interest {
         let series: Interest = Object.fromEntries(batch.map((s) => [s, null]));
         try {
           series = (await api.get<{ series: Interest }>(`/api/trades/search-interest?symbols=${encodeURIComponent(batch.join(','))}`)).series;
-        } catch {}
+        } catch {
+          // Keep null values for this batch and continue with the remaining symbols.
+        }
         for (const s of batch) interestCache.set(s, series[s] ?? null);
         if (!stale) setRead((r) => ({ ...r, ...Object.fromEntries(batch.map((s) => [s, series[s] ?? null])) }));
       }

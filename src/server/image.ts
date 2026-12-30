@@ -150,6 +150,7 @@ async function readImage(input: Buffer) {
     if (/maxMemoryUsageInMB|maxResolutionInMP/.test(message)) {
       throw new Error(
         `Picture is too large to decode (${message}). Use a smaller rendition of it - on Wikimedia, ask the API for iiurlwidth=1920 and take the thumbnail URL it returns.`,
+        { cause: err },
       );
     }
     throw err;

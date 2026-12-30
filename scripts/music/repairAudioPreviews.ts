@@ -72,10 +72,10 @@ export async function main() {
   for (const song of broken) {
     console.log(`\nRepairing: [${song.id}] ${song.artist} - "${song.title}" (${song.year}, ${song.countryCode})`);
 
-    const cleanArtist = song.artist.replace(/[\(\uff08][^\)\uff09]+[\)\uff09]/g, '').replace(/ft\..*$/i, '').trim();
-    const cleanTitle = song.title.replace(/[\(\uff08][^\)\uff09]+[\)\uff09]/g, '').trim();
-    const nativeArtist = song.artist.match(/[\(\uff08]([^\)\uff09]+)[\)\uff09]/)?.[1] || '';
-    const nativeTitle = song.title.match(/[\(\uff08]([^\)\uff09]+)[\)\uff09]/)?.[1] || '';
+    const cleanArtist = song.artist.replace(/[(\uff08][^)\uff09]+[)\uff09]/g, '').replace(/ft\..*$/i, '').trim();
+    const cleanTitle = song.title.replace(/[(\uff08][^)\uff09]+[)\uff09]/g, '').trim();
+    const nativeArtist = song.artist.match(/[(\uff08]([^)\uff09]+)[)\uff09]/)?.[1] || '';
+    const nativeTitle = song.title.match(/[(\uff08]([^)\uff09]+)[)\uff09]/)?.[1] || '';
 
     const queries: { q: string; c?: string }[] = [];
 

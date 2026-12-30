@@ -70,7 +70,7 @@ async function getJson(url: string, headers: Record<string, string> = {}, retry 
   } catch (err) {
     const reason = (err as Error).message.replace(/^Wikidata lookup failed: /, '');
     log.warn('work awards lookup failed:', reason);
-    throw new Error(`Wikidata lookup failed: ${reason}`);
+    throw new Error(`Wikidata lookup failed: ${reason}`, { cause: err });
   }
 }
 

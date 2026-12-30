@@ -53,7 +53,8 @@ for (let index = 0; index < RESTAURANT_REGIONS.length; index += 2) {
   const result = await Promise.allSettled(RESTAURANT_REGIONS.slice(index, index + 2).map(async region => {
     const sections: any[] = [];
     for (const [view, section] of [['upcoming', ''], ['new', ''], ['top', ''], ['discounts', 'available'], ['discounts', 'next']]) {
-      const cards: any[] = []; let total = 0;
+      const cards: any[] = [];
+      let total: number;
       for (let offset = 0; ; offset += 25) {
         const page = await get('/api/restaurants/guide?' + new URLSearchParams({ region: region.slug, view, section, offset: String(offset), sort: section === 'next' ? 'starts' : 'rating' }));
         total = page.total; cards.push(...page.items); if (cards.length >= total) break;

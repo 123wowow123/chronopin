@@ -79,8 +79,8 @@ const BASE = (flags.base ?? 'https://www.chronopin.com').replace(/\/$/, '');
 async function call(method: string, route: string, token?: string, body?: unknown) {
   const res = await fetch(BASE + route, { method, headers: { 'Content-Type': 'application/json', 'User-Agent': 'chronopin-person-districts/1.0', ...(token ? { Authorization: `Bearer ${token}` } : {}) }, body: body === undefined ? undefined : JSON.stringify(body) });
   const text = await res.text();
-  let data: any = text;
-  try { data = text ? JSON.parse(text) : null; } catch {}
+  let data: any;
+  try { data = text ? JSON.parse(text) : null; } catch { data = text; }
   return { status: res.status, data };
 }
 async function signIn(): Promise<string> {

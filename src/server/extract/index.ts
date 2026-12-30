@@ -341,6 +341,13 @@ export function describeError(err: unknown): string {
   return (err as Error)?.message || String(err);
 }
 
+// SDK errors include raw response headers. Attaching one as a cause would
+// expose those headers when Node prints the error, even after describeError.
+export function modelError(err: unknown): Error {
+  const message = describeError(err);
+  return err instanceof Anthropic.APIError ? new Error(message) : new Error(message, { cause: err });
+}
+
 /**
  * Resolves to the extracted fields, or to null when there is no API key, the
  * page had no usable text, or the call failed. Callers keep whatever the DOM

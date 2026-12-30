@@ -120,7 +120,7 @@ export function parsePtrText(text: string): ParsedTrade[] {
     current.asset = `${current.asset} ${line.replace(/\s{2,}\$[\d,]+\s*$/, '').trim()}`; // minus a wrapped amount
   }
   return rows.map(({ done: _done, ...t }) => {
-    const ticker = /\(([A-Z][A-Z0-9.\-]{0,9})\)/.exec(t.asset) ?? /(?:NYSEARCA|NASDAQ|NYSE|BATS|NYSEAMERICAN):\s*([A-Z][A-Z0-9.\-]{0,9})\s*$/.exec(t.asset);
+    const ticker = /\(([A-Z][A-Z0-9.-]{0,9})\)/.exec(t.asset) ?? /(?:NYSEARCA|NASDAQ|NYSE|BATS|NYSEAMERICAN):\s*([A-Z][A-Z0-9.-]{0,9})\s*$/.exec(t.asset);
     const kind = /\[([A-Z]{2})\]/.exec(t.asset);
     const asset = t.asset.replace(/\s*ID Owner Asset.*$/, '').replace(/\s*\[[A-Z]{2}\]\s*/g, ' ').replace(/\s+/g, ' ').trim();
     return { ...t, asset, ticker: ticker ? ticker[1] : null, assetType: kind ? kind[1] : null };

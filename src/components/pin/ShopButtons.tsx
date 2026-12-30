@@ -67,7 +67,9 @@ export function ShopButtons({ pinId, links, productName }: { pinId: number; link
     });
     try {
       navigator.sendBeacon(`/api/pins/${pinId}/shop-click`, new Blob([body], { type: 'application/json' }));
-    } catch {}
+    } catch {
+      // A failed tracking beacon must not interrupt the store link.
+    }
   };
 
   const all = withMatches(links, matches, productName ?? '');

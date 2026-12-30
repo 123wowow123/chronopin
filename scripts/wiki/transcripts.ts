@@ -29,7 +29,7 @@ async function transcriptOf(url: string) {
       const message = (err as Error).message;
       if (!/failed with 429/.test(message)) throw err;
       console.log(`  rate limited, waiting ${wait / 1000}s`);
-      if (wait >= 600_000) throw new Error('rate limited for good');
+      if (wait >= 600_000) throw new Error('rate limited for good', { cause: err });
       await sleep(wait);
     }
   }

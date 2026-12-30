@@ -55,10 +55,8 @@ export async function main() {
     const cleanTitle = song.title.replace(/\(.*\)/g, '').trim();
     const cleanArtist = song.artist.replace(/ft\..*$/i, '').trim();
 
-    let newArt: string | null = null;
-
     // 1. Try artist + clean title
-    newArt = await searchItunes(`${cleanArtist} ${cleanTitle}`);
+    let newArt = await searchItunes(`${cleanArtist} ${cleanTitle}`);
     await sleep(400);
 
     // 2. Try with country store

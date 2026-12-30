@@ -51,6 +51,8 @@ for (const env of report.environments) {
     try { original = JSON.parse(await fs.readFile(receiptPath, 'utf8')); }
     catch (error) {
       if (error.code !== 'ENOENT') throw error;
+    }
+    if (original === undefined) {
       if (![entry.expectedPinSha256, entry.savedPinSha256].includes(hash(before))) throw Error(`Pin changed since research snapshot: ${entry.id}`);
       original = before;
       if (!dry) await fs.writeFile(receiptPath, JSON.stringify(original, null, 2) + '\n', { flag: 'wx' });

@@ -108,7 +108,7 @@ export async function studioLocation(companyId: number): Promise<StudioLocation 
   );
   if (!c) return null;
   if (!c.utcHqCheckedDateTime) {
-    let found: StudioLocation | null = null;
+    let found: StudioLocation | null;
     try {
       found = await lookupStudioLocation(c.wikiUrl);
     } catch (err) {

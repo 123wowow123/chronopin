@@ -14,7 +14,9 @@ function refreshScores(){
   best = Math.max(best, Number(localStorage.jinsei) || 0)
   const saved = JSON.parse(localStorage.getItem('jinsei.daily'))
   if (saved?.day === day) dailyBest = Math.max(dailyBest, Number(saved.score) || 0)
- } catch {}
+ } catch {
+  // Keep the in-memory scores if storage is blocked or the saved data is malformed.
+ }
  clearTimeout(midnightTimer)
  const midnight = new Date(now)
  midnight.setHours(24, 0, 0, 0)
@@ -125,7 +127,9 @@ function fly(dt){
   try {
    localStorage.jinsei = best
    localStorage.setItem('jinsei.daily', JSON.stringify({day, score: dailyBest}))
-  } catch {}
+  } catch {
+   // Scores still count for this session if the browser blocks writes.
+  }
   dialog('end',record?'New best!':dailyRecord?'New daily best!':'Flight complete',points+' of 30 lights collected · Today’s best '+dailyBest+'/30' ,'Fly Again',start)
  }
 }

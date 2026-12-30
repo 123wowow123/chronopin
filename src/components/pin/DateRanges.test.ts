@@ -7,6 +7,6 @@ describe('formatDayRange', () => {
   it('uses plain spaces, whatever ICU the runtime ships', () => {
     const range = formatDayRange('2026-03-13', '2026-03-14');
     expect(range).toBe('Mar 13 – 14, 2026');
-    expect(range).not.toMatch(/[  ]/);
+    expect(range).not.toMatch(/[\u2009\u202f]/);
   });
 });

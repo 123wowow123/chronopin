@@ -22,7 +22,7 @@ const call = async (method, p, body, soft) => {
 };
 const clip = (s, n) => (s.length <= n ? s : s.slice(0, n - 1) + '…');
 const dec = (x) => x.replace(/&#x([0-9a-f]+);/gi, (_, h) => String.fromCodePoint(parseInt(h, 16))).replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(+n)).replace(/&(amp|nbsp|rsquo|lsquo|ldquo|rdquo|ndash|mdash|quot|apos);/g, (_, n) => ({ amp: '&', nbsp: ' ', rsquo: '’', lsquo: '‘', ldquo: '“', rdquo: '”', ndash: '–', mdash: '—', quot: '"', apos: "'" })[n]);
-const norm = (s) => dec(s).replace(/[’‘]/g, "'").replace(/[“”]/g, '"').replace(/[–—]/g, '-').replace(/ /g, ' ').replace(/\s+/g, ' ').replace(/" /g, '"').replace(/ "/g, '"').toLowerCase().trim();
+const norm = (s) => dec(s).replace(/[’‘]/g, "'").replace(/[“”]/g, '"').replace(/[–—]/g, '-').replace(/\u00a0/g, ' ').replace(/\s+/g, ' ').replace(/" /g, '"').replace(/ "/g, '"').toLowerCase().trim();
 const pages = new Map();
 // Plain curl with no browser User-Agent: a page that refuses it is left unverified (and dropped), never worked around. PDFs go through pdftotext.
 function pageText(url) {

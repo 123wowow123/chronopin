@@ -81,7 +81,15 @@ describe('the API backoff', () => {
 
   it('does not hold off for a fault of the link', async () => {
     const err = new Anthropic.BadRequestError(400, { error: { message: 'bad schema' } }, 'bad schema', new Headers());
-    await expect(structured(failing(err), 'system', {}, 'content')).rejects.not.toBeInstanceOf(ServiceError);
+    const result = structured(failing(err), 'system', {}, 'content');
+    await expect(result).rejects.not.toBeInstanceOf(ServiceError);
+    await expect(result).rejects.toThrow(/anthropic rejected the request/);
+    await expect(result).rejects.not.toHaveProperty('cause');
     expect(wikiBackedOff()).toBe(false);
+  });
+
+  it('keeps the cause of a local failure', async () => {
+    const err = new Error('invalid local input');
+    await expect(structured(failing(err), 'system', {}, 'content')).rejects.toMatchObject({ message: err.message, cause: err });
   });
 });
