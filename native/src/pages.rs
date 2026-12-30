@@ -35,6 +35,8 @@ mod dashboard;
 mod digest;
 mod discussion;
 mod explore;
+mod forecasts;
+mod people;
 mod predictions;
 mod projects;
 pub(crate) use digest::start_digest;
@@ -184,6 +186,10 @@ pub fn routes() -> Router<App> {
                         include_str!("../static/elections.css"),
                         include_str!("../static/trades.css"),
                         include_str!("../static/weekly.css"),
+                        include_str!("../static/dining.css"),
+                        include_str!("../static/activities.css"),
+                        include_str!("../static/forecasts.css"),
+                        include_str!("../static/people.css"),
                         include_str!("../static/map.css")
                     ),
                 )
@@ -206,6 +212,16 @@ pub fn routes() -> Router<App> {
                         include_str!("../static/projects.js"),
                         "\n;",
                         include_str!("../static/directory.js"),
+                        "\n;",
+                        include_str!("../static/people.js"),
+                        "\n;",
+                        include_str!("../static/forecasts.js"),
+                        "\n;",
+                        include_str!("../static/catalog.js"),
+                        "\n;",
+                        include_str!("../static/dining.js"),
+                        "\n;",
+                        include_str!("../static/activities.js"),
                         "\n;",
                         include_str!("../static/trades.js")
                     ),

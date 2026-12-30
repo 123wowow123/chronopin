@@ -1,0 +1,216 @@
+;(() => {
+  const desk = document.querySelector('.forecast-desk');
+  if (!desk) return;
+  const all = (el, selector) => Array.from(el.querySelectorAll(selector));
+  const filter = desk.querySelector('.desk-filter');
+  if (filter) {
+    const query = filter.querySelector('input');
+    const buttons = all(filter, '[data-group]');
+    const choices = all(filter, '[data-pills]');
+    const sections = all(desk, '[data-section]');
+    const empty = desk.querySelector('.desk-empty');
+    let group, sector;
+    function apply() {
+      const term = query.value.trim().toLowerCase();
+      let matches = 0;
+      for (const section of sections) {
+        let count = 0, short = 0;
+        const active = !group || group === section.dataset.section;
+        for (const card of all(section, '.desk-card')) {
+          card.hidden = !active || (sector && card.dataset.industry !== sector) || !card.dataset.search.includes(term);
+          if (card.hidden) continue;
+          count++;
+          if (card.closest('.desk-short')) short++;
+        }
+        section.hidden = !count;
+        section.querySelector('h2 span').textContent = String(count).padStart(2, '0');
+        const list = section.querySelector('.desk-short');
+        if (list) {
+          list.hidden = !short;
+          list.querySelector('h3 span').textContent = short;
+        }
+        matches += count;
+      }
+      empty.hidden = matches > 0;
+      empty.textContent = 'No forecasts match “' + query.value + '”.';
+    }
+    function read() {
+      const [g, s] = location.hash.slice(1).split('/');
+      group = buttons.some(b => b.dataset.group === g) ? g : '';
+      sector = '';
+      for (const button of buttons) button.setAttribute('aria-pressed', button.dataset.group === group);
+      for (const row of choices) {
+        row.hidden = row.dataset.pills !== group;
+        if (row.hidden) continue;
+        const pills = all(row, 'button');
+        sector = pills.some(b => b.dataset.sector === s) ? s : '';
+        for (const button of pills) button.setAttribute('aria-pressed', button.dataset.sector === sector);
+      }
+      apply();
+    }
+    function write(g, s) {
+      const url = new URL(location.href);
+      url.hash = g + (s ? '/' + s : '');
+      if (query.value.trim()) url.searchParams.set('q', query.value.trim());
+      else url.searchParams.delete('q');
+      history.replaceState(history.state, '', url);
+    }
+    filter.querySelector('.desk-tabs').hidden = false;
+    filter.addEventListener('click', event => {
+      const button = event.target.closest('button');
+      if (!button) return;
+      write(button.dataset.group ?? group, button.dataset.sector);
+      read();
+    });
+    query.addEventListener('input', () => { write(group, sector); apply(); });
+    filter.addEventListener('submit', event => { event.preventDefault(); apply(); });
+    addEventListener('hashchange', read);
+    read();
+  }
+  const tones = ['var(--green)', '#52acbc', '#cc9652', '#ae90d7', '#dd7f8c'];
+  // The compact and expanded views read the same accessible tables.
+  function draw(card) {
+    const host = card.querySelector('.desk-chart');
+    const lines = all(card, '[data-line]').map((line, i) => {
+      const kind = line.dataset.line;
+      const color = kind === 'earlier' ? 'var(--soft)' : tones[i % tones.length];
+      line.style.setProperty('--tone', color);
+      const points = all(line, 'tr').map(row => ({
+        x: row.cells[0].textContent, value: Number(row.dataset.value), text: row.cells[1].textContent, kind, color
+      }));
+      return {color, kind, points};
+    });
+    const points = lines.flatMap(line => line.points);
+    if (!points.length) return;
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    svg.setAttribute('aria-hidden', 'true');
+    const tip = document.createElement('output');
+    host.replaceChildren(svg, tip);
+    function shape(tag, attrs, text) {
+      const node = document.createElementNS(svg.namespaceURI, tag);
+      for (const [key, value] of Object.entries(attrs)) node.setAttribute(key, value);
+      if (text !== undefined) node.textContent = text;
+      svg.append(node);
+      return node;
+    }
+    const label = (x, y, text, anchor = 'middle') => shape('text', {x, y, fill:'currentColor', 'text-anchor':anchor}, text);
+    const values = points.map(p => p.value);
+    const categorical = points.some(p => !/^\d{4}(-\d{2}-\d{2})?$/.test(p.x));
+    const bars = lines.some(l => l.kind === 'projection') && lines.every(l => l.kind !== 'earlier' && (l.kind === 'projection' || l.points.length < 2)) && points.length <= 8;
+    const min = Math.min(...values, ...(bars || categorical ? [0] : []));
+    const max = Math.max(...values, ...(bars || categorical ? [0] : []));
+    const range = max - min || 1;
+    if (categorical) {
+      svg.setAttribute('viewBox', '0 0 320 ' + points.length * 25);
+      const x = v => 102 + (v - min) / range * 153;
+      points.forEach((p, i) => {
+        const y = i * 25 + 13;
+        p.cx = x(p.value);
+        p.cy = y;
+        label(1, y + 3, p.x.length > 18 ? p.x.slice(0,17) + '…' : p.x, 'start');
+        shape('rect', {x:Math.min(p.cx, x(0)), y:y - 7, height:14, width:Math.abs(p.cx - x(0)), fill:p.color, rx:2});
+        label(318, y + 3, p.text, 'end');
+      });
+    } else {
+      svg.setAttribute('viewBox', '0 0 320 185');
+      const y = v => 156 - (v - min) / range * 134;
+      const tick = new Intl.NumberFormat('en-US', {notation:'compact', maximumFractionDigits:2});
+      for (const value of [min, min + range / 2, min + range]) {
+        shape('line', {x1:50, x2:310, y1:y(value), y2:y(value), stroke:'var(--rule)'});
+        label(45, y(value) + 3, tick.format(value), 'end');
+      }
+      if (bars) {
+        const width = 260 / points.length;
+        points.forEach((p, i) => {
+          const w = Math.min(46, width * .67);
+          p.cx = 50 + width * (i + .5);
+          p.cy = y(p.value);
+          shape('rect', {x:p.cx - w / 2, y:Math.min(y(0), p.cy), width:w, height:Math.abs(y(0) - p.cy), rx:2,
+            fill:p.color, opacity:p.kind === 'projection' ? .65 : 1});
+          label(p.cx, 174, p.x.slice(0,4));
+          if (p.text.length * 6 < width) label(p.cx, Math.min(y(0), p.cy) - 5, p.text);
+        });
+      } else {
+        const time = p => Date.parse(p.x.length === 4 ? p.x + '-07-01' : p.x);
+        const ordered = points.slice().sort((a,b) => time(a) - time(b));
+        const first = ordered[0], last = ordered.at(-1);
+        const delta = time(last) - time(first);
+        label(50,174,first.x,'start');
+        if (delta) label(310,174,last.x,'end');
+        for (const line of lines) {
+          for (const p of line.points) {
+            p.cx = delta ? 50 + 260 * (time(p) - time(first)) / delta : 180;
+            p.cy = y(p.value);
+          }
+          shape('polyline', {points:line.points.map(p => p.cx + ',' + p.cy).join(' '),
+            'stroke-width':2, 'stroke-dasharray':({projection:'6 4', snapshot:'3 2', earlier:'1 4'})[line.kind] || 'none',
+            fill:'none', stroke:line.color});
+          for (const p of line.points) shape('circle',{cx:p.cx, cy:p.cy, r:line.points.length < 12 ? 3 : 1.6, fill:p.color});
+        }
+      }
+    }
+    svg.addEventListener('pointermove', event => {
+      const pos = new DOMPoint(event.clientX, event.clientY).matrixTransform(svg.getScreenCTM().inverse());
+      const distance = p => Math.hypot(p.cx - pos.x, p.cy - pos.y);
+      const nearest = points.reduce((a,b) => distance(a) < distance(b) ? a : b);
+      tip.textContent = nearest.x + ' · ' + nearest.text;
+    });
+    svg.addEventListener('pointerleave', () => { tip.textContent = ''; });
+  }
+  const dialog = desk.querySelector('.desk-dialog');
+  const cards = all(desk, '.desk-grid .desk-card');
+  for (const card of cards) {
+    draw(card);
+    const button = card.querySelector('.desk-expand');
+    button.hidden = false;
+    button.addEventListener('click', () => {
+      const copy = card.cloneNode(true);
+      copy.querySelector('.desk-expand').remove();
+      dialog.querySelector('div').replaceChildren(copy);
+      draw(copy);
+      dialog.showModal();
+      dialog.scrollTop = 0;
+    });
+  }
+  dialog.addEventListener('click', event => {
+    if (event.target === dialog) dialog.close();
+  });
+  dialog.addEventListener('close', () => dialog.querySelector('div').replaceChildren());
+
+  function addLive(card, line) {
+    if (!line.points.length) return;
+    const number = new Intl.NumberFormat('en-US', {maximumFractionDigits:2});
+    const details = document.createElement('details');
+    details.dataset.line = 'live';
+    const summary = document.createElement('summary');
+    summary.append(line.label + ' ');
+    const table = document.createElement('table');
+    table.createCaption().textContent = 'Live';
+    const latest = document.createElement('b');
+    for (const point of line.points) {
+      const row = table.insertRow();
+      row.dataset.value = point.value;
+      row.insertCell().textContent = point.x;
+      const value = card.dataset.prefix + number.format(point.value) + card.dataset.suffix;
+      row.insertCell().textContent = value;
+      latest.textContent = value + ' (' + point.x + ')';
+    }
+    summary.append(latest);
+    details.append(summary, table);
+    card.querySelector('.desk-lines').prepend(details);
+  }
+  const live = cards.filter(card => card.hasAttribute('data-live'));
+  if (live.length) {
+    const slugs = live.map(card => card.dataset.slug);
+    fetch('/api/industry-forecasts?slugs=' + encodeURIComponent(slugs.join(',')))
+      .then(response => response.ok ? response.json() : [])
+      .then(data => {
+        for (const panel of data) {
+          const card = live.find(item => item.dataset.slug === panel.slug);
+          if (!card) continue;
+          for (const line of panel.lines) if (line.kind === 'live') addLive(card,line);
+          draw(card);
+        }
+      }).catch(() => { /* Keep reported figures available if live data is offline. */ });
+  }
+})();

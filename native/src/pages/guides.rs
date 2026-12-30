@@ -2,6 +2,9 @@ use super::*;
 use crate::db_error;
 use std::sync::LazyLock;
 
+mod activities;
+mod dining;
+
 pub(super) type Places = BTreeMap<String, (String, String, String)>;
 pub(super) type Cities = BTreeMap<String, (String, f64, f64)>;
 type Outing = (String, f64, f64, String, Vec<String>, Vec<i32>);
@@ -17,10 +20,10 @@ static OUTINGS: LazyLock<Vec<Outing>> = LazyLock::new(|| {
 
 pub(super) fn routes() -> Router<App> {
     let mut r = Router::new()
-        .route("/activities", get(directory))
-        .route("/activities/{city}", get(activities))
+        .route("/activities", get(activities::page))
+        .route("/activities/{city}", get(activities::page))
         .route("/restaurants", get(directory))
-        .route("/restaurants/{region}", get(restaurants))
+        .route("/restaurants/{region}", get(dining::restaurants))
         .route("/company/{slug}/{product}", get(product));
     for (country, city) in [
         ("china", "kunming"),
@@ -36,58 +39,52 @@ pub(super) fn routes() -> Router<App> {
     }
     r
 }
-async fn directory(OriginalUri(uri): OriginalUri, Query(p): Query<Params>) -> Html<String> {
-    let activities = uri.path() == "/activities";
-    let title = if activities {
-        "Seasonal activities"
-    } else {
-        "Restaurant guides"
-    };
+async fn directory(
+    State(app): State<App>,
+    headers: HeaderMap,
+    Query(p): Query<Params>,
+) -> Result<Response> {
+    if !p.contains_key("q") && !p.contains_key("browse") {
+        let viewer = crate::auth::viewer(&app, &headers).await?;
+        let region = dining::nearest(&app, viewer).await?;
+        return Ok(
+            Redirect::temporary(&format!("/restaurants/{}", component(&region))).into_response(),
+        );
+    }
+    let title = "Restaurant guides";
     let mut out = format!(r#"<section class="workspace"><h1>{title}</h1>"#);
-    if activities {
-        out.push_str(r#"<div class="guide-links">"#);
-        for (slug, (name, _, _)) in CITIES.iter() {
-            let _ = write!(
-                out,
-                r#"<a href="/activities/{}">{}</a>"#,
-                component(slug),
-                esc(name)
-            );
+    let q = p
+        .get("q")
+        .map(|s| s.trim().to_lowercase())
+        .unwrap_or_default();
+    let _ = write!(
+        out,
+        r#"<form class="filters"><label>City, region or country<input type="search" name="q" value="{}"></label><button>Find a guide</button></form><div class="guide-links">"#,
+        esc(&q)
+    );
+    let mut hits = 0;
+    for (slug, (name, state, country)) in PLACES.iter() {
+        if !format!("{slug} {name} {state} {country}")
+            .to_lowercase()
+            .contains(&q)
+        {
+            continue;
         }
-    } else {
-        let q = p
-            .get("q")
-            .map(|s| s.trim().to_lowercase())
-            .unwrap_or_default();
         let _ = write!(
             out,
-            r#"<form class="filters"><label>City, region or country<input type="search" name="q" value="{}"></label><button>Find a guide</button></form><div class="guide-links">"#,
-            esc(&q)
+            r#"<a href="/restaurants/{}">{}<small>{} · {}</small></a>"#,
+            component(slug),
+            esc(name),
+            esc(state),
+            esc(country)
         );
-        let mut hits = 0;
-        for (slug, (name, state, country)) in PLACES.iter() {
-            if !format!("{slug} {name} {state} {country}")
-                .to_lowercase()
-                .contains(&q)
-            {
-                continue;
-            }
-            let _ = write!(
-                out,
-                r#"<a href="/restaurants/{}">{}<small>{} · {}</small></a>"#,
-                component(slug),
-                esc(name),
-                esc(state),
-                esc(country)
-            );
-            hits += 1;
-        }
-        if hits == 0 {
-            out.push_str("<p>No matching regions.</p>");
-        }
+        hits += 1;
+    }
+    if hits == 0 {
+        out.push_str("<p>No matching regions.</p>");
     }
     out.push_str("</div></section>");
-    doc(title, "", &out)
+    Ok(doc(title, "", &out).into_response())
 }
 
 fn km(a: f64, b: f64, c: f64, d: f64) -> f64 {
@@ -128,144 +125,6 @@ async fn grid(
     ));
     Ok(out)
 }
-fn choice(name: &str, label: &str, items: &str, current: &str) -> String {
-    let mut out = format!(r#"<label>{label}<select name="{name}">"#);
-    for v in items.split_whitespace() {
-        let sel = if v == current { " selected" } else { "" };
-        let _ = write!(out, r#"<option{sel}>{v}</option>"#);
-    }
-    out.push_str("</select></label>");
-    out
-}
-async fn activities(
-    State(app): State<App>,
-    headers: HeaderMap,
-    Path(city): Path<String>,
-    Query(p): Query<Params>,
-) -> Result<Html<String>> {
-    let (name, lat, lon) = CITIES.get(&city).ok_or(MISSING)?;
-    let param = |key: &str| p.get(key).map(String::as_str).unwrap_or("all");
-    let radius = param("radius")
-        .parse::<i32>()
-        .ok()
-        .filter(|v| matches!(v, 50 | 100 | 150 | 250 | 400))
-        .unwrap_or(250);
-    let season = param("season");
-    let category = param("category");
-    let trip = param("days").parse::<i32>().ok();
-    let urls = OUTINGS
-        .iter()
-        .filter(|(_, a, b, kind, seasons, trips)| {
-            km(*lat, *lon, *a, *b) <= f64::from(radius)
-                && (category == "all" || kind == category)
-                && (season == "all" || seasons.iter().any(|s| s == season))
-                && trip.is_none_or(|n| trips.contains(&n))
-        })
-        .map(|v| v.0.as_str())
-        .collect::<Vec<_>>();
-    let db = app.db().await?;
-    let rows=db.query(r#"SELECT p.id FROM "Pin" p LEFT JOIN "PinConfidence" c ON c."pinId"=p.id
-        WHERE p."sourceUrl"=ANY($1::text[]) AND p."utcDeletedDateTime" IS NULL
-        AND coalesce(c.score,100)>=coalesce((SELECT CASE WHEN value->>'enabled'='false' THEN 0 ELSE (value->>'threshold')::int END FROM "AppSetting" WHERE key='timelineConfidence'),70)
-        ORDER BY p."utcStartDateTime" DESC,p.id DESC"#,&[&urls]).await.map_err(db_error)?;
-    drop(db);
-    let ids = rows.into_iter().map(|r| r.get(0)).collect::<Vec<i32>>();
-    let title = format!("Activities near {name}");
-    let mut out = format!(
-        r#"<section class="workspace"><a href="/activities">All cities</a><h1>{}</h1><form class="filters">"#,
-        esc(&title)
-    );
-    out.push_str(&choice(
-        "radius",
-        "Radius in km",
-        "50 100 150 250 400",
-        &radius.to_string(),
-    ));
-    out.push_str(&choice(
-        "season",
-        "Season",
-        "all winter spring summer fall",
-        season,
-    ));
-    out.push_str(&choice(
-        "category",
-        "Category",
-        "all outdoor family festival sports arts food wellness holiday",
-        category,
-    ));
-    out.push_str(&choice("days", "Trip days", "all 1 2", param("days")));
-    out.push_str("<button>Apply</button></form>");
-    out.push_str(
-        &grid(
-            &app,
-            &headers,
-            &p,
-            &format!("/activities/{}", component(&city)),
-            &ids,
-        )
-        .await?,
-    );
-    out.push_str("</section>");
-    Ok(doc(&title, "", &out))
-}
-
-async fn restaurants(
-    State(app): State<App>,
-    headers: HeaderMap,
-    Path(region): Path<String>,
-    Query(p): Query<Params>,
-) -> Result<Html<String>> {
-    let (name, state, country) = PLACES.get(&region).ok_or(MISSING)?;
-    let title = format!("Restaurants in {name}");
-    let mut out = format!(
-        r#"<section class="workspace"><a href="/restaurants">All restaurant guides</a><h1>{}</h1><p>{} · {}</p>"#,
-        esc(&title),
-        esc(state),
-        esc(country)
-    );
-    let db = app.db().await?;
-    let rows=db.query(r#"WITH city AS (
-        SELECT t."pinId" FROM "PinTag" t WHERE t.name=$1::text::citext
-        AND EXISTS(SELECT FROM "PinTag" k WHERE k."pinId"=t."pinId" AND k.name IN ('Restaurant Opening','Restaurant','Restaurants','Top Restaurants'))
-    ), curated AS (
-        SELECT profile->>'pinSourceUrl' AS url,enabled,profile->'tile'->>'regionSlug' AS region FROM "RestaurantContent"
-    )
-    SELECT p.id,p."utcStartDateTime" FROM "Pin" p WHERE p."utcDeletedDateTime" IS NULL
-        AND (p.id IN (SELECT "pinId" FROM city) OR p."sourceUrl" IN (SELECT url FROM curated WHERE enabled AND region=$2))
-        AND NOT EXISTS(SELECT FROM curated c WHERE c.url=p."sourceUrl" AND (NOT c.enabled OR c.region<>$2))
-        ORDER BY 2 DESC,p.id DESC"#,&[name,&region]).await.map_err(db_error)?;
-    let venues=db.query(r#"SELECT profile FROM "RestaurantSpecialVenue" WHERE enabled AND "regionSlug"=$1 ORDER BY id"#,&[&region]).await.map_err(db_error)?;
-    drop(db);
-    let ids = rows.into_iter().map(|r| r.get(0)).collect::<Vec<i32>>();
-    if !venues.is_empty() {
-        out.push_str(r#"<h2>Featured venues</h2><div class="guide-links">"#);
-        for row in venues {
-            let venue: Value = row.get(0);
-            if let Some(name) = venue["name"].as_str().or_else(|| venue["title"].as_str()) {
-                let _ = write!(
-                    out,
-                    r#"<a href="/search?q={}">{}</a>"#,
-                    component(name),
-                    esc(name)
-                );
-            }
-        }
-        out.push_str("</div>");
-    }
-    out.push_str(
-        &grid(
-            &app,
-            &headers,
-            &p,
-            &format!("/restaurants/{}", component(&region)),
-            &ids,
-        )
-        .await?,
-    );
-    out.push_str("</section>");
-    Ok(doc(&title, "", &out))
-}
-
 const PRODUCTS: &str = r#"SELECT row_to_json(x) FROM (SELECT c.name::text AS company,p.id,p.name::text,p.summary,p.overview,p.facts
     FROM "CompanyProduct" p JOIN "Company" c ON c.id=p."companyId" WHERE $1::text='' OR c.name=$1::text::citext ORDER BY p.rank,p.id) x"#;
 

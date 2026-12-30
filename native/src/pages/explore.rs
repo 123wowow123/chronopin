@@ -30,17 +30,22 @@ const GUIDE: &str = r#"WITH rubric AS ({rubric}), eligible AS (
   FROM eligible e WHERE model=1 OR shelf='all'
 ), cards AS (
   SELECT r.id,r.title,r."productName",r.shelf,r.basis,r.axes,r.acclaim,r.score,r.rank,
-    p."sourceUrl",p.address,c.name company,m."thumbName",m."originalUrl",
+    p."sourceUrl",p.address,c.name company,m.media,
     left(p.description,500) description,coalesce(p."priceLowerBound",p.price) price,p."priceCurrency",
     CASE WHEN r.shelf='all' AND u."locationLatitude" IS NOT NULL AND u."locationLongitude" IS NOT NULL
       THEN round(ST_Distance(p.location,ST_SetSRID(ST_MakePoint(u."locationLongitude",u."locationLatitude"),4326)::geography)/1000) END distance,
     EXISTS(SELECT FROM "Like" l WHERE l."pinId"=p.id AND l."userId"=$1 AND l."utcDeletedDateTime" IS NULL) liked
   FROM ranked r JOIN "Pin" p ON p.id=r.id LEFT JOIN "Company" c ON c.id=p."companyId"
   LEFT JOIN "User" u ON u.id=$1 AND $1>0 AND r.shelf='all'
-  LEFT JOIN LATERAL (SELECT m."thumbName",CASE WHEN m.type='1' THEN m."originalUrl" END AS "originalUrl"
-     FROM "PinMedium" pm JOIN "Medium" m ON m.id=pm."mediumId"
-     WHERE pm."pinId"=p.id AND pm."utcDeletedDateTime" IS NULL AND (m."thumbName" IS NOT NULL OR m.type='1')
-     ORDER BY m.type='3' DESC,pm.weight DESC,pm.id LIMIT 1) m ON true
+  LEFT JOIN LATERAL (
+    SELECT json_agg(media) AS media FROM (
+      SELECT m."thumbName",m."originalUrl",m.type,m."authorName"
+      FROM "PinMedium" pm JOIN "Medium" m ON m.id=pm."mediumId"
+      WHERE pm."pinId"=r.id AND pm."utcDeletedDateTime" IS NULL AND coalesce(pm.weight,1)>=1
+        AND (m."thumbName" IS NOT NULL OR m.type IN ('1','3'))
+      ORDER BY m.type='3' DESC,pm.weight DESC,pm.id LIMIT 10
+    ) media
+  ) m ON true
   WHERE r.shelf='all' OR r.rank<=24
 ) SELECT row_to_json(cards) FROM cards ORDER BY shelf,rank"#;
 
@@ -289,17 +294,21 @@ fn render(pins: &[Value], q: &Params, travel: bool) -> String {
     );
     let featured = pins
         .iter()
-        .filter(|p| catalog::picture(p).is_some())
+        .filter(|p| catalog::has_picture(p))
         .min_by_key(|p| !travel || id(p) != 15302);
     if let Some(p) = featured {
-        let _ = write!(
-            out,
-            r#"<a class="catalog-feature" href="{}">{}<b>CHRONOPIN SELECTION</b><div><small>{}</small><h2 dir="auto">{}</h2><span>See the full rating <i aria-hidden="true">↗</i></span></div></a>"#,
-            href(p),
-            catalog::cover(p, true),
-            esc(field(p, if travel { "destination" } else { "company" })),
-            name(p)
+        let title = name(p);
+        let copy = format!(
+            r#"<small>{}</small><h2 dir="auto">{title}</h2><span>See the full rating <i aria-hidden="true">↗</i></span>"#,
+            esc(field(p, if travel { "destination" } else { "company" }))
         );
+        out.push_str(&catalog::gallery(
+            p,
+            &href(p),
+            &title,
+            "CHRONOPIN SELECTION",
+            Some(&copy),
+        ));
     } else {
         out.push_str(r#"<div class="catalog-feature"><span class="catalog-mark" aria-hidden="true">✳</span></div>"#);
     }
@@ -453,11 +462,10 @@ fn card_html(out: &mut String, p: &Value, label: &str, travel: bool, peak: bool)
     };
     let _ = write!(
         out,
-        r#"<article><button class="explore-like" type="button" data-toggle="/api/pins/{}/like" aria-label="Like" aria-pressed="{}">♥</button><a class="catalog-cover" href="{url}" aria-label="{name}">{}<b>{}</b></a><div><small>{}"#,
+        r#"<article><button class="explore-like" type="button" data-toggle="/api/pins/{}/like" aria-label="Like" aria-pressed="{}">♥</button>{}<div><small>{}"#,
         id(p),
         p["liked"] == true,
-        catalog::cover(p, false),
-        esc(label),
+        catalog::gallery(p, &url, &name, &esc(label), None),
         esc(info)
     );
     if let Some(score) = p["score"].as_f64() {

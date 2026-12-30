@@ -1,0 +1,44 @@
+/* The activities guide shares its type, galleries and grid with the catalog. */
+.activities{line-height:1.5}
+.activities .catalog-wordmark{justify-content:space-between;flex-wrap:wrap}
+.activities .catalog-wordmark nav{margin-inline-start:auto}
+.activities .catalog-wordmark nav a[aria-current]{font-size:12px;padding:12px 8px;font-weight:700;letter-spacing:0;background:none;color:var(--text);border-bottom:3px solid var(--green)}
+.activity-cities,.activity-tabs{gap:8px;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:thin;scrollbar-color:var(--rule) transparent;overscroll-behavior-x:contain;padding:14px 0 8px}
+.activity-cities a,.activity-tabs a{flex:none;white-space:nowrap;font-size:12px;border-radius:4px;padding:8px 12px;outline-offset:-3px}
+.activity-cities a{border:1px solid var(--rule)}
+.activities .activity-cities a[aria-current],.activities .activity-tabs a[aria-current]{background:var(--text);color:var(--paper);border-color:var(--rule)}
+.activities #activities{padding:0}
+.activity-controls{display:flex;flex-wrap:wrap;gap:16px;align-items:end;padding:16px;border:1px solid var(--rule);border-radius:8px;margin-bottom:24px}
+.activity-controls label{display:flex;flex-direction:column;gap:4px;max-width:100%;font-size:12px;line-height:16px;font-weight:600}
+.activity-controls label:first-child{flex:1 0 min(100%,192px)}
+.activity-controls :is(input,select,button){border:1px solid var(--rule);min-width:0;max-width:100%;border-radius:6px;padding:8px 12px;color:var(--text);background:var(--paper);font-size:14px;line-height:20px}
+.activity-controls input::placeholder{color:var(--soft);opacity:.75}
+.activity-controls select{appearance:none;padding-inline-end:36px;background:var(--paper) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2 4l4 4 4-4' fill='none' stroke='%23666' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") right 12px center/12px no-repeat}
+[dir=rtl] .activity-controls select{background-position:left 12px center}
+.activity-controls button,.activity-types a{font-size:12px;font-weight:600}
+.activity-controls button{background:var(--green);color:var(--paper)}
+.activity-controls.enhanced:not(:focus-within) button{display:none}
+.activity-tabs{gap:5px;padding:18px 0;border-block:1px solid var(--rule)}
+.activity-tabs a{font-size:11px;font-weight:600;color:var(--soft);padding:9px 13px}
+.activity-tabs a:hover{background:var(--rule);text-decoration:none;color:var(--text)}
+.activity-heading{margin:32px 0 22px}
+.activity-heading h2{font:400 28px/1.2 Georgia,serif;margin:0}
+.activity-heading p{margin:6px 0 0;font-size:12px;color:var(--soft)}
+.activity-types{gap:8px;margin-bottom:20px}
+.activity-types a{border-radius:6px;padding:6px 12px;border:1px solid var(--rule)}
+.activity-types a:hover{border-color:var(--green);text-decoration:none}
+.activities .catalog-grid article>div>strong{font-size:12px;font-weight:600;color:var(--green);margin-bottom:8px}
+.activities .catalog-grid article aside{font-size:11px;color:var(--soft);margin:0 0 12px;padding:0;background:none}
+.activities .catalog-grid h3{margin-bottom:0}
+.activity-cost{margin-top:auto;display:flex;gap:6px;align-items:center;justify-content:space-between;border-top:1px solid var(--rule);padding-top:14px}
+.activity-cost span{color:var(--green);font-size:11px;font-weight:600}
+.activity-cost a{display:grid;place-items:center;width:29px;height:29px;flex:none;border-radius:50%;border:1px solid var(--rule);font-size:18px}
+.activity-cost a:hover{background:var(--rule);text-decoration:none}
+.activities .catalog-grid+nav{margin:24px auto 0;justify-content:center;font-size:14px}
+@media(max-width:600px){
+  .activity-tabs{gap:8px;scrollbar-width:none;padding:12px 0}
+  .activity-tabs a{display:flex;align-items:center;justify-content:center;min-height:44px;padding:7px 12px 13px;border-radius:0;border-bottom:2px solid transparent;font-size:16px;line-height:1.4}
+  .activities .activity-tabs a[aria-current]{background:none;color:var(--green);border-color:var(--green)}
+  .activity-controls :is(input,select){line-height:22px}
+  .activity-controls label:first-child{flex-basis:100%}
+}

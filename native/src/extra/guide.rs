@@ -398,6 +398,21 @@ fn matches(item: &V, area: &str, query: &str) -> bool {
         })
 }
 pub(super) async fn handler(State(app): State<App>, Query(q): Query<Params>) -> Result<Response> {
+    Ok(private(listing(&app, &q, None).await?))
+}
+
+// A rendered guide builds its tabs and hero from one regional read. API
+// callers keep their per-view query and original paged response.
+pub(crate) async fn region_data(app: &App, region: &str, viewer: i32) -> Result<Vec<V>> {
+    let (city, _) = REGIONS.get(region).ok_or(MISSING)?;
+    rows(
+        app,
+        include_str!("guide.sql"),
+        &[&region, city, &true, &false, &true, &viewer],
+    )
+    .await
+}
+pub(crate) async fn listing(app: &App, q: &Params, region_rows: Option<&[V]>) -> Result<V> {
     let get = |k: &str| q.get(k).map(String::as_str).unwrap_or_default();
     let view = get("view");
     let opening = matches!(view, "new" | "upcoming");
@@ -421,16 +436,34 @@ pub(super) async fn handler(State(app): State<App>, Query(q): Query<Params>) -> 
         .ok()
         .zip(get("lon").parse::<f64>().ok())
         .filter(|(a, b)| a.abs() <= 90. && b.abs() <= 180.);
-    let rows = rows(
-        &app,
-        include_str!("guide.sql"),
-        &[&region, city, &opening, &discount],
-    )
-    .await?;
+    let api_rows;
+    let entries = if let Some(records) = region_rows {
+        records
+    } else {
+        api_rows = rows(
+            app,
+            include_str!("guide.sql"),
+            &[&region, city, &opening, &discount, &false, &0i32],
+        )
+        .await?;
+        &api_rows
+    };
     let mut items = vec![];
-    for row in rows {
+    for row in entries {
+        if region_rows.is_some() {
+            let matches_view = if discount {
+                row["venue"].is_object()
+            } else if opening {
+                row["tile"]["kind"] == "opening" || row["sourceKey"].is_null()
+            } else {
+                row["tile"]["kind"] == "top"
+            };
+            if !matches_view {
+                continue;
+            }
+        }
         if discount {
-            let mut offers = offers(&row, now);
+            let mut offers = offers(row, now);
             offers.retain(|v| matches(v, area, &query));
             offers.sort_by(|a, b| {
                 let time = text(a, "startsAt").cmp(text(b, "startsAt"));
@@ -474,10 +507,10 @@ pub(super) async fn handler(State(app): State<App>, Query(q): Query<Params>) -> 
                 _ => Some(-review),
             };
             items.push((card, V::Null, value));
-        } else if let Some(item) = restaurant(&row, view, city, now.date_naive())
-            .filter(|item| matches(item, area, &query))
+        } else if let Some(item) =
+            restaurant(row, view, city, now.date_naive()).filter(|item| matches(item, area, &query))
         {
-            let d = details(&row);
+            let d = details(row);
             let value = match sort {
                 "opening-date" if view == "upcoming" => text(&item, "day")
                     .parse::<NaiveDate>()
@@ -551,7 +584,7 @@ pub(super) async fn handler(State(app): State<App>, Query(q): Query<Params>) -> 
         cards.push(item)
     }
     page["items"] = cards.into();
-    Ok(private(page))
+    Ok(page)
 }
 #[cfg(test)]
 mod tests {

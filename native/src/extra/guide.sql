@@ -31,5 +31,9 @@ SELECT p.id,p.title,p.address,p.description,p."sourceUrl",p."dateConfidence",p."
  FROM "PinMedium" pm JOIN "Medium" m ON m.id=pm."mediumId" WHERE pm."pinId"=p.id AND pm."utcDeletedDateTime" IS NULL AND m.type='1' AND m."thumbName" IS NOT NULL) AS photos
 FROM entries e JOIN "Pin" p ON p.id=e.id LEFT JOIN "Company" co ON co.id=p."companyId"
 LEFT JOIN region r USING("sourceKey") LEFT JOIN venues v USING("sourceKey")
-WHERE CASE WHEN $4::boolean THEN v.profile IS NOT NULL WHEN $3 THEN (r.profile->'tile'->>'kind'='opening' OR e."sourceKey" IS NULL) ELSE r.profile->'tile'->>'kind'='top' END
+WHERE ($5::boolean OR CASE WHEN $4::boolean THEN v.profile IS NOT NULL WHEN $3 THEN (r.profile->'tile'->>'kind'='opening' OR e."sourceKey" IS NULL) ELSE r.profile->'tile'->>'kind'='top' END)
+AND ($6::int=0 OR (
+  NOT EXISTS (SELECT FROM "UserBlock" WHERE ("blockerId","blockedId") IN (($6,p."userId"),(p."userId",$6)))
+  AND NOT EXISTS (SELECT FROM "CompanyBlock" WHERE "userId"=$6 AND "companyId"=p."companyId")
+))
 ORDER BY p.id

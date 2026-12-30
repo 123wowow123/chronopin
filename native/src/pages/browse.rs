@@ -42,13 +42,13 @@ pub(super) fn routes() -> Router<App> {
         )
         .route("/tags", get(directory))
         .route("/companies", get(directory))
-        .route("/people", get(directory))
+        .route("/people", get(people::page))
         .route("/person", get(|| async { Redirect::temporary("/people") }))
         .route("/person/{slug}", get(topic))
         .route("/company/{slug}", get(topic))
         .route("/tag/{slug}", get(topic))
-        .route("/forecasts", get(directory))
-        .route("/forecasts/{slug}", get(forecast))
+        .route("/forecasts", get(forecasts::page))
+        .route("/forecasts/{slug}", get(forecasts::detail))
         .route(
             "/on-this-day",
             get(|headers: HeaderMap| async move {
@@ -466,7 +466,16 @@ async fn category_images(app: &App, entries: &mut [Entry]) -> Result<()> {
 
 fn directory_list(out: &mut String, kind: &str, items: &[Entry], featured: bool) {
     if items.is_empty() {
-        out.push_str(r#"<p role="status">No matches.</p>"#);
+        let message = if kind == "company" {
+            "No company matches that name."
+        } else {
+            "No tag matches."
+        };
+        let _ = write!(
+            out,
+            r#"<p role="status">{}</p>"#,
+            esc(locale::label(locale::current().unwrap_or("en"), message))
+        );
         return;
     }
     let mut section = "";
@@ -474,7 +483,6 @@ fn directory_list(out: &mut String, kind: &str, items: &[Entry], featured: bool)
         let (variant, heading) = match kind {
             "company" if featured && i >= 36 => ("rows", "More"),
             "company" => ("logos", ""),
-            "person" => ("portraits", ""),
             "tag" if e.category && featured && i < 12 => ("categories", "Categories"),
             "tag" if e.category => ("pills", if i == 0 { "Categories" } else { "" }),
             "tag" => ("topics", "Tags"),
@@ -491,7 +499,7 @@ fn directory_list(out: &mut String, kind: &str, items: &[Entry], featured: bool)
             let _ = write!(out, r#"<ul class="directory-{variant}">"#);
         }
         let _ = write!(out, r#"<li><a href="/{kind}/{}">"#, component(&e.slug));
-        if !matches!(variant, "pills" | "topics") && kind != "forecasts" {
+        if !matches!(variant, "pills" | "topics") {
             let initial = e
                 .name
                 .chars()
@@ -521,13 +529,24 @@ fn directory_list(out: &mut String, kind: &str, items: &[Entry], featured: bool)
             r#"<span class="directory-name">{}</span>"#,
             esc(&e.name)
         );
-        if e.count > 0 && kind != "forecasts" {
-            let suffix = if matches!(variant, "portraits" | "categories" | "logos") {
-                if e.count == 1 { " pin" } else { " pins" }
+        if e.count > 0 {
+            let number = e.count.to_string();
+            let text = if matches!(variant, "categories" | "logos") {
+                let pattern = if e.count == 1 {
+                    "{count} pin"
+                } else {
+                    "{count} pins"
+                };
+                locale::label(locale::current().unwrap_or("en"), pattern)
+                    .replace("{count}", &number)
             } else {
-                ""
+                number.clone()
             };
-            let _ = write!(out, "<small>{}{suffix}</small>", e.count);
+            let _ = write!(
+                out,
+                r#"<small data-pin-count="{number}">{}</small>"#,
+                esc(&text)
+            );
         }
         out.push_str("</a></li>");
     }
@@ -565,12 +584,25 @@ async fn directory(
     OriginalUri(uri): OriginalUri,
     Query(p): Query<Params>,
 ) -> Result<Html<String>> {
-    let (kind, title) = match uri.path() {
-        "/companies" => ("company", "Companies"),
-        "/people" => ("person", "People"),
-        "/forecasts" => ("forecasts", "Forecasts"),
-        _ => ("tag", "All tags"),
+    let (kind, title, intro, hint) = if uri.path() == "/companies" {
+        (
+            "company",
+            "All companies",
+            "Every company on Chronopin with upcoming launches, releases, earnings and events, by how many pins it has.",
+            "Filter by name",
+        )
+    } else {
+        (
+            "tag",
+            "All tags",
+            "Every subject on Chronopin with upcoming release dates, events and deadlines, by how many pins it has.",
+            "Find a tag",
+        )
     };
+    let lang = locale::current().unwrap_or("en");
+    let title = locale::label(lang, title);
+    let intro = esc(locale::label(lang, intro));
+    let hint = esc(locale::label(lang, hint));
     let start = p
         .get("offset")
         .and_then(|s| s.parse::<usize>().ok())
@@ -586,7 +618,8 @@ async fn directory(
         }
     }
     let mut out = format!(
-        r#"<div class="results directory" data-directory="{kind}"><h1>{title}</h1><form class="filter" role="search"><input type="search" name="q" autocomplete="off" value="{}" aria-label="Filter {title}" placeholder="Filter {title}"><button>Filter</button></form><div data-directory-results aria-live="polite">"#,
+        r#"<div class="results directory" data-directory="{kind}"><h1>{}</h1><p class="directory-intro">{intro}</p><form class="filter" role="search"><input type="search" name="q" autocomplete="off" value="{}" aria-label="{hint}" placeholder="{hint}"><button>Filter</button></form><div data-directory-results aria-live="polite">"#,
+        esc(title),
         esc(filter)
     );
     let shown = items.get(start..).unwrap_or_default();
@@ -662,69 +695,6 @@ async fn history(
     out.push_str("</div></div>");
     Ok(doc(&title, "", &out))
 }
-async fn forecast(State(app): State<App>, Path(slug): Path<String>) -> Result<Html<String>> {
-    let industry = entries(&app, "forecasts")
-        .await?
-        .into_iter()
-        .find(|e| e.slug == slug)
-        .ok_or(MISSING)?
-        .name;
-    let db = app.db().await?;
-    let rows=db.query(r#"SELECT row_to_json(f) FROM (SELECT title, note, prefix, suffix, projection, snapshot, earlier, sources FROM "IndustryForecast" WHERE industry=$1 ORDER BY id) f"#,&[&industry]).await.map_err(db_error)?;
-    let mut body = format!(
-        r#"<section class="prose"><a href="/forecasts">← Forecasts</a><h1>{} forecasts</h1>"#,
-        esc(&industry)
-    );
-    for row in rows {
-        let f: Value = row.get(0);
-        let _ = write!(
-            body,
-            "<h2>{}</h2><p>{}</p>",
-            esc(field(&f, "title")),
-            esc(field(&f, "note"))
-        );
-        for line in items(&f, "snapshot")
-            .iter()
-            .chain(std::iter::once(&f["projection"]))
-            .chain(items(&f, "earlier"))
-        {
-            if items(line, "points").is_empty() {
-                continue;
-            }
-            let _ = write!(
-                body,
-                "<details><summary>{}</summary><table><tbody>",
-                esc(field(line, "label"))
-            );
-            for point in items(line, "points") {
-                if let Some(value) = point["value"].as_f64() {
-                    let _ = write!(
-                        body,
-                        "<tr><th>{}</th><td>{}{}{}</td></tr>",
-                        esc(field(point, "x")),
-                        esc(field(&f, "prefix")),
-                        value,
-                        esc(field(&f, "suffix"))
-                    );
-                }
-            }
-            body.push_str("</tbody></table></details>");
-        }
-        for source in items(&f, "sources") {
-            if safe_url(field(source, "url")) {
-                let _ = write!(
-                    body,
-                    r#"<p><a href="{}" rel="noreferrer">{}</a></p>"#,
-                    esc(field(source, "url")),
-                    esc(field(source, "label"))
-                );
-            }
-        }
-    }
-    body.push_str("</section>");
-    Ok(doc(&industry, "", &body))
-}
-
 fn map_filters(p: &Params, today: NaiveDate, viewer: i32) -> String {
     let show = p.get("show").map(String::as_str).unwrap_or("");
     let market = show == "market" || p.contains_key("listing") || p.contains_key("listings");

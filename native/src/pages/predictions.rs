@@ -180,7 +180,11 @@ fn board(out: &mut String, s: &Summary, open: Option<usize>) {
     }
     out.push_str("<dl>");
     for (label, value) in tiles {
-        let _ = write!(out, "<div><dt>{label}</dt><dd>{value}</dd></div>");
+        let _ = write!(
+            out,
+            "<div><dt>{}</dt><dd>{value}</dd></div>",
+            translated(label)
+        );
     }
     out.push_str("</dl>");
     if open.is_some() {
@@ -315,11 +319,19 @@ fn cards(out: &mut String, entries: &[Market<'_>], limit: usize) {
     out.push_str("</div>");
 }
 
+fn translated(key: &str) -> String {
+    esc(locale::label(locale::current().unwrap_or("en"), key))
+}
+
 fn report(rows: &[Value], source: Option<&str>) -> String {
-    let mut out = String::from(
-        r#"<section class="prediction-report"><div class="forecast-intro"><strong>Prediction track record</strong>
-    <h1>How our predicted pins turned out</h1><p>We record the odds when a pin first cites a Kalshi or Polymarket market. Once the exchange closes the market, we compare those odds with the result.</p></div>
-    <nav aria-label="Prediction exchanges">"#,
+    let mut out = format!(
+        r#"<section class="prediction-report"><div class="forecast-intro"><strong>{}</strong>
+    <h1>{}</h1><p>{}</p><nav aria-label="Prediction exchanges">"#,
+        translated("RECEIPTS, NOT HUNCHES"),
+        translated("How our predicted pins turned out"),
+        translated(
+            "Every Predicted pin cites a Kalshi or Polymarket market. We record its odds when the pin cites it, never rewrite them, and mark the market settled once the exchange closes it."
+        )
     );
     for value in std::iter::once(None).chain(SOURCES.into_iter().map(Some)) {
         let url = value.map_or_else(

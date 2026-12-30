@@ -81,9 +81,12 @@ async fn responsive_pages() -> Result<()> {
                 "/predictions" => ".prediction-report .forecast-intro",
                 "/election/2026" => ".chambers .seat-bar",
                 "/trades" | "/trades/outlook" => ".trade-page .trade-heading",
-                "/companies" | "/people" | "/tags" | "/forecasts" => {
-                    ".directory [data-directory-results]"
-                }
+                "/activities" | "/activities/new-york" => ".catalog.activities .catalog-hero",
+                value if value.starts_with("/restaurants") => ".catalog.dining .dining-tabs",
+                "/people" => ".people-page .people-controls",
+                "/forecasts" => ".forecast-desk .desk-stats",
+                "/forecasts/pages" => ".forecast-desk .desk-detail",
+                "/companies" | "/tags" => ".directory [data-directory-results]",
                 "/profile"
                 | "/profile/following"
                 | "/profile/blocked"

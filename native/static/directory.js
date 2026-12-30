@@ -4,13 +4,20 @@
   const form = root.querySelector('.filter');
   const search = form.elements.q;
   const results = root.querySelector('[data-directory-results]');
-  const checkImages = () => results.querySelectorAll('img').forEach(image => {
-    if (image.complete && !image.naturalWidth) image.remove();
-  });
+  const numbers = new Intl.NumberFormat(document.documentElement.lang);
+  const enhance = () => {
+    results.querySelectorAll('[data-pin-count]').forEach(el => {
+      const count = el.dataset.pinCount;
+      el.textContent = el.textContent.replace(count, numbers.format(Number(count)));
+    });
+    results.querySelectorAll('img').forEach(image => {
+      if (image.complete && !image.naturalWidth) image.remove();
+    });
+  };
   root.addEventListener('error', event => {
     if (event.target.matches('img')) event.target.remove();
   }, true);
-  checkImages();
+  enhance();
   if (!window.AbortController || !window.fetch) return;
   root.dataset.enhanced = '';
   let timer, request;
@@ -37,7 +44,7 @@
         if (signal.aborted) return;
         history.replaceState(history.state, '', url);
         results.replaceChildren(...next.childNodes);
-        checkImages();
+        enhance();
         root.dataset.enhanced = '';
       } catch {
         if (!signal.aborted) delete root.dataset.enhanced;

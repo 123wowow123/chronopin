@@ -61,7 +61,7 @@ mod earnings;
 mod external;
 pub(crate) use external::json as provider_json;
 pub(crate) mod forecasts;
-mod guide;
+pub(crate) mod guide;
 mod holdings;
 mod jinsei;
 mod live;

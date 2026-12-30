@@ -231,6 +231,13 @@ fn same_day_prepend(c: &mut Chrome, width: i32, height: i32) -> Result<()> {
         await document.fonts.ready;
         const day=document.querySelector('#day-2040-06-01');
         const slots=[...day.querySelectorAll('[data-start]')];
+        // Keep a tail of the previous card visible in an adjacent track.
+        // Font metrics alone don't reliably produce this case on every OS.
+        if(innerWidth===1600) {
+          slots[1].querySelector('article').style.minHeight =
+            (slots[0].getBoundingClientRect().height + 120) + 'px';
+          for (let i=0;i<3;i++) await new Promise(requestAnimationFrame);
+        }
         const first=slots[0].getBoundingClientRect();
         const nextRow=slots.find(s=>s.getBoundingClientRect().top>first.top+1);
         // Leave the second row partially visible below the sticky toolbar.

@@ -1,5 +1,5 @@
 /* Login and signup have their own narrow surfaces inside the account pages. */
-main:has(> .auth-entry) { padding:40px 16px }
+main:has(> .auth-entry) { padding:40px 16px; min-height:0 }
 .account.auth-entry {
   max-width:448px; margin:0 auto; padding:24px;
   border:1px solid var(--color-line); border-radius:12px; background:var(--color-panel);

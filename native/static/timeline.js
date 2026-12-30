@@ -526,11 +526,17 @@ if (timeline && 'IntersectionObserver' in window) {
     if(!day)return;
     const edge=day.querySelector('.rail').getBoundingClientRect();
     const y=tracks===1 || innerWidth<1024 ? edge.bottom : 52;
+    // Uneven columns can leave the tail of an earlier card visible in
+    // another track. Keep the card at the reading edge of the first track
+    // steady when inserting a page that redistributes the columns.
+    let fallback;
     for (const slot of day.querySelectorAll('[data-start]:not([hidden])')) {
       const rect=slot.getBoundingClientRect();
-      if(rect.bottom>y && rect.top<innerHeight)return slot;
+      if(rect.bottom<=y || rect.top>=innerHeight)continue;
+      fallback ??= slot;
+      if(tracks===1 || slot.style.getPropertyValue('--track')==='1')return slot;
     }
-    return day;
+    return fallback || day;
   }
   observePages(timeline, (items,before,link) => {
     const anchor = before && visibleAnchor();
@@ -573,7 +579,7 @@ if (timeline && 'IntersectionObserver' in window) {
     else if(anchor?.hidden)scrollBy(0,anchorDay.getBoundingClientRect().top-dayTop);
     else if(anchor) {
       const restore = () => scrollBy(0,anchor.getBoundingClientRect().top-top);
-      if (timeline.dataset.searchResults) followAnchor(restore);
+      if (whole) followAnchor(restore);
       else restore();
     }
     return count;
@@ -639,6 +645,7 @@ document.addEventListener('click', async e=>{
       metric.textContent=compactViews.format(next);
     }else if(button.dataset.toggle.endsWith('/like')){
       const count=button.previousElementSibling;
+      if(!count || !/^\d+ likes?$/.test(count.textContent.trim()))return;
       const next=Math.max(0,parseInt(count.textContent,10)+(wasOn?-1:1));
       count.textContent=next+' likes';
     }

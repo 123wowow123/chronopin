@@ -43,7 +43,7 @@ WITH candidates AS MATERIALIZED (
   SELECT *, row_number() OVER(PARTITION BY shelf ORDER BY curated DESC,listed DESC,event_time DESC,id) AS rank
   FROM picked
 ), cards AS (
-  SELECT r.id,r.name,r.shelf,r.rank,p.title,c.name AS company, m."thumbName",m."originalUrl",
+  SELECT r.id,r.name,r.shelf,r.rank,p.title,c.name AS company, m.media,
     left(coalesce(nullif(tr.blurb,''),nullif(b.blurb,''),p.description),260) AS blurb,
     b."ratingScore",b."ratingMax",b."ratingSource"
   FROM ranked r JOIN "Pin" p ON p.id=r.id
@@ -51,10 +51,13 @@ WITH candidates AS MATERIALIZED (
   LEFT JOIN "ProductBlurb" b ON b."pinId"=r.id
   LEFT JOIN "ProductBlurbTranslation" tr ON tr."pinId"=r.id AND tr.locale=$3
   LEFT JOIN LATERAL (
-    SELECT m."thumbName", CASE WHEN m.type='1' THEN m."originalUrl" END AS "originalUrl"
-    FROM "PinMedium" pm JOIN "Medium" m ON m.id=pm."mediumId"
-    WHERE pm."pinId"=r.id AND pm."utcDeletedDateTime" IS NULL
-    ORDER BY m.type='1' DESC, pm.weight DESC,pm.id LIMIT 1
+    SELECT json_agg(media) AS media FROM (
+      SELECT m."thumbName",m."originalUrl",m.type,m."authorName"
+      FROM "PinMedium" pm JOIN "Medium" m ON m.id=pm."mediumId"
+      WHERE pm."pinId"=r.id AND pm."utcDeletedDateTime" IS NULL AND coalesce(pm.weight,1)>=1
+        AND (m."thumbName" IS NOT NULL OR m.type IN ('1','3'))
+      ORDER BY m.type='1' DESC,pm.weight DESC,pm.id LIMIT 10
+    ) media
   ) m ON true WHERE r.rank<=12
 )
 SELECT jsonb_build_object('years',(SELECT jsonb_agg(year ORDER BY year DESC) FROM years),
@@ -74,31 +77,222 @@ const SHELVES: [&str; 11] = [
     "Comics",
 ];
 
-pub(super) fn picture(data: &Value) -> Option<String> {
-    image_url(data).or_else(|| {
-        ["originalUrl", "artworkUrl"]
+struct Slide {
+    src: String,
+    fallback: Option<String>,
+    video: Option<String>,
+    author: String,
+}
+fn youtube_id(raw: &str) -> Option<&str> {
+    (raw.len() == 11
+        && raw
+            .bytes()
+            .all(|c| c.is_ascii_alphanumeric() || c == b'_' || c == b'-'))
+    .then_some(raw)
+}
+fn clip(raw: &str) -> Option<String> {
+    let url = Url::parse(raw).ok()?;
+    if url.scheme() != "https" {
+        return None;
+    }
+    match url.host_str()? {
+        "youtu.be" => youtube_id(url.path().trim_start_matches('/')).map(str::to_owned),
+        "youtube.com" | "www.youtube.com" | "m.youtube.com" | "www.youtube-nocookie.com" => {
+            if let Some(id) = url
+                .path()
+                .strip_prefix("/embed/")
+                .or_else(|| url.path().strip_prefix("/shorts/"))
+            {
+                youtube_id(id).map(str::to_owned)
+            } else {
+                url.query_pairs()
+                    .find(|(k, _)| k == "v")
+                    .and_then(|(_, v)| youtube_id(&v).map(str::to_owned))
+            }
+        }
+        _ => None,
+    }
+}
+fn slides(data: &Value) -> Vec<Slide> {
+    let mut seen = HashSet::new();
+    let mut out = Vec::new();
+    for row in items(data, "media").iter().chain(std::iter::once(data)) {
+        if row["weight"].as_f64().is_some_and(|n| n < 1.) {
+            continue;
+        }
+        let original = field(row, "originalUrl");
+        let video = clip(original);
+        let photo = ["originalUrl", "artworkUrl"]
             .into_iter()
-            .map(|k| field(data, k))
-            .find(|url| url.starts_with("https://") && safe_url(url))
-            .map(str::to_owned)
-    })
+            .map(|k| field(row, k))
+            .find(|url| {
+                video.is_none()
+                    && (row["type"].is_null()
+                        || row["type"] == "1"
+                        || row["type"] == 1
+                        || row["type"] == "image")
+                    && url.starts_with("https://")
+                    && safe_url(url)
+            });
+        let Some(src) = image_url(row)
+            .or_else(|| photo.map(str::to_owned))
+            .or_else(|| {
+                video
+                    .as_ref()
+                    .map(|id| format!("https://i.ytimg.com/vi/{id}/hqdefault.jpg"))
+            })
+        else {
+            continue;
+        };
+        if !seen.insert(src.clone())
+            || (!original.is_empty() && original != src && !seen.insert(original.to_owned()))
+        {
+            continue;
+        }
+        let fallback = photo.filter(|url| *url != src).map(str::to_owned);
+        out.push(Slide {
+            src,
+            fallback,
+            video,
+            author: field(row, "authorName").to_owned(),
+        });
+        if out.len() == 10 {
+            return out;
+        }
+    }
+    if let Some(id) = youtube_id(field(data, "youtubeId")) {
+        let src = format!("https://i.ytimg.com/vi/{id}/hqdefault.jpg");
+        if seen.insert(src.clone()) {
+            out.push(Slide {
+                src,
+                fallback: None,
+                video: Some(id.to_owned()),
+                author: String::new(),
+            });
+        }
+    }
+    out
+}
+pub(super) fn has_picture(data: &Value) -> bool {
+    !slides(data).is_empty()
 }
 
-pub(super) fn cover(item: &Value, priority: bool) -> String {
-    let Some(url) = picture(item) else {
-        return r#"<span class="catalog-mark" aria-hidden="true">✳</span>"#.to_owned();
-    };
-    let load = if priority {
-        r#"fetchpriority="high""#
+fn music_actions(song: &Value) -> String {
+    let title = esc(field(song, "title"));
+    let preview = field(song, "audioUrl");
+    let mut tools = String::new();
+    if preview.starts_with("https://") && safe_url(preview) {
+        let _ = write!(
+            tools,
+            r#"<button type="button" hidden data-preview aria-label="Play {title} preview">▶ Preview</button><audio aria-label="Play {title} preview" controls preload="none" src="{}"></audio>"#,
+            esc(preview)
+        );
+    }
+    if let Some(id) = youtube_id(field(song, "youtubeId")) {
+        let _ = write!(
+            tools,
+            r#"<a class="song-full" href="https://www.youtube.com/watch?v={id}" target="_blank" rel="noopener noreferrer" aria-label="Play {title} full song">▶ Full song</a>"#
+        );
+    }
+    if !tools.is_empty() {
+        tools = format!(r#"<div class="song-actions">{tools}</div>"#)
+    }
+    tools
+}
+
+// The scroll track contains real links even without script. Never query
+// arbitrary additional pin IDs to populate the gallery.
+pub(super) fn gallery(
+    item: &Value,
+    url: &str,
+    label: &str,
+    badge: &str,
+    copy: Option<&str>,
+) -> String {
+    let slides = slides(item);
+    let feature = copy.is_some();
+    let class = if feature {
+        "catalog-feature"
     } else {
-        r#"loading="lazy""#
+        "catalog-cover"
     };
-    format!(
-        r#"<img src="{}" {load} alt="" referrerpolicy="no-referrer">"#,
-        esc(&url)
-    )
+    let hero = if feature { " data-hero" } else { "" };
+    let count = slides.len();
+    let mut html = format!(
+        r#"<figure class="catalog-gallery"{hero} aria-label="{label}"><div class="catalog-track" dir="ltr">"#
+    );
+    for (i, slide) in slides.iter().enumerate() {
+        let load = if feature && i == 0 {
+            r#"fetchpriority="high""#
+        } else {
+            r#"loading="lazy""#
+        };
+        let fallback = slide
+            .fallback
+            .as_ref()
+            .map(|src| format!(r#" data-original="{}""#, esc(src)))
+            .unwrap_or_default();
+        let pos = i + 1;
+        let (path, control, verb) = if let Some(id) = &slide.video {
+            (
+                format!("https://www.youtube.com/watch?v={id}"),
+                format!(r#" data-clip="{id}" target="_blank" rel="noopener noreferrer""#),
+                "Play",
+            )
+        } else {
+            (url.to_owned(), String::new(), "View")
+        };
+        let _ = write!(
+            html,
+            r#"<a class="{class}" href="{path}"{control} aria-label="{verb} {label} ({pos} of {count})" draggable="false"><img src="{}"{fallback} {load} alt="{label}" referrerpolicy="no-referrer" draggable="false">"#,
+            esc(&slide.src)
+        );
+        if !slide.author.is_empty() {
+            let _ = write!(
+                html,
+                r#"<span class="catalog-credit">{}</span>"#,
+                esc(&slide.author)
+            );
+        }
+        html.push_str("</a>");
+    }
+    if count == 0 {
+        let _ = write!(
+            html,
+            r#"<a class="{class}" href="{url}" aria-label="View {label}"><span class="catalog-mark" aria-hidden="true">✳</span></a>"#
+        );
+    }
+    html.push_str("</div>");
+    if !badge.is_empty() {
+        let _ = write!(html, "<b>{badge}</b>");
+    }
+    if let Some(copy) = copy {
+        let _ = write!(
+            html,
+            r#"<figcaption><a href="{url}">{copy}</a></figcaption>"#
+        );
+        html.push_str(&music_actions(item));
+    }
+    if count > 1 {
+        html.push_str(r#"<div class="catalog-controls" dir="ltr" hidden><button type="button" data-step="-1" aria-label="Previous photo">‹</button><div>"#);
+        for i in 1..=count {
+            let active = if i == 1 {
+                r#" aria-current="true""#
+            } else {
+                ""
+            };
+            let _ = write!(
+                html,
+                r#"<button type="button" data-photo="{i}" aria-label="Show photo {i} of {count}"{active}></button>"#
+            );
+        }
+        html.push_str(
+            r#"</div><button type="button" data-step="1" aria-label="Next photo">›</button></div>"#,
+        );
+    }
+    html.push_str("</figure>");
+    html
 }
-
 fn hero(music: bool, description: &str, feature: Option<(&Value, String)>) -> String {
     let (path, wordmark, note, eyebrow, heading) = if music {
         (
@@ -140,13 +334,12 @@ fn hero(music: bool, description: &str, feature: Option<(&Value, String)>) -> St
                 "See the product",
             )
         };
-        let _ = write!(
-            html,
-            r#"<a class="catalog-feature" href="{url}">{}<b>{badge}</b><div><small>{caption}</small><h2 dir="auto">{}</h2><span>{} <i aria-hidden="true">↗</i></span></div></a>"#,
-            cover(entry, true),
-            esc(name),
+        let title = esc(name);
+        let copy = format!(
+            r#"<small>{caption}</small><h2 dir="auto">{title}</h2><span>{} <i aria-hidden="true">↗</i></span>"#,
             esc(action)
         );
+        html.push_str(&gallery(entry, &url, &title, badge, Some(&copy)));
     } else {
         html.push_str(r#"<div class="catalog-feature"><span class="catalog-mark" aria-hidden="true">✳</span></div>"#);
     }
@@ -183,10 +376,7 @@ pub(super) async fn products(
 
 fn product_page(data: &Value, year: &str) -> String {
     let cards = items(data, "cards");
-    let featured = cards
-        .iter()
-        .find(|p| picture(p).is_some())
-        .or(cards.first());
+    let featured = cards.iter().find(|p| has_picture(p)).or(cards.first());
     let mut html = hero(
         false,
         &format!(
@@ -194,7 +384,7 @@ fn product_page(data: &Value, year: &str) -> String {
         ),
         featured.map(|p| (p, href(p))),
     );
-    html.push_str(r#"<nav class="catalog-years" aria-label="Year">"#);
+    html.push_str(r#"<nav class="catalog-years product-years" aria-label="Year">"#);
     for (i, n) in items(data, "years")
         .iter()
         .filter_map(Value::as_i64)
@@ -234,9 +424,8 @@ fn product_page(data: &Value, year: &str) -> String {
             let url = href(item);
             let _ = write!(
                 body,
-                r#"<article><a class="catalog-cover" href="{url}" aria-label="{}">{}<b>{label}</b></a><div><small>{}"#,
-                esc(field(item, "name")),
-                cover(item, false),
+                r#"<article>{}<div><small>{}"#,
+                gallery(item, &url, &esc(field(item, "name")), &label, None),
                 esc(field(item, "company"))
             );
             if let (Some(score), Some(max)) =
@@ -578,21 +767,18 @@ fn music_page(songs: &[Value], pins: &LivePins, q: &Params) -> String {
         let title = esc(field(song, "title"));
         let _ = write!(
             html,
-            r#"<article><a href="{path}" class="catalog-cover" aria-label="{title}">{}<b>#{} · {}</b></a><div><small>{}</small><h3><a href="{path}">{title}</a></h3><p>{}</p>"#,
-            cover(song, false),
-            song["rank"],
-            song["year"],
+            r#"<article>{}<div><small>{}</small><h3><a href="{path}">{title}</a></h3><p>{}</p>"#,
+            gallery(
+                song,
+                path,
+                &title,
+                &format!("#{} · {}", song["rank"], song["year"]),
+                None
+            ),
             chart_caption(song),
             esc(field(song, "artist"))
         );
-        let preview = field(song, "audioUrl");
-        if preview.starts_with("https://") && safe_url(preview) {
-            let _ = write!(
-                html,
-                r#"<audio aria-label="Play {title} preview" controls preload="none" src="{}"></audio>"#,
-                esc(preview)
-            );
-        }
+        html.push_str(&music_actions(song));
         html.push_str("</div></article>");
     }
     if group.is_some() {
@@ -620,6 +806,49 @@ fn music_page(songs: &[Value], pins: &LivePins, q: &Params) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn galleries_use_distinct_visible_media_and_link_to_the_authorized_pin() {
+        let data = json!({"media":[
+            {"type":1,"thumbName":"/thumb.jpg","originalUrl":"https://img.test/first","authorName":"<someone>"},
+            {"type":1,"originalUrl":"https://img.test/first"},
+            {"type":1,"originalUrl":"https://img.test/hidden","weight":0},
+            {"type":3,"originalUrl":"https://youtu.be/abcdefghijk?q=off"},
+            {"type":3,"originalUrl":"https://youtube.com.attacker.invalid/watch?v=abcdefghijk"}
+        ]});
+        let html = gallery(
+            &data,
+            "/pin/123/sample",
+            "Sample",
+            "Selection",
+            Some("Read"),
+        );
+        assert_eq!(html.matches("data-photo=").count(), 2);
+        assert_eq!(html.matches("fetchpriority=").count(), 1);
+        assert!(html.contains("/pin/123/sample") && html.contains("data-original="));
+        assert!(html.contains(r#"data-clip="abcdefghijk""#) && html.contains("Previous photo"));
+        assert!(
+            !html.contains("attacker.invalid")
+                && !html.contains("<someone>")
+                && !html.contains("img.test/hidden")
+        );
+        assert!(!html.contains("<iframe"));
+    }
+
+    #[test]
+    fn music_media_has_a_nonscript_preview_and_a_verified_full_song_link() {
+        let song = json!({"title":"My song","audioUrl":"https://example.test/sample.mp3","artworkUrl":"https://example.test/song.jpg","youtubeId":"abcdef-1234"});
+        assert_eq!(slides(&song).len(), 2);
+        let actions = music_actions(&song);
+        assert!(
+            actions.contains("controls preload=")
+                && actions.contains("data-preview")
+                && actions.contains("watch?v=abcdef-1234")
+        );
+        assert!(
+            music_actions(&json!({"audioUrl":"javascript:bad","youtubeId":"bad/video"})).is_empty()
+        );
+    }
 
     #[test]
     fn product_year_links_feature_and_shelves_escape_pin_text() {
