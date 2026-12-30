@@ -57,7 +57,7 @@ why Apple accounts are looked up by `appleId` before email.
 | Command | What it does |
 | --- | --- |
 | `npm run dev` / `build` / `start` | Next.js development server, production build, production server |
-| `npm run typecheck` / `lint` / `test` | TypeScript, ESLint, Vitest unit tests |
+| `npm run typecheck` / `lint` / `test` | TypeScript, Oxlint and ESLint, Vitest unit tests |
 | `npm run test:e2e` | Playwright end-to-end tests against a running server (`BASE_URL`, default `http://localhost:3000`); removes the accounts and pins it made when it finishes |
 | `npm run clean:e2e` | Remove that test residue by hand (`-- --dry-run` to only list it) |
 | `npm run create:db` / `db:reset` | Apply pending schema files in `scripts/db/schema` / drop everything and reapply |
@@ -153,7 +153,9 @@ Scripts run on `tsx`, e.g. `npx tsx --inspect-brk scripts/data/index.ts --save` 
 
 Node is pinned by `.nvmrc` (`nvm use`). Run `npm outdated` to list what packages are out of date, then `npx npm-check-updates -u && npm install`.
 
-ESLint 10 loads the Next.js Core Web Vitals plugin directly. Keep `@next/eslint-plugin-next` aligned with `next`. The React, accessibility and import plugins are registered in `eslint.config.mjs`. Run `npm test -- scripts/eslint.test.ts` and `npm run lint -- --max-warnings=0` after updating them.
+Run `npm run lint` to check the project. Oxlint checks JSX, accessibility and imports with native rules in `.oxlintrc.json`. ESLint runs the recommended JavaScript, TypeScript and React Hooks presets plus Next.js Core Web Vitals. Both tools share the same ignore list and fail on warnings. For inline diagnostics, enable the Oxlint and ESLint extensions in your editor.
+
+Keep `@next/eslint-plugin-next` aligned with `next`. After a linter update, run `npm test -- scripts/eslint.test.ts` to check both tools against valid and invalid TSX.
 
 Puppeteer downloads Chrome for local development. Docker uses system Chromium and sets `PUPPETEER_SKIP_DOWNLOAD=true`. When Puppeteer or esbuild changes, review the new install script and use `npm install-scripts approve <package>` for that package. Verify with `npm ci --strict-peer-deps --strict-allow-scripts`.
 
