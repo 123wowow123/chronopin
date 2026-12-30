@@ -533,18 +533,16 @@ export function Timeline({
     });
   }, []);
 
-  // Live changes from other people (new pins, edits, watch counts), for pins
-  // within the stretch of timeline already loaded and the new pins panel, over
-  // the page's one live stream.
+  // Only content changes affect timeline membership. WatchButton and
+  // LikeButton handle their own counts. Their events carry partial pins that
+  // would otherwise replace a full card and change the day's selection.
   const liveBefore = useRef(false);
   useEffect(() => {
     // A burst of changes (a scrape adding a dozen pins) asks for counts once.
     let recount: ReturnType<typeof setTimeout> | undefined;
     const onPin = (type: string, changed: CardPin) => {
-      if (type === 'pin:save' || type === 'pin:update' || type === 'pin:remove') {
-        clearTimeout(recount);
-        recount = setTimeout(() => setCountsVersion((v) => v + 1), RECOUNT_DELAY_MS);
-      }
+      clearTimeout(recount);
+      recount = setTimeout(() => setCountsVersion((v) => v + 1), RECOUNT_DELAY_MS);
       const withHtml = { ...changed, safeDescription: safeHtmlInBrowser(changed.description) };
       // A pin edited below the timeline's confidence bar leaves it, as it
       // would on reload; a new one below the bar never joins.
@@ -598,9 +596,7 @@ export function Timeline({
         });
       }
     };
-    const stops = ['pin:save', 'pin:update', 'pin:remove', 'pin:favorite', 'pin:unfavorite', 'pin:like', 'pin:unlike'].map((type) =>
-      onLive<CardPin>(type, (changed) => onPin(type, changed)),
-    );
+    const stops = ['pin:save', 'pin:update', 'pin:remove'].map((type) => onLive<CardPin>(type, (changed) => onPin(type, changed)));
     // What broadcasts may have been missed - while the stream was down, or
     // while this page sat hidden (React Activity keeps it mounted but stops
     // its effects) - the new pins panel fetches again rather than goes stale.
