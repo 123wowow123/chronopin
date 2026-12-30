@@ -60,6 +60,12 @@ export function authHrefHere(page: AuthPage = '/login', open?: Record<string, st
   return authHref(page, url.pathname + url.search);
 }
 
+// A watch or like must reopen the selected card. On a crowded day, the
+// first visible card can be in a different column or a different stack.
+export function loginForPinAction(pinId: number): string {
+  return authHref('/login', saveSpotHere(pinId));
+}
+
 // The Log out link for the page the reader is on right now, the same way.
 // Logging out is a route handler outside the languages, so the page to come
 // back to goes in its own language.
@@ -68,17 +74,18 @@ export function logoutHrefHere(): string {
   return `/logout?referrer=${encodeURIComponent(localizePath(saveSpotHere(), locale))}`;
 }
 
-// The timeline's spot right now, unsaved: the card at the top of the window,
+// The timeline's current spot, using the selected card or the top card,
 // and the timeline opened on it (?pin=) as the page to put it back on.
-export function timelineSpotHere(): { spot: CardSpot | null; href: string } {
+export function timelineSpotHere(selectedPinId?: number): { spot: CardSpot | null; href: string } {
   const { search } = window.location;
-  const spot = cardAtTop();
-  if (!spot) return { spot, href: `/${search}` };
+  const spot = selectedPinId ? cardAtTop(`#pin-${selectedPinId}`) : cardAtTop();
+  const focus = selectedPinId ?? spot?.pinId;
+  if (!focus) return { spot, href: `/${search}` };
   const params = new URLSearchParams(search);
   // The pin decides the pages loaded; a page cursor would only disagree.
   params.delete('from_date_time');
   params.delete('last_pin_id');
-  params.set('pin', String(spot.pinId));
+  params.set('pin', String(focus));
   return { spot, href: `/?${params}` };
 }
 
@@ -88,13 +95,13 @@ export function keepSpot(spot: CardSpot, href: string) {
 }
 
 // Saves the spot on this page, and answers the page to come back to.
-function saveSpotHere(): string {
+function saveSpotHere(selectedPinId?: number): string {
   const { search } = window.location;
   const pathname = appPathname();
   let href = pathname + search;
   let spot: CardSpot | MapSpot | null = null;
   if (pathname === '/') {
-    ({ spot, href } = timelineSpotHere());
+    ({ spot, href } = timelineSpotHere(selectedPinId));
   } else if (pathname === '/search') {
     spot = cardAtTop();
   } else if (pathname === '/map' && mapView) {

@@ -12,7 +12,7 @@ import { useCountBump } from '@/lib/client/countBump';
 import { onLive } from '@/lib/client/liveFeed';
 import { onLikedChange, setLiked, useLiked } from '@/lib/client/liked';
 import { savePendingAction, usePendingAction } from '@/lib/client/pendingAction';
-import { authHrefHere } from '@/lib/client/returnSpot';
+import { loginForPinAction } from '@/lib/client/returnSpot';
 import { useSession } from '@/lib/client/session';
 import { useT } from '@/lib/client/i18n';
 import type { PinJson } from '@/lib/types';
@@ -159,7 +159,7 @@ export function LikeButton({
     if (!isLoggedIn) {
       if (status === 'ready') {
         savePendingAction({ kind: 'like', id: pin.id });
-        router.push(authHrefHere());
+        router.push(loginForPinAction(pin.id));
       }
       return;
     }

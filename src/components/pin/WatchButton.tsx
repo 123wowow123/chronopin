@@ -9,7 +9,7 @@ import { useCountBump } from '@/lib/client/countBump';
 import { onLive } from '@/lib/client/liveFeed';
 import { useSession } from '@/lib/client/session';
 import { savePendingAction, usePendingAction } from '@/lib/client/pendingAction';
-import { authHrefHere } from '@/lib/client/returnSpot';
+import { loginForPinAction } from '@/lib/client/returnSpot';
 import { onWatchedChange, setWatched, useWatched } from '@/lib/client/watched';
 import type { PinJson } from '@/lib/types';
 import { useT } from '@/lib/client/i18n';
@@ -122,7 +122,7 @@ export function WatchButton({
         // Kept for the way back: logging in watches the pin and returns to
         // this card, rather than leaving the reader to find it and click again.
         savePendingAction({ kind: 'watch', id: pin.id });
-        router.push(authHrefHere());
+        router.push(loginForPinAction(pin.id));
       }
       return;
     }
