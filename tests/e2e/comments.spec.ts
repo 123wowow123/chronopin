@@ -46,7 +46,7 @@ test('a comment takes one reaction from each reader', async ({ page, playwright,
   // A reader, signed in on the page itself.
   await signUp(page.request, 'creactor');
   await page.goto(pinPath);
-  const comment = page.locator(`#comment-${id}`);
+  const comment = page.getByRole('region', { name: 'Comments', exact: true }).locator(`#comment-${id}`);
   const total = comment.locator('[data-count="total"]');
   await expect(total).toHaveText('1');
   const trigger = comment.getByRole('button', { name: 'Choose a reaction' });
@@ -105,7 +105,7 @@ test('a reader reports a comment from its menu', async ({ page, playwright, base
 
   await signUp(page.request, 'rreader');
   await page.goto(`/pin/${pinId}`);
-  const comment = page.locator(`#comment-${id}`);
+  const comment = page.getByRole('region', { name: 'Comments', exact: true }).locator(`#comment-${id}`);
   await comment.getByRole('button', { name: 'More actions' }).click();
   // Not theirs, so no Remove.
   await expect(comment.getByRole('menuitem', { name: 'Remove' })).toHaveCount(0);
