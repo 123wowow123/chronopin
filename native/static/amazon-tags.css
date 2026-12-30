@@ -1,0 +1,25 @@
+.store-settings { margin-block:24px; border:1px solid var(--line); background:var(--panel); border-radius:12px; padding:clamp(14px,2vw,20px); font-size:14px }
+.store-settings summary { cursor:pointer; font-size:16px; font-weight:600 }
+.store-settings summary:hover { color:var(--link) }
+.store-settings summary small { color:var(--color-danger); padding-inline-start:6px }
+.store-settings p { margin:8px 0; max-width:85ch; color:var(--subtle) }
+.store-settings fieldset { margin:0; min-inline-size:0; border:none; padding:0 }
+.store-table { overflow:auto; margin:12px 0 }
+.store-table table { border-collapse:collapse; width:100%; text-align:start }
+.store-table th,.store-table td { font-weight:400; text-align:start; border-bottom:1px solid var(--line); padding:6px 12px 6px 0 }
+.store-table small,.store-table td:last-child,.store-table thead { font-size:12px; color:var(--subtle) }
+.store-table small { display:block }
+.store-table td.serving { color:var(--color-success) }
+.admin-workspace .store-table input:not([type=checkbox]) { width:12rem; padding:6px 8px; font:13px ui-monospace,monospace }
+.store-settings button:enabled:hover { filter:brightness(1.1) }
+.store-settings button:enabled:active { filter:brightness(.9) }
+@media(width<40rem) {
+  .store-table :is(table,tbody,th,td) { display:block }
+  .store-table thead { position:absolute; clip-path:inset(50%); width:1px; height:1px; overflow:hidden }
+  .store-table tr { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; padding-block:8px; border-bottom:1px solid var(--line) }
+  .store-table :is(th,td) { border:none; padding:2px 0 }
+  .store-table td:nth-child(2),.store-table td:last-child { grid-column:1/-1 }
+  .store-table td:nth-child(3) { grid-row:1; grid-column:2; font-size:12px; color:var(--subtle) }
+  .store-table td:nth-child(3)::after { content:" missed" }
+  .admin-workspace .store-table input:not([type=checkbox]) { width:100%; font-size:16px }
+}

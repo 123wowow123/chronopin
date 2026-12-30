@@ -10,6 +10,7 @@ use deadpool_postgres::Transaction;
 mod inventory;
 mod translate;
 mod ui;
+pub(super) use inventory::tracking;
 pub(super) use ui::controls;
 const INVALID: StatusCode = StatusCode::UNPROCESSABLE_ENTITY;
 const CONFLICT: StatusCode = StatusCode::CONFLICT;

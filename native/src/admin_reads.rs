@@ -54,7 +54,7 @@ async fn rows(
         .map(|row| row.try_get(0).map_err(db_error))
         .collect()
 }
-fn tags(input: V) -> V {
+pub(crate) fn tags(input: V) -> V {
     let mut output = json!({});
     if let V::Object(obj) = input {
         for (k, v) in obj {

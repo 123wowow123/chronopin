@@ -108,7 +108,7 @@ fn chart(path: &str) -> Option<ReportChart> {
                 ("Top pages", &["Page", "Clicks"]),
             ],
             sql: r#"WITH clicks AS (
-              SELECT ("utcCreatedDateTime" AT TIME ZONE 'UTC')::date AS day,kind,slot,page,coalesce("userId"::text,host(ip)) visitor
+              SELECT ("utcCreatedDateTime" AT TIME ZONE 'UTC')::date AS day,kind,slot,regexp_replace(page,'[?#].*$','') AS page,coalesce("userId"::text,host(ip)) visitor
               FROM "AdClick" WHERE ($1::date IS NULL OR "utcCreatedDateTime" >= ($1::date::timestamp AT TIME ZONE 'UTC'))
             ), daily AS (
               SELECT day,count(*) FILTER(WHERE kind<>'product') a,count(*) FILTER(WHERE kind='product') b FROM clicks GROUP BY day
@@ -167,16 +167,26 @@ pub(super) fn start(now: NaiveDate, days: i32) -> Option<NaiveDate> {
     (days > 0).then(|| floor(now - Days::new((days - 1) as u64), unit(days.into())))
 }
 
+// Browse records must include the start of the first UTC chart bucket.
+pub(super) fn record_days(today: NaiveDate, days: i32) -> i32 {
+    start(today, days)
+        .map(|since| (today - since).num_days() as i32 + 1)
+        .unwrap_or_default()
+}
+
 pub(super) async fn report(tx: &Transaction<'_>, path: &str, days: i32) -> Result<Option<String>> {
     let Some(chart) = chart(path) else {
         return Ok(None);
     };
     let now = Utc::now().date_naive();
-    let data: Value = tx
-        .query_one(chart.sql, &[&start(now, days)])
+    let from = start(now, days);
+    let mut data: Value = tx
+        .query_one(chart.sql, &[&from])
         .await
         .map_err(db_error)?
         .get(0);
+    let geography = places::load(tx, path, from, &data).await?;
+    data["geography"] = geography;
     Ok(Some(render(&chart, path, days, now, &data)))
 }
 
@@ -454,6 +464,7 @@ fn details(out: &mut String, chart: &ReportChart, data: &Value) {
                             r#"<a href="/pin/{id}">{}</a>"#,
                             esc(value.as_str().unwrap_or("Untitled"))
                         );
+                        places::drilldown(out, &data["geography"], id);
                     }
                     "Page"
                         if let Some(path) = value.as_str().filter(|s| {
@@ -534,6 +545,7 @@ fn render(chart: &ReportChart, path: &str, days: i32, today: NaiveDate, data: &V
     summary(path, data, days, unit, &buckets, &mut out);
     plot(&mut out, chart.metric, chart.series, unit, &buckets);
     details(&mut out, chart, data);
+    places::render(&mut out, path, &data["geography"]);
     out.push_str(r#"</div><script defer src="/assets/dashboard.js"></script>"#);
     out
 }
@@ -548,6 +560,10 @@ mod tests {
         assert_eq!(start(today, 90).unwrap().weekday(), chrono::Weekday::Mon);
         assert_eq!(start(today, 365).unwrap().weekday(), chrono::Weekday::Mon);
         assert_eq!(start(today, 0), None);
+        assert_eq!(record_days(today, 30), 30);
+        assert_eq!(record_days(today, 90), 94);
+        assert_eq!(record_days(today, 365), 367);
+        assert_eq!(record_days(today, 0), 0);
         assert_eq!(unit(732), "month");
     }
 

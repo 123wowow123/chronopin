@@ -4,6 +4,9 @@ use super::*;
 use crate::api::public::{CYCLES, PACS, RIVALS, TRADES};
 use std::sync::LazyLock;
 
+mod assessment;
+mod charts;
+
 const TRADE_PAGE: i64 = 25;
 
 async fn load(app: &App, slug: &str, viewer: i32, offset: i64) -> Result<Value> {
@@ -28,7 +31,7 @@ async fn load(app: &App, slug: &str, viewer: i32, offset: i64) -> Result<Value> 
         'pacs',ARRAY(SELECT to_jsonb(x) FROM ({PACS}) x),
         'committees',ARRAY(SELECT jsonb_build_object('name',name,'title',title,'chamber',chamber,'sourceUrl',"sourceUrl")
              FROM "PersonCommittee" WHERE "personId"=$1 ORDER BY rank,name),
-        'district',(SELECT jsonb_build_object('label',label,'vintage',vintage,'sourceUrl',"sourceUrl")
+        'district',(SELECT jsonb_build_object('label',label,'vintage',vintage,'source',source,'sourceUrl',"sourceUrl",'geojson',geojson)
              FROM "PersonDistrict" WHERE "personId"=$1)
     )"#
     );
@@ -102,102 +105,6 @@ pub(super) fn facts(out: &mut String, profile: &Value) {
     if !list.is_empty() {
         let _ = write!(out, "<dl>{list}</dl>");
     }
-}
-
-const AXES: [(&str, &str); 8] = [
-    ("education", "Education"),
-    ("wealth", "Wealth"),
-    ("position", "Position"),
-    ("standing", "Public standing"),
-    ("health", "Health"),
-    ("misconduct", "Misconduct"),
-    ("social", "Social good"),
-    ("economic", "Economic good"),
-];
-fn radar(phase: &Value) -> String {
-    let mut points = Vec::new();
-    let mut list = String::new();
-    let mut drawing = String::from(
-        r#"<svg viewBox="-170 -35 590 320" role="img" aria-label="Life phase scores out of five">"#,
-    );
-    let point = |i: usize, n: f64| {
-        let angle = std::f64::consts::FRAC_PI_4 * i as f64;
-        (125. + n * 19. * angle.sin(), 125. - n * 19. * angle.cos())
-    };
-    for level in 1..=5 {
-        let ring = (0..8)
-            .map(|i| {
-                let (x, y) = point(i, level as f64);
-                format!("{x:.1},{y:.1}")
-            })
-            .collect::<Vec<_>>()
-            .join(" ");
-        let _ = write!(drawing, r#"<polygon points="{ring}"/>"#);
-    }
-    for (i, (axis, label)) in AXES.iter().enumerate() {
-        let (x, y) = point(i, 5.);
-        let (tx, ty) = point(i, 5.9);
-        let n = i + 1;
-        let (lx, ly) = point(i, 7.1);
-        let anchor = match i {
-            0 | 4 => "middle",
-            1..=3 => "start",
-            _ => "end",
-        };
-        let _ = write!(
-            drawing,
-            r#"<path d="M125 125 L{x:.1} {y:.1}"/><circle class="phase-index" cx="{tx:.1}" cy="{ty:.1}" r="9"/><text x="{tx:.1}" y="{ty:.1}">{n:02}</text><text class="phase-label" text-anchor="{anchor}" x="{lx:.1}" y="{ly:.1}">{label}</text>"#
-        );
-        let entry = &phase["axes"][*axis];
-        let _ = write!(list, "<li><span>{label}</span>");
-        if let Some(score) = entry["score"].as_f64().filter(|s| (0.0..=5.0).contains(s)) {
-            let (x, y) = point(i, score);
-            points.push(format!("{x:.1},{y:.1}"));
-            let _ = write!(
-                drawing,
-                r#"<circle cx="{x:.1}" cy="{y:.1}" r="3"><title>{label} {score}/5</title></circle>"#
-            );
-            let _ = write!(list, "<b>{score}/5</b> {}", source(entry));
-            let basis = joined(entry, &["basis", "note", "confidence"]);
-            if !basis.is_empty() {
-                let _ = write!(list, "<small>{basis}</small>");
-            }
-        } else {
-            list.push_str("<small>No evidence</small>");
-        }
-        list.push_str("</li>");
-    }
-    if points.len() >= 3 {
-        let _ = write!(
-            drawing,
-            r#"<polygon class="phase-fill" points="{}"/>"#,
-            points.join(" ")
-        );
-    }
-    format!(r#"<div class="phase-chart">{drawing}</svg><ol>{list}</ol></div>"#)
-}
-
-fn phases(profile: &Value) -> String {
-    let mut out = String::from(
-        "<p>Each octagon shows a life phase. The eight axes use documented evidence and a scale from 0 to 5. When evidence is missing, the chart leaves a gap. A higher misconduct score means more documented misconduct. Each axis stands on its own, with no combined score.</p>",
-    );
-    let rows = items(profile, "phases");
-    if rows.is_empty() {
-        out.push_str(r#"<details name="life-phase" open><summary>Overview</summary>"#);
-        out.push_str(&radar(&Value::Null));
-        out.push_str("</details>");
-    }
-    for (i, row) in rows.iter().enumerate() {
-        let label = joined(row, &["label", "startYear", "endYear"]);
-        let opened = if i == 0 { " open" } else { "" };
-        let _ = write!(
-            out,
-            r#"<details name="life-phase"{opened}><summary>{label}</summary><p>{}</p>{}</details>"#,
-            esc(field(row, "summary")),
-            radar(row)
-        );
-    }
-    out
 }
 
 fn money(amount: f64, currency: &str) -> String {
@@ -527,13 +434,20 @@ fn records(data: &Value, key: &str, title: &str, keys: &[&str]) -> String {
             let _ = write!(out, "<p>{summary}</p>");
         }
         out.push_str(&source(row));
+        if key == "contributions" {
+            assessment::contribution(&mut out, &row["impact"]);
+        }
         out.push_str("</li>");
     }
-    if out.is_empty() {
-        out
-    } else {
-        format!(r#"<ul class="person-records">{out}</ul>"#)
+    let mut result = match key {
+        "contributions" => assessment::overall(items(data, key)),
+        "matters" => assessment::review(data),
+        _ => String::new(),
+    };
+    if !out.is_empty() {
+        let _ = write!(result, r#"<ul class="person-records">{out}</ul>"#);
     }
+    result
 }
 
 fn sources(profile: &Value) -> String {
@@ -579,8 +493,7 @@ fn premium(data: &Value, lang: &str) -> String {
         r#"<div class="portfolio-heading"><h2 id="premium-trades-heading">{} <small>{}</small></h2><p>{}</p></div>
            <div data-portfolio="{slug}" data-labels="{labels}" data-person="{}" data-premium-url="{prefix}/premium">
            <div role="status" aria-busy="true">{}</div></div>
-           <noscript><a href="/premium">{}</a></noscript>
-           <script defer src="/assets/person-premium.js"></script>"#,
+           <noscript><a href="/premium">{}</a></noscript>"#,
         esc(&field(copy, "tradesHeading").replace("{name}", name)),
         esc(field(copy, "title")),
         esc(field(copy, "tradesIntro")),
@@ -599,6 +512,7 @@ fn body(
     pins: &str,
 ) -> String {
     let profile = &data["profile"];
+    let phases = charts::prepare(profile);
     let mut nav = String::from(r#"<nav class="person-jump" aria-label="Jump to a section">"#);
     let mut out = String::new();
     let mut section = |key: &str, title: &str, html: String| {
@@ -614,7 +528,7 @@ fn body(
             return;
         }
         let count = if key == "phases" {
-            format!("<small>{}</small>", items(profile, "phases").len().max(1))
+            format!("<small>{}</small>", phases.len())
         } else {
             String::new()
         };
@@ -623,7 +537,7 @@ fn body(
             r#"<section id="{key}" class="person-section" aria-labelledby="{key}-heading"><h2 id="{key}-heading">{title}{count}</h2>{html}</section>"#
         );
     };
-    section("phases", "Life phases", phases(profile));
+    section("phases", "Life phases", charts::render(&phases));
     section("earnings", "Earnings by year", earnings(profile));
     section(
         "holdings",
@@ -651,17 +565,8 @@ fn body(
         "Committee seats",
         records(data, "committees", "name", &["chamber", "title"]),
     );
-    let district = &data["district"];
-    if district.is_object() {
-        section(
-            "district",
-            "District",
-            format!(
-                "<p>{} {}</p>",
-                joined(district, &["label", "vintage"]),
-                source(district)
-            ),
-        );
+    if data["district"].is_object() {
+        section("district", "District", charts::district(&data["district"]));
     }
     section("campaign", "Campaign finance", campaigns(data));
     section(
@@ -713,7 +618,7 @@ fn body(
     );
     section("pins", "Pins", pins.to_owned());
     section("sources", "Sources", sources(profile));
-    format!("{nav}</nav>{out}")
+    format!(r#"{nav}</nav>{out}<script defer src="/assets/person-premium.js"></script>"#)
 }
 
 pub(super) async fn page(

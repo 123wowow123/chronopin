@@ -186,6 +186,8 @@ pub fn routes() -> Router<App> {
                         include_str!("../static/market.css"),
                         include_str!("../static/calendar.css"),
                         include_str!("../static/sections.css"),
+                        include_str!("../static/dashboard.css"),
+                        include_str!("../static/amazon-tags.css"),
                         include_str!("../static/projects.css"),
                         include_str!("../static/catalog.css"),
                         include_str!("../static/explore.css"),
@@ -199,6 +201,24 @@ pub fn routes() -> Router<App> {
                         include_str!("../static/people.css"),
                         include_str!("../static/map.css")
                     ),
+                )
+            }),
+        )
+        .route(
+            "/assets/admin-review.css",
+            get(|| async {
+                asset(
+                    "text/css; charset=utf-8",
+                    include_str!("../static/admin-review.css"),
+                )
+            }),
+        )
+        .route(
+            "/assets/admin-review.js",
+            get(|| async {
+                asset(
+                    "text/javascript; charset=utf-8",
+                    include_str!("../static/admin-review.js"),
                 )
             }),
         )
@@ -460,8 +480,7 @@ fn rendered(
     } else {
         String::new()
     };
-    // These optional scripts hydrate controls whose markup changes with a
-    // release. Keep a cached older script from handling the new controls.
+    // Keep optional assets in sync with the controls in this release.
     let mut body = std::borrow::Cow::Borrowed(body);
     for src in [
         r#"src="/assets/forms.js""#,
@@ -469,6 +488,8 @@ fn rendered(
         r#"src="/assets/plans.js""#,
         r#"src="/assets/person-premium.js""#,
         r#"src="/assets/dashboard.js""#,
+        r#"src="/assets/admin-review.js""#,
+        r#"href="/assets/admin-review.css""#,
         r#"src="/assets/advertiser.js""#,
         r#"src="/assets/map-tools.js""#,
     ] {

@@ -152,3 +152,124 @@
   window.addEventListener('pageshow', e => { if (e.persisted && !pending && !document.hidden) load(); });
   load();
 })();
+
+// Public life phases remain readable without this enhancement. A single
+// shared chart keeps the scale fixed when a reader switches between phases.
+;(() => {
+  const chart = document.querySelector('[data-person-phases]');
+  if (!chart) return;
+  const plot = chart.querySelector('.phase-plot');
+  const tip = chart.querySelector('.phase-tip');
+  const controls = chart.querySelector('.phase-switch');
+  const buttons = [...chart.querySelectorAll('[data-view]')];
+  const layers = [...chart.querySelectorAll('[data-phase-layer]')];
+  const notes = chart.querySelector('.phase-notes');
+  const compare = chart.querySelector('[data-phase-compare]');
+  const legend = chart.querySelector('.phase-legend');
+  const panels = [...notes.querySelectorAll('[data-phase-panel]')];
+  let pinned = null;
+  function show(vertex) {
+    tip.replaceChildren();
+    tip.hidden = !vertex;
+    if (!vertex) return;
+    const entry = document.getElementById(vertex.dataset.vertex);
+    const phase = entry.closest('[data-phase-panel]');
+    const name = document.createElement('strong');
+    name.textContent = phase.querySelector('h3').textContent;
+    tip.append(name, ...Array.from(entry.childNodes, node => node.cloneNode(true)));
+    const area = plot.getBoundingClientRect(), point = vertex.getBoundingClientRect();
+    const left = point.left + point.width / 2 - area.left - tip.offsetWidth / 2;
+    tip.style.left = Math.max(0, Math.min(left, area.width - tip.offsetWidth)) + 'px';
+    const top = point.top - area.top - tip.offsetHeight;
+    tip.style.top = (top > 0 ? top : point.bottom - area.top) + 'px';
+  }
+  function pin(vertex) {
+    pinned?.setAttribute('aria-pressed', 'false');
+    pinned = pinned === vertex ? null : vertex;
+    pinned?.setAttribute('aria-pressed', 'true');
+    show(pinned);
+  }
+  function view(key) {
+    pin(null);
+    const overlap = key === 'all';
+    for (const button of buttons) button.setAttribute('aria-pressed', String(button.dataset.view === key));
+    for (const layer of layers) layer.toggleAttribute('hidden', !overlap && layer.dataset.phaseLayer !== key);
+    notes.hidden = overlap;
+    for (const panel of panels) panel.hidden = !overlap && panel.dataset.phasePanel !== key;
+    if (compare) compare.hidden = !overlap;
+    if (legend) legend.hidden = !overlap;
+  }
+  if (controls) {
+    controls.hidden = false;
+    for (const button of buttons) button.addEventListener('click', () => {
+      const both = button.dataset.view === 'all' && button.getAttribute('aria-pressed') === 'true';
+      view(both ? String(layers.length - 1) : button.dataset.view);
+    });
+    view('all');
+  }
+  for (const vertex of chart.querySelectorAll('[data-vertex]')) {
+    vertex.setAttribute('role', 'button');
+    vertex.setAttribute('tabindex', '0');
+    vertex.setAttribute('aria-pressed', 'false');
+    vertex.addEventListener('pointerenter', e => {if (e.pointerType !== 'touch' && !pinned) show(vertex);});
+    vertex.addEventListener('pointerleave', () => {if (!pinned) show(chart.querySelector('[data-vertex]:focus-visible'));});
+    vertex.addEventListener('focus', () => {if (!pinned) show(vertex);});
+    vertex.addEventListener('blur', () => {if (!pinned) show(null);});
+    vertex.addEventListener('click', () => pin(vertex));
+    vertex.addEventListener('keydown', e => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        if (!e.repeat) pin(vertex);
+      }
+    });
+  }
+  document.addEventListener('click', e => {
+    if (pinned && !tip.contains(e.target) && !e.target.closest('[data-vertex]')) pin(null);
+  });
+  document.addEventListener('keydown', e => {
+    if (e.key !== 'Escape' || tip.hidden) return;
+    if (tip.contains(document.activeElement)) pinned?.focus({preventScroll:true});
+    pin(null);
+  });
+})();
+
+// District data comes from the same public Census record as the source link.
+// Fetch map tiles only when the district is near the viewport.
+;(() => {
+  const host = document.querySelector('[data-district-map]');
+  if (!host) return;
+  host.hidden = false;
+  async function draw() {
+    let map;
+    try {
+      await window.cpMaps.load();
+      const outline = window.L.geoJSON(JSON.parse(host.dataset.districtMap), {
+        style:{color:'#0d9488', weight:2, fillOpacity:.18}, interactive:false
+      });
+      const bounds = outline.getBounds();
+      if (!bounds.isValid()) throw Error();
+      map = window.cpMaps.create(host);
+      map.scrollWheelZoom.disable();
+      map.on('click focus', () => map.scrollWheelZoom.enable());
+      map.on('mouseout blur', () => map.scrollWheelZoom.disable());
+      outline.addTo(map);
+      const fit = () => map.fitBounds(bounds, {padding:[16,16], maxZoom:16, animate:false});
+      fit();
+      map.on('resize', fit);
+    } catch {
+      map?.remove();
+      const retry = document.createElement('button');
+      retry.type = 'button';
+      retry.textContent = 'Retry map';
+      retry.onclick = () => {host.replaceChildren(); draw();};
+      host.replaceChildren('Map unavailable. ', retry);
+    }
+  }
+  if (!('IntersectionObserver' in window)) return void draw();
+  const observer = new IntersectionObserver(entries => {
+    if (!entries.some(entry => entry.isIntersecting)) return;
+    observer.disconnect();
+    draw();
+  }, {rootMargin:'240px'});
+  observer.observe(host);
+})();

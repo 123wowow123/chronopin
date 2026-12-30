@@ -44,6 +44,8 @@ mod preview;
 mod rank;
 #[path = "season.rs"]
 mod season;
+mod tracking;
+pub(in crate::pages) use tracking::tracking;
 const US_TAG: &str = "chronopin04-20";
 const EBAY: &str = "5338380156";
 const AWIN: &str = "3115479";

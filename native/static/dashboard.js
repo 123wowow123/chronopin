@@ -297,3 +297,63 @@ function pinPreview(form, scores) {
     drawGroups();
   };
 }
+
+// Draw a local equirectangular coastline so map views never disclose
+// report locations to a tile service.
+(() => {
+  const report = document.querySelector('.place-report');
+  if (!report) return;
+  const region = typeof Intl.DisplayNames === 'function'
+    ? new Intl.DisplayNames([document.documentElement.lang || 'en'], {type:'region'})
+    : null;
+  for (const label of document.querySelectorAll('.traffic-report [data-region-code]')) {
+    const code = label.textContent;
+    if (region && /^[A-Z]{2}$/.test(code)) label.textContent = region.of(code) || code;
+  }
+  const host = report.querySelector('[data-traffic-map]');
+  const buttons = [...report.querySelectorAll('button[data-locate-place]')];
+  if (!host || !buttons.length || !window.L) return;
+  host.hidden = false;
+  const map = L.map(host, {
+    crs: L.CRS.EPSG4326, center:[14,0], zoom:0, minZoom:-1, maxZoom:6, zoomSnap:.25,
+    scrollWheelZoom:false, maxBounds:[[-90,-180],[90,180]], attributionControl:false
+  });
+  L.imageOverlay('/assets/land-110m.svg', [[-90,-180],[90,180]], {opacity:.37}).addTo(map);
+  const grid = {color:'currentColor', weight:1, interactive:false, opacity:.12};
+  for (let x=-150; x<=150; x+=30) L.polyline([[-90,x],[90,x]],grid).addTo(map);
+  for (let y=-60; y<=60; y+=30) L.polyline([[y,-180],[y,180]],grid).addTo(map);
+  const points = L.featureGroup().addTo(map);
+  const largest = Math.max(...buttons.map(button => Number(button.dataset.hits)));
+  const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
+  for (const button of buttons) {
+    const {lat,lon,hits} = button.dataset;
+    const position = [Number(lat),Number(lon)];
+    const caption = document.createElement('span');
+    caption.textContent = button.textContent + ' · ' + host.dataset.metric + ' ' + Number(hits).toLocaleString();
+    const dot = L.circleMarker(position, {
+      radius:4+14*Math.sqrt(Number(hits)/largest), weight:1.5, color:'#3987e5', fillOpacity:.5
+    }).bindTooltip(caption).addTo(points);
+    button.previousElementSibling.hidden = true;
+    button.hidden = false;
+    button.title = 'Show on map';
+    const locate = () => {
+      map.setView(position,Math.max(3,map.getZoom()),{animate:false});
+      dot.openTooltip();
+    };
+    dot.on('click', locate);
+    button.addEventListener('click', () => {
+      host.scrollIntoView({block:'center',behavior:reduceMotion.matches ? 'instant' : 'smooth'});
+      host.focus({preventScroll:true});
+      locate();
+    });
+  }
+  const overview = () => {
+    map.closeTooltip();
+    map.fitBounds(points.getBounds(),{padding:[32,32],maxZoom:1,animate:false});
+  };
+  const reset = report.querySelector('[data-map-overview]');
+  reset.hidden = false;
+  reset.addEventListener('click',overview);
+  overview();
+  new ResizeObserver(()=>map.invalidateSize({pan:false})).observe(host);
+})();

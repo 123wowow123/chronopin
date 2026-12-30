@@ -4,7 +4,10 @@ use super::*;
 use crate::db_error;
 use tokio_postgres::IsolationLevel;
 mod inventory;
+mod moderation;
+mod places;
 mod traffic;
+mod users;
 
 struct Report {
     path: &'static str,
@@ -17,10 +20,8 @@ const REPORTS: &[Report] = &[
     Report {
         path: "users",
         title: "Users",
-        source: r#"SELECT u.id,u."userName" AS handle,u.role,u.provider,u."utcCreatedDateTime"::date AS joined,
-        u."emailVerifiedDateTime" IS NOT NULL AS verified,coalesce(p.n,0) AS pins,p.latest
-        FROM "User" u LEFT JOIN (SELECT "userId",count(*) n,max("utcCreatedDateTime")::date latest FROM "Pin" WHERE "utcDeletedDateTime" IS NULL GROUP BY 1) p ON p."userId"=u.id WHERE u."utcDeletedDateTime" IS NULL"#,
-        order: "id DESC",
+        source: users::SOURCE,
+        order: users::NEWEST,
     },
     Report {
         path: "pins",
@@ -45,38 +46,41 @@ const REPORTS: &[Report] = &[
         path: "views",
         title: "Pin views",
         source: r#"SELECT v."pinId" AS pin,p.title,count(*) AS views,count(DISTINCT v.viewer) AS viewers,max(v.day) AS latest
-        FROM "PinView" v JOIN "Pin" p ON p.id=v."pinId" WHERE ($1::integer=0 OR v.day>=current_date-($1-1)) GROUP BY v."pinId",p.title"#,
+        FROM "PinView" v JOIN "Pin" p ON p.id=v."pinId" WHERE ($1::integer=0 OR v.day>=(now() AT TIME ZONE 'UTC')::date-($1-1)) GROUP BY v."pinId",p.title"#,
         order: "views DESC,pin DESC",
     },
     Report {
         path: "bots",
         title: "Crawler visits",
         source: r#"SELECT day,bot,kind,sum(hits) AS hits,count(DISTINCT path) AS paths,max("utcLastDateTime") AS latest
-        FROM "BotVisit" WHERE ($1::integer=0 OR day>=current_date-($1-1)) GROUP BY day,bot,kind"#,
+        FROM "BotVisit" WHERE ($1::integer=0 OR day>=(now() AT TIME ZONE 'UTC')::date-($1-1)) GROUP BY day,bot,kind"#,
         order: "day DESC,hits DESC,bot,kind",
     },
     Report {
         path: "landing",
         title: "Landing pages",
         source: r#"SELECT v.path,v.hits,v.sources,coalesce(c.clicks,0) AS clicks,v.latest FROM
-        (SELECT path,sum(hits) AS hits,count(DISTINCT source) AS sources,max(day) AS latest FROM "LandingVisit" WHERE ($1::integer=0 OR day>=current_date-($1-1)) GROUP BY path) v
-        LEFT JOIN (SELECT "fromPath",sum(hits) clicks FROM "LandingClick" WHERE ($1::integer=0 OR day>=current_date-($1-1)) GROUP BY 1) c ON c."fromPath"=v.path"#,
+        (SELECT path,sum(hits) AS hits,count(DISTINCT source) AS sources,max(day) AS latest FROM "LandingVisit" WHERE ($1::integer=0 OR day>=(now() AT TIME ZONE 'UTC')::date-($1-1)) GROUP BY path) v
+        LEFT JOIN (SELECT "fromPath",sum(hits) clicks FROM "LandingClick" WHERE ($1::integer=0 OR day>=(now() AT TIME ZONE 'UTC')::date-($1-1)) GROUP BY 1) c ON c."fromPath"=v.path"#,
         order: "hits DESC,path",
     },
     Report {
         path: "clicks",
         title: "Shop clicks",
         source: r#"SELECT s.store,s."pinId" AS pin,p.title,count(*) AS clicks,max(s."utcCreatedDateTime") AS latest
-        FROM "ShopClick" s LEFT JOIN "Pin" p ON p.id=s."pinId" WHERE ($1::integer=0 OR s."utcCreatedDateTime">=current_date-($1-1)) GROUP BY 1,2,3"#,
+        FROM "ShopClick" s LEFT JOIN "Pin" p ON p.id=s."pinId" WHERE ($1::integer=0 OR s."utcCreatedDateTime">=(((now() AT TIME ZONE 'UTC')::date-($1-1))::timestamp AT TIME ZONE 'UTC')) GROUP BY 1,2,3"#,
         order: "clicks DESC,store,pin",
     },
     Report {
         path: "ads",
         title: "Ad placements",
-        source: r#"SELECT a.id,a.program,a.kind,a.store,a.active,a.weight,a."rewardUsd" AS reward_usd,
-        coalesce(c.clicks,0) AS clicks FROM "Ad" a LEFT JOIN
-        (SELECT program,count(*) AS clicks FROM "AdClick" WHERE ($1::integer=0 OR "utcCreatedDateTime">=current_date-($1-1)) GROUP BY program) c ON c.program=a.program"#,
-        order: "active DESC,id DESC",
+        source: r#"SELECT a.id,coalesce(c."adKey",'ad:'||a.id) AS placement,
+        coalesce(a.program,c.program) AS program,coalesce(a.kind,c.kind) AS kind,coalesce(a.store,c.store) AS store,
+        a.active,a.weight,a."rewardUsd" AS reward_usd,coalesce(c.clicks,0) AS clicks FROM "Ad" a FULL JOIN
+        (SELECT "adKey",max(program) AS program,max(kind) AS kind,max(store) AS store,count(*) AS clicks
+         FROM "AdClick" WHERE ($1::integer=0 OR "utcCreatedDateTime">=(((now() AT TIME ZONE 'UTC')::date-($1-1))::timestamp AT TIME ZONE 'UTC'))
+         GROUP BY "adKey") c ON c."adKey"='ad:'||a.id"#,
+        order: "active DESC NULLS LAST,id DESC,placement",
     },
     Report {
         path: "sponsored",
@@ -88,11 +92,8 @@ const REPORTS: &[Report] = &[
     Report {
         path: "comments",
         title: "Moderation reports",
-        source: r#"SELECT 'Comment' AS kind,"commentId" AS item,reason::text,count(*) AS reports,max("utcCreatedDateTime") AS latest
-        FROM "CommentReport" WHERE "utcDismissedDateTime" IS NULL GROUP BY 2,3 UNION ALL
-        SELECT 'Message',"messageId",reason::text,count(*),max("utcCreatedDateTime") FROM "MessageReport" WHERE "utcDismissedDateTime" IS NULL GROUP BY 2,3 UNION ALL
-        SELECT 'Photo',"photoId",reason::text,count(*),max("utcCreatedDateTime") FROM "PinPhotoFlag" WHERE "utcResolvedDateTime" IS NULL GROUP BY 2,3"#,
-        order: "reports DESC,latest DESC,kind,item",
+        source: moderation::SOURCE,
+        order: "hidden DESC,reports DESC,latest DESC,kind,item",
     },
     Report {
         path: "listings",
@@ -172,11 +173,18 @@ pub(super) fn routes() -> Router<App> {
             }),
         )
         .route(
+            "/assets/land-110m.svg",
+            get(|| async { asset("image/svg+xml", include_str!("../../static/land-110m.svg")) }),
+        )
+        .route(
             "/assets/dashboard.js",
             get(|| async {
                 asset(
                     "text/javascript; charset=utf-8",
-                    include_str!("../../static/dashboard.js"),
+                    concat!(
+                        include_str!("../../static/amazon-tags.js"),
+                        include_str!("../../static/dashboard.js"),
+                    ),
                 )
             }),
         );
@@ -237,9 +245,6 @@ fn cell(key: &str, value: &Value) -> String {
 }
 
 pub(super) fn table(rows: &[Value]) -> String {
-    render_table(rows, false)
-}
-fn render_table(rows: &[Value], moderate: bool) -> String {
     let Some(first) = rows.first().and_then(Value::as_object) else {
         return "<p>No matching records.</p>".into();
     };
@@ -247,27 +252,11 @@ fn render_table(rows: &[Value], moderate: bool) -> String {
     for k in first.keys() {
         let _ = write!(out, "<th scope=\"col\">{}</th>", esc(&k.replace('_', " ")));
     }
-    if moderate {
-        out.push_str("<th>Resolve</th>");
-    }
     out.push_str("</tr></thead><tbody>");
     for row in rows {
         out.push_str("<tr>");
         for k in first.keys() {
             let _ = write!(out, "<td>{}</td>", cell(k, &row[k]));
-        }
-        if moderate {
-            let kind = field(row, "kind").to_ascii_lowercase();
-            let id = row["item"].as_i64().unwrap_or(0);
-            let action = if kind == "photo" {
-                "Dismiss all and restore photo"
-            } else {
-                "Dismiss all"
-            };
-            let _ = write!(
-                out,
-                r#"<td><form method="post" action="/api/admin/{kind}-reports/{id}" data-request="dismiss" data-method="DELETE"><button disabled>{action}</button><span role="status"></span></form></td>"#
-            );
         }
         out.push_str("</tr>");
     }
@@ -396,11 +385,27 @@ async fn page(
     let mut out = String::from(r#"<section class="workspace admin-workspace">"#);
     out.push_str(&navigation(report.path));
     let _ = write!(out, r#"<h1 class="sr">{}</h1>"#, report.title);
+    if matches!(report.path, "users" | "comments") {
+        out.push_str(r#"<link rel="stylesheet" href="/assets/admin-review.css"><script defer src="/assets/admin-review.js"></script>"#);
+    }
+    if report.path == "users" {
+        users::report(&mut out, &tx, report, &q, viewer).await?;
+        tx.commit().await.map_err(db_error)?;
+        out.push_str("</section>");
+        return Ok((
+            [(header::CACHE_CONTROL, "private, no-store")],
+            doc(report.title, "", &out),
+        )
+            .into_response());
+    }
     // Only run the more expensive paginated search on explicit requests.
     let records = param("records") == "1" || q.contains_key("q") || q.contains_key("offset");
     if !records && let Some(charts) = traffic::report(&tx, report.path, days).await? {
-        tx.commit().await.map_err(db_error)?;
         out.push_str(&charts);
+        if report.path == "ads" {
+            out.push_str(&ads::tracking(&tx).await?);
+        }
+        tx.commit().await.map_err(db_error)?;
         let _ = write!(
             out,
             r#"<a href="?days={period}&amp;records=1">Browse and filter records</a></section>"#
@@ -425,7 +430,9 @@ async fn page(
         value @ ("item" | "vehicle" | "home" | "job") => value,
         _ => "all",
     };
-    let mut args: Vec<&(dyn tokio_postgres::types::ToSql + Sync)> = vec![&days, &filter, &offset];
+    let record_days = traffic::record_days(Utc::now().date_naive(), days);
+    let mut args: Vec<&(dyn tokio_postgres::types::ToSql + Sync)> =
+        vec![&record_days, &filter, &offset];
     if report.path == "jobs/lint" {
         args.push(&rule);
         args.push(&severity);
@@ -491,9 +498,10 @@ async fn page(
         r#"<button>Apply</button><a href="{}">Reset</a></form><p>{total} records</p>"#,
         esc(uri.path())
     );
-    out.push_str(&render_table(&values, report.path == "comments"));
     if report.path == "comments" {
-        out.push_str(r#"<script defer src="/assets/forms.js"></script>"#);
+        moderation::render(&mut out, &values);
+    } else {
+        out.push_str(&table(&values));
     }
     out.push_str(&pager(&q, uri.path(), offset, 50, total));
     out.push_str("</section>");
