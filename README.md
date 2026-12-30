@@ -153,7 +153,9 @@ Scripts run on `tsx`, e.g. `npx tsx --inspect-brk scripts/data/index.ts --save` 
 
 Node is pinned by `.nvmrc` (`nvm use`). Run `npm outdated` to list what packages are out of date, then `npx npm-check-updates -u && npm install`.
 
-ESLint 10 uses the Next.js Core Web Vitals preset. Three plugins in that preset still declare ESLint 9 as their upper limit. The npm overrides apply only to those plugin versions under `eslint-config-next@16.4.6`. When upgrading the preset, remove any obsolete overrides and run `npm ci --strict-peer-deps`, `npm test -- scripts/eslint.test.ts` and `npm run lint -- --max-warnings=0`.
+ESLint 10 loads the Next.js Core Web Vitals plugin directly. Keep `@next/eslint-plugin-next` aligned with `next`. The React, accessibility and import plugins are registered in `eslint.config.mjs`. Run `npm test -- scripts/eslint.test.ts` and `npm run lint -- --max-warnings=0` after updating them.
+
+Puppeteer downloads Chrome for local development. Docker uses system Chromium and sets `PUPPETEER_SKIP_DOWNLOAD=true`. When Puppeteer or esbuild changes, review the new install script and use `npm install-scripts approve <package>` for that package. Verify with `npm ci --strict-peer-deps --strict-allow-scripts`.
 
 ## Testing
 

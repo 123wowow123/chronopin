@@ -4,7 +4,7 @@ import { addEscape, removeEscape } from '@/lib/client/escapeStack';
 import { useRouter } from '@/lib/client/navigation';
 import { CLOUD_QUERY_EVENT, HELD_QUERY_EVENT, setTagCloudOpen } from '@/lib/client/tagCloudOpen';
 import { splitLocale, type Locale } from '@/lib/i18n/config';
-import { Fragment, useCallback, useEffect, useId, useMemo, useOptimistic, useRef, useState, useTransition } from 'react';
+import { useCallback, useEffect, useId, useMemo, useOptimistic, useRef, useState, useTransition } from 'react';
 import { createPortal } from 'react-dom';
 import { Icon } from '@/components/ui/Icon';
 import { api } from '@/lib/client/api';
