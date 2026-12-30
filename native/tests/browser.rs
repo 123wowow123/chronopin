@@ -17,6 +17,8 @@ mod media_controls;
 mod menus;
 #[path = "pages_browser/panel_states.rs"]
 mod panel_states;
+#[path = "pages_browser/person_premium.rs"]
+mod person_premium;
 #[path = "pages_browser/photo_tags.rs"]
 mod photo_tags;
 #[path = "pages_browser/plans.rs"]

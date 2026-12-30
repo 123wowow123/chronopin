@@ -26,7 +26,6 @@ pub(super) fn routes() -> Router<App> {
         .route("/notifications", get(notifications))
         .route("/notifications/preview", get(notices::preview))
         .route("/trades/preview", get(notices::guest_trades))
-        .route("/notifications/trades", get(notifications))
         .route("/profile/search-alerts", get(search_alerts))
 }
 
@@ -55,7 +54,7 @@ fn profile_form(profile: &Value, mode: &str) -> String {
         fields[3..].rotate_left(1);
     }
     for (name, label, kind, complete) in fields {
-        let label = if signup {
+        let label = if signup || details {
             match name {
                 "userName" => "User Handle",
                 "firstName" => "First Name",
@@ -105,7 +104,7 @@ fn profile_form(profile: &Value, mode: &str) -> String {
         } else {
             ""
         };
-        let hint = if signup && optional {
+        let hint = if (signup || details) && optional {
             let words = locale::label(
                 locale::current().unwrap_or("en"),
                 "You can leave this blank and add it later in your profile.",
@@ -126,6 +125,8 @@ fn profile_form(profile: &Value, mode: &str) -> String {
     }
     let label = if signup {
         "Create account"
+    } else if details {
+        "Save"
     } else {
         "Save details"
     };
@@ -146,6 +147,7 @@ async fn account(
     let classes = match uri.path() {
         "/signup" => "account auth-entry auth-signup",
         "/profile" => "profile-page",
+        "/signup/details" => "account auth-entry auth-confirm auth-details",
         _ => "prose account",
     };
     let mut out = format!(
@@ -154,7 +156,7 @@ async fn account(
     );
     let title = match uri.path() {
         "/signup" => "Create your account",
-        "/signup/details" => "Complete your profile",
+        "/signup/details" => "A little more about you",
         _ => "My profile",
     };
     if uri.path() == "/profile" {
@@ -195,8 +197,17 @@ async fn account(
             FROM "User" WHERE id=$1 AND "utcDeletedDateTime" IS NULL) account"#,&[&viewer]).await.map_err(db_error)?.ok_or(MISSING)?;
         let profile: Value = row.get(0);
         if uri.path() == "/signup/details" {
-            out.push_str(r#"<p>You can add your birthday and phone number now or return to your profile later.</p><a href="/profile" data-skip-details>Skip for now</a>"#);
+            let handle = esc(field(&profile, "userName").trim_start_matches('@'));
+            let _ = write!(
+                out,
+                r#"<p class="auth-intro">Your account is ready, @{handle}. You can add your birthday and phone number now or later. Both are optional.</p>"#
+            );
             out.push_str(&profile_form(&profile, "details"));
+            let _ = write!(
+                out,
+                r#"<a class="skip-details" href="{}" data-skip-details>Skip for now</a>"#,
+                esc(&next)
+            );
         } else {
             out.push_str(r#"<div class="profile-grid"><div class="profile-stack"><div class="profile-panel"><h2>Profile picture</h2><div class="profile-picture">"#);
             let picture = image_url(&json!({"thumbName":profile["pictureUrl"]}));
@@ -226,7 +237,13 @@ async fn account(
             if profile["emailVerifiedDateTime"].is_null() && !field(&profile, "email").is_empty() {
                 out.push_str(r#"<form class="profile-panel" method="post" action="/api/users/me/verification" data-request="resend"><p>Your email is unverified.</p><button disabled>Resend verification email</button><p role="status"></p></form>"#);
             }
-            super::special::plans::profile(&mut out, &db, viewer).await?;
+            super::special::plans::profile(
+                &mut out,
+                &db,
+                viewer,
+                params.get("adfree").is_some_and(|v| v == "thanks"),
+            )
+            .await?;
             out.push_str(r#"<nav class="profile-panel profile-shortcuts" aria-label="Account"><a href="/messages">Messages</a><a href="/notifications">Notifications</a><a href="/profile/following">Following</a><a href="/search?f=watch">Watched pins</a><a href="/profile/search-alerts">Search alerts</a><a href="/listings">Listings</a><a href="/horoscope">Horoscope</a><a href="/create">Create a pin</a>"#);
             if profile["role"] == "admin" {
                 out.push_str(r#"<a href="/admin/users">Administration</a>"#);
@@ -261,13 +278,6 @@ async fn verify(Query(q): Query<Params>) -> Html<String> {
     )
 }
 
-const TRADE_NOTICES: &str = r#"SELECT row_to_json(r),count(*) OVER() FROM (
- SELECT t."filedDate" AS filed,p.name AS person,t."txDate" AS traded,t.ticker,t.asset,t."txType" AS transaction,t."amountLow" AS minimum,t."amountHigh" AS maximum
- FROM "PersonTrade" t JOIN "Person" p ON t."personId"=p.id WHERE t."filedDate">=current_date-27
- AND (EXISTS(SELECT FROM "PersonTradeWatch" w WHERE w."userId"=$1 AND w."personId"=p.id AND w."utcDeletedDateTime" IS NULL)
- OR EXISTS(SELECT FROM "PersonTradeWatchAll" w WHERE w."userId"=$1 AND w."utcDeletedDateTime" IS NULL))
- ORDER BY t."filedDate" DESC,t.id DESC) r LIMIT 50 OFFSET $2"#;
-
 async fn notifications(
     State(app): State<App>,
     headers: HeaderMap,
@@ -278,59 +288,34 @@ async fn notifications(
     if viewer <= 0 {
         return Ok(Redirect::temporary("/login").into_response());
     }
-    let trades = uri.path().ends_with("/trades");
-    let title = if trades {
-        "Watched trades in the last four weeks"
-    } else {
-        "Notifications"
-    };
+    let title = "Notifications";
     let offset = p
         .get("offset")
         .and_then(|s| s.parse::<i64>().ok())
         .unwrap_or(0)
         .clamp(0, 1000000);
     let kind = notices::filter(&p);
-    let mut unread = 0;
-    let (values, total) = if trades {
-        let db = app.db().await?;
-        let rows = db
-            .query(TRADE_NOTICES, &[&viewer, &offset])
-            .await
-            .map_err(db_error)?;
-        let total = rows.first().map(|r| r.get::<_, i64>(1)).unwrap_or(0);
-        (
-            rows.into_iter()
-                .map(|r| r.get::<_, Value>(0))
-                .collect::<Vec<_>>(),
-            total,
-        )
-    } else {
-        let result =
-            crate::notifications::entries(&app, viewer, zone(&headers).name(), kind, 51, offset)
-                .await?;
-        unread = result["unreadCount"].as_i64().unwrap_or_default();
-        let data = items(&result, "notifications");
-        (
-            data.iter().take(50).cloned().collect::<Vec<_>>(),
-            offset + data.len() as i64,
-        )
-    };
+    let result =
+        crate::notifications::entries(&app, viewer, zone(&headers).name(), kind, 51, offset)
+            .await?;
+    let unread = result["unreadCount"].as_i64().unwrap_or_default();
+    let data = items(&result, "notifications");
+    let total = offset + data.len() as i64;
+    let values = &data[..data.len().min(50)];
     let mut html = format!(
-        r#"<section class="workspace"><nav><a href="/profile">My profile</a><a href="/notifications">All notifications</a><a href="/notifications/trades">Watched trades</a><a href="/profile/notifications">Settings</a></nav><h1>{title}</h1>"#
+        r#"<section class="workspace notice-page"><div class="notice-title">{}<h1>{title}</h1></div>"#,
+        account::BACK_TO_MENU
     );
-    if trades {
-        html.push_str(&dashboard::table(&values));
-    } else {
-        let _ = write!(
-            html,
-            r#"<div class="notice-overview" data-notice-arrival="{}">{}<div data-premium-preview></div></div>"#,
-            offset == 0 && kind.is_none(),
-            navigation::forecast()
-        );
-        html.push_str(&notices::selector(kind));
-        html.push_str(&notices::list(&values, unread));
-    }
+    let _ = write!(
+        html,
+        r#"<div class="notice-overview" data-notice-arrival="{}">{}<div data-premium-preview></div></div>"#,
+        offset == 0 && kind.is_none(),
+        navigation::forecast()
+    );
+    html.push_str(&notices::selector(kind));
+    html.push_str(&notices::list(values, unread));
     html.push_str(&dashboard::pager(&p, uri.path(), offset, 50, total));
+    html.push_str(r#"<nav class="notice-links" aria-label="Notifications"><a href="/profile">My profile</a><a href="/notifications">All notifications</a><a href="/notifications/trades">Watched trades</a><a href="/profile/notifications">Settings</a></nav>"#);
     html.push_str("</section>");
     Ok(doc(title, "", &html).into_response())
 }

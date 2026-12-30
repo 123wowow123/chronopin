@@ -7,6 +7,15 @@ pub(super) fn routes() -> Router<App> {
     let mut routes = Router::new()
         .route("/map", get(map_page))
         .route(
+            "/assets/person-premium.js",
+            get(|| async {
+                asset(
+                    "text/javascript; charset=utf-8",
+                    include_str!("../../static/person-premium.js"),
+                )
+            }),
+        )
+        .route(
             "/assets/leaflet.css",
             get(|| async {
                 asset(

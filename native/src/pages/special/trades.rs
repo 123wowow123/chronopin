@@ -18,6 +18,9 @@ SELECT row_to_json(f) FROM (
     LEFT JOIN "TickerSector" ts ON ts.ticker=t.ticker
     WHERE t."filedDate" BETWEEN current_date-($1::int-1) AND current_date
       AND ($2::text='' OR strpos(lower(concat_ws(' ',p.name,t.ticker,t.asset)),lower($2))>0)
+      AND ($3::int=0
+        OR EXISTS(SELECT FROM "PersonTradeWatch" w WHERE w."userId"=$3 AND w."personId"=p.id AND w."utcDeletedDateTime" IS NULL)
+        OR EXISTS(SELECT FROM "PersonTradeWatchAll" w WHERE w."userId"=$3 AND w."utcDeletedDateTime" IS NULL))
     GROUP BY p.id,t."filingId"
     ORDER BY filed DESC,p.id,t."filingId"
 ) f"#;
@@ -87,14 +90,17 @@ pub(super) async fn page(
     headers: HeaderMap,
     OriginalUri(uri): OriginalUri,
     Query(params): Query<Params>,
-) -> Result<Html<String>> {
+) -> Result<Response> {
+    let watched = uri.path() == "/notifications/trades";
     let outlook = uri.path().ends_with("/outlook");
     let title = if outlook {
         "How past outlooks fared"
     } else {
         "Notable trades"
     };
-    let path = if outlook {
+    let path = if watched {
+        "/notifications/trades"
+    } else if outlook {
         "/trades/outlook"
     } else {
         "/trades"
@@ -112,11 +118,16 @@ pub(super) async fn page(
         .unwrap_or(0)
         .clamp(0, 1000000);
     let viewer = crate::auth::viewer(&app, &headers).await?;
+    if watched && viewer <= 0 {
+        return Ok(Redirect::temporary(&signin::link("/login", &uri.to_string())).into_response());
+    }
+    // Never fall back to the public query for a signed-out watch-list request.
+    let scope = if watched { viewer } else { 0i32 };
     let db = app.db().await?;
     let records = if outlook {
         db.query(OUTLOOK, &[&days, &q, &viewer]).await
     } else {
-        db.query(TRADES, &[&days, &q]).await
+        db.query(TRADES, &[&days, &q, &scope]).await
     }
     .map_err(db_error)?
     .into_iter()
@@ -125,7 +136,13 @@ pub(super) async fn page(
     let mode = if outlook { "history" } else { "disclosures" };
     let mut out = format!(
         r#"<section class="trade-page {mode}" data-trade-days="{days}"><div class="trade-heading"><div class="trade-title"><a href="{}" aria-label="Back"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"><path d="M20 12H4m7-7-7 7 7 7"/></svg></a><h1>{title}</h1></div>"#,
-        if outlook { "/trades" } else { "/" }
+        if outlook {
+            "/trades"
+        } else if watched {
+            "/notifications"
+        } else {
+            "/"
+        }
     );
     if !outlook {
         out.push_str(r#"<form class="own-symbols" hidden><label class="sr" for="own-stock">Your tickers</label><input autocomplete="off" id="own-stock" maxlength="255" placeholder="Add my ticker" required><button>Add</button><span role="status"></span></form>"#);
@@ -165,13 +182,17 @@ pub(super) async fn page(
             }
             out.push_str("</div>");
         }
-        match db.query(weekly::PICKS, &[]).await {
-            Ok(rows) => weekly::panel(&mut out, rows.iter().map(|r| r.get::<_, Value>(0))),
-            Err(err) => {
-                db_error(err);
+        if !watched {
+            match db.query(weekly::PICKS, &[]).await {
+                Ok(rows) => weekly::panel(&mut out, rows.iter().map(|r| r.get::<_, Value>(0))),
+                Err(err) => {
+                    db_error(err);
+                }
             }
+        } else {
+            out.push_str(r#"<p class="trade-scope">Showing disclosures from people you watch. <a href="/trades">See all trades</a></p>"#);
         }
-        spans(&mut out, &params, days);
+        spans(&mut out, &params, days, path);
         feed(&mut out, &records, offset as usize);
     }
     out.push_str(&dashboard::pager(
@@ -182,10 +203,10 @@ pub(super) async fn page(
         records.len() as i64,
     ));
     out.push_str("</section>");
-    Ok(doc(title, q, &out))
+    Ok(doc(title, q, &out).into_response())
 }
 
-fn spans(out: &mut String, params: &Params, days: i32) {
+fn spans(out: &mut String, params: &Params, days: i32, path: &str) {
     out.push_str(r#"<nav class="trade-spans" aria-label="Notable trades">"#);
     let mut query_params = params.clone();
     query_params.remove("offset");
@@ -198,7 +219,7 @@ fn spans(out: &mut String, params: &Params, days: i32) {
         };
         let _ = write!(
             out,
-            r#"<a href="/trades?{}"{current}>{weeks}w</a>"#,
+            r#"<a href="{path}?{}"{current}>{weeks}w</a>"#,
             esc(&query(&query_params))
         );
     }
@@ -595,7 +616,9 @@ mod tests {
             &mut out,
             &Params::from([("offset".into(), "50".into()), ("q".into(), "Tech".into())]),
             28,
+            "/notifications/trades",
         );
+        assert_eq!(out.matches("/notifications/trades?").count(), 5);
         assert!(out.contains("q=Tech") && !out.contains("offset"));
         let p = json!({"symbol":"ABC","week":"2026-03-16","known":"2026-03-17","side":"bullish","forecast":2.5,"evidence":[{"id":1,"title":"Sample"}]});
         history(&mut out, &[p.clone(), p], 0);

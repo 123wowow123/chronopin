@@ -2,6 +2,7 @@
 // and holdings endpoints. Premium positions are intentionally separate.
 use super::*;
 use crate::api::public::{CYCLES, PACS, RIVALS, TRADES};
+use std::sync::LazyLock;
 
 const TRADE_PAGE: i64 = 25;
 
@@ -17,6 +18,7 @@ async fn load(app: &App, slug: &str, viewer: i32, offset: i64) -> Result<Value> 
     let sql = format!(
         r#"SELECT jsonb_build_object(
         'id',$1::int,
+        'traderSlug',CASE WHEN EXISTS(SELECT FROM "TraderPosition" WHERE "traderSlug"=$5::text) THEN $5::text END,
         'profile',coalesce((SELECT profile FROM "PersonWiki" WHERE "personId"=$1),({base})),
         'watching',EXISTS(SELECT FROM "PersonTradeWatch" WHERE "personId"=$1 AND "userId"=$4::int AND "utcDeletedDateTime" IS NULL),
         'total',(SELECT count(*) FROM "PersonTrade" WHERE "personId"=$1),
@@ -32,7 +34,7 @@ async fn load(app: &App, slug: &str, viewer: i32, offset: i64) -> Result<Value> 
     );
     let statement = db.prepare_cached(&sql).await.map_err(db_error)?;
     let data = db
-        .query_one(&statement, &[&id, &TRADE_PAGE, &offset, &viewer])
+        .query_one(&statement, &[&id, &TRADE_PAGE, &offset, &viewer, &slug])
         .await
         .map_err(db_error)?;
     Ok(data.get(0))
@@ -553,6 +555,41 @@ fn sources(profile: &Value) -> String {
     }
 }
 
+static PREMIUM: LazyLock<Value> = LazyLock::new(|| {
+    serde_json::from_str(include_str!("../data/person_premium.json")).expect("portfolio labels")
+});
+
+// Only the presence of tracked moves is public. Prices, summaries and
+// performance are returned by the per-viewer, no-store trader endpoint.
+fn premium(data: &Value, lang: &str) -> String {
+    let slug = field(data, "traderSlug");
+    if matches!(slug, "" | "." | ".." | "recent") || slug.contains(['/', '\\']) {
+        return String::new();
+    }
+    let copy = PREMIUM.get(lang).unwrap_or(&PREMIUM["en"]);
+    let name = field(&data["profile"], "name");
+    let labels = esc(&copy.to_string());
+    let prefix = if lang == "en" {
+        String::new()
+    } else {
+        format!("/{}", component(lang))
+    };
+    let slug = component(slug);
+    format!(
+        r#"<div class="portfolio-heading"><h2 id="premium-trades-heading">{} <small>{}</small></h2><p>{}</p></div>
+           <div data-portfolio="{slug}" data-labels="{labels}" data-person="{}" data-premium-url="{prefix}/premium">
+           <div role="status" aria-busy="true">{}</div></div>
+           <noscript><a href="/premium">{}</a></noscript>
+           <script defer src="/assets/person-premium.js"></script>"#,
+        esc(&field(copy, "tradesHeading").replace("{name}", name)),
+        esc(field(copy, "title")),
+        esc(field(copy, "tradesIntro")),
+        esc(name),
+        esc(field(copy, "loading")),
+        esc(field(copy, "goPremium"))
+    )
+}
+
 fn body(
     data: &Value,
     portfolios: &Value,
@@ -569,6 +606,13 @@ fn body(
             return;
         }
         let _ = write!(nav, r##"<a href="#{key}">{title}</a>"##);
+        if key == "premium-trades" {
+            let _ = write!(
+                out,
+                r#"<section id="premium-trades" class="person-section" aria-labelledby="premium-trades-heading">{html}</section>"#
+            );
+            return;
+        }
         let count = if key == "phases" {
             format!("<small>{}</small>", items(profile, "phases").len().max(1))
         } else {
@@ -590,6 +634,12 @@ fn body(
         "trades",
         "Personal trades &amp; P&amp;L",
         trades(data, viewer, p, offset),
+    );
+    let lang = locale::current().unwrap_or("en");
+    section(
+        "premium-trades",
+        &esc(field(&PREMIUM[lang], "nav")),
+        premium(data, lang),
     );
     section(
         "related-holdings",
@@ -704,6 +754,28 @@ pub(super) async fn page(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn tracked_moves_render_only_the_public_shell() {
+        let data = json!({"traderSlug":"page-person","profile":{"name":"Page <Person>"},"positions":[{"summary":"private report","ticker":"PRIVATE"}]});
+        for &(lang, _) in locale::LANGUAGES {
+            let html = premium(&data, lang);
+            assert!(
+                html.contains("Page &lt;Person&gt;")
+                    && html.contains("data-portfolio=\"page-person\"")
+            );
+            assert!(!html.contains("private report") && !html.contains("PRIVATE"));
+            for key in ["sortNewest", "lockedTitle", "statAvg", "disclaimer", "nav"] {
+                assert!(!field(&PREMIUM[lang], key).is_empty(), "{lang} {key}");
+            }
+        }
+        assert!(premium(&json!({}), "en").is_empty());
+        assert!(premium(&json!({"traderSlug":"../other"}), "en").is_empty());
+        let html = body(&data, &json!([]), 0, &Params::new(), 0, "");
+        assert!(
+            html.contains(r##"href="#premium-trades""##) && html.contains(r#"id="premium-trades""#)
+        );
+    }
 
     #[test]
     fn profile_omits_unsourced_sensitive_details_and_unavailable_records() {

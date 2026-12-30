@@ -234,6 +234,57 @@
   }
   editor(form.elements.description);
   editor(form.elements.longFormSummary);
+  const quick=document.querySelector('[data-quick-pin]');
+  if(quick){
+    const fields=quick.querySelector('fieldset');
+    const link=quick.querySelector('#quick-url');
+    const note=quick.querySelector('#quick-note');
+    const review=form.closest('.pin-review');
+    function openEditor(data, message){
+      const inputs=form.elements;
+      inputs.sourceUrl.value=link.validity.valid ? link.value.trim() : '';
+      inputs.title.value=data.title||'';
+      if(Array.isArray(data.tags)) inputs.tags.value=data.tags.join(', ');
+      // Treat both imported metadata and the user's note as plain text.
+      const content=form.querySelector('.rich-body');
+      content.textContent=[note.value.trim(),data.description].filter(Boolean).join('\n\n');
+      content.dispatchEvent(new Event('input',{bubbles:true}));
+      const published=new Date(data.utcStartDateTime);
+      if(data.utcStartDateTime && Number.isFinite(published.getTime())){
+        published.setMinutes(published.getMinutes()-published.getTimezoneOffset());
+        inputs.utcStartDateTime.value=published.toISOString().slice(0,16);
+      }
+      quick.closest('[data-quick-start]').hidden=true;
+      review.hidden=false;
+      review.querySelector('[data-review-message]').textContent=t(message);
+      inputs.title.focus();
+    }
+    quick.querySelector('[data-manual]').addEventListener('click',()=>openEditor({},'Enter the pin details before publishing.'));
+    quick.querySelector('[type=submit]').disabled=false;
+    quick.addEventListener('submit',async event=>{
+      event.preventDefault();
+      if(fields.disabled)return;
+      const feedback=quick.querySelector('[role=status]');
+      if(!/^https?:\/\//i.test(link.value.trim())){
+        feedback.textContent=t('Use an HTTP or HTTPS link.');
+        link.focus();
+        return;
+      }
+      fields.disabled=true;
+      feedback.textContent=t('Reading the link…');
+      let data;
+      try{
+        const response=await fetch('/api/scrape',{method:'POST',mode:'same-origin',
+          headers:{'Content-Type':'application/json'},
+          body:JSON.stringify({url:link.value.trim(),note:note.value.trim()}),
+          signal:AbortSignal.timeout(30000)});
+        if(response.ok)data=await response.json();
+      }catch{
+        // A private or unavailable page can still be entered by hand.
+      }
+      openEditor(data||{},data?'Review the title and event date. The page date may be its publication date.':'Unable to read this link. Fill in the pin details before publishing.');
+    });
+  }
   const section=form.querySelector('.pin-location');
   const track=section.querySelector('[data-track]');
   const lat=form.elements.latitude,lon=form.elements.longitude;

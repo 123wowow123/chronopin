@@ -180,3 +180,5 @@
 .volume-progress button {font-weight:600;color:var(--link);padding:4px 8px;border-radius:6px}
 .volume-progress button:is(:hover,:focus-visible) {background:var(--raised);text-decoration:underline}
 .volume-progress button:active {scale:.97}
+
+.trade-page:has(.trade-scope) {padding-inline:16px}

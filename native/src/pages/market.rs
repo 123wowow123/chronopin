@@ -48,7 +48,7 @@ pub(super) fn tabs(listing: bool) -> String {
         ),
         (
             "/create?type=listing",
-            "Listing",
+            "Marketplace listing",
             "M2 4h3l3 12h11l3-9H6M9 20h.01M18 20h.01",
             listing,
         ),

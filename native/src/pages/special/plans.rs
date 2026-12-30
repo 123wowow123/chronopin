@@ -18,6 +18,7 @@ fn text(key: &str) -> String {
 #[derive(Default)]
 struct Plan {
     enabled: bool,
+    returning: bool,
     customer: bool,
     active: bool,
     renews: bool,
@@ -64,6 +65,7 @@ impl Plan {
             )
         };
         Ok(Self {
+            returning: false,
             enabled: std::env::var("STRIPE_SECRET_KEY").is_ok_and(|v| !v.trim().is_empty()),
             customer: row.get(1),
             active,
@@ -91,6 +93,21 @@ impl Plan {
         }
     }
     fn status(&self, out: &mut String, kind: &str) {
+        // A return parameter cannot grant access or confirm a payment. Give
+        // the signed webhook time to arrive before offering checkout again.
+        if self.returning && !self.active && !(kind == "premium" && self.admin) {
+            let path = match kind {
+                "premium" => "/premium",
+                "heavy" => "/heavy-use",
+                _ => "/profile",
+            };
+            let _ = write!(
+                out,
+                r#"<p><a href="{path}">{}</a></p>"#,
+                text("payment.pending")
+            );
+            return;
+        }
         if !self.active && !(kind == "premium" && self.admin) {
             return;
         }
@@ -126,15 +143,17 @@ pub(in crate::pages) async fn profile(
     out: &mut String,
     db: &deadpool_postgres::Object,
     id: i32,
+    returning: bool,
 ) -> Result<()> {
-    let plan = Plan::load(db, id, "adfree").await?;
+    let mut plan = Plan::load(db, id, "adfree").await?;
+    plan.returning = returning;
     let _ = write!(
         out,
         r#"<div class="profile-panel plan-controls" data-billing><h2>{}</h2>"#,
         text("profile.adFreeLabel")
     );
     plan.status(out, "adfree");
-    if !plan.active {
+    if !plan.active && !plan.returning {
         let _ = write!(out, "<p>{}</p>", text("profile.adFreeHint"));
         plan.choices(
             out,
@@ -145,7 +164,7 @@ pub(in crate::pages) async fn profile(
                 "profile.adFreeSubscribeWechat",
             ],
         );
-    } else if plan.prepaid && locale::current() == Some("zh") {
+    } else if !plan.returning && plan.prepaid && locale::current() == Some("zh") {
         plan.button(
             out,
             "/api/billing/checkout",
@@ -218,7 +237,7 @@ fn heavy_options(out: &mut String, plan: &Plan, user: i32) {
         text("heavy.choosePay")
     );
     plan.status(out, "heavy");
-    if !plan.renews {
+    if !plan.renews && !plan.returning {
         out.push_str(r#"<div class="plan-pair">"#);
         for (k, price, option, button) in [
             ("month", "$5", "month", "buyMonth"),
@@ -277,10 +296,24 @@ fn heavy_options(out: &mut String, plan: &Plan, user: i32) {
         out.push_str("</div>")
     }
 }
+fn trader_link(out: &mut String, name: &str, count: i64, slug: Option<&str>) {
+    let label = format!("{} · {count}", esc(name));
+    if let Some(slug) = slug.filter(|s| !s.is_empty() && *s != "." && *s != "..") {
+        let _ = write!(
+            out,
+            r#"<li><a href="/person/{}#premium-trades">{label}</a></li>"#,
+            component(slug)
+        );
+    } else {
+        let _ = write!(out, "<li>{label}</li>");
+    }
+}
+
 pub(super) async fn page(
     State(app): State<App>,
     headers: HeaderMap,
     OriginalUri(uri): OriginalUri,
+    Query(query): Query<Params>,
 ) -> Result<Html<String>> {
     let premium = uri.path() == "/premium";
     let user = crate::auth::viewer(&app, &headers).await?;
@@ -303,7 +336,7 @@ pub(super) async fn page(
         r#"<section class="plan-page{extra}"><div class="plan-intro"><strong>{title}</strong><h1>{heading}</h1><p>{intro}</p></div>"#,
         extra = if premium { "" } else { " heavy" }
     );
-    let plan = if user > 0 {
+    let mut plan = if user > 0 {
         Plan::load(
             &app.db().await?,
             user,
@@ -313,6 +346,10 @@ pub(super) async fn page(
     } else {
         Plan::default()
     };
+    plan.returning = user > 0
+        && query
+            .get("paid")
+            .is_some_and(|v| v == "1" || (premium && v == "bundle"));
     if !premium {
         heavy_options(&mut out, &plan, user);
         let _ = write!(out, "<h2>{}</h2>", text("heavy.whatYouGet"));
@@ -342,10 +379,9 @@ pub(super) async fn page(
         if user <= 0 {
             sign_in(&mut out, "/premium", "premium.signIn");
         } else {
-            let db = app.db().await?;
             out.push_str(r#"<div class="plan-controls" data-billing>"#);
             plan.status(&mut out, "premium");
-            if !plan.active && !plan.admin {
+            if !plan.active && !plan.admin && !plan.returning {
                 plan.choices(
                     &mut out,
                     "premium",
@@ -363,7 +399,7 @@ pub(super) async fn page(
                         ],
                     );
                 }
-            } else if plan.prepaid && locale::current() == Some("zh") {
+            } else if !plan.returning && plan.prepaid && locale::current() == Some("zh") {
                 plan.button(
                     &mut out,
                     "/api/premium/checkout",
@@ -375,25 +411,30 @@ pub(super) async fn page(
                 plan.button(&mut out, "/api/premium/portal", "", "premium.manage");
             }
             plan.finish(&mut out);
-            let rows=db.query(r#"SELECT "traderName",count(*) FROM "TraderPosition" GROUP BY 1 ORDER BY 2 DESC,1 LIMIT 100"#,&[]).await.map_err(db_error)?;
-            if !rows.is_empty() {
-                let _ = write!(
-                    out,
-                    r#"<h2>{}</h2><ul class="plan-traders">"#,
-                    text("premium.investors")
-                );
-                for row in rows {
-                    let name = row.get::<_, &str>(0);
-                    let _ = write!(
-                        out,
-                        r#"<li><a href="/search?q={}">{}</a> · {}</li>"#,
-                        component(&format!("person:\"{name}\"")),
-                        esc(name),
-                        row.get::<_, i64>(1)
-                    );
-                }
-                out.push_str("</ul>");
+        }
+        // The directory shows public counts only. Individual positions are
+        // fetched from the private, entitlement-checked profile endpoint.
+        let db = app.db().await?;
+        let rows = db
+            .query(
+                r#"
+            SELECT t."traderName",count(*),p.slug
+            FROM "TraderPosition" t LEFT JOIN "Person" p ON p.slug=t."traderSlug"
+            GROUP BY 1,3 ORDER BY 2 DESC,1 LIMIT 100"#,
+                &[],
+            )
+            .await
+            .map_err(db_error)?;
+        if !rows.is_empty() {
+            let _ = write!(
+                out,
+                r#"<h2>{}</h2><ul class="plan-traders">"#,
+                text("premium.investors")
+            );
+            for row in rows {
+                trader_link(&mut out, row.get(0), row.get(1), row.get(2));
             }
+            out.push_str("</ul>");
         }
     } else {
         let _ = write!(out, "<h2>{}</h2>", text("heavy.questions"));
@@ -430,6 +471,27 @@ mod tests {
             1,
         );
         assert!(html.contains("/api/billing/heavy/portal") && !html.contains("/checkout"));
+    }
+    #[test]
+    fn checkout_return_awaits_confirmation_and_traders_link_only_to_existing_profiles() {
+        let mut html = String::new();
+        let plan = Plan {
+            enabled: true,
+            returning: true,
+            ..Default::default()
+        };
+        heavy_options(&mut html, &plan, 1);
+        assert!(html.contains("Waiting for payment confirmation"));
+        assert!(!html.contains("data-bill=") && !html.contains("heavy user. Thank you"));
+        html.clear();
+        trader_link(&mut html, "A & B", 4, Some("a-b"));
+        assert_eq!(
+            html,
+            r#"<li><a href="/person/a-b#premium-trades">A &amp; B · 4</a></li>"#
+        );
+        html.clear();
+        trader_link(&mut html, "<Sample>", 1, None);
+        assert_eq!(html, "<li>&lt;Sample&gt; · 1</li>");
     }
     #[test]
     fn translated_plans_have_complete_labels() {

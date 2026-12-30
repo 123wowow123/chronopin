@@ -82,3 +82,11 @@ main:has(> .auth-entry) { padding:40px 16px; min-height:0 }
   .auth-providers[data-columns="3"] { grid-template-columns:repeat(3,minmax(0,1fr)) }
   .auth-signup .auth-providers[data-columns="3"] .oauth { padding-inline:3px; gap:5px }
 }
+
+.auth-details .skip-details {
+  display:block; margin-top:12px; padding:10px 14px; font-weight:600;
+  text-align:center; color:var(--muted); border-radius:8px;
+}
+.auth-details .skip-details:hover { background:var(--raised); color:var(--ink); text-decoration:none }
+.auth-details .skip-details:active { background:var(--raised-2) }
+.auth-details form [role=status]:empty { display:none }

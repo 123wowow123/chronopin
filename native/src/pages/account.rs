@@ -25,10 +25,12 @@ pub(super) async fn defaults(app: &App, id: i32, p: &mut Params) -> Result<bool>
     Ok(true)
 }
 
+pub(super) const BACK_TO_MENU: &str = r#"<button type="button" data-open-menu aria-haspopup="dialog" aria-controls="site-menu" aria-expanded="false" aria-label="Menu"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7"/></svg></button>"#;
+
 pub(super) fn tab_row(label: &str, links: &str) -> String {
     format!(
         r#"<nav class="profile-tabs" aria-label="{label}">
-    <button type="button" data-open-menu aria-haspopup="dialog" aria-controls="site-menu" aria-expanded="false" aria-label="Menu"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7"/></svg></button>
+    {BACK_TO_MENU}
     <div dir="ltr" class="tab-strip">
       <div class="tab-scroll">{links}</div>
       <span hidden data-tab-step="-1"><button type="button" aria-label="Previous" tabindex="-1"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></button></span>

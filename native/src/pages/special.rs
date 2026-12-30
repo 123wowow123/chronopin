@@ -15,6 +15,7 @@ pub(super) fn routes() -> Router<App> {
     Router::new()
         .route("/election/{year}", get(elections::page))
         .route("/trades", get(trades::page))
+        .route("/notifications/trades", get(trades::page))
         .route("/trades/outlook", get(trades::page))
         .route("/assets/weekly-outlook.js", get(weekly::script))
         .route("/advertise", get(advertise))

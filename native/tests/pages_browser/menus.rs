@@ -128,6 +128,40 @@ fn rows(c: &mut Chrome, scope: &str, minimum: u64) -> Result<()> {
     Ok(())
 }
 
+// The forecast starts on a timer or when the menu opens, whichever comes
+// first. Hold its response from document creation to exercise the real
+// disabled state, then wait for the rendered forecast before counting rows.
+fn defer_forecast(c: &mut Chrome) -> Result<()> {
+    c.call(
+        "Page.addScriptToEvaluateOnNewDocument",
+        json!({"source":r#"(()=>{
+            if (!location.search.startsWith('?menus=guest-') && location.search!=='?menus=reader-dark') return;
+            const fetch=window.fetch;
+            window.fetch=(url,opts)=>{
+                if(new URL(url,location.href).pathname!=='/api/weather')return fetch(url,opts);
+                return new Promise(resolve=>window.finishWeather=()=>resolve(new Response(
+                    '{"current":{"weatherCode":0,"isDay":true,"temperature":18},"place":"Fixture Bay"}')));
+            };
+        })()"#}),
+    )?;
+    Ok(())
+}
+
+fn finish_forecast(c: &mut Chrome, scope: &str) -> Result<()> {
+    c.wait(&format!(
+        r#"(()=>{{
+        const b=document.querySelector({scope:?}).querySelector('[data-locate-weather]');
+        return typeof window.finishWeather==='function' && b.matches(':disabled') &&
+            Number(getComputedStyle(b).opacity)<1 && getComputedStyle(b).cursor==='wait';
+    }})()"#
+    ))?;
+    c.eval("finishWeather()")?;
+    c.wait(&format!(
+        r#"document.querySelector({scope:?}).querySelector(
+        '[data-locate-weather][data-ready]:enabled output')?.textContent.includes('Fixture Bay')"#
+    ))
+}
+
 // Delay the HTTP replies in the page so the real navigation, native details,
 // dismissal, error and retry paths run without marking any fixture data read.
 fn notification_preview(c: &mut Chrome) -> Result<()> {
@@ -153,6 +187,7 @@ fn notification_preview(c: &mut Chrome) -> Result<()> {
     c.wait("notifyTest.requests===1 && document.querySelector('#inbox-items').ariaBusy==='true' && !!document.querySelector('#inbox-items .notice-empty')")?;
     c.eval("notifyTest.reply(503)")?;
     c.wait("!!document.querySelector('#inbox-items .notice-empty button') && !!document.querySelector('#inbox .notice-premium') && !!document.querySelector('#inbox .nav-horoscope')")?;
+    finish_forecast(c, "#inbox")?;
     rows(c, "#inbox .inbox-panel", 4)?;
     pointer(c, "#inbox-items .notice-empty button", true)?;
     c.wait("notifyTest.requests===2 && document.activeElement.matches('#inbox > summary')")?;
@@ -220,19 +255,7 @@ fn desktop(c: &mut Chrome, role: &str) -> Result<()> {
         pointer(c, WEATHER, true)?;
         visible(c, ".nav-weather-body")?;
         c.wait(r#"document.querySelectorAll('.nav-weather-links a.nav-row').length===9 && !!document.querySelector('.nav-weather-scroll [data-guest-trades] > *')"#)?;
-        // Disable the permission action during the check. Never request location.
-        let disabled = c.eval(
-            r#"(()=>{
-          const b=document.querySelector('.nav-weather-body [data-locate-weather]');
-          const was=b.disabled;
-          b.disabled=true;
-          const style=getComputedStyle(b);
-          const ok=b.matches(':disabled') && Number(style.opacity)<1 && style.cursor==='wait';
-          b.disabled=was;
-          return ok;
-        })()"#,
-        )?;
-        assert_eq!(disabled, true, "Forecast loading state");
+        finish_forecast(c, ".nav-weather-body")?;
         rows(c, ".nav-weather-links", 9)?;
         escape(c, WEATHER)?;
     } else {
@@ -348,6 +371,7 @@ async fn interaction_states() -> Result<()> {
         json!({"enabled":true}),
     )?;
     c.wait("document.readyState==='complete' && !!document.querySelector('[data-navbar]')")?;
+    defer_forecast(&mut c)?;
     for role in ["guest", "reader", "admin"] {
         if role != "guest" {
             let data = client

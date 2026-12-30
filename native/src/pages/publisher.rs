@@ -82,11 +82,23 @@ async fn create(
         return Ok(doc("Create listing", "", &market::picker(true)).into_response());
     }
     let html = format!(
-        r#"<section class="prose account">{}<h1>Create a pin</h1>{}</section>"#,
+        r#"<section class="publisher-page create-page"><header><h1>Create Pin</h1>{}</header>
+        <div data-quick-start>
+        <p>Paste a link and say what it is about. Add supporting links in your note, then review the pin before publishing.</p>
+        <form data-quick-pin>
+        <fieldset><label for="quick-url">Link</label>
+        <input type="url" id="quick-url" required placeholder="https://www.example.com/news/…">
+        <label for="quick-note">What is this pin about? <span>(optional)</span></label>
+        <textarea id="quick-note" rows="4" maxlength="2000" aria-describedby="quick-note-hint" placeholder="The Tokyo opening, not the US one.&#10;More sources: https://news.example.com/…&#10;Video: https://youtube.com/watch?v=…"></textarea>
+        <p id="quick-note-hint">We’ll look for a title, description and date on the linked page. You can edit the draft, add references and choose media before publishing.</p>
+        <p role="status"></p>
+        <div class="quick-actions"><button type="button" data-manual>Enter manually</button><a href="/">Cancel</a><button type="submit" disabled>Create pin</button></div>
+        </fieldset></form></div>
+        <div class="account pin-review" hidden><p data-review-message></p>{}</div></section>"#,
         market::tabs(false),
         pin_form(&Value::Null, zone(&headers), None)
     );
-    Ok(doc("Create a pin", "", &html).into_response())
+    Ok(doc("Create Pin", "", &html).into_response())
 }
 
 async fn change(
@@ -156,14 +168,49 @@ async fn listings(
     let ratings=db.query(r#"SELECT row_to_json(r) FROM (SELECT role,stars,body,"utcCreatedDateTime"::date AS day FROM "ListingRating"
        WHERE "rateeId"=$1 ORDER BY "utcCreatedDateTime" DESC LIMIT 100) r"#,&[&user]).await.map_err(db_error)?;
     let mut out = format!(
-        r#"<section class="prose account"><nav><a href="/profile">My profile</a><a href="/map?show=market">Marketplace</a></nav><h1>My listings</h1>{FORMS}{}"#,
-        market::picker(false)
+        r#"<section class="publisher-page my-listings"><header>{}<h1>Your listings</h1></header>{FORMS}"#,
+        account::BACK_TO_MENU
     );
-    if records.is_empty() {
-        out.push_str("<p>You have no listings.</p>");
+    let selected = match p.get("status").map(String::as_str) {
+        Some(value @ ("available" | "pending" | "sold")) => value,
+        _ => "all",
+    };
+    let records = records
+        .into_iter()
+        .map(|row| row.get::<_, Value>(0))
+        .collect::<Vec<_>>();
+    out.push_str(r#"<nav aria-label="Listing status">"#);
+    for (value, label) in [
+        ("all", "All"),
+        ("available", "Available"),
+        ("pending", "Pending"),
+        ("sold", "Sold"),
+    ] {
+        let count = records
+            .iter()
+            .filter(|r| value == "all" || r["status"] == value)
+            .count();
+        let current = if value == selected {
+            r#" aria-current="page""#
+        } else {
+            ""
+        };
+        let _ = write!(
+            out,
+            r#"<a href="?status={value}"{current}>{label} <span>{count}</span></a>"#
+        );
     }
-    for row in records {
-        let v: Value = row.get(0);
+    out.push_str("</nav>");
+    if records.is_empty() {
+        out.push_str(r#"<div class="seller-empty">You have no listings yet. Open a product’s pin and choose “Sell this item here” or <a href="/create?type=listing">create a listing</a>.</div>"#);
+    } else if selected != "all" && !records.iter().any(|r| r["status"] == selected) {
+        out.push_str(r#"<div class="seller-empty">No listings with this status.</div>"#);
+    }
+    for v in records
+        .into_iter()
+        .filter(|r| selected == "all" || r["status"] == selected)
+    {
+        out.push_str(r#"<article class="account seller-record">"#);
         let n = id(&v);
         let _ = write!(
             out,
@@ -195,16 +242,45 @@ async fn listings(
                 field(&v, "status")
             )
         );
+        out.push_str("</article>");
     }
     out.push_str("<h2>Ratings received</h2>");
-    out.push_str(&dashboard::table(
-        &ratings
-            .into_iter()
-            .map(|r| r.get::<_, Value>(0))
-            .collect::<Vec<_>>(),
-    ));
+    if ratings.len() == 100 {
+        out.push_str("<p>Showing your 100 most recent ratings.</p>");
+    }
+    out.push_str(r#"<div class="seller-ratings">"#);
+    let ratings = ratings
+        .into_iter()
+        .map(|row| row.get::<_, Value>(0))
+        .collect::<Vec<_>>();
+    for (role, label) in [("seller", "As seller"), ("buyer", "As buyer")] {
+        let scores = ratings
+            .iter()
+            .filter(|r| r["role"] == role)
+            .filter_map(|r| r["stars"].as_f64())
+            .collect::<Vec<_>>();
+        let average = if scores.is_empty() {
+            "No ratings yet".into()
+        } else {
+            format!(
+                "★ {:.1} ({})",
+                scores.iter().sum::<f64>() / scores.len() as f64,
+                scores.len()
+            )
+        };
+        let _ = write!(out, "<span>{label} <strong>{average}</strong></span>");
+    }
+    out.push_str("</div>");
+    if !ratings.is_empty() {
+        out.push_str(&dashboard::table(&ratings));
+    }
+    let _ = write!(
+        out,
+        r#"<details><summary>Create listing</summary>{}</details><a href="/profile">My profile</a> · <a href="/map?show=market">Marketplace</a>"#,
+        market::picker(false)
+    );
     out.push_str("</section>");
-    Ok(doc("My listings", "", &out).into_response())
+    Ok(doc("Your listings", "", &out).into_response())
 }
 
 async fn ads(
@@ -257,8 +333,9 @@ async fn horoscope(State(app): State<App>, headers: HeaderMap) -> Result<Respons
         return Ok(Redirect::temporary("/login").into_response());
     }
     let (birth, sky) = reading(&app, user, true).await?;
-    let mut out = String::from(
-        r#"<section class="prose account"><a href="/profile">My profile</a><h1>Daily horoscope</h1>"#,
+    let mut out = format!(
+        r#"<section class="publisher-page my-horoscope"><header>{}<h1>Your horoscope</h1></header>"#,
+        account::BACK_TO_MENU
     );
     if let Ok(date) = field(&birth, "birthday").parse::<NaiveDate>() {
         let name = sign(date);
@@ -268,7 +345,7 @@ async fn horoscope(State(app): State<App>, headers: HeaderMap) -> Result<Respons
             .unwrap_or("No reading has been published for today.");
         let _ = write!(
             out,
-            "<h2>{name}</h2><time>{today}</time><p>{}</p>",
+            r#"<article><h2>{name}</h2><time>{today}</time><p>{}</p><a href="/profile">My profile</a></article>"#,
             esc(reading)
         );
         if !items(&sky, "transits").is_empty() {
@@ -286,12 +363,14 @@ async fn horoscope(State(app): State<App>, headers: HeaderMap) -> Result<Respons
             out.push_str("</ul>");
         }
     } else {
-        out.push_str(r#"<p>Add your birthday to <a href="/profile">your profile</a> to see your sun sign.</p>"#);
+        out.push_str(
+            r#"<p><a href="/profile">Add your birthday to get your daily horoscope.</a></p>"#,
+        );
     }
     let coord = |k: &str| birth[k].as_f64().map(|v| v.to_string()).unwrap_or_default();
     let _ = write!(
         out,
-        r#"<details><summary>Birth time and place</summary><form method="post" action="/api/users/me/birth" data-request="birth" data-method="PUT">
+        r#"<details class="account birth-details"><summary>Birth time and place</summary><form method="post" action="/api/users/me/birth" data-request="birth" data-method="PUT">
         <label>Local time of birth<input name="time" type="time" value="{}"></label>
         <label>Place name<input name="name" value="{}"></label>
         <label>Latitude<input type="number" step="any" min="-90" max="90" name="latitude" value="{}"></label>
@@ -302,7 +381,7 @@ async fn horoscope(State(app): State<App>, headers: HeaderMap) -> Result<Respons
         coord("latitude"),
         coord("longitude")
     );
-    Ok(doc("Daily horoscope", "", &out).into_response())
+    Ok(doc("Your horoscope", "", &out).into_response())
 }
 
 #[cfg(test)]
