@@ -1,0 +1,303 @@
+use super::*;
+mod executives;
+mod sentiment;
+
+// One account and one company can each have a profile beside the search.
+// Ambiguous searches still return all matches without choosing a profile.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) enum Subject {
+    User,
+    Company,
+    Ticker,
+}
+
+pub(super) fn subjects(query: &str) -> Vec<(Subject, String)> {
+    if query.len() > 2048 {
+        return vec![];
+    }
+    let (mut users, mut companies) = (vec![], vec![]);
+    for part in terms(query) {
+        let (key, value) = if let Some(user) = part.strip_prefix('@') {
+            ("user", user)
+        } else if let Some(symbol) = part
+            .strip_prefix('$')
+            .filter(|s| s.starts_with(|c: char| c.is_ascii_alphabetic()))
+        {
+            ("ticker", symbol)
+        } else if let Some(pair) = part.split_once(':') {
+            pair
+        } else {
+            continue;
+        };
+        let (bucket, kind, name) = match key.to_ascii_lowercase().as_str() {
+            "user" => (
+                &mut users,
+                Subject::User,
+                value.trim().trim_start_matches('@'),
+            ),
+            "company" => (&mut companies, Subject::Company, value.trim()),
+            "ticker" => (&mut companies, Subject::Ticker, value.trim()),
+            _ => continue,
+        };
+        if !name.is_empty() {
+            bucket.push((kind, name.to_owned()));
+        }
+    }
+    [users, companies]
+        .into_iter()
+        .filter(|v| v.len() == 1)
+        .flatten()
+        .collect()
+}
+
+// Project only fields visible on public search cards. Block checks apply in
+// both directions, even when none of the account's pins matched the filters.
+const SEARCH_USER: &str = r#"
+SELECT jsonb_build_object(
+    'id',u.id,'name',u."userName",'description',left(u.about,1000),
+    'followers',(SELECT count(*) FROM "Follow" f JOIN "User" a ON a.id=f."followerId"
+        WHERE f."followeeId"=u.id AND f."utcDeletedDateTime" IS NULL AND a."utcDeletedDateTime" IS NULL),
+    'following',(SELECT count(*) FROM "Follow" f JOIN "User" a ON a.id=f."followeeId"
+        WHERE f."followerId"=u.id AND f."utcDeletedDateTime" IS NULL AND a."utcDeletedDateTime" IS NULL),
+    'followed',EXISTS(SELECT FROM "Follow" WHERE "followerId"=$1 AND "followeeId"=u.id AND "utcDeletedDateTime" IS NULL)
+) FROM "User" u
+WHERE u."userName" IN ($2::text::citext, ('@'||$2)::citext) AND u."utcDeletedDateTime" IS NULL
+AND NOT EXISTS(SELECT FROM "UserBlock" WHERE ("blockerId","blockedId") IN (($1,u.id),(u.id,$1)))"#;
+
+const SEARCH_COMPANY: &str = r#"
+WITH matches AS MATERIALIZED (
+    SELECT id,name,description,"logoUrl","wikiUrl","tickerSymbol","parentCompanyId" FROM "Company"
+    WHERE CASE WHEN $3::bool THEN upper("tickerSymbol")=upper($2::text) ELSE name=$2::text::citext END
+    LIMIT 2
+)
+SELECT jsonb_build_object(
+    'id',c.id,'name',c.name,'description',left(c.description,1000),'logo',c."logoUrl",
+    'wiki',c."wikiUrl",'ticker',c."tickerSymbol",'parent',parent.name,
+    'followers',(SELECT count(*) FROM "CompanyFollow" WHERE "companyId"=c.id AND "utcDeletedDateTime" IS NULL),
+    'followed',EXISTS(SELECT FROM "CompanyFollow" WHERE "companyId"=c.id AND "userId"=$1 AND "utcDeletedDateTime" IS NULL)
+) FROM matches c LEFT JOIN "Company" parent ON parent.id=c."parentCompanyId"
+    AND NOT EXISTS(SELECT FROM "CompanyBlock" WHERE "userId"=$1 AND "companyId"=parent.id)
+WHERE (SELECT count(*) FROM matches)=1
+AND NOT EXISTS(SELECT FROM "CompanyBlock" WHERE "userId"=$1 AND "companyId"=c.id)"#;
+
+pub(super) async fn search_context(app: &App, query: &str, viewer: i32) -> String {
+    let people = subjects(query);
+    if people.is_empty() {
+        return String::new();
+    }
+    let mut profiles = Vec::new();
+    // Start this alongside the normal page query. A slow optional lookup
+    // should never turn a working results page into a timeout or error.
+    let lookup = async {
+        let Ok(db) = app.db().await else { return };
+        for (kind, name) in people {
+            let row = match kind {
+                Subject::User => db.query_opt(SEARCH_USER, &[&viewer, &name]).await,
+                _ => {
+                    db.query_opt(
+                        SEARCH_COMPANY,
+                        &[&viewer, &name, &(kind == Subject::Ticker)],
+                    )
+                    .await
+                }
+            };
+            if let Ok(Some(row)) = row
+                && let Ok(data) = row.try_get::<_, Value>(0)
+            {
+                profiles.push((kind, data));
+            }
+        }
+        // The company always follows the user. Keep the primary profile
+        // even if this optional query fails or exhausts the time budget.
+        if let Some((kind, data)) = profiles.last_mut()
+            && *kind != Subject::User
+            && let Ok(company) = i32::try_from(id(data))
+            && let Ok(row) = db
+                .query_one(include_str!("context/insights.sql"), &[&company, &viewer])
+                .await
+            && let Ok(value) = row.try_get::<_, Value>(0)
+        {
+            data["insights"] = value;
+        }
+    };
+    let _ = tokio::time::timeout(std::time::Duration::from_millis(200), lookup).await;
+    let html: String = profiles
+        .iter()
+        .map(|(kind, data)| subject_card(data, *kind, viewer))
+        .collect();
+    if html.is_empty() {
+        html
+    } else {
+        format!(r#"<div class="search-context">{html}</div>"#)
+    }
+}
+
+pub(super) fn subject_card(data: &Value, kind: Subject, viewer: i32) -> String {
+    let name = field(data, "name");
+    let label = esc(name);
+    let n = id(data);
+    if n <= 0 || name.is_empty() {
+        return String::new();
+    }
+    let user = kind == Subject::User;
+    let own = user && n == i64::from(viewer);
+    let group = if user { "users" } else { "companies" };
+    let info = &data["insights"];
+    let mut html = parents(data);
+    let _ = write!(
+        html,
+        r#"<section class="relation search-profile" data-subject="{group}"><h2>"#
+    );
+    if user {
+        let initial = name
+            .trim_start_matches('@')
+            .chars()
+            .next()
+            .unwrap_or('@')
+            .to_uppercase()
+            .to_string();
+        let _ = write!(
+            html,
+            r#"<span class="search-initial" aria-hidden="true">{}</span><a href="/search?q={}">{label}</a>"#,
+            esc(&initial),
+            component(&format!("user:{name}"))
+        );
+        if viewer > 0 && !own {
+            let _ = write!(
+                html,
+                r#"<details><summary aria-label="Menu">•••</summary><button type="button" data-relation="/api/users/{n}/block" data-method="PUT">Block</button></details>"#
+            );
+        }
+    } else {
+        let logo = field(data, "logo");
+        if logo.starts_with("https://") && safe_url(logo) {
+            let _ = write!(
+                html,
+                r#"<img width="24" height="24" alt="" referrerpolicy="no-referrer" loading="lazy" src="{}">"#,
+                esc(logo)
+            );
+        }
+        let _ = write!(
+            html,
+            r#"<a href="/company/{}">{label}</a>"#,
+            component(&topic_slug(name))
+        );
+        let wiki = field(data, "wiki");
+        if Url::parse(wiki).is_ok_and(|url| {
+            url.scheme() == "https"
+                && url
+                    .host_str()
+                    .is_some_and(|host| host == "wikipedia.org" || host.ends_with(".wikipedia.org"))
+        }) {
+            let _ = write!(
+                html,
+                r#"<a class="search-wiki" href="{}" aria-label="Wikipedia" target="_blank" rel="noreferrer">W</a>"#,
+                esc(wiki)
+            );
+        }
+    }
+    html.push_str("</h2>");
+    let description = field(data, "description").trim();
+    if !description.is_empty() {
+        let tag = if user { "blockquote" } else { "p" };
+        let _ = write!(html, "<{tag}>{}</{tag}>", esc(description));
+    }
+    let ticker = crate::extra::stocks::normalize(field(data, "ticker"));
+    let scores = sentiment::Scores::new(info);
+    if !user {
+        if let Some(symbol) = &ticker {
+            let _ = write!(
+                html,
+                r#"<a class="search-symbol" href="/search?q=ticker%3A{symbol}">${symbol}</a>"#
+            );
+        }
+        scores.chart(&mut html);
+    }
+    let count = data["followers"].as_u64().unwrap_or_default();
+    let unit = if count == 1 { "follower" } else { "followers" };
+    let _ = write!(html, r#"<div class="search-social"><span>{count} {unit}"#);
+    if let Some(following) = data["following"].as_u64() {
+        let _ = write!(html, " · {following} following");
+    }
+    html.push_str("</span>");
+    if !own {
+        if user {
+            let _ = write!(html, r#"<a href="/messages?with={n}">Message</a>"#);
+        }
+        if viewer > 0 {
+            let (verb, caption) = if data["followed"] == true {
+                ("DELETE", "Unfollow")
+            } else {
+                ("POST", "Follow")
+            };
+            let _ = write!(
+                html,
+                r#"<button type="button" data-relation="/api/{group}/{n}/follow" data-method="{verb}">{caption}</button>"#
+            );
+        } else {
+            html.push_str(r#"<a class="nav-action" href="/login" data-login>Follow</a>"#);
+        }
+    }
+    html.push_str(r#"</div><span role="status"></span></section>"#);
+    if !user {
+        if let Some(symbol) = ticker {
+            stock(&mut html, &symbol);
+        }
+        scores.products(&mut html);
+        executives::panel(&mut html, items(info, "executives"));
+    }
+    html
+}
+
+fn parents(data: &Value) -> String {
+    let ancestors = items(&data["insights"], "parents");
+    let immediate = [json!({"name":field(data,"parent")})];
+    let ancestors = if ancestors.is_empty() {
+        &immediate[..]
+    } else {
+        ancestors
+    };
+    let mut html = String::new();
+    for company in ancestors {
+        let name = field(company, "name").trim();
+        if name.is_empty() {
+            continue;
+        }
+        let term = format!("company:\"{}\"", name.replace(['"', '“', '”'], ""));
+        let _ = write!(html, r#"<a href="/search?q={}"><span>"#, component(&term));
+        let logo = field(company, "logo");
+        if logo.starts_with("https://") && safe_url(logo) {
+            let _ = write!(
+                html,
+                r#"<img loading="lazy" referrerpolicy="no-referrer" width="32" height="32" alt="" src="{}">"#,
+                esc(logo)
+            );
+        }
+        let _ = write!(html, "</span>{}</a>", esc(name));
+    }
+    if html.is_empty() {
+        return html;
+    }
+    let heading = if ancestors.len() == 1 {
+        "Parent company"
+    } else {
+        "Parent companies"
+    };
+    format!(r#"<section class="company-panel company-parents"><h2>{heading}</h2>{html}</section>"#)
+}
+
+fn stock(html: &mut String, symbol: &str) {
+    let _ = write!(
+        html,
+        r#"<figure class="company-stock" data-company-stock="{symbol}" hidden>
+    <figcaption><strong>${symbol}</strong><span><b></b><small></small></span></figcaption>
+    <svg viewBox="0 0 640 160" tabindex="0" role="img" aria-label="{symbol} closing prices">
+      <path class="stock-area"/><path class="stock-line"/>
+      <g visibility="hidden"><line y1="10" y2="140"/><circle r="5"/></g>
+      <text x="38" y="14" text-anchor="end"></text><text x="38" y="140" text-anchor="end"></text>
+      <text x="46" y="155"></text><text x="632" y="155" text-anchor="end"></text>
+    </svg>
+    <div><button type="button" data-days="31">1M</button><button type="button" data-days="183">6M</button><button type="button" data-days="366">1Y</button></div>
+    </figure>"#
+    );
+}

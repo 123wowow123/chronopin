@@ -27,12 +27,16 @@ mod metrics;
 mod operations;
 mod threads;
 pub(crate) use browse::topic_name;
+mod catalog;
 mod chat;
 mod conflicts;
 mod connections;
 mod dashboard;
 mod digest;
 mod discussion;
+mod explore;
+mod predictions;
+mod projects;
 pub(crate) use digest::start_digest;
 mod editor;
 mod embed;
@@ -171,6 +175,12 @@ pub fn routes() -> Router<App> {
                         include_str!("../static/cards.css"),
                         include_str!("../static/panels.css"),
                         include_str!("../static/signin.css"),
+                        include_str!("../static/profile.css"),
+                        include_str!("../static/sections.css"),
+                        include_str!("../static/projects.css"),
+                        include_str!("../static/catalog.css"),
+                        include_str!("../static/explore.css"),
+                        include_str!("../static/predictions.css"),
                         include_str!("../static/map.css")
                     ),
                 )
@@ -188,7 +198,11 @@ pub fn routes() -> Router<App> {
                         "\n;",
                         include_str!("../static/cards.js"),
                         "\n;",
-                        include_str!("../static/panels.js")
+                        include_str!("../static/panels.js"),
+                        "\n;",
+                        include_str!("../static/projects.js"),
+                        "\n;",
+                        include_str!("../static/directory.js")
                     ),
                 )
             }),

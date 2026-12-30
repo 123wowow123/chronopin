@@ -13,23 +13,23 @@
   color:var(--color-ink);
 }
 .timeline-side svg, [data-drawer-panels] svg { flex:none }
-.timeline-controls summary, .panel-body > a {
+.timeline-controls > summary, .panel-body > a {
   display:flex; align-items:center; gap:8px; padding:10px 14px;
   color:inherit; list-style:none; border-radius:inherit;
 }
-.timeline-controls summary::-webkit-details-marker { display:none }
-.timeline-controls summary:hover, .panel-body > a:hover, [data-today-bar] > *:hover,
+.timeline-controls > summary::-webkit-details-marker { display:none }
+.timeline-controls > summary:hover, .panel-body > a:hover, [data-today-bar] > *:hover,
 .panel-highlights li a:hover { background:var(--color-raised); text-decoration:none }
-.timeline-controls summary b, .panel-body > a b { font-weight:600 }
-.timeline-controls summary span, [data-today-bar] > * span {
+.timeline-controls > summary b, .panel-body > a b { font-weight:600 }
+.timeline-controls > summary span, [data-today-bar] > * span {
   min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; font-weight:500;
 }
-.timeline-controls summary [data-active="true"] { color:var(--color-link) }
-.timeline-controls summary svg { color:var(--color-subtle) }
-.timeline-controls summary svg:last-child, .panel-body > a svg {
+.timeline-controls > summary [data-active="true"] { color:var(--color-link) }
+.timeline-controls > summary svg { color:var(--color-subtle) }
+.timeline-controls > summary svg:last-child, .panel-body > a svg {
   margin-inline:auto 4px; color:var(--color-subtle); transition:transform .16s;
 }
-.timeline-controls[open] summary svg:last-child { transform:rotate(180deg) }
+.timeline-controls[open] > summary svg:last-child { transform:rotate(180deg) }
 .panel-body > a svg { transform:rotate(-90deg) }
 [dir=rtl] .panel-body > a svg { transform:rotate(90deg) }
 .panel-body { overflow:auto; overscroll-behavior:contain; scrollbar-width:thin }
@@ -131,7 +131,7 @@
     display:flex; flex:none; overflow:visible; margin-top:8px;
   }
   [data-drawer-panels] .panel-highlights ol { max-height:21rem; overflow-y:auto }
-  [data-drawer-panels] .timeline-controls summary { padding-block:15px }
+  [data-drawer-panels] .timeline-controls > summary { padding-block:15px }
   .panel-range input[type=range] { height:44px }
   .panel-ticks button { padding:6px; font-size:14px }
 }
@@ -150,7 +150,7 @@
     content:""; position:fixed; inset:0; z-index:29; background:#0008;
   }
   .timeline-side[data-ready] .panel-body { max-height:calc(100dvh - 128px) }
-  .timeline-side[data-ready] .timeline-controls summary { display:none }
+  .timeline-side[data-ready] .timeline-controls > summary { display:none }
 }
 @media (width >= 80rem) {
   .timeline-side {

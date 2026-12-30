@@ -75,6 +75,30 @@
 .card-photo:is(:hover,:focus-visible) .card-play { background:#000b }
 .card-photo:focus-visible { outline-offset:-3px }
 .card-photo[data-video]:not(:has(img)) { background:linear-gradient(145deg,#303c53,#151a24) }
+/* Player controls stay outside the provider's frame, even if it is blocked. */
+.card-media::part(video-tools) {
+  display:flex; gap:2px; align-items:center; padding:0 4px; background:#11151c;
+  color:#fff; font:500 13px/1.4 var(--font-sans,system-ui); touch-action:pan-y pinch-zoom; user-select:none;
+}
+.card-media::part(video-link),.card-media::part(video-button) {
+  display:grid; place-items:center; height:36px; padding:0 8px; border:none; border-radius:6px;
+  background:transparent; color:inherit; font:inherit; text-decoration:none; cursor:pointer;
+}
+.card-media::part(video-button) { min-width:36px; font-size:24px; line-height:1 }
+.card-media::part(video-link) { margin-right:auto }
+.card-media::part(video-link):hover,.card-media::part(video-button):hover { background:#ffffff26 }
+.card-media::part(video-link):focus-visible,.card-media::part(video-button):focus-visible {
+  outline:2px solid #fff; outline-offset:-3px;
+}
+.card-media::part(video-frame),.card-media::part(video-failed) {
+  display:block; border:0; width:100%; height:auto; aspect-ratio:16 / 9; min-height:180px; max-height:260px;
+}
+.card-media::part(video-failed) {
+  display:grid; place-items:center; color:white; background:#0a0c10; font-size:14px; cursor:pointer; text-decoration:underline;
+}
+.pin-story .card-media::part(video-frame),.pin-story .card-media::part(video-failed) { max-height:416px }
+.pin-story .card-media:has(.card-dots)::part(video-frame),
+.pin-story .card-media:has(.card-dots)::part(video-failed) { margin-bottom:-32px }
 .card-photo img:not([hidden]) { display:block; width:100%; height:auto; max-height:260px; object-fit:cover; transition:transform .4s ease-out }
 .card-photo:hover img { transform:scale(1.025) }
 .card-media[data-media-carousel] .card-photo { touch-action:pan-y pinch-zoom; user-select:none; -webkit-user-select:none }

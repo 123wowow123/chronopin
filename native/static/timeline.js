@@ -55,7 +55,8 @@ if(location.pathname===pagePath('/search')){
   if(q && q.length<=300 && /\s/.test(q)) metrics('popular-queries',{q});
 }
 const marketPin=document.querySelector('.insight[data-market-pin]');
-const hasMarketCards=timeline||document.querySelector('.card-markets');
+const rankedResults=document.querySelector('[data-search-results="relevance"]');
+const hasMarketCards=timeline||rankedResults||document.querySelector('.card-markets');
 const stockPin=document.querySelector('[data-stock-alerts]');
 if((detailViews||hasMarketCards||marketPin||stockPin)&&window.EventSource){
   let live,channel,timer,lastStocks='',lastOdds='';
@@ -127,8 +128,9 @@ if((detailViews||hasMarketCards||marketPin||stockPin)&&window.EventSource){
     if(!channel||document.hidden)return;
     const ids=new Set();
     if(stockPin)ids.add(Number(stockPin.dataset.stockAlerts));
-    if(timeline&&!timeline.hasAttribute('data-hide-quotes')){
-      for(const slot of timeline.querySelectorAll('[data-quote-pin]')){
+    const results = timeline || rankedResults;
+    if(results&&!results.hasAttribute('data-hide-quotes')){
+      for(const slot of results.querySelectorAll('[data-quote-pin]')){
         const rect=slot.getBoundingClientRect();
         if(rect.bottom>=0&&rect.top<=innerHeight&&rect.height)ids.add(Number(slot.dataset.quotePin));
         if(ids.size>=40)break;
@@ -150,7 +152,7 @@ if((detailViews||hasMarketCards||marketPin||stockPin)&&window.EventSource){
     if(lastOdds!==nextOdds){lastOdds=nextOdds;subscribe('odds',Array.from(markets));}
   }
   function schedule(){clearTimeout(timer);timer=setTimeout(sync,400);}
-  if(hasMarketCards){window.addEventListener('scroll',schedule,{passive:true});window.addEventListener('resize',schedule);}
+  if(hasMarketCards){window.addEventListener('scroll',schedule,{passive:true});window.addEventListener('resize',schedule);document.addEventListener('cp-results',schedule);}
   function disconnect(){
     live?.close();live=null;channel=null;lastStocks='';clearTimeout(timer);
   }
@@ -173,6 +175,86 @@ if((detailViews||hasMarketCards||marketPin||stockPin)&&window.EventSource){
   window.addEventListener('pagehide',disconnect);
   window.addEventListener('pageshow',connect);
   connect();
+}
+// The navigation links are the source of truth, including the locale,
+// filters, cutoff and cursor. Keep them usable on failure or keyboard focus.
+function observePages(host, insert) {
+  const search = host.dataset.searchResults;
+  const scope = search ? host.parentElement : host;
+  const selector = search ? '.search-paging > a.pager' : 'a.pager';
+  const busy = new Set();
+  const observer = new IntersectionObserver(entries => {
+    for (const entry of entries) if (entry.isIntersecting) load(entry.target);
+  }, {rootMargin:search?'2500px 0px':'1250px 0px'});
+  async function load(link) {
+    if (!link.isConnected || busy.has(link) || link.matches(':focus,.retry')) return;
+    const before = link.rel !== 'next';
+    const oldHref = link.href;
+    busy.add(link);
+    host.setAttribute('aria-busy','true');
+    try {
+      const url = new URL(oldHref);
+      if (search) url.searchParams.set('fragment','results');
+      else url.pathname = pagePath('/timeline-fragment');
+      const response = await fetch(url,{mode:'same-origin',redirect:'error'});
+      if (!response.ok) throw Error(response.status);
+      const template = document.createElement('template');
+      template.innerHTML = await response.text();
+      if (!link.isConnected || link.matches(':focus') || oldHref !== link.href) return;
+      const fragment = template.content;
+      const items = search ? fragment.querySelector('[data-search-results]') : fragment;
+      const next = fragment.querySelector(selector+'[rel="'+link.rel+'"]');
+      const nextUrl = next && new URL(next.getAttribute('href'),location.href);
+      if (nextUrl && (nextUrl.origin !== location.origin || nextUrl.pathname !== link.pathname)) throw Error();
+      if (search && items?.dataset.searchResults !== search) {
+        if (!fragment.querySelector('.search-empty')) throw Error();
+      }
+      const count = items ? insert(items, before, link) : 0;
+      observer.unobserve(link);
+      if (nextUrl && nextUrl.href !== oldHref && count) {
+        link.href = nextUrl.href;
+        observer.observe(link);
+      } else if (search) link.parentElement.remove();
+      else link.remove();
+      if (count) document.dispatchEvent(new Event('cp-results'));
+    } catch {
+      link.classList.add('retry');
+      observer.unobserve(link);
+    } finally {
+      busy.delete(link);
+      if (!busy.size) host.removeAttribute('aria-busy');
+    }
+  }
+  for (const link of scope.querySelectorAll(selector)) {
+    // Ranking grows down only. An explicitly bookmarked offset keeps its
+    // normal link to earlier results above the grid.
+    if (search === 'relevance' && link.rel !== 'next') continue;
+    if (search) link.parentElement.classList.add('enhanced');
+    observer.observe(link);
+  }
+  if (search) {
+    // A long footer can place the sentinel above the observer margin when
+    // the reader jumps directly to the bottom of the document.
+    const end = scope.querySelector(selector+'[rel="next"]');
+    if (end) window.addEventListener('scroll', () => {
+      if (end.isConnected && scrollY+innerHeight >= document.documentElement.scrollHeight-100) load(end);
+    }, {passive:true});
+  }
+}
+if (rankedResults && 'IntersectionObserver' in window) {
+  const seen = new Set(Array.from(rankedResults.children,card=>card.dataset.pinId));
+  observePages(rankedResults, items => {
+    const cards = document.createDocumentFragment();
+    for (const card of items.querySelectorAll(':scope > .pin-card[data-pin-id]')) {
+      const id = card.dataset.pinId;
+      if (seen.has(id)) continue;
+      seen.add(id);
+      cards.append(card);
+    }
+    const count = cards.childElementCount;
+    rankedResults.append(cards);
+    return count;
+  });
 }
 if (timeline && 'IntersectionObserver' in window) {
   const dwell=new Map(), visible=new Set(), seen=new Set(), batch=[];
@@ -407,7 +489,8 @@ if (timeline && 'IntersectionObserver' in window) {
   const date=initial.get('around')?.slice(0,10);
   const nearest=date&&(days.find(day=>day.dataset.day>=date)||days.at(-1));
   const target = (initial.get('pin')&&document.getElementById('pin-'+initial.get('pin'))) || nearest || timeline.querySelector('.today');
-  if (!location.hash && !whole && !scrollY && target){
+  const startSearch = timeline.dataset.searchResults && !initial.has('from_date_time') && !initial.has('offset');
+  if (!location.hash && (!whole || startSearch) && !scrollY && target){
     target.closest('.day').classList.add('requested-day');
     followAnchor(()=>target.scrollIntoView());
   }
@@ -423,10 +506,6 @@ if (timeline && 'IntersectionObserver' in window) {
   }, {rootMargin:'1600px 0px'});
   window.addEventListener('beforeprint',()=>timeline.querySelectorAll('[data-start]').forEach(mount));
   timeline.querySelectorAll('[data-start]').forEach(slot => windowing.observe(slot));
-  const busy = new Set();
-  const observer = new IntersectionObserver(entries => {
-    for (const entry of entries) if (entry.isIntersecting) load(entry.target);
-  }, {rootMargin:'1250px 0px'});
   // Earlier pins can be inserted *inside* the first day, leaving its header
   // stationary. Measure a visible card after the fetch in case the reader
   // moved while waiting. Slots keep their IDs even while unmounted.
@@ -453,68 +532,52 @@ if (timeline && 'IntersectionObserver' in window) {
     }
     return day;
   }
-  async function load(link) {
-    if (!link.isConnected || busy.has(link)) return;
-    busy.add(link);
-    const before = link.rel === 'prev';
-    const oldHref = link.href;
-    try {
-      const url = new URL(oldHref);
-      url.pathname = pagePath('/timeline-fragment');
-      const response = await fetch(url);
-      if (!response.ok) throw Error(response.status);
-      const fragment = document.createElement('template');
-      fragment.innerHTML = await response.text();
-      const next = fragment.content.querySelector('a[rel="'+link.rel+'"]');
-      const nextUrl=next && new URL(next.getAttribute('href'),location.href).href;
-      const anchor = before && visibleAnchor();
-      const top = anchor && anchor.getBoundingClientRect().top;
-      const anchorDay = anchor && anchor.closest('[data-day]');
-      const dayTop = anchorDay && anchorDay.getBoundingClientRect().top;
-      const insertion = document.createDocumentFragment();
-      let count = 0;
-      const changed=[];
-      for(const day of fragment.content.querySelectorAll('[data-day]')) {
-        const prior = document.getElementById(day.id);
-        const cards = document.createDocumentFragment();
-        for (const slot of day.querySelectorAll('[data-start]')) {
-          if (document.getElementById(slot.id)) {slot.remove(); continue;}
-          count++;
-          windowing.observe(slot);
-          impressions.observe(slot);
-          if (prior) cards.append(slot);
-        }
-        if(prior) {
-          const grid = prior.querySelector('.cards');
-          if(before) grid.prepend(cards); else grid.append(cards);
-          for(const marker of day.querySelectorAll('[data-marker]')) {
-            if(!prior.querySelector('[data-marker="'+marker.dataset.marker+'"]')) prior.querySelector('.day-tags').append(marker);
-          }
-          arrange(prior);
-          changed.push(prior);
-        } else {
-          prepareDay(day);
-          insertion.append(day);
-          changed.push(day);
-        }
+  observePages(timeline, (items,before,link) => {
+    const anchor = before && visibleAnchor();
+    const top = anchor && anchor.getBoundingClientRect().top;
+    const anchorDay = anchor && anchor.closest('[data-day]');
+    const dayTop = anchorDay && anchorDay.getBoundingClientRect().top;
+    const insertion = document.createDocumentFragment();
+    let count = 0;
+    const changed=[];
+    for(const day of items.querySelectorAll('[data-day]')) {
+      const prior = document.getElementById(day.id);
+      const cards = document.createDocumentFragment();
+      for (const slot of day.querySelectorAll('[data-start]')) {
+        if (document.getElementById(slot.id)) {slot.remove(); continue;}
+        count++;
+        windowing.observe(slot);
+        impressions.observe(slot);
+        if (prior) cards.append(slot);
       }
-      observer.unobserve(link);
-      if (before) link.after(insertion); else link.before(insertion);
-      measureDays(changed);
-      if (nextUrl && nextUrl !== oldHref && count) {
-        link.href = nextUrl;
-        observer.observe(link);
-      } else link.remove();
-      if(alignStart)alignStart();
-      else if(anchor?.hidden)scrollBy(0,anchorDay.getBoundingClientRect().top-dayTop);
-      else if(anchor)scrollBy(0,anchor.getBoundingClientRect().top-top);
-    } catch {
-      // The ordinary link remains usable after a transient failure.
-      link.classList.add('retry');
-      observer.unobserve(link);
-    } finally {busy.delete(link);}
-  }
-  timeline.querySelectorAll('a.pager').forEach(link=>observer.observe(link));
+      if(prior) {
+        const grid = prior.querySelector('.cards');
+        if(before) grid.prepend(cards); else grid.append(cards);
+        for(const marker of day.querySelectorAll('[data-marker]')) {
+          if(!prior.querySelector('[data-marker="'+marker.dataset.marker+'"]')) prior.querySelector('.day-tags').append(marker);
+        }
+        arrange(prior);
+        changed.push(prior);
+      } else {
+        prepareDay(day);
+        insertion.append(day);
+        changed.push(day);
+      }
+    }
+    if (timeline.dataset.searchResults) {
+      if (before) timeline.prepend(insertion); else timeline.append(insertion);
+    } else if (before) link.after(insertion);
+    else link.before(insertion);
+    measureDays(changed);
+    if(alignStart)alignStart();
+    else if(anchor?.hidden)scrollBy(0,anchorDay.getBoundingClientRect().top-dayTop);
+    else if(anchor) {
+      const restore = () => scrollBy(0,anchor.getBoundingClientRect().top-top);
+      if (timeline.dataset.searchResults) followAnchor(restore);
+      else restore();
+    }
+    return count;
+  });
 }
 function promptLogin(){
   const path=location.pathname.slice(pagePrefix.length)||'/';

@@ -43,14 +43,28 @@ fn profile_form(profile: &Value, mode: &str) -> String {
         ("birthday", "Birthday (optional)", "date", "bday"),
         ("phone", "Phone (optional)", "tel", "tel"),
     ];
-    if signup {
-        // On the original form, email immediately precedes the two passwords.
+    if !details {
+        // Keep birthday and phone together above the email field.
         fields[3..].rotate_left(1);
     }
     for (name, label, kind, complete) in fields {
         let optional = matches!(name, "birthday" | "phone");
         if !optional && details {
             continue;
+        }
+        if mode == "profile" {
+            match name {
+                "firstName" => out.push_str(r#"<div class="profile-pair">"#),
+                "birthday" => out.push_str("</div>"),
+                "email" => {
+                    let _ = write!(
+                        out,
+                        r#"<label>About me<textarea name="about" maxlength="500" rows="4">{}</textarea></label>"#,
+                        esc(field(profile, "about"))
+                    );
+                }
+                _ => {}
+            }
         }
         let raw = field(profile, name);
         let value = esc(if name == "userName" {
@@ -90,12 +104,6 @@ fn profile_form(profile: &Value, mode: &str) -> String {
         out.push_str(r#"<label>Password<input type="password" name="password" required minlength="3" maxlength="256" autocomplete="new-password"></label>
             <label>Confirm password<input type="password" name="confirm" required maxlength="256" autocomplete="new-password"></label>
             <p class="auth-terms">Review our <a href="/terms">terms</a> and <a href="/privacy">privacy policy</a>.</p>"#);
-    } else if !details {
-        let _ = write!(
-            out,
-            r#"<label>About me<textarea name="about" maxlength="500" rows="4">{}</textarea></label>"#,
-            esc(field(profile, "about"))
-        );
     }
     let label = if signup {
         "Create account"
@@ -116,10 +124,10 @@ async fn account(
 ) -> Result<Response> {
     let next = signin::destination(&params);
     let viewer = crate::auth::viewer(&app, &headers).await?;
-    let classes = if uri.path() == "/signup" {
-        "account auth-entry auth-signup"
-    } else {
-        "prose account"
+    let classes = match uri.path() {
+        "/signup" => "account auth-entry auth-signup",
+        "/profile" => "profile-page",
+        _ => "prose account",
     };
     let mut out = format!(
         r#"<section class="{classes}" data-landing="{}">"#,
@@ -130,7 +138,15 @@ async fn account(
         "/signup/details" => "Complete your profile",
         _ => "My profile",
     };
-    let _ = write!(out, "<h1>{title}</h1>");
+    if uri.path() == "/profile" {
+        out.push_str(&super::account::tabs("/profile"));
+        let _ = write!(
+            out,
+            r#"<h1 class="sr">{title}</h1><p class="profile-intro">How you appear on your pins and comments.</p>"#
+        );
+    } else {
+        let _ = write!(out, "<h1>{title}</h1>");
+    }
     if uri.path() == "/signup" {
         if viewer > 0 {
             return Ok(Redirect::temporary("/profile").into_response());
@@ -161,23 +177,41 @@ async fn account(
             out.push_str(r#"<p>You can add your birthday and phone number now or return to your profile later.</p><a href="/profile" data-skip-details>Skip for now</a>"#);
             out.push_str(&profile_form(&profile, "details"));
         } else {
-            out.push_str(r#"<nav><a href="/messages">Messages</a><a href="/notifications">Notifications</a><a href="/profile/preferences">Preferences</a><a href="/profile/following">Following</a><a href="/profile/blocked">Blocked</a><a href="/profile/password">Password</a><a href="/search?f=watch">Watched pins</a><a href="/profile/search-alerts">Search alerts</a><a href="/listings">Listings</a><a href="/profile/ads">My ads</a><a href="/horoscope">Horoscope</a><a href="/create">Create a pin</a>"#);
+            out.push_str(r#"<div class="profile-grid"><div class="profile-stack"><div class="profile-panel"><h2>Profile picture</h2><div class="profile-picture">"#);
+            let picture = image_url(&json!({"thumbName":profile["pictureUrl"]}));
+            if let Some(url) = &picture {
+                let _ = write!(
+                    out,
+                    r#"<img src="{}" alt="Profile picture" width="80" height="80" referrerpolicy="no-referrer">"#,
+                    esc(url)
+                );
+            } else {
+                let letter = field(&profile, "userName")
+                    .trim_start_matches('@')
+                    .chars()
+                    .next()
+                    .unwrap_or('@');
+                let _ = write!(
+                    out,
+                    r#"<span aria-hidden="true">{}</span>"#,
+                    esc(&letter.to_string())
+                );
+            }
+            out.push_str(r#"<div><form method="post" action="/api/users/me/picture" data-method="PUT" data-request="avatar"><label>Choose a picture (up to 5 MB)<input type="file" name="picture" required accept="image/*"></label><button disabled>Update picture</button><p role="status"></p></form>"#);
+            if picture.is_some() {
+                out.push_str(r#"<form method="post" action="/api/users/me/picture" data-method="DELETE" data-request="avatar-delete"><button disabled>Remove picture</button><p role="status"></p></form>"#);
+            }
+            out.push_str("</div></div></div>");
+            if profile["emailVerifiedDateTime"].is_null() && !field(&profile, "email").is_empty() {
+                out.push_str(r#"<form class="profile-panel" method="post" action="/api/users/me/verification" data-request="resend"><p>Your email is unverified.</p><button disabled>Resend verification email</button><p role="status"></p></form>"#);
+            }
+            out.push_str(r#"<nav class="profile-panel profile-shortcuts" aria-label="Account"><a href="/messages">Messages</a><a href="/notifications">Notifications</a><a href="/profile/following">Following</a><a href="/search?f=watch">Watched pins</a><a href="/profile/search-alerts">Search alerts</a><a href="/listings">Listings</a><a href="/horoscope">Horoscope</a><a href="/create">Create a pin</a>"#);
             if profile["role"] == "admin" {
                 out.push_str(r#"<a href="/admin/users">Administration</a>"#);
             }
-            out.push_str(r#"<a href="/logout">Sign out</a></nav>"#);
-            if profile["emailVerifiedDateTime"].is_null() && !field(&profile, "email").is_empty() {
-                out.push_str(r#"<form method="post" action="/api/users/me/verification" data-request="resend"><p>Your email is unverified.</p><button disabled>Resend verification email</button><p role="status"></p></form>"#);
-            }
-            if let Some(url) = image_url(&json!({"thumbName":profile["pictureUrl"]})) {
-                let _ = write!(
-                    out,
-                    r#"<img src="{}" alt="Profile picture" width="90" height="90"><form method="post" action="/api/users/me/picture" data-method="DELETE" data-request="avatar-delete"><button disabled>Remove picture</button><p role="status"></p></form>"#,
-                    esc(&url)
-                );
-            }
-            out.push_str(r#"<form method="post" action="/api/users/me/picture" data-method="PUT" data-request="avatar"><label>Profile picture (up to 5 MB)<input type="file" name="picture" required accept="image/*"></label><button disabled>Update picture</button><p role="status"></p></form>"#);
+            out.push_str(r#"<a href="/logout">Sign out</a></nav></div>"#);
             out.push_str(&profile_form(&profile, "profile"));
+            out.push_str("</div>");
         }
     }
     out.push_str("</section>");
@@ -279,8 +313,9 @@ async fn search_alerts(
     }
     let db = app.db().await?;
     let rows=db.query(r#"SELECT id,query::text,label::text,"notifyBell","notifyDigest" FROM "SearchAlert" WHERE "userId"=$1 AND "utcDeletedDateTime" IS NULL ORDER BY id DESC"#,&[&viewer]).await.map_err(db_error)?;
+    let nav = super::account::tabs("/profile/search-alerts");
     let mut out = format!(
-        r#"<section class="prose account"><a href="/profile">My profile</a><h1>Search alerts</h1>{SCRIPT}"#
+        r#"<section class="profile-page">{nav}<h1 class="sr">Search alerts</h1><p class="profile-intro">Get a notification when a new pin matches a saved search.</p>{SCRIPT}<div class="profile-grid">"#
     );
     let mut form = |search: &str, label: &str, bell: bool, digest: bool, key: Option<i32>| {
         let (action, method, label_text) = match key {
@@ -290,7 +325,7 @@ async fn search_alerts(
         let checked = |on| if on { "checked" } else { "" };
         let _ = write!(
             out,
-            r#"<form method="post" action="{action}" data-method="{method}" data-request="alert"><label>Search<input required name="query" value="{}" {}></label>
+            r#"<div class="profile-panel"><form method="post" action="{action}" data-method="{method}" data-request="alert"><label>Search<input required name="query" value="{}" {}></label>
           <label>Label<input name="label" value="{}"></label><label><input type="checkbox" name="notifyBell" {}> Notifications</label>
           <label><input type="checkbox" name="notifyDigest" {}> Weekly digest</label><button disabled>{label_text}</button> <a href="/search?q={}">View results</a><p role="status"></p></form>"#,
             esc(search),
@@ -306,6 +341,7 @@ async fn search_alerts(
                 r#"<form method="post" action="{action}" data-request="alert-delete" data-method="DELETE"><button disabled>Remove alert</button><p role="status"></p></form>"#
             );
         }
+        out.push_str("</div>");
     };
     form(
         q.get("q").map(String::as_str).unwrap_or(""),
@@ -323,7 +359,7 @@ async fn search_alerts(
             Some(row.get(0)),
         );
     }
-    out.push_str("</section>");
+    out.push_str("</div></section>");
     Ok(doc("Search alerts", "", &out).into_response())
 }
 
@@ -339,6 +375,15 @@ mod tests {
         assert!(html.contains(r#"href="/terms""#));
         assert!(html.contains(r#"href="/privacy""#));
         assert!(html.find(r#"name="phone""#).unwrap() < html.find(r#"name="email""#).unwrap());
+    }
+    #[test]
+    fn signup_details_still_requests_only_optional_fields() {
+        let html = profile_form(&Value::Null, "details");
+        assert!(html.contains(r#"data-method="PATCH" data-request="details""#));
+        assert!(html.contains(r#"name="birthday""#));
+        assert!(html.contains(r#"name="phone""#));
+        assert_eq!(html.matches("<input ").count(), 2);
+        assert!(!html.contains("profile-pair") && !html.contains("textarea"));
     }
     #[test]
     fn profile_escapes_and_omits_password() {

@@ -15,7 +15,7 @@ use tokio_postgres::types::ToSql;
 
 pub(crate) mod calendar;
 pub(crate) mod counts;
-mod maps;
+pub(crate) mod maps;
 mod profiles;
 pub(crate) mod public;
 mod queries;

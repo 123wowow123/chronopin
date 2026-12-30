@@ -69,7 +69,7 @@
     const english = document.documentElement.lang === 'en';
     link.textContent = english ? text + ' away' : text;
     const from = {city:'time zone city',account:'saved location',device:'device location',filter:'filter centre'};
-    link.title = english ? text + ' from ' + from[origin.source] + ' · View on map' : text;
+    link.title = english ? text + ' from ' + from[origin.source] + ' · View on map' : text + ' · ' + cpLabel('Map');
     link.hidden = false;
   }
   if (!story) {
@@ -111,9 +111,13 @@
     const degrees = n => Math.round(imperial ? n * 1.8 + 32 : n) + '°';
     const high = degrees(data.temperatureMax);
     const low = Number.isFinite(data.temperatureMin) ? ' / ' + degrees(data.temperatureMin) : '';
-    const label = {forecast:'Forecast',observed:'Recorded',typical:'Typical weather'}[kind];
-    const condition = {sun:'Clear',cloud:code >= 45 ? 'Fog' : 'Cloudy',rain:'Rain',snow:'Snow',storm:'Thunderstorm'}[icon];
-    badge.title = [label,condition,high + low + (imperial ? 'F' : 'C')].filter(Boolean).join(' · ');
+    const english = document.documentElement.lang === 'en';
+    const label = english ? {forecast:'Forecast',observed:'Recorded',typical:'Typical weather'}[kind]
+      : cpLabel(kind === 'forecast' ? 'Forecasts' : 'Weather');
+    const condition = english && {sun:'Clear',cloud:code >= 45 ? 'Fog' : 'Cloudy',rain:'Rain',snow:'Snow',storm:'Thunderstorm'}[icon];
+    const years = kind === 'typical' && data.fromYear && data.toYear && data.fromYear + '–' + data.toYear;
+    const place = badge.closest('.card-body')?.querySelector('.card-address')?.textContent;
+    badge.title = [place,label,years,condition,high + low + (imperial ? 'F' : 'C')].filter(Boolean).join(' · ');
     badge.setAttribute('role','img');
     badge.setAttribute('aria-label',badge.title);
     badge.removeAttribute('aria-hidden');
@@ -184,7 +188,10 @@
   }
 
   const currencies = new Map();
+  let pack;
   function mount(card) {
+    pack?.observe(card);
+    card.querySelector('[data-media-carousel]')?.addEventListener('wheel',wheelGallery,{passive:false});
     const body = card.querySelector('.card-body');
     if (body) sizes.observe(body);
     if (card.querySelector('[data-place-pin]')) locations?.observe(card);
@@ -227,23 +234,12 @@
     }, {once:true});
     const clock = story.querySelector('[data-pin-start]');
     if (clock) updateClock(clock);
-  } else if (host.id === 'timeline') {
-    new MutationObserver(changes => {
-      for (const change of changes) {
-        for (const node of change.removedNodes) cardsWithin(node, card => {
-          const body = card.querySelector('.card-body');
-          if (body) sizes.unobserve(body);
-          locations?.unobserve(card);
-          visible.delete(card);
-        });
-        for (const node of change.addedNodes) cardsWithin(node, mount);
-      }
-    }).observe(host, {childList:true, subtree:true});
-  } else {
+  } else if (host.id !== 'timeline') {
     // Lift each search result under the preceding card in its column without
     // changing the ranking or keyboard order, then release the unused space.
-    const cards = [...host.querySelectorAll(':scope > .pin-card')];
-    const pack = new ResizeObserver(() => {
+    pack = new ResizeObserver(() => {
+      const cards = [...host.querySelectorAll(':scope > .pin-card')];
+      if (!cards.length) { host.style.marginBottom = ''; return; }
       const css = getComputedStyle(host);
       const columns = css.gridTemplateColumns.split(' ').length;
       const gap = parseFloat(css.rowGap);
@@ -259,16 +255,129 @@
       host.style.marginBottom = Math.min(0, Math.max(...bottoms) - height) + 'px';
     });
     pack.observe(host);
-    cards.forEach(card => pack.observe(card));
   }
+  if (!story) {
+    new MutationObserver(changes => {
+      for (const change of changes) {
+        for (const node of change.removedNodes) cardsWithin(node, card => {
+          if (playing && card.contains(playing.frame)) stopVideo();
+          const body = card.querySelector('.card-body');
+          if (body) sizes.unobserve(body);
+          locations?.unobserve(card);
+          pack?.unobserve(card);
+          visible.delete(card);
+        });
+        for (const node of change.addedNodes) cardsWithin(node, mount);
+      }
+    }).observe(host, {childList:true, subtree:host.id === 'timeline'});
+  }
+
+  // Rebuild only known player URLs. The poster link stays usable when the
+  // browser cannot embed a player, or the visitor opens it in a new tab.
+  function playerSource(poster) {
+    const {video,videoId:id,startSeconds} = poster.dataset;
+    if (!id || !/^[a-zA-Z0-9_-]{1,128}$/.test(id)) return;
+    if (video === 'YouTube' && id.length === 11) {
+      const start = Number(startSeconds);
+      return 'https://www.youtube-nocookie.com/embed/' + id + '?autoplay=1&playsinline=1'
+        + (Number.isInteger(start) && start > 0 && start <= 86400 ? '&start=' + start : '');
+    }
+    if (video === 'Vimeo' && /^[0-9]{5,}$/.test(id))
+      return 'https://player.vimeo.com/video/' + id + '?autoplay=1&dnt=1';
+    if (video === 'Dailymotion' && /^[a-zA-Z0-9]+$/.test(id))
+      return 'https://www.dailymotion.com/embed/video/' + id + '?autoplay=1';
+    if (video === 'Twitch' && location.hostname)
+      return 'https://clips.twitch.tv/embed?clip=' + id + '&autoplay=true&parent=' + encodeURIComponent(location.hostname);
+  }
+
+  let playing;
+  function stopVideo(restoreFocus = false) {
+    if (!playing) return;
+    const {frame,poster,observer} = playing;
+    playing = null;
+    observer?.disconnect();
+    // Removing the browsing context also stops playback in providers with
+    // no JS API. An empty default slot reveals the original poster and dots.
+    frame.shadowRoot.replaceChildren(document.createElement('slot'));
+    if (restoreFocus && poster.isConnected) poster.focus({preventScroll:true});
+  }
+  function playVideo(poster) {
+    const src = playerSource(poster);
+    const frame = poster.closest('.card-media');
+    if (!src || !frame?.attachShadow || poster.hidden) return false;
+    stopVideo();
+    // The timeline virtualizer saves slot.innerHTML. Shadow contents are
+    // excluded, so restoring a card never reloads a third-party frame.
+    const root = frame.shadowRoot || frame.attachShadow({mode:'open'});
+    function element(tag,part,text) {
+      const node = document.createElement(tag);
+      node.setAttribute('part',part);
+      if (text) node.textContent = text;
+      return node;
+    }
+    const toolbar = element('div','video-tools');
+    const link = element('a','video-link',poster.dataset.video + ' ↗');
+    link.href = poster.href;
+    link.rel = 'noopener noreferrer';
+    link.target = '_blank';
+    link.title = poster.title;
+    toolbar.append(link);
+    function control(symbol,label,action) {
+      const button = element('button','video-button',symbol);
+      button.type = 'button';
+      button.title = label;
+      button.setAttribute('aria-label',label);
+      button.addEventListener('click',action);
+      toolbar.append(button);
+      return button;
+    }
+    if (frame.hasAttribute('data-media-carousel')) {
+      control('‹','Previous',() => step(frame,-1));
+      control('›','Next',() => step(frame,1));
+    }
+    const close = control('×',cpLabel('Close'),() => stopVideo(true));
+    const observer = 'IntersectionObserver' in window ? new IntersectionObserver(entries => {
+      if (playing?.observer === observer && !entries.at(-1).isIntersecting) stopVideo();
+    }) : null;
+    playing = {frame,poster,observer};
+    root.replaceChildren(toolbar);
+    // A blocked cross-origin frame may fire "load" instead of "error".
+    // Keep the provider link and close control visible in either case.
+    const failed = () => {
+      if (playing?.observer !== observer || playing?.poster !== poster) return;
+      const retry = element('button','video-failed',cpLabel('Try again'));
+      retry.type = 'button';
+      retry.addEventListener('click',() => playVideo(poster));
+      root.replaceChildren(toolbar,retry);
+    };
+    if (navigator.onLine === false) failed();
+    else {
+      const player = element('iframe','video-frame');
+      player.title = poster.getAttribute('aria-label');
+      player.referrerPolicy = 'strict-origin';
+      player.setAttribute('sandbox','allow-scripts allow-same-origin allow-presentation');
+      player.allow = 'autoplay; encrypted-media; fullscreen; picture-in-picture';
+      player.allowFullscreen = true;
+      player.addEventListener('error', failed, {once:true});
+      player.src = src;
+      root.append(player);
+    }
+    close.focus({preventScroll:true});
+    observer?.observe(frame);
+    return true;
+  }
+  document.addEventListener('visibilitychange', () => { if (document.hidden) stopVideo(); });
+  window.addEventListener('pagehide', () => stopVideo());
 
   function show(frame, to) {
     const photos = frame.querySelectorAll('.card-photo');
     if (!photos.length) return;
     const index = (to + photos.length) % photos.length;
-    const focused = document.activeElement?.closest('.card-photo');
+    const active = document.activeElement;
+    const focused = active === frame || active?.closest('.card-photo')?.parentElement === frame;
+    if (playing?.frame === frame && photos[index] !== playing.poster) stopVideo();
     photos.forEach((slide, i) => slide.hidden = i !== index);
-    if (focused && frame.contains(focused)) photos[index].focus({preventScroll:true});
+    if (focused && playing?.frame !== frame) photos[index].focus({preventScroll:true});
     frame.querySelectorAll('[data-slide]').forEach((dot, i) => {
       dot.dataset.slide = String(i);
       dot.setAttribute('aria-pressed', String(i === index));
@@ -318,6 +427,12 @@
     for (const menu of host.querySelectorAll('.card-menu[open]')) {
       if (!menu.contains(event.target)) menu.open = false;
     }
+    const poster = event.target.closest('.card-photo[data-video]');
+    if (poster && host.contains(poster) && !event.defaultPrevented && !event.button &&
+        !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey && playVideo(poster)) {
+      event.preventDefault();
+      return;
+    }
     const button = event.target.closest('.card-dots button');
     if (!button) return;
     const frame = button.closest('.card-media');
@@ -326,6 +441,7 @@
   });
   host.addEventListener('keydown', event => {
     if (event.key === 'Escape') {
+      if (playing?.frame === event.target) { stopVideo(true); return; }
       const menu = event.target.closest('.card-menu[open]');
       if (menu) {
         menu.open = false;
@@ -338,11 +454,35 @@
     step(frame, event.key === 'ArrowRight' ? 1 : -1);
   });
 
+  // Keep vertical page scrolling native. Advance just once per horizontal
+  // trackpad gesture, even while momentum continues to deliver wheel events.
+  const gestures = new WeakMap();
+  function wheelGallery(event) {
+    if (!event.currentTarget.hasAttribute('data-media-carousel') || event.ctrlKey || Math.abs(event.deltaX) <= Math.abs(event.deltaY)) return;
+    event.preventDefault();
+    const frame = event.currentTarget;
+    const gesture = gestures.get(frame) || {};
+    if (!gesture.time || event.timeStamp - gesture.time > 200) {
+      gesture.dx = 0;
+      gesture.locked = false;
+    }
+    gesture.time = event.timeStamp;
+    gestures.set(frame,gesture);
+    if (gesture.locked) return;
+    gesture.dx += event.deltaX;
+    if (Math.abs(gesture.dx) >= 50) {
+      gesture.locked = true;
+      step(frame,Math.sign(gesture.dx));
+    }
+  }
+
   // Pan-y and pinch-zoom stay native. Suppress only the click following a swipe.
   let drag, swiped;
   host.addEventListener('pointerdown', event => {
     swiped = null;
-    const photo = event.target.closest('[data-media-carousel] .card-photo');
+    const photo = event.target.closest('[data-media-carousel] .card-photo')
+      || (playing?.frame === event.target && event.target.hasAttribute('data-media-carousel')
+        && event.composedPath()[0].getAttribute('part') === 'video-tools' && event.target);
     if (!photo || !event.isPrimary || event.button !== 0) return;
     drag = {photo, id:event.pointerId, x:event.clientX, y:event.clientY};
     photo.setPointerCapture(event.pointerId);

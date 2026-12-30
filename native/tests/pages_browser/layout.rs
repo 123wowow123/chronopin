@@ -1,0 +1,149 @@
+//! Check real rendered pages on the disposable local pages.rs fixture. This
+//! opt-in test uses only generated fixture credentials. No external requests
+//! or mutating browser requests are permitted by the Chrome harness.
+use super::*;
+
+#[path = "routes.rs"]
+mod routes;
+
+#[tokio::test]
+#[ignore = "requires a loopback server seeded with the pages.rs fixture"]
+async fn responsive_pages() -> Result<()> {
+    let Ok(port) = env::var("CHRONOPIN_LAYOUT_PORT") else {
+        return Ok(());
+    };
+    let port: u16 = port.parse()?;
+    let password = env::var("CHRONOPIN_FIXTURE_PASSWORD")?;
+    let client = reqwest::Client::builder()
+        .no_proxy()
+        .redirect(reqwest::redirect::Policy::none())
+        .build()?;
+    let mut c = Chrome::launch(port)?;
+    let mut sessions = vec![String::new()];
+    for role in ["reader", "admin"] {
+        let data = client
+            .post(format!("{}auth/local", c.base))
+            .json(&json!({"email":format!("{role}pages@example.invalid"),"password":password}))
+            .send()
+            .await?
+            .error_for_status()?
+            .json::<Value>()
+            .await?;
+        sessions.push(
+            data["token"]
+                .as_str()
+                .ok_or("Fixture login failed")?
+                .to_owned(),
+        );
+    }
+    let mut previous = 0;
+    let mut errors = vec![];
+    let mut count = 0;
+    let mut cases = 0;
+    for file in include_str!("../legacy-paths.txt")
+        .lines()
+        .filter(|f| f.ends_with("/page.tsx"))
+    {
+        let path = routes::path_for(file);
+        let role = if path.starts_with("/admin/") || path.starts_with("/update/") {
+            2
+        } else if file.contains("(account)")
+            && !matches!(path.as_str(), "/login" | "/signup" | "/verify-email")
+        {
+            1
+        } else {
+            0
+        };
+        if role != previous {
+            c.call("Network.clearBrowserCookies", json!({}))?;
+            if role > 0 {
+                c.call("Network.setCookie",json!({"url":c.base,"name":"token","value":sessions[role],"httpOnly":true,"path":"/","sameSite":"Lax"}))?;
+            }
+            previous = role;
+        }
+        let url = format!("{}{}", c.base, &path[1..]);
+        c.status = None;
+        c.errors.clear();
+        c.call("Page.navigate", json!({"url":url}))?;
+        let layout = (|| -> Result<()> {
+            c.wait("document.readyState==='complete' && !!document.body")?;
+            if c.status != Some(200) {
+                return Err(format!("Page returned {:?}", c.status).into());
+            }
+            if role > 0 && c.eval("location.pathname.endsWith('/login')")? == true {
+                return Err("Fixture redirected to sign in".into());
+            }
+            let component = match path.as_str() {
+                "/products" | "/music" => ".catalog .catalog-wordmark",
+                "/cars" | "/travel" => ".catalog #selections",
+                "/construction" => ".projects.builds",
+                "/dams" => ".projects.dams",
+                "/predictions" => ".prediction-report .forecast-intro",
+                "/companies" | "/people" | "/tags" | "/forecasts" => {
+                    ".directory [data-directory-results]"
+                }
+                "/profile"
+                | "/profile/following"
+                | "/profile/blocked"
+                | "/profile/preferences"
+                | "/profile/notifications"
+                | "/profile/password" => ".profile-tabs",
+                "/login" => ".auth-entry",
+                _ => "main",
+            };
+            for width in [1440, 390] {
+                c.resize(width, 844)?;
+                if c.eval(&format!(
+                    "!!document.querySelector('{component}')?.getClientRects().length"
+                ))? != true
+                {
+                    errors.push(format!("{path} {width}px missing {component}"));
+                }
+                let v=c.eval(r#"(async()=>{
+                  await document.fonts.ready;
+                  for(let i=0;i<3;i++)await new Promise(requestAnimationFrame);
+                  const bar=document.querySelector('[data-navbar]'),main=document.querySelector('main');
+                  const exceeds=document.documentElement.scrollWidth>innerWidth+1;
+                  const label=e=>e?.nodeName+'.'+e?.className;
+                  return {w:innerWidth,bar:bar?.getBoundingClientRect().height,
+                    main:!!main?.children.length,overflow:exceeds,
+                    title:document.title.length>0,
+                    offenders:exceeds?[...document.querySelectorAll('main *')].filter(e=>e.getBoundingClientRect().right>innerWidth+1).slice(0,4).map(label):[]};
+                })()"#)?;
+                cases += 1;
+                if v["w"] != width
+                    || v["bar"] != 52
+                    || v["main"] != true
+                    || v["title"] != true
+                    || v["overflow"] != false
+                {
+                    errors.push(format!("{path} {v}"));
+                }
+            }
+            if path == "/companies" {
+                c.eval(
+                    r#"(() => {
+                    const search = document.querySelector('.directory input');
+                    search.value = 'Page Works';
+                    search.dispatchEvent(new Event('input'));
+                })()"#,
+                )?;
+                c.wait(r#"new URLSearchParams(location.search).get('q') === 'Page Works' &&
+                    document.querySelector('[data-directory-results] a[href="/company/page-works"]') !== null"#)?;
+            }
+            if !c.errors.is_empty() {
+                errors.push(format!("{path} {:?}", c.errors));
+            }
+            Ok(())
+        })();
+        if let Err(e) = layout {
+            errors.push(format!("{path}: {e}"))
+        }
+        count += 1;
+        println!("layout {count}/80 {path}");
+    }
+    println!("Checked {count} routes in {cases} viewports");
+    assert!(errors.is_empty(), "{}", errors.join("\n"));
+    assert_eq!((count, cases), (80, 160));
+    Ok(())
+}

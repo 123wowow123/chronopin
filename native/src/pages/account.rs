@@ -25,6 +25,54 @@ pub(super) async fn defaults(app: &App, id: i32, p: &mut Params) -> Result<bool>
     Ok(true)
 }
 
+// The tabs are the page heading. Following and saved searches are deeper
+// notification views, kept directly addressable on their existing routes.
+pub(super) fn tabs(path: &str) -> String {
+    let current = match path {
+        "/profile/following" | "/profile/search-alerts" => "/profile/notifications",
+        _ => path,
+    };
+    let mut out = String::from(
+        r#"<nav class="profile-tabs" aria-label="My profile">
+    <button type="button" data-open-menu aria-haspopup="dialog" aria-controls="site-menu" aria-expanded="false" aria-label="Menu"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7"/></svg></button><div>"#,
+    );
+    let english = locale::current().unwrap_or("en") == "en";
+    for (url, label) in [
+        ("/profile", if english { "Profile" } else { "My profile" }),
+        ("/profile/notifications", "Notifications"),
+        ("/profile/blocked", "Blocked"),
+        ("/profile/preferences", "Preferences"),
+        ("/profile/ads", if english { "Ads" } else { "My ads" }),
+        ("/profile/password", "Password"),
+    ] {
+        let selected = if url == current {
+            r#" aria-current="page""#
+        } else {
+            ""
+        };
+        let _ = write!(out, r#"<a href="{url}"{selected}>{label}</a>"#);
+    }
+    out.push_str("</div></nav>");
+    if current == "/profile/notifications" {
+        out.push_str(r#"<nav class="profile-links" aria-label="Notifications">"#);
+        for (url, label) in [
+            ("/profile/notifications", "Settings"),
+            ("/profile/following", "Following"),
+            ("/profile/search-alerts", "Search alerts"),
+            ("/notifications", "All notifications"),
+        ] {
+            let selected = if url == path {
+                r#" aria-current="location""#
+            } else {
+                ""
+            };
+            let _ = write!(out, r#"<a href="{url}"{selected}>{label}</a>"#);
+        }
+        out.push_str("</nav>");
+    }
+    out
+}
+
 pub(super) async fn settings(
     State(app): State<App>,
     headers: HeaderMap,
@@ -51,8 +99,14 @@ pub(super) async fn settings(
     } else {
         (title, "")
     };
+    let intro = match uri.path() {
+        "/profile/password" => "Enter your current password, then choose a new one.",
+        "/profile/notifications" => "",
+        _ => "How Chronopin looks, and how the timeline opens for you.",
+    };
+    let nav = tabs(uri.path());
     let html = format!(
-        r#"<section class="prose account"><nav><a href="/profile">My profile</a><a href="/profile/preferences">Preferences</a><a href="/profile/notifications">Notifications</a><a href="/profile/following">Following</a><a href="/profile/blocked">Blocked</a><a href="/profile/password">Password</a><a href="/profile/search-alerts">Search alerts</a></nav><h1>{title}</h1><noscript>Enable JavaScript to save changes.</noscript>{alerts}{body}</section>"#
+        r#"<section class="profile-page">{nav}<h1 class="sr">{title}</h1><p class="profile-intro">{intro}</p><noscript>Enable JavaScript to save changes.</noscript>{alerts}{body}</section>"#
     );
     Ok((
         [(header::CACHE_CONTROL, "private, no-store")],
@@ -63,20 +117,20 @@ pub(super) async fn settings(
 
 pub(super) fn notification_controls() -> &'static str {
     r#"<div data-alert-settings><div data-push hidden></div>
-    <h2>Your tickers</h2><ul data-ticker-list></ul>
+    <div class="profile-grid"><div class="profile-panel"><h2>Your tickers</h2><ul data-ticker-list></ul>
     <form data-ticker-form method="post"><label>Add my ticker<input name="tickers" required maxlength="240" placeholder="MSFT, AAPL" autocomplete="off"></label>
     <button disabled>Add</button><span role="status"></span></form>
-    <h2>Price and odds alerts</h2><div data-move-list=""></div><h2>Preferences</h2></div>
+    </div><div class="profile-panel"><h2>Price and odds alerts</h2><p>Use Alert me on a stock or prediction market to track changes.</p><div data-move-list=""></div></div></div><h2>Preferences</h2></div>
     <script defer src="/assets/alerts.js"></script>"#
 }
 
 fn password(id: i32) -> String {
     format!(
-        r#"<form method="post" action="/api/users/{id}/password" data-settings="password">
+        r#"<form method="post" action="/api/users/{id}/password" data-settings="password" class="profile-panel"><div class="profile-password">
         <label>Current password<input name="oldPassword" type="password" required autocomplete="current-password"></label>
         <label>New password<input name="newPassword" type="password" minlength="3" maxlength="256" required autocomplete="new-password"></label>
         <label>Confirm new password<input name="confirm" type="password" required maxlength="256" autocomplete="new-password"></label>
-        <button disabled>Change password</button><p role="status"></p></form>"#
+        </div><button disabled>Change password</button><p role="status"></p></form>"#
     )
 }
 
@@ -147,25 +201,45 @@ fn preferences(id: i32, p: &Value) -> String {
         ""
     };
     format!(
-        r#"<form method="post" action="/api/users/{id}/preferences" data-settings="preferences">
+        r#"<div class="profile-grid"><form method="post" action="/api/users/{id}/preferences" data-settings="preferences" class="profile-panel">
         <label>Theme<select name="themePreference">{theme}</select></label>
         <label>Pin language<select name="localePreference">{locale}</select></label>
         <label>Show pins refreshed within<input name="defaultFilterSpanPreference" value="{span}" placeholder="All dates" maxlength="20" aria-describedby="span-help"></label>
         <small id="span-help">Try 12h, 3d, 1w or 1mo. Leave blank for all dates.</small>
         {checks}<button disabled>Save preferences</button><p role="status"></p></form>
-        <h2>Location</h2><form method="post" action="/api/users/{id}/preferences" data-settings="location">
+        <form method="post" action="/api/users/{id}/preferences" data-settings="location" class="profile-panel"><h2>Location</h2>
         <label>Location name<input name="name" value="{name}" maxlength="200"></label>
-        <label>Latitude<input type="number" step="any" min="-90" max="90" name="latitude" value="{lat}"></label>
-        <label>Longitude<input type="number" step="any" min="-180" max="180" name="longitude" value="{lon}"></label>
+        <div class="profile-pair"><label>Latitude<input type="number" step="any" min="-90" max="90" name="latitude" value="{lat}"></label>
+        <label>Longitude<input type="number" step="any" min="-180" max="180" name="longitude" value="{lon}"></label></div>
         <small>Leave all three fields blank to remove your location.</small>
         <label><input type="checkbox" name="locationFromDevice"{device}> Allow updates from this device</label>
-        <button disabled>Save location</button><p role="status"></p></form>"#
+        <button disabled>Save location</button><p role="status"></p></form></div>"#
     )
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn profile_tabs_mark_the_current_page_and_group_alerts() {
+        for path in [
+            "/profile",
+            "/profile/ads",
+            "/profile/password",
+            "/profile/preferences",
+            "/profile/blocked",
+            "/profile/notifications",
+        ] {
+            let html = tabs(path);
+            assert_eq!(html.matches(r#"aria-current="page""#).count(), 1);
+            assert!(html.contains(&format!(r#"href="{path}" aria-current="page""#)));
+            assert!(html.contains("data-open-menu"));
+        }
+        let nested = tabs("/profile/following");
+        assert!(nested.contains(r#"href="/profile/notifications" aria-current="page""#));
+        assert!(nested.contains(r#"href="/profile/following" aria-current="location""#));
+        assert!(nested.contains("/profile/search-alerts"));
+    }
     #[test]
     fn account_forms_escape_and_preselect() {
         let html = preferences(

@@ -203,7 +203,10 @@ async fn ads(State(app): State<App>, headers: HeaderMap) -> Result<Response> {
             .collect::<Vec<_>>(),
     );
     let controls = ads::controls(false);
-    Ok(doc("My ads","",&format!(r#"<section class="workspace"><nav><a href="/profile">My profile</a><a href="/advertise">Advertise</a></nav><h1>My ads</h1>{controls}<details><summary>Campaign overview</summary>{table}</details></section>"#)).into_response())
+    let nav = account::tabs("/profile/ads");
+    Ok(doc("My ads", "", &format!(r#"<section class="profile-page profile-ads">{nav}<h1 class="sr">My ads</h1>
+        <h2>Advertise on Chronopin</h2><p class="profile-intro"><a href="/advertise">Advertising options</a></p>
+        {controls}<details class="profile-panel"><summary>Campaign overview</summary>{table}</details></section>"#)).into_response())
 }
 
 fn sign(d: NaiveDate) -> &'static str {

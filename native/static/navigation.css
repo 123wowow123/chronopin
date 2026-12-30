@@ -276,7 +276,7 @@ body:has(#map-filter) [data-site-footer] {display:none}
 @media (width < 64rem) {
   .search-layout {padding-inline:12px}
   .search-sort {inset-inline-start:12px; bottom:12px; max-width:calc(100% - 24px)}
-  .search-layout:has(.day.today) .search-sort {max-width:calc(100% - 140px)}
+  .search-layout:has([data-search-results="date"]) .search-sort {max-width:calc(100% - 140px)}
   .search-layout:has([data-back-to-timeline]:not([hidden])) .rail {top:94px}
 }
 @media (width < 360px) {
@@ -287,7 +287,7 @@ body:has(#map-filter) [data-site-footer] {display:none}
 /* An exact account or company search can explain the matches in this column
    even when all of its pins have been filtered out. */
 .search-context {display:flex; flex-direction:column; gap:8px; min-height:0}
-.search-profile.relation {
+.search-profile.relation, .company-panel {
   display:flex; flex-flow:column; align-items:stretch; gap:12px; padding:14px 16px;
   min-width:0; flex:none; color:var(--muted); font-size:14px; line-height:20px;
   border-radius:12px; border:1px solid color-mix(in oklab,var(--color-tint) 7%,transparent);
@@ -301,7 +301,7 @@ body:has(#map-filter) [data-site-footer] {display:none}
 .search-profile h2 img {flex:none; border-radius:4px; object-fit:contain}
 .search-profile h2 a:first-of-type {min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; color:inherit}
 .search-profile h2 a:first-of-type:hover {color:var(--link)}
-.search-profile .search-wiki, .search-profile details {margin-inline-start:auto}
+.search-profile .search-wiki, .search-profile h2 details {margin-inline-start:auto}
 .search-profile.relation .search-wiki {
   display:grid; place-items:center; width:24px; height:24px; flex:none;
   color:var(--muted); font:16px Georgia,serif; border:1px solid var(--line); border-radius:50%;
@@ -338,3 +338,86 @@ body:has(#map-filter) [data-site-footer] {display:none}
   .search-side .timeline-controls[open]:has(.search-context) {overflow:auto; max-height:calc(100dvh - 128px)}
   .search-side .timeline-controls:has(.search-context) .panel-body {max-height:none}
 }
+
+/* Context for exact company and ticker searches, shared by the desktop
+   sidebar and phone drawer. The charts always read left to right. */
+.company-panel {gap:8px; overflow-wrap:anywhere}
+.company-panel h2,.company-panel .company-about summary {
+  margin:0; font:600 14px/20px var(--font-sans); letter-spacing:normal; color:var(--ink)
+}
+.company-parents a {display:flex; align-items:center; gap:10px; color:var(--ink)}
+.company-parents a:hover {color:var(--link)}
+.company-parents a span {flex:none; width:32px; height:32px; border-radius:6px; background:var(--raised)}
+.company-parents a img {border-radius:6px; object-fit:contain}
+.company-parents a::after {content:'›'; margin-inline-start:auto; color:var(--subtle)}
+.company-panel summary,.company-about summary {list-style:none}
+.company-panel summary::-webkit-details-marker {display:none}
+.company-about {font-size:12px; line-height:1.625; color:var(--muted)}
+.company-about summary {display:flex; align-items:center; gap:6px; padding:0; font-weight:500; color:var(--ink)}
+.company-about summary::after {content:'i'; display:grid; place-items:center; color:var(--subtle); border:1px solid currentColor; border-radius:50%; width:13px; height:13px; font:600 10px/1 serif}
+.company-about[open] summary {margin-bottom:6px}
+.company-about[open] summary::after,.company-about summary:hover::after {color:var(--link)}
+.company-about a {display:block; margin-block:5px}
+.search-symbol {align-self:start; font-size:12px; font-weight:600; margin-top:-6px}
+.comment-mood {display:flex; flex-wrap:wrap; align-items:baseline; gap:4px 8px; font-size:12px}
+.comment-mood strong {color:var(--ink); font-weight:500}
+.company-sentiment {margin:0; display:grid; gap:6px; min-width:0; color:var(--muted); font-size:12px; line-height:16px}
+.company-sentiment figcaption {display:flex; flex-wrap:wrap; column-gap:12px}
+.company-sentiment figcaption span {display:inline-flex; align-items:center; gap:6px}
+.company-sentiment figcaption span::before {content:""; width:12px; height:2px; border-radius:2px; background:var(--tone)}
+.search-context :is(.news,.comments) {--tone:var(--color-tone-news)}
+.search-context .comments {--tone:var(--color-tone-comments)}
+.search-context svg {display:block; width:100%; height:auto; direction:ltr}
+.search-context svg > path {stroke:var(--line); fill:none}
+.search-context svg polyline {fill:none; stroke:var(--tone); stroke-width:2; stroke-linejoin:round; stroke-linecap:round}
+.search-context svg circle {fill:var(--tone); fill-opacity:.45}
+.company-sentiment svg a:is(:hover,:focus-visible) circle {fill-opacity:1; r:5px; stroke:var(--panel)}
+.company-sentiment small {display:flex; justify-content:space-between; color:var(--subtle); font-size:10px; direction:ltr}
+.company-product {margin-inline:-8px; font-variant-numeric:tabular-nums}
+.company-product summary {
+  display:grid; grid-template-columns:48px minmax(0,1fr) auto; grid-template-rows:auto auto; gap:2px 10px;
+  align-items:center; border-radius:8px; padding:6px 8px;
+}
+.company-product[open]>summary, .company-product>summary:hover {background:var(--raised)}
+.product-picture {grid-row:span 2; width:48px; height:36px; border-radius:6px; overflow:hidden; background:var(--raised)}
+.product-picture img {object-fit:cover}
+.company-product strong {white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.company-product :is(strong,b) {font-weight:500; line-height:20px; color:var(--ink)}
+.company-product b {font-size:12px; text-align:end}
+.company-product b::after {content:'⌄'; margin-inline-start:6px; color:var(--subtle)}
+.company-product[open] b::after {content:'⌃'}
+.company-product summary small {font-size:11px; color:var(--subtle)}
+.company-product summary svg {width:80px; max-width:100%; justify-self:end}
+.company-product :is(.company-sentiment,.comment-mood) {margin:8px}
+.company-product .company-about summary {display:flex; padding:0}
+.products-more>summary, .company-pay li summary {font-size:12px; color:var(--link)}
+.products-more[open]>summary {margin-bottom:4px}
+.company-pay ul {padding:0; margin:0; list-style:none}
+.company-pay li {display:flex; flex-direction:column; gap:2px; padding:8px 0; font-size:12px; line-height:16px}
+.company-pay li+li {border-top:1px solid var(--line)}
+.company-pay li:first-child {padding-top:0}
+.company-pay li:last-child {padding-bottom:0}
+.company-pay li strong {font-weight:500; color:var(--ink); font-size:14px; line-height:20px}
+.company-pay dl {display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:2px 12px; margin:4px 0 0; color:var(--subtle)}
+.company-pay dd {margin:0; color:var(--ink); font-weight:500; font-variant-numeric:tabular-nums}
+.company-pay .pay-history {grid-column:1/-1}
+.company-pay li details dl {grid-template-columns:1fr auto; margin-block:4px}
+.company-pay li details dd {text-align:end}
+.company-pay li small {font-size:11px; color:var(--subtle)}
+.company-stock {flex:none; margin:0; padding:12px; border:1px solid var(--line); border-radius:8px; background:var(--panel); font-size:12px; color:var(--subtle); font-variant-numeric:tabular-nums}
+.company-stock figcaption {display:flex; flex-wrap:wrap; gap:4px 12px; justify-content:space-between; align-items:baseline; margin-bottom:8px}
+.company-stock strong {letter-spacing:.05em}
+.company-stock figcaption b {font-size:14px; font-weight:400; color:var(--ink)}
+.company-stock small {font-size:12px; margin-inline-start:8px}
+.company-stock [data-direction=up] {color:var(--color-success)}
+.company-stock [data-direction=down] {color:var(--color-danger)}
+.company-stock svg {touch-action:pan-y; cursor:crosshair}
+.company-stock svg text {font-size:11px; fill:var(--subtle)}
+.company-stock svg .stock-line {stroke:var(--accent); stroke-width:2; stroke-linejoin:round}
+.company-stock svg .stock-area {fill:var(--accent); fill-opacity:.12; stroke:none}
+.company-stock svg line {stroke:var(--subtle)}
+.company-stock svg circle {fill:var(--accent); fill-opacity:1; stroke:var(--panel); stroke-width:2}
+.company-stock>div {display:flex; gap:6px; margin-top:4px}
+.company-stock button {padding:2px 10px; border:1px solid var(--line); border-radius:999px; color:var(--muted); font-size:12px}
+.company-stock button[aria-pressed=true] {color:var(--ink); border-color:var(--accent); background:var(--raised); font-weight:600}
+.company-stock button:disabled {opacity:.5; cursor:default}

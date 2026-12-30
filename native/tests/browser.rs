@@ -1,6 +1,9 @@
 // Run only against disposable localhost servers. Chrome uses a temporary
 // profile and a private pipe. Never connect to an existing browser session.
 #![cfg(unix)]
+#[path = "pages_browser/layout.rs"]
+mod layout;
+
 use serde_json::{Value, json};
 use std::{
     env, fs,
@@ -364,9 +367,81 @@ fn responsive_timeline(c: &mut Chrome) -> Result<()> {
         "Only {count} cards on full-day search"
     );
     drag_search_pill(c)?;
+    search_scroll(c)?;
+    video_poster(c)?;
     Ok(())
 }
 
+fn search_scroll(c: &mut Chrome) -> Result<()> {
+    // Both searches have exactly 121 seeded results across five responses.
+    for (path, selector, key) in [
+        (
+            "search?q=date%3A2040-06-01",
+            "#timeline[data-whole] [data-start]",
+            "e.id",
+        ),
+        (
+            "es/search?q=Dense+fixture&sort=relevance",
+            "[data-search-results=relevance] > .pin-card",
+            "e.dataset.pinId",
+        ),
+    ] {
+        c.call("Page.navigate", json!({"url":format!("{}{path}",c.base)}))?;
+        let count = format!("document.querySelectorAll('{selector}').length");
+        c.wait(&format!(
+            "{count}>=25 && !!document.querySelector('.search-paging a[rel=next]')"
+        ))?;
+        for n in [50, 75, 100, 121] {
+            c.eval("window.scrollTo(0,document.documentElement.scrollHeight)")?;
+            c.wait(&format!("{count}>={n}"))?;
+        }
+        let info=c.eval(&format!(r#"(()=>{{
+            const ids=[...document.querySelectorAll('{selector}')].map(e=>{key});
+            return [ids.length,new Set(ids).size,!!document.querySelector('.search-paging a[rel=next]'),location.pathname,document.documentElement.scrollWidth<=innerWidth];
+        }})()"#))?;
+        assert_eq!(
+            info,
+            json!([
+                121,
+                121,
+                false,
+                if path.starts_with("es/") {
+                    "/es/search"
+                } else {
+                    "/search"
+                },
+                true
+            ])
+        );
+    }
+    Ok(())
+}
+
+fn video_poster(c: &mut Chrome) -> Result<()> {
+    // Test the player without contacting a media provider. The network
+    // interceptor rejects the iframe request. The fallback must still work.
+    let state = c.eval(r#"(()=>{
+      const card=document.querySelector('[data-search-results=relevance] .pin-card');
+      const frame=document.createElement('div');
+      frame.className='card-media';
+      frame.innerHTML='<a class="card-photo" data-video="YouTube" data-video-id="abcdefghijk" aria-label="Play video" href="https://www.youtube.com/watch?v=abcdefghijk"></a>';
+      card.prepend(frame);
+      frame.scrollIntoView();
+      const poster=frame.firstElementChild;
+      const untouched=!frame.shadowRoot && !frame.querySelector('iframe');
+      poster.click();
+      const shadow=frame.shadowRoot;
+      const player=shadow?.querySelector('iframe');
+      const fallback=shadow?.querySelector('a');
+      const valid=player?.src.startsWith('https://www.youtube-nocookie.com/embed/abcdefghijk?');
+      shadow?.querySelector('button')?.click();
+      const closed=!player?.isConnected && document.activeElement===poster;
+      frame.remove();
+      return [untouched,valid,fallback?.href===poster.href,closed];
+    })()"#)?;
+    assert_eq!(state, json!([true, true, true, true]));
+    Ok(())
+}
 // Exercise a real press and drag on the token's edit button. Dispatching a
 // synthetic drop directly would miss browsers that treated this as a click.
 fn drag_search_pill(c: &mut Chrome) -> Result<()> {

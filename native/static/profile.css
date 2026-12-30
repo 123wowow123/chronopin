@@ -1,0 +1,107 @@
+/* Profile sections share a tab row and the same one- or two-column canvas. */
+.profile-page {
+  width:100%; max-width:42rem; margin-inline:auto; padding:24px 16px;
+  font-size:14px; line-height:20px; color:var(--muted);
+}
+.profile-page h2 { margin:0 0 12px; color:var(--ink); font-size:18px; font-weight:600; line-height:28px }
+.profile-page p { margin:0; color:var(--subtle) }
+.profile-page .profile-intro { margin-bottom:24px }
+.profile-page :is(.profile-intro,[role=status]):empty { display:none }
+.profile-page :is(form,div,nav,label) { min-width:0 }
+.profile-page [hidden] { display:none }
+.profile-page .profile-tabs {
+  flex-wrap:nowrap; gap:4px; margin:0 0 24px; border-bottom:1px solid var(--line);
+}
+.profile-tabs > div {
+  display:flex; flex:1; overflow-x:auto; overscroll-behavior-inline:contain; scrollbar-width:none; margin-bottom:-1px;
+}
+.profile-tabs > div::-webkit-scrollbar { display:none }
+.profile-tabs a {
+  flex:none; padding:12px 8px; white-space:nowrap; color:var(--subtle); border-bottom:2px solid transparent;
+  font-weight:600; font-size:20px; letter-spacing:-.025em; line-height:28px;
+}
+.profile-tabs a[aria-current] { color:var(--ink); border-color:var(--accent) }
+.profile-tabs a:hover { text-decoration:none; color:var(--ink) }
+.profile-tabs a:focus-visible { outline-offset:-3px }
+.profile-tabs [data-open-menu] {
+  display:flex; flex:none; margin-inline-start:-6px; padding:6px; border-radius:50%; color:var(--muted);
+}
+.profile-tabs [data-open-menu]:hover { background:var(--raised); color:var(--ink) }
+[dir=rtl] .profile-tabs svg { transform:scaleX(-1) }
+.profile-links { margin:-4px 0 24px; gap:12px 20px }
+.profile-links [aria-current] { color:var(--ink); font-weight:600 }
+.profile-grid,.profile-stack,.profile-pair,.profile-password {
+  display:grid; grid-template-columns:minmax(0,1fr); align-items:start; gap:16px;
+}
+.profile-page .profile-panel,.profile-page [data-request=profile],.profile-ads #creative {
+  min-width:0; padding:24px; background:var(--panel); border:1px solid var(--line); border-radius:12px;
+}
+.profile-page form:not([hidden]) { display:grid; grid-template-columns:minmax(0,1fr); align-items:start; gap:16px }
+.profile-page form > h2 { margin:0 }
+.profile-page form label:not([hidden]) { display:block; font-weight:500 }
+.profile-page :is(input:not([type=checkbox],[type=file]),select,textarea) {
+  display:block; width:100%; min-width:0; margin-top:6px; border:0; border-radius:8px; background:var(--field);
+  padding:8px 12px; color:var(--ink); font:400 16px/24px var(--font-sans); box-shadow:inset 0 0 0 1px var(--line);
+}
+.profile-page input:not([type=checkbox],[type=file]),.profile-page select { height:40px }
+.profile-page textarea { resize:vertical }
+.profile-page :is(input:not([type=checkbox],[type=file]),select,textarea):focus { outline:2px solid var(--link); outline-offset:-2px }
+.profile-page input[type=checkbox] { width:16px; height:16px; margin:0 6px 0 0; accent-color:var(--accent); vertical-align:middle }
+.profile-page small { font-size:14px; color:var(--subtle); margin-top:-10px }
+.profile-page button:not([data-open-menu],[data-relation]) {
+  justify-self:start; border-radius:8px; background:var(--accent); color:white; padding:8px 16px; font-weight:600;
+}
+.profile-page button:not([data-open-menu],[data-relation]):enabled:hover { background:var(--color-accent-hover); text-decoration:none }
+.profile-page button:disabled { opacity:.55; cursor:wait }
+.profile-page [role=status]:not(:empty) { color:var(--muted) }
+.profile-picture { display:grid; grid-template-columns:80px minmax(0,1fr); align-items:center; gap:16px }
+.profile-picture > :is(span,img) {
+  display:grid; place-items:center; width:80px; height:80px; border-radius:50%; object-fit:cover;
+  color:var(--link); font-size:30px; font-weight:600; background:var(--raised); text-transform:uppercase;
+}
+.profile-picture input[type=file] { display:block; max-width:100%; margin-top:8px; font:inherit; font-weight:400 }
+.profile-picture input::file-selector-button { color:var(--ink); background:var(--raised); border:none; padding:8px 10px; border-radius:8px; cursor:pointer }
+.profile-page :is([data-request=avatar-delete],[data-request=alert-delete]) { margin-top:12px }
+.profile-page :is([data-request=avatar-delete],[data-request=alert-delete]) button:not([data-relation]) {
+  background:transparent; color:var(--color-danger); padding:6px 0;
+}
+.profile-page :is([data-request=avatar-delete],[data-request=alert-delete]) button:not([data-relation]):enabled:hover {
+  background:transparent; text-decoration:underline;
+}
+.profile-page .profile-shortcuts { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px 16px }
+.profile-shortcuts a { font-weight:500; color:var(--muted) }
+.profile-shortcuts a:hover { color:var(--ink) }
+.profile-page form:is(.profile-filter,[data-ticker-form]) { display:flex; align-items:end; flex-wrap:wrap; gap:10px }
+.profile-page form:is(.profile-filter,[data-ticker-form]) label { flex:1 1 10rem }
+.profile-filter a { padding-block:8px }
+.profile-page .profile-filter + h2 { margin-top:24px }
+.profile-page .relation { gap:8px }
+.profile-page .relation button { font-size:13px }
+.profile-page .relation > [role=status]:empty { display:none }
+.profile-page [data-alert-settings] > h2 { margin-top:28px }
+.profile-page [data-alert-settings] form button { margin:0; min-height:40px }
+.profile-page [data-alert-settings] [data-push]:not([hidden]) { margin-bottom:16px }
+.profile-ads > h2 { font:600 24px/32px var(--font-display); letter-spacing:-.025em }
+.profile-ads :is(#creative,#ad-list,details) { margin-top:16px }
+.profile-ads #ad-list { display:grid; gap:16px }
+.profile-ads summary { cursor:pointer; font-weight:600; color:var(--ink) }
+@media (min-width:40rem) {
+  .profile-page { padding-block:40px }
+  .profile-tabs a { padding-inline:16px }
+  .profile-pair { grid-template-columns:repeat(2,minmax(0,1fr)) }
+}
+@media (min-width:64rem) {
+  .profile-page { max-width:64rem }
+  .profile-tabs [data-open-menu] { display:none }
+  .profile-grid { grid-template-columns:repeat(2,minmax(0,1fr)) }
+  .profile-password { grid-template-columns:repeat(3,minmax(0,1fr)) }
+}
+@media (max-width:63.999rem) {
+  .profile-stack { display:contents }
+  .profile-page .profile-shortcuts { order:1 }
+}
+@media (max-width:24rem) {
+  .profile-page .profile-panel,.profile-page [data-request=profile] { padding:16px }
+  .profile-picture { grid-template-columns:64px minmax(0,1fr); gap:12px }
+  .profile-picture > :is(span,img) { width:64px; height:64px }
+}

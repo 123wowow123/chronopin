@@ -16,6 +16,7 @@
 
 #timeline { position:relative; min-width:0; overflow-anchor:none; display:flow-root }
 #timeline > .pager { font-size:14px }
+.search-layout .search-paging.enhanced > .pager:not(:focus):not(.retry),
 #timeline.enhanced > .pager:not(:focus):not(.retry) {
   display:block; width:1px; height:1px; padding:0; margin:0; overflow:hidden; white-space:nowrap;
 }

@@ -1,5 +1,6 @@
 // Runs after the shared locale and theme helpers in timeline.js.
 (() => {
+  document.querySelector('.profile-tabs [aria-current="page"]')?.scrollIntoView({block:'nearest', inline:'nearest'});
   const menu = document.getElementById('site-menu');
   const input = document.getElementById('site-search');
   if (!menu || !input) return;
@@ -549,4 +550,125 @@
       item.scrollIntoView({block:'nearest'});
     }
   });
+})();
+
+// Secondary company data is optional. Never hold up the search results or
+// fetch stock prices for a sidebar that stays closed.
+(() => {
+  const context = document.querySelector('.search-context');
+  if (!context) return;
+  const locale = document.documentElement.lang || undefined;
+  const currencies = new Map();
+  for (const amount of context.querySelectorAll('[data-pay]')) {
+    const currency = amount.dataset.currency;
+    if (!currencies.has(currency)) currencies.set(currency, new Intl.NumberFormat(locale, {
+      style:'currency', currency, notation:'compact', maximumFractionDigits:2
+    }));
+    amount.textContent = currencies.get(currency).format(amount.dataset.pay);
+  }
+
+  const panel = context.querySelector('[data-company-stock]');
+  if (!panel) return;
+  const symbol = panel.dataset.companyStock;
+  const svg = panel.querySelector('svg');
+  const [top, bottom, start, end] = svg.querySelectorAll('text');
+  const [price, change] = panel.querySelectorAll('figcaption b, figcaption small');
+  const marker = svg.querySelector('g');
+  const line = marker.querySelector('line');
+  const dot = marker.querySelector('circle');
+  const money = new Intl.NumberFormat(locale, {style:'currency', currency:'USD'});
+  const percent = new Intl.NumberFormat(locale, {style:'percent', signDisplay:'exceptZero', maximumFractionDigits:2});
+  const date = new Intl.DateTimeFormat(locale, {dateStyle:'medium', timeZone:'UTC'});
+  let points, x, y, selected, live;
+
+  function show(index) {
+    selected = index;
+    marker.setAttribute('visibility', index == null ? 'hidden' : 'visible');
+    if (index == null) {
+      const first = points[0].close;
+      const last = points.at(-1).close;
+      price.textContent = money.format(live ?? last);
+      change.textContent = percent.format((last - first) / first);
+      change.dataset.direction = last < first ? 'down' : 'up';
+    } else {
+      const day = points[index];
+      price.textContent = money.format(day.close);
+      change.textContent = date.format(new Date(day.day));
+      delete change.dataset.direction;
+      line.setAttribute('x1', x(index));
+      line.setAttribute('x2', x(index));
+      dot.setAttribute('cx', x(index));
+      dot.setAttribute('cy', y(day.close));
+    }
+    svg.setAttribute('aria-label', [symbol, price.textContent, change.textContent].join(' '));
+  }
+
+  function draw(closes, button) {
+    points = closes;
+    const values = points.map(row => row.close);
+    const min = Math.min(...values);
+    const max = Math.max(...values);
+    x = i => 46 + i / (points.length - 1) * 586;
+    y = value => max === min ? 75 : 140 - (value - min) / (max - min) * 130;
+    const path = points.map(({close}, i) => (i ? 'L' : 'M') + x(i).toFixed(1) + ' ' + y(close).toFixed(1)).join(' ');
+    svg.querySelector('.stock-line').setAttribute('d', path);
+    svg.querySelector('.stock-area').setAttribute('d', path + ' L632 140 L46 140 Z');
+    top.textContent = Math.round(max);
+    bottom.textContent = Math.round(min);
+    start.textContent = points[0].day.slice(0, 7);
+    end.textContent = points.at(-1).day.slice(0, 7);
+    for (const range of panel.querySelectorAll('[data-days]')) range.setAttribute('aria-pressed', String(range === button));
+    show(null);
+    panel.hidden = false;
+  }
+
+  async function loadStock() {
+    try {
+      const response = await fetch('/api/stocks/' + encodeURIComponent(symbol));
+      if (!response.ok) return;
+      const data = await response.json();
+      if (!Array.isArray(data.closes)) return;
+      const rows = data.closes.filter(row => row && Number.isFinite(row.close) && row.close > 0
+        && /^\d{4}-\d\d-\d\d$/.test(row.day) && Number.isFinite(Date.parse(row.day)))
+        .sort((a,b) => a.day.localeCompare(b.day));
+      if (Number.isFinite(data.price) && data.price > 0) live = data.price;
+      for (const button of panel.querySelectorAll('[data-days]')) {
+        const days = Number(button.dataset.days);
+        const since = new Date(Date.now() - days * 86400000).toISOString().slice(0, 10);
+        const range = rows.filter(row => row.day >= since);
+        button.disabled = range.length < 2;
+        if (button.disabled) continue;
+        button.addEventListener('click', () => draw(range, button));
+        if (days === 183 || (!points && days === 366)) draw(range, button);
+      }
+      if (!points) return;
+      svg.addEventListener('pointermove', event => {
+        const box = svg.getBoundingClientRect();
+        if (!box.width) return;
+        const ratio = ((event.clientX - box.left) / box.width * 640 - 46) / 586;
+        show(Math.round(Math.max(0, Math.min(1, ratio)) * (points.length - 1)));
+      });
+      for (const event of ['pointerleave','pointercancel','blur']) svg.addEventListener(event, () => show(null));
+      svg.addEventListener('keydown', event => {
+        if (event.key === 'Escape') return show(null);
+        if (!['ArrowLeft','ArrowRight','Home','End'].includes(event.key)) return;
+        event.preventDefault();
+        const end = points.length - 1;
+        const next = (selected ?? end) + (event.key === 'ArrowLeft' ? -1 : 1);
+        show(event.key === 'Home' ? 0 : event.key === 'End' ? end : Math.max(0,Math.min(next,end)));
+      });
+    } catch {
+      panel.hidden = true;
+    }
+  }
+
+  if ('IntersectionObserver' in window) {
+    const observer = new IntersectionObserver(entries => {
+      if (entries.some(entry => entry.isIntersecting)) {
+        observer.disconnect();
+        loadStock();
+      }
+    });
+    observer.observe(context);
+  } else loadStock();
 })();

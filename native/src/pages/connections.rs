@@ -162,15 +162,21 @@ pub(super) async fn page(
     } else {
         "Following"
     };
+    let intro = if blocked {
+        "People and companies you’ve blocked. Unblock them to see their pins again."
+    } else {
+        "People and companies you follow."
+    };
+    let nav = account::tabs(uri.path());
     let mut out = format!(
-        r#"<section class="prose account"><nav><a href="/profile">My profile</a><a href="/profile/preferences">Preferences</a><a href="/profile/following">Following</a><a href="/profile/blocked">Blocked</a></nav><h1>{title}</h1>"#
+        r#"<section class="profile-page">{nav}<h1 class="sr">{title}</h1><p class="profile-intro">{intro}</p><div class="profile-grid">"#
     );
     if !blocked {
         let result = list(&app, viewer, &params).await?;
         let (q, after, limit) = filters(&params);
         let _ = write!(
             out,
-            r#"<form method="get"><label>Filter by username<input name="q" value="{}"></label><button>Search</button> <a href="/profile/following">Reset</a></form><h2>People ({})</h2>"#,
+            r#"<div class="profile-panel"><form class="profile-filter" method="get"><label>Filter by username<input name="q" value="{}"></label><button>Search</button> <a href="/profile/following">Reset</a></form><h2>People ({})</h2>"#,
             esc(q),
             result["total"]
         );
@@ -201,6 +207,7 @@ pub(super) async fn page(
                 component(q)
             );
         }
+        out.push_str("</div>");
     }
     let db = app.db().await?;
     let rows = db
@@ -211,6 +218,7 @@ pub(super) async fn page(
         if !company && !blocked {
             continue;
         }
+        out.push_str(r#"<div class="profile-panel">"#);
         out.push_str(if company {
             "<h2>Companies</h2>"
         } else {
@@ -230,8 +238,9 @@ pub(super) async fn page(
         if empty {
             out.push_str("<p>Nothing here yet.</p>");
         }
+        out.push_str("</div>");
     }
-    out.push_str("</section>");
+    out.push_str("</div></section>");
     Ok((PRIVATE, doc(title, "", &out)).into_response())
 }
 

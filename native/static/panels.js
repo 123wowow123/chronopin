@@ -333,13 +333,18 @@
   }
 
   const today = bar.querySelector('[data-go-today]');
-  if (filteringSearch && !document.querySelector('.day.today')) today.hidden = true;
+  const dates = document.querySelector('[data-search-results="date"]');
+  if (filteringSearch && !dates) today.hidden = true;
   const base = new URL(location.href);
   for (const key of ['pin','around','last_pin_id','from_date_time']) base.searchParams.delete(key);
+  if (dates) base.searchParams.delete('offset');
   base.hash = '';
   today.href = base;
   today.addEventListener('click', event => {
-    const day = document.querySelector('#timeline .day.today');
+    // A past-only search ends before today, and a future-only one starts
+    // after it. Return to the nearest edge of those results.
+    const day = document.querySelector('#timeline .day.today') ||
+      dates?.querySelector('.day.future') || dates?.querySelector('.day:last-of-type');
     if (!day || event.ctrlKey || event.metaKey || event.shiftKey) return;
     event.preventDefault();
     day.scrollIntoView({block:'start'});

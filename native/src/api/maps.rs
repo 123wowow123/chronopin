@@ -274,7 +274,7 @@ impl Totals {
     }
 }
 
-fn aggregate(dams: &[Value]) -> Value {
+pub(crate) fn aggregate(dams: &[Value]) -> Value {
     let mut totals = Totals::default();
     let mut states: HashMap<&str, Totals> = HashMap::new();
     let mut statuses: HashMap<&str, i64> = HashMap::new();

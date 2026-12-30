@@ -225,9 +225,16 @@ fn prepared(src: &str, detail: bool) -> String {
     format!(r#" srcset="{}" sizes="{sizes}""#, esc(&urls))
 }
 
-// A video is a local poster and a normal link. Rebuild the watch URL from
-// the provider and ID so saved embed markup never reaches the browser.
-fn watch_url(raw: &str) -> Option<(&'static str, String)> {
+// The public watch link works with scripts disabled. Player URLs are built
+// on demand from the same validated provider and ID, never from stored HTML.
+struct Video {
+    provider: &'static str,
+    id: String,
+    watch: String,
+    start: Option<u32>,
+}
+
+fn watch_url(raw: &str) -> Option<Video> {
     let url = if raw.starts_with("//") {
         Url::parse(&format!("https:{raw}"))
     } else {
@@ -282,10 +289,14 @@ fn watch_url(raw: &str) -> Option<(&'static str, String)> {
                 ["video", name] | ["embed", "video", name] => *name,
                 _ => return None,
             };
+            let id = name.split('_').next()?;
+            if !id.bytes().all(|b| b.is_ascii_alphanumeric()) {
+                return None;
+            }
             (
                 "Dailymotion",
                 "https://www.dailymotion.com/video/",
-                name.split('_').next()?.to_owned(),
+                id.to_owned(),
             )
         }
         "clips.twitch.tv" | "twitch.tv" | "m.twitch.tv" => {
@@ -307,10 +318,23 @@ fn watch_url(raw: &str) -> Option<(&'static str, String)> {
     {
         return None;
     }
-    Some((provider, format!("{base}{id}")))
+    let start = if provider == "YouTube" {
+        query("start")
+            .or_else(|| query("t"))
+            .and_then(|n| n.strip_suffix('s').unwrap_or(&n).parse::<u32>().ok())
+            .filter(|n| (1..=86400).contains(n))
+    } else {
+        None
+    };
+    Some(Video {
+        provider,
+        watch: format!("{base}{id}"),
+        id,
+        start,
+    })
 }
 
-fn video_link(m: &Value) -> Option<(&'static str, String)> {
+fn video_link(m: &Value) -> Option<Video> {
     use std::sync::LazyLock;
     static PLAYER: LazyLock<scraper::Selector> =
         LazyLock::new(|| scraper::Selector::parse("iframe[src]").unwrap());
@@ -330,6 +354,9 @@ fn local_poster(src: &str) -> bool {
     (src.starts_with('/') && !src.starts_with("//") && !src.contains('\\'))
         || Url::parse(src).is_ok_and(|url| {
             url.scheme() == "https"
+                && url.username().is_empty()
+                && url.password().is_none()
+                && url.port().is_none()
                 && matches!(
                     url.domain(),
                     Some("img.chronopin.com" | "chronopin.blob.core.windows.net")
@@ -396,11 +423,17 @@ fn media(out: &mut String, p: &Value, link: &str, detail: bool) {
     let title = esc(field(p, "title"));
     for (i, (src, w, h, video)) in images.iter().enumerate() {
         let hidden = if i == 0 { "" } else { " hidden" };
-        if let Some((provider, url)) = video {
+        if let Some(video) = video {
+            let provider = video.provider;
+            let start = video
+                .start
+                .map(|s| format!(r#" data-start-seconds="{s}""#))
+                .unwrap_or_default();
             let _ = write!(
                 out,
-                r#"<a class="card-photo"{hidden} data-video href="{}" target="_blank" rel="noopener noreferrer" aria-label="Play video on {provider} · {title}" title="Play video on {provider}">"#,
-                esc(url)
+                r#"<a class="card-photo"{hidden} data-video="{provider}" data-video-id="{}"{start} href="{}" target="_blank" rel="noopener noreferrer" aria-label="Play video on {provider} · {title}" title="Play video on {provider}">"#,
+                video.id,
+                esc(&video.watch)
             );
         } else {
             let _ = write!(out, r#"<a class="card-photo"{hidden} {target}>"#);
@@ -635,7 +668,8 @@ pub(super) fn render(p: &Value, tz: Tz) -> String {
         "ongoing"
     };
     let mut out = format!(
-        r#"<article class="pin-card" data-tense="{tense}"><div class="card-clip"><div class="card-body">"#
+        r#"<article class="pin-card" data-tense="{tense}" data-pin-id="{}"><div class="card-clip"><div class="card-body">"#,
+        id(p)
     );
     heading(&mut out, p, tz, &link, now);
     media(&mut out, p, &link, false);
@@ -955,10 +989,40 @@ mod tests {
     }
 
     #[test]
+    fn playback_metadata_is_inert_and_bound_to_the_watch_link() {
+        let pin = json!({"id":12,"title":"Playlist","media":[
+            {"type":3,"originalUrl":"https://youtu.be/CL1EFACsWag?t=10s&autoplay=1&origin=evil.invalid"},
+            {"type":3,"html":r#"<iframe src="//player.vimeo.com/video/56789?foo=evil.invalid" onload="alert(1)"></iframe>"#},
+            {"type":3,"originalUrl":"https://dai.ly/x1234"},
+            {"type":3,"originalUrl":"https://clips.twitch.tv/embed?clip=Clip_1&parent=evil.invalid"},
+            {"type":3,"originalUrl":"https://evil.invalid/embed/fake","html":"<script>alert(1)</script>"}
+        ]});
+        let html = render(&pin, chrono_tz::UTC);
+        assert!(html.contains(r#"data-pin-id="12""#));
+        for page in [html, story(&pin, chrono_tz::UTC)] {
+            assert_eq!(page.matches("data-video-id=").count(), 4);
+            for needle in [
+                r#"data-video="YouTube" data-video-id="CL1EFACsWag" data-start-seconds="10""#,
+                r#"data-video="Vimeo" data-video-id="56789""#,
+                r#"data-video="Dailymotion" data-video-id="x1234""#,
+                r#"data-video="Twitch" data-video-id="Clip_1""#,
+                r#"href="https://clips.twitch.tv/Clip_1" target="_blank" rel="noopener noreferrer""#,
+            ] {
+                assert!(page.contains(needle), "{needle}");
+            }
+            for unwanted in ["<iframe", "autoplay", "evil.invalid", "onload=", "<script"] {
+                assert!(!page.contains(unwanted), "{unwanted}");
+            }
+        }
+    }
+
+    #[test]
     fn video_links_require_recognized_hosts_and_identifiers() {
         assert!(!local_poster("//evil.invalid/p.jpg"));
         assert!(!local_poster("/\n/evil.invalid/p.jpg"));
         assert!(!local_poster("https://img.chronopin.com.invalid/p.jpg"));
+        assert!(!local_poster("https://name@img.chronopin.com/p.jpg"));
+        assert!(!local_poster("https://img.chronopin.com:4000/p.jpg"));
         assert!(local_poster("https://img.chronopin.com/thumb/p.jpg"));
         for (url, expected) in [
             (
@@ -974,7 +1038,7 @@ mod tests {
                 "https://clips.twitch.tv/Clip_123",
             ),
         ] {
-            assert_eq!(watch_url(url).unwrap().1, expected)
+            assert_eq!(watch_url(url).unwrap().watch, expected)
         }
         for url in [
             "javascript:alert(1)",
@@ -983,6 +1047,9 @@ mod tests {
             "https://youtube.com/watch?v=CL1EFACs%22ag",
             "https://www.youtube.com/redirect?q=anything",
             "https://vimeo.com/abc",
+            "https://player.vimeo.com:8443/video/1234567",
+            "https://dai.ly/bad-id",
+            "https://clips.twitch.tv/embed?clip=foo%26parent%3Devil.invalid",
         ] {
             assert!(watch_url(url).is_none(), "{url}");
         }

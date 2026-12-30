@@ -1,0 +1,44 @@
+/* These guides share the product catalog's type, grid and editorial cover. */
+.explore .catalog-wordmark small { margin-inline-start:auto }
+.explore .catalog-wordmark small a { font-size:12px; font-weight:500; letter-spacing:0 }
+.explore .explore-filter {
+  margin:32px 0; padding:24px; background:var(--paper-raised); border:1px solid var(--rule);
+  border-radius:12px; box-shadow:0 1px 3px #0000000a;
+}
+.explore-filter strong,.explore-heading strong { display:block; color:var(--green); font-size:10px; letter-spacing:2px; margin-bottom:10px }
+.explore .explore-filter h2 { margin-bottom:16px; font:400 20px/1.3 Georgia,serif }
+.explore-heading h2 { font:400 34px/1.2 Georgia,serif; margin-bottom:16px }
+.explore-filter nav,.explore-sort { gap:8px }
+.explore-filter nav a,.explore-sort a {
+  border-radius:6px; border:1px solid var(--rule); padding:8px 14px;
+  font-size:12px; font-weight:600; background:var(--paper); color:var(--text);
+}
+.explore-filter nav a:hover,.explore-sort a:hover { border-color:var(--green); text-decoration:none }
+.explore-sort { margin-top:24px; justify-content:flex-end }
+.explore .catalog-shelves { flex-wrap:wrap }
+.explore .catalog-grid article > div { display:flex; flex:1; flex-direction:column }
+.explore .catalog-grid small { display:flex; gap:8px; align-items:center; justify-content:space-between; font-size:11px; font-weight:600 }
+.explore .catalog-grid small span { white-space:nowrap; background:#f4b63c24; color:var(--text); border-radius:20px; padding:3px 9px }
+.explore .catalog-grid small span::first-letter { color:#e8a720 }
+.explore-like {
+  position:absolute; inset-inline-end:12px; top:12px; z-index:2; border-radius:50%;
+  display:grid; place-items:center; width:34px; height:34px; font-size:18px;
+  color:white; background:#0008; box-shadow:0 0 0 1px #fff6;
+}
+.explore-like:hover,.explore-like[aria-pressed=true] { color:#df3359; background:white; text-decoration:none }
+.explore-scores { display:flex; flex-wrap:wrap; gap:6px; margin:6px 0 12px }
+.explore-scores span { border-radius:4px; border:1px solid var(--rule); padding:2px 8px; font-size:10px; background:var(--paper) }
+.explore .catalog-grid p { margin-bottom:12px }
+.explore .catalog-grid details,.explore-timing { font-size:12px; padding:10px 0; border-top:1px solid var(--rule) }
+.explore .catalog-grid details p { display:block; margin:8px 0 0 }
+.explore .catalog-grid summary,.explore-timing strong { color:var(--green); font-weight:650 }
+.explore .catalog-grid ul { margin:8px 0 0; padding-inline-start:20px; line-height:1.7 }
+.explore-rate { margin-top:auto; border-top:1px solid var(--rule); padding-top:12px; display:flex; gap:12px; justify-content:space-between; font-size:12px; color:var(--soft) }
+.explore-rate span { color:var(--text); font-weight:650 }
+.explore-rate a { white-space:nowrap }
+@media(max-width:600px) {
+  .explore .explore-filter { padding:16px; margin:20px 0 }
+  .explore-heading h2 { font-size:28px }
+  .explore-filter nav a,.explore-sort a { padding:7px 10px }
+  .explore-sort { justify-content:flex-start }
+}

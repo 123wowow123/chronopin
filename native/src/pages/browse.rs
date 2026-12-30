@@ -89,71 +89,21 @@ pub(super) fn routes() -> Router<App> {
                 doc(
                     title,
                     "",
-                    &format!(r#"<section class="prose"><h1>{title}</h1>{content}</section>"#),
+                    &format!(
+                        r#"<section class="prose document"><h1>{title}</h1>{content}</section>"#
+                    ),
                 )
             }),
         );
     }
-    for (path, title, condition) in [
-        (
-            "/cars",
-            "Cars",
-            r#"EXISTS(SELECT 1 FROM "PinCarPerf" x WHERE x."pinId"=p.id) OR EXISTS(SELECT 1 FROM "PinGasCarPerf" x WHERE x."pinId"=p.id)"#,
-        ),
-        (
-            "/dams",
-            "Dams",
-            r#"EXISTS(SELECT 1 FROM "PinDam" x WHERE x."pinId"=p.id)"#,
-        ),
-        (
-            "/products",
-            "Products",
-            r#"EXISTS(SELECT 1 FROM "ProductBlurb" x WHERE x."pinId"=p.id)"#,
-        ),
-        (
-            "/construction",
-            "Construction",
-            r#"EXISTS(SELECT 1 FROM "PinProject" x WHERE x."pinId"=p.id) OR EXISTS(SELECT 1 FROM "PinTag" x WHERE x."pinId"=p.id AND x.name='Construction')"#,
-        ),
-        (
-            "/predictions",
-            "Predictions",
-            r#"EXISTS(SELECT 1 FROM "PinTag" x WHERE x."pinId"=p.id AND x.name IN ('Predicted','Prediction Market'))"#,
-        ),
-        (
-            "/music",
-            "Music",
-            r#"EXISTS(SELECT 1 FROM "PinTag" x WHERE x."pinId"=p.id AND x.name IN ('Music','Concert'))"#,
-        ),
-        (
-            "/travel",
-            "Travel",
-            r#"EXISTS(SELECT 1 FROM "PinTag" x WHERE x."pinId"=p.id AND x.name IN ('Travel','Tourism'))"#,
-        ),
-    ] {
-        routes =
-            routes.route(
-                path,
-                get(
-                    move |State(app): State<App>,
-                          headers: HeaderMap,
-                          Query(params): Query<Params>| async move {
-                        let viewer = crate::auth::viewer(&app, &headers).await?;
-                        search::listing(
-                            &app,
-                            &params,
-                            zone(&headers),
-                            viewer,
-                            title,
-                            path,
-                            condition,
-                        )
-                        .await
-                    },
-                ),
-            );
-    }
     routes
+        .route("/cars", get(explore::cars))
+        .route("/travel", get(explore::travel))
+        .route("/construction", get(projects::construction))
+        .route("/dams", get(projects::dams))
+        .route("/products", get(catalog::products))
+        .route("/music", get(catalog::music))
+        .route("/predictions", get(predictions::page))
 }
 fn panel_icon(path: &'static str) -> String {
     format!(
@@ -405,20 +355,22 @@ pub(super) struct Entry {
     pub(super) slug: String,
     name: String,
     pub(super) count: i32,
+    image: Option<String>,
+    category: bool,
 }
 pub(super) async fn entries(app: &App, kind: &str) -> Result<Vec<Entry>> {
     let sql = match kind {
         "tag" => {
-            r#"SELECT t.name::text,count(*)::int,NULL::text FROM "PinTagView" t JOIN "Pin" p ON p.id=t."pinId" WHERE t.kind<>'reserved' AND p."utcDeletedDateTime" IS NULL GROUP BY t.name ORDER BY 2 DESC,1"#
+            r#"SELECT t.name::text,count(*)::int,NULL::text,NULL::text,bool_or(t.kind='category') FROM "PinTagView" t JOIN "Pin" p ON p.id=t."pinId" WHERE t.kind<>'reserved' AND p."utcDeletedDateTime" IS NULL GROUP BY t.name ORDER BY 2 DESC,1"#
         }
         "company" => {
-            r#"SELECT c.name::text,count(*)::int,NULL::text FROM "Company" c JOIN "Pin" p ON c.id=p."companyId" WHERE p."utcDeletedDateTime" IS NULL GROUP BY c.name ORDER BY 2 DESC,1"#
+            r#"SELECT c.name::text,count(*)::int,NULL::text,max(c."logoUrl")::text,false FROM "Company" c JOIN "Pin" p ON c.id=p."companyId" WHERE p."utcDeletedDateTime" IS NULL GROUP BY c.name ORDER BY 2 DESC,1"#
         }
         "person" => {
-            r#"SELECT pe.name::text,count(p.id)::int,pe.slug::text FROM "Person" pe LEFT JOIN "PinPerson" l ON l."personId"=pe.id LEFT JOIN "Pin" p ON p.id=l."pinId" AND p."utcDeletedDateTime" IS NULL GROUP BY pe.id ORDER BY 2 DESC,1"#
+            r#"SELECT pe.name::text,count(p.id)::int,pe.slug::text,pe."photoUrl", false FROM "Person" pe LEFT JOIN "PinPerson" l ON l."personId"=pe.id LEFT JOIN "Pin" p ON p.id=l."pinId" AND p."utcDeletedDateTime" IS NULL GROUP BY pe.id ORDER BY 2 DESC,1"#
         }
         "forecasts" => {
-            r#"SELECT industry::text,count(*)::int,NULL::text FROM "IndustryForecast" GROUP BY industry ORDER BY industry"#
+            r#"SELECT industry::text,count(*)::int,NULL::text,NULL::text,false FROM "IndustryForecast" GROUP BY industry ORDER BY industry"#
         }
         _ => return Err(MISSING),
     };
@@ -441,10 +393,153 @@ pub(super) async fn entries(app: &App, kind: &str) -> Result<Vec<Entry>> {
                 slug,
                 name,
                 count: row.get(1),
+                image: row.get(3),
+                category: row.get(4),
             })
         })
         .collect())
 }
+fn fold(name: &str) -> String {
+    name.nfd()
+        .filter(|c| !unicode_normalization::char::is_combining_mark(*c))
+        .collect::<String>()
+        .to_lowercase()
+}
+
+// A single batched thumbnail lookup for the first twelve category tiles.
+// A missing image never removes a link from the directory.
+async fn category_images(app: &App, entries: &mut [Entry]) -> Result<()> {
+    let names: Vec<_> = entries
+        .iter()
+        .take(12)
+        .filter(|e| e.category)
+        .map(|e| e.name.as_str())
+        .collect();
+    if names.is_empty() {
+        return Ok(());
+    }
+    let db = app.db().await?;
+    let pictures: HashMap<String, String> = db
+        .query(
+            r#"
+        SELECT DISTINCT ON (t.name) t.name::text, b."Media.thumbName"::text
+        FROM "PinTagView" t JOIN "PinBaseCache" b ON b.id=t."pinId"
+        JOIN "Pin" p ON p.id=b.id
+        WHERE t.kind='category' AND t.name=ANY($1::text[]::citext[])
+          AND p."utcDeletedDateTime" IS NULL AND b."Media.thumbName" IS NOT NULL
+        ORDER BY t.name,p."utcStartDateTime" DESC NULLS LAST,b.id,b."Media.id"
+    "#,
+            &[&names],
+        )
+        .await
+        .map_err(db_error)?
+        .into_iter()
+        .map(|row| (row.get(0), row.get(1)))
+        .collect();
+    for item in entries.iter_mut().take(12) {
+        if let Some(key) = pictures.get(&item.name) {
+            item.image = image_url(&json!({"thumbName":key}));
+        }
+    }
+    Ok(())
+}
+
+fn directory_list(out: &mut String, kind: &str, items: &[Entry], featured: bool) {
+    if items.is_empty() {
+        out.push_str(r#"<p role="status">No matches.</p>"#);
+        return;
+    }
+    let mut section = "";
+    for (i, e) in items.iter().enumerate() {
+        let (variant, heading) = match kind {
+            "company" if featured && i >= 36 => ("rows", "More"),
+            "company" => ("logos", ""),
+            "person" => ("portraits", ""),
+            "tag" if e.category && featured && i < 12 => ("categories", "Categories"),
+            "tag" if e.category => ("pills", if i == 0 { "Categories" } else { "" }),
+            "tag" => ("topics", "Tags"),
+            _ => ("rows", ""),
+        };
+        if section != variant {
+            if !section.is_empty() {
+                out.push_str("</ul>")
+            }
+            section = variant;
+            if !heading.is_empty() {
+                let _ = write!(out, "<h2>{heading}</h2>");
+            }
+            let _ = write!(out, r#"<ul class="directory-{variant}">"#);
+        }
+        let _ = write!(out, r#"<li><a href="/{kind}/{}">"#, component(&e.slug));
+        if !matches!(variant, "pills" | "topics") && kind != "forecasts" {
+            let initial = e
+                .name
+                .chars()
+                .next()
+                .map(|c| c.to_uppercase().to_string())
+                .unwrap_or_default();
+            let _ = write!(
+                out,
+                r#"<span class="directory-art" aria-hidden="true">{}"#,
+                esc(&initial)
+            );
+            if let Some(url) = e
+                .image
+                .as_deref()
+                .filter(|s| s.starts_with("https://") && safe_url(s))
+            {
+                let _ = write!(
+                    out,
+                    r#"<img src="{}" loading="lazy" alt="" referrerpolicy="no-referrer">"#,
+                    esc(url)
+                );
+            }
+            out.push_str("</span>");
+        }
+        let _ = write!(
+            out,
+            r#"<span class="directory-name">{}</span>"#,
+            esc(&e.name)
+        );
+        if e.count > 0 && kind != "forecasts" {
+            let suffix = if matches!(variant, "portraits" | "categories" | "logos") {
+                if e.count == 1 { " pin" } else { " pins" }
+            } else {
+                ""
+            };
+            let _ = write!(out, "<small>{}{suffix}</small>", e.count);
+        }
+        out.push_str("</a></li>");
+    }
+    out.push_str("</ul>");
+}
+
+#[test]
+fn directory_groups_featured_links_and_escapes_text() {
+    let items: Vec<_> = (0..37)
+        .map(|i| Entry {
+            slug: i.to_string(),
+            name: "Café <Co>".into(),
+            count: 9,
+            image: Some("javascript:alert(1)".into()),
+            category: i < 15,
+        })
+        .collect();
+    assert_eq!(fold("Café"), "cafe");
+    let mut out = String::new();
+    directory_list(&mut out, "company", &items, true);
+    assert_eq!(out.matches("<li>").count(), 37);
+    assert!(
+        out.contains("directory-rows")
+            && out.contains("&lt;Co&gt;")
+            && !out.contains("javascript:")
+    );
+    out.clear();
+    directory_list(&mut out, "tag", &items, true);
+    assert_eq!(out.matches("directory-art").count(), 12);
+    assert!(out.contains("directory-topics") && out.contains("directory-pills"));
+}
+
 async fn directory(
     State(app): State<App>,
     OriginalUri(uri): OriginalUri,
@@ -460,27 +555,28 @@ async fn directory(
         .get("offset")
         .and_then(|s| s.parse::<usize>().ok())
         .unwrap_or(0);
-    let filter = p.get("q").cloned().unwrap_or_default().to_lowercase();
+    let filter = p.get("q").map(|v| v.trim()).unwrap_or_default();
+    let needle = fold(filter);
     let mut items = entries(&app, kind).await?;
-    items.retain(|e| e.name.to_lowercase().contains(&filter));
-    let mut out = format!(
-        r#"<div class="results"><h1>{title}</h1><form class="filter"><input type="search" name="q" value="{}" aria-label="Filter {title}"><button>Filter</button></form><div class="tiles">"#,
-        esc(&filter)
-    );
-    for e in items.iter().skip(start).take(180) {
-        let count = if e.count == 0 {
-            String::new()
-        } else {
-            e.count.to_string()
-        };
-        let _ = write!(
-            out,
-            r#"<a class="tile" href="/{kind}/{}">{} <small>{count}</small></a>"#,
-            component(&e.slug),
-            esc(&e.name)
-        );
+    items.retain(|e| fold(&e.name).contains(&needle));
+    if kind == "tag" {
+        items.sort_by_key(|e| !e.category);
+        if filter.is_empty() && start == 0 {
+            category_images(&app, &mut items).await?;
+        }
     }
-    out.push_str("</div><nav>");
+    let mut out = format!(
+        r#"<div class="results directory" data-directory="{kind}"><h1>{title}</h1><form class="filter" role="search"><input type="search" name="q" autocomplete="off" value="{}" aria-label="Filter {title}" placeholder="Filter {title}"><button>Filter</button></form><div data-directory-results aria-live="polite">"#,
+        esc(filter)
+    );
+    let shown = items.get(start..).unwrap_or_default();
+    directory_list(
+        &mut out,
+        kind,
+        &shown[..shown.len().min(180)],
+        filter.is_empty() && start == 0,
+    );
+    out.push_str("<nav>");
     for (rel, n, label) in [
         ("prev", start.saturating_sub(180), "← Previous"),
         ("next", start.saturating_add(180), "Next →"),
@@ -488,12 +584,12 @@ async fn directory(
         if n != start && n < items.len() {
             out.push_str(&paging(
                 rel,
-                &format!("?q={}&offset={n}", component(&filter)),
+                &format!("?q={}&offset={n}", component(filter)),
                 label,
             ));
         }
     }
-    out.push_str("</nav></div>");
+    out.push_str("</nav></div></div>");
     Ok(doc(title, "", &out))
 }
 pub(crate) async fn topic_name(app: &App, kind: &str, slug: &str) -> Result<String> {

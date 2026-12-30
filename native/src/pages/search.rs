@@ -1,6 +1,6 @@
 use super::*;
 use crate::db_error;
-use chrono::{Duration, Months};
+use chrono::{Duration, Months, SubsecRound};
 use tokio_postgres::types::ToSql;
 
 // Tokenize quoted names, preserving apostrophes inside unquoted words.
@@ -342,9 +342,98 @@ async fn semantic(text: &str) -> Vec<(i32, f64)> {
     vec![]
 }
 
+type PageLinks = Vec<(&'static str, String)>;
+
 struct Matches {
     ids: Vec<(i32, f64)>,
     ranked: bool,
+    date_links: Option<PageLinks>,
+}
+
+// HTML date searches open around now. API clients, other listings, and
+// bookmarks that explicitly name an offset retain their existing ordering.
+enum Window {
+    Offset(i64),
+    Search,
+}
+
+struct DateCursor {
+    start: DateTime<Utc>,
+    id: i32,
+    earlier: Option<bool>,
+}
+
+impl DateCursor {
+    fn read(p: &Params) -> Result<Self> {
+        let Some(from) = p.get("from_date_time") else {
+            return Ok(Self {
+                start: Utc::now().trunc_subsecs(6),
+                id: 0,
+                earlier: None,
+            });
+        };
+        let before = from.strip_prefix('-');
+        Ok(Self {
+            start: before.unwrap_or(from).parse().map_err(|_| BAD)?,
+            id: p
+                .get("last_pin_id")
+                .and_then(|s| s.parse().ok())
+                .filter(|&id| id > 0)
+                .ok_or(BAD)?,
+            earlier: Some(before.is_some()),
+        })
+    }
+
+    // Each half can use the (start, id) index, including when many pins
+    // share an instant. A single statement gives both halves one snapshot.
+    fn sql(&self, select: &str, filter: &mut Filter, limit: i64) -> String {
+        let key = format!("({}, {})", filter.bind(self.start), filter.bind(self.id));
+        let take = filter.bind(limit);
+        let half = |op: &str, order: &str| {
+            format!(
+                r#"({select} AND (p."utcStartDateTime", p.id) {op} {key}
+               ORDER BY p."utcStartDateTime" {order}, p.id {order} LIMIT {take})"#
+            )
+        };
+        let rows = match self.earlier {
+            Some(true) => half("<", "DESC"),
+            Some(false) => half(">", "ASC"),
+            None => format!("{} UNION ALL {}", half("<", "DESC"), half(">", "ASC")),
+        };
+        format!("SELECT * FROM ({rows}) AS dates ORDER BY stamp,id")
+    }
+
+    // The extra row at either end is only a probe. Keep a way back for a
+    // reader who navigated via the ordinary HTML pagination links.
+    fn slice(
+        &self,
+        p: &Params,
+        keys: &[(DateTime<Utc>, i32)],
+        size: usize,
+    ) -> (std::ops::Range<usize>, PageLinks) {
+        let split = keys.partition_point(|key| *key < (self.start, self.id));
+        let range = split.saturating_sub(size)..(split + size).min(keys.len());
+        let mut links = Vec::new();
+        let page = &keys[range.clone()];
+        for (earlier, key, more) in [
+            (true, page.first(), range.start > 0),
+            (false, page.last(), range.end < keys.len()),
+        ] {
+            if let Some((start, id)) = key
+                && (more || self.earlier == Some(!earlier))
+            {
+                let mut params = p.clone();
+                let sign = if earlier { "-" } else { "" };
+                params.insert(
+                    "from_date_time".into(),
+                    format!("{sign}{}", start.to_rfc3339()),
+                );
+                params.insert("last_pin_id".into(), id.to_string());
+                links.push((if earlier { "previous" } else { "next" }, query(&params)));
+            }
+        }
+        (range, links)
+    }
 }
 
 fn ranked_view(params: &Params, filter: &Filter) -> bool {
@@ -362,7 +451,7 @@ async fn matches(
     viewer: i32,
     tz: Tz,
     limit: i64,
-    offset: i64,
+    window: Window,
     extra: &str,
 ) -> Result<Matches> {
     let mut filter = Filter::default();
@@ -380,6 +469,7 @@ async fn matches(
             return Ok(Matches {
                 ids: vec![],
                 ranked,
+                date_links: None,
             });
         }
         let a = filter.bind(viewer);
@@ -423,27 +513,52 @@ async fn matches(
     } else {
         ""
     };
-    let sql = format!(
-        r#"SELECT p.id,({score})::float8 AS score FROM "Pin" p LEFT JOIN "Company" c ON c.id=p."companyId" {join}
-     WHERE p."utcDeletedDateTime" IS NULL AND ({clause}) AND ({extra})
-     ORDER BY {rank} p."utcStartDateTime" DESC,p.id DESC LIMIT {} OFFSET {}"#,
-        filter.bind(limit),
-        filter.bind(offset)
+    let select = format!(
+        r#"SELECT p.id,({score})::float8 AS score,p."utcStartDateTime" AS stamp
+           FROM "Pin" p LEFT JOIN "Company" c ON c.id=p."companyId" {join}
+           WHERE p."utcDeletedDateTime" IS NULL AND ({clause}) AND ({extra})"#
     );
+    let cursor = if matches!(window, Window::Search) && !ranked {
+        Some(DateCursor::read(params)?)
+    } else {
+        None
+    };
+    let sql = if let Some(cursor) = &cursor {
+        cursor.sql(&select, &mut filter, limit)
+    } else {
+        let offset = match window {
+            Window::Offset(n) => n,
+            Window::Search => 0,
+        };
+        format!(
+            r#"{select} ORDER BY {rank} p."utcStartDateTime" DESC,p.id DESC LIMIT {} OFFSET {}"#,
+            filter.bind(limit),
+            filter.bind(offset)
+        )
+    };
     let args = filter
         .params
         .iter()
         .map(|p| p.as_ref() as &(dyn ToSql + Sync))
         .collect::<Vec<_>>();
     let client = app.db().await?;
-    let ids = client
-        .query(&sql, &args)
-        .await
-        .map_err(db_error)?
-        .iter()
-        .map(|r| (r.get(0), r.get(1)))
-        .collect();
-    Ok(Matches { ids, ranked })
+    let rows = client.query(&sql, &args).await.map_err(db_error)?;
+    let (range, date_links) = if let Some(cursor) = cursor {
+        let keys = rows
+            .iter()
+            .map(|r| (r.get(2), r.get(0)))
+            .collect::<Vec<_>>();
+        let (range, links) = cursor.slice(params, &keys, limit as usize - 1);
+        (range, Some(links))
+    } else {
+        (0..rows.len(), None)
+    };
+    let ids = rows[range].iter().map(|r| (r.get(0), r.get(1))).collect();
+    Ok(Matches {
+        ids,
+        ranked,
+        date_links,
+    })
 }
 /// The upper watermark is taken before matching. The worker advances it only
 /// after it has successfully obtained the matching IDs.
@@ -485,14 +600,20 @@ pub(crate) async fn alert_ids(
         AND ST_DWithin(p.location,ST_SetSRID(ST_MakePoint(loc."locationLongitude"::float8,loc."locationLatitude"::float8),4326)::geography,160934.4))"#
         );
     }
-    Ok(
-        matches(app, &params, viewer, chrono_tz::UTC, 100, 0, &extra)
-            .await?
-            .ids
-            .into_iter()
-            .map(|(id, _)| id)
-            .collect(),
+    Ok(matches(
+        app,
+        &params,
+        viewer,
+        chrono_tz::UTC,
+        100,
+        Window::Offset(0),
+        &extra,
     )
+    .await?
+    .ids
+    .into_iter()
+    .map(|(id, _)| id)
+    .collect())
 }
 pub async fn search_ids(app: &App, query: &str) -> Result<Vec<i32>> {
     filtered_ids(app, query, 0, false, chrono_tz::UTC).await
@@ -508,12 +629,14 @@ pub async fn filtered_ids(
     if only_watched {
         params.insert("f".into(), "watch".into());
     }
-    Ok(matches(app, &params, viewer, tz, 50000, 0, "TRUE")
-        .await?
-        .ids
-        .into_iter()
-        .map(|(id, _)| id)
-        .collect())
+    Ok(
+        matches(app, &params, viewer, tz, 50000, Window::Offset(0), "TRUE")
+            .await?
+            .ids
+            .into_iter()
+            .map(|(id, _)| id)
+            .collect(),
+    )
 }
 pub(crate) async fn cards(
     app: &App,
@@ -539,7 +662,7 @@ pub(crate) async fn cards(
 
 struct SearchPage {
     pins: Vec<Value>,
-    links: Vec<(&'static str, String)>,
+    links: PageLinks,
     ranked: bool,
 }
 
@@ -550,6 +673,7 @@ async fn results(
     viewer: i32,
     extra: &str,
     limit: i64,
+    search: bool,
 ) -> Result<SearchPage> {
     let offset = p
         .get("offset")
@@ -558,17 +682,40 @@ async fn results(
     if !(0..=1_000_000).contains(&offset) {
         return Err(BAD);
     }
-    let Matches { mut ids, ranked } = matches(app, p, viewer, tz, limit + 1, offset, extra).await?;
-    let mut links = Vec::new();
-    for (rel, next) in [("previous", offset - limit), ("next", offset + limit)] {
-        if next < 0 || next > offset && ids.len() <= limit as usize {
-            continue;
+    let window = if search && !p.contains_key("offset") {
+        Window::Search
+    } else {
+        Window::Offset(offset)
+    };
+    let Matches {
+        mut ids,
+        ranked,
+        date_links,
+    } = matches(app, p, viewer, tz, limit + 1, window, extra).await?;
+    let links = if let Some(links) = date_links {
+        links
+    } else {
+        let mut links = Vec::new();
+        for (rel, next) in [("previous", offset - limit), ("next", offset + limit)] {
+            if !(0..=1_000_000).contains(&next) || next > offset && ids.len() <= limit as usize {
+                continue;
+            }
+            let mut params = p.clone();
+            params.insert("offset".into(), next.to_string());
+            let relation = if search && !ranked {
+                // A legacy offset counts from the newest pin.
+                if rel == "next" { "previous" } else { "next" }
+            } else {
+                rel
+            };
+            links.push((relation, query(&params)));
         }
-        let mut params = p.clone();
-        params.insert("offset".into(), next.to_string());
-        links.push((rel, query(&params)));
-    }
-    ids.truncate(limit as usize);
+        ids.truncate(limit as usize);
+        if search && !ranked {
+            ids.reverse();
+        }
+        links
+    };
     let (selected, scores): (Vec<i32>, Vec<f64>) = ids.into_iter().unzip();
     let mut pins = cards(app, &selected, viewer, p.get("lang").map(String::as_str)).await?;
     let by_id = selected.into_iter().zip(scores).collect::<HashMap<_, _>>();
@@ -605,6 +752,7 @@ pub(super) async fn api(
         } else {
             1000
         },
+        false,
     )
     .await?;
     let value = links
@@ -633,235 +781,8 @@ pub(super) async fn page(
     listing(&app, &p, zone(&headers), viewer, &title, "/search", "TRUE").await
 }
 
-// One account and one company can each have a profile beside the search.
-// Ambiguous searches still return all matches without choosing a profile.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum Subject {
-    User,
-    Company,
-    Ticker,
-}
-
-fn subjects(query: &str) -> Vec<(Subject, String)> {
-    if query.len() > 2048 {
-        return vec![];
-    }
-    let (mut users, mut companies) = (vec![], vec![]);
-    for part in terms(query) {
-        let (key, value) = if let Some(user) = part.strip_prefix('@') {
-            ("user", user)
-        } else if let Some(symbol) = part
-            .strip_prefix('$')
-            .filter(|s| s.starts_with(|c: char| c.is_ascii_alphabetic()))
-        {
-            ("ticker", symbol)
-        } else if let Some(pair) = part.split_once(':') {
-            pair
-        } else {
-            continue;
-        };
-        let (bucket, kind, name) = match key.to_ascii_lowercase().as_str() {
-            "user" => (
-                &mut users,
-                Subject::User,
-                value.trim().trim_start_matches('@'),
-            ),
-            "company" => (&mut companies, Subject::Company, value.trim()),
-            "ticker" => (&mut companies, Subject::Ticker, value.trim()),
-            _ => continue,
-        };
-        if !name.is_empty() {
-            bucket.push((kind, name.to_owned()));
-        }
-    }
-    [users, companies]
-        .into_iter()
-        .filter(|v| v.len() == 1)
-        .flatten()
-        .collect()
-}
-
-// Project only fields visible on public search cards. Block checks apply in
-// both directions, even when none of the account's pins matched the filters.
-const SEARCH_USER: &str = r#"
-SELECT jsonb_build_object(
-    'id',u.id,'name',u."userName",'description',left(u.about,1000),
-    'followers',(SELECT count(*) FROM "Follow" f JOIN "User" a ON a.id=f."followerId"
-        WHERE f."followeeId"=u.id AND f."utcDeletedDateTime" IS NULL AND a."utcDeletedDateTime" IS NULL),
-    'following',(SELECT count(*) FROM "Follow" f JOIN "User" a ON a.id=f."followeeId"
-        WHERE f."followerId"=u.id AND f."utcDeletedDateTime" IS NULL AND a."utcDeletedDateTime" IS NULL),
-    'followed',EXISTS(SELECT FROM "Follow" WHERE "followerId"=$1 AND "followeeId"=u.id AND "utcDeletedDateTime" IS NULL)
-) FROM "User" u
-WHERE u."userName" IN ($2::text::citext, ('@'||$2)::citext) AND u."utcDeletedDateTime" IS NULL
-AND NOT EXISTS(SELECT FROM "UserBlock" WHERE ("blockerId","blockedId") IN (($1,u.id),(u.id,$1)))"#;
-
-const SEARCH_COMPANY: &str = r#"
-WITH matches AS MATERIALIZED (
-    SELECT id,name,description,"logoUrl","wikiUrl","tickerSymbol","parentCompanyId" FROM "Company"
-    WHERE CASE WHEN $3::bool THEN upper("tickerSymbol")=upper($2::text) ELSE name=$2::text::citext END
-    LIMIT 2
-)
-SELECT jsonb_build_object(
-    'id',c.id,'name',c.name,'description',left(c.description,1000),'logo',c."logoUrl",
-    'wiki',c."wikiUrl",'ticker',c."tickerSymbol",'parent',parent.name,
-    'followers',(SELECT count(*) FROM "CompanyFollow" WHERE "companyId"=c.id AND "utcDeletedDateTime" IS NULL),
-    'followed',EXISTS(SELECT FROM "CompanyFollow" WHERE "companyId"=c.id AND "userId"=$1 AND "utcDeletedDateTime" IS NULL)
-) FROM matches c LEFT JOIN "Company" parent ON parent.id=c."parentCompanyId"
-    AND NOT EXISTS(SELECT FROM "CompanyBlock" WHERE "userId"=$1 AND "companyId"=parent.id)
-WHERE (SELECT count(*) FROM matches)=1
-AND NOT EXISTS(SELECT FROM "CompanyBlock" WHERE "userId"=$1 AND "companyId"=c.id)"#;
-
-async fn search_context(app: &App, query: &str, viewer: i32) -> String {
-    let people = subjects(query);
-    if people.is_empty() {
-        return String::new();
-    }
-    let mut html = String::new();
-    // Start this alongside the normal page query. A slow optional lookup
-    // should never turn a working results page into a timeout or error.
-    let lookup = async {
-        let Ok(db) = app.db().await else { return };
-        for (kind, name) in people {
-            let row = match kind {
-                Subject::User => db.query_opt(SEARCH_USER, &[&viewer, &name]).await,
-                _ => {
-                    db.query_opt(
-                        SEARCH_COMPANY,
-                        &[&viewer, &name, &(kind == Subject::Ticker)],
-                    )
-                    .await
-                }
-            };
-            if let Ok(Some(row)) = row
-                && let Ok(data) = row.try_get::<_, Value>(0)
-            {
-                html.push_str(&subject_card(&data, kind, viewer));
-            }
-        }
-    };
-    let _ = tokio::time::timeout(std::time::Duration::from_millis(200), lookup).await;
-    if html.is_empty() {
-        html
-    } else {
-        format!(r#"<div class="search-context">{html}</div>"#)
-    }
-}
-
-fn subject_card(data: &Value, kind: Subject, viewer: i32) -> String {
-    let name = field(data, "name");
-    let label = esc(name);
-    let n = id(data);
-    if n <= 0 || name.is_empty() {
-        return String::new();
-    }
-    let user = kind == Subject::User;
-    let own = user && n == i64::from(viewer);
-    let group = if user { "users" } else { "companies" };
-    let mut html =
-        format!(r#"<section class="relation search-profile" data-subject="{group}"><h2>"#);
-    if user {
-        let initial = name
-            .trim_start_matches('@')
-            .chars()
-            .next()
-            .unwrap_or('@')
-            .to_uppercase()
-            .to_string();
-        let _ = write!(
-            html,
-            r#"<span class="search-initial" aria-hidden="true">{}</span><a href="/search?q={}">{label}</a>"#,
-            esc(&initial),
-            component(&format!("user:{name}"))
-        );
-        if viewer > 0 && !own {
-            let _ = write!(
-                html,
-                r#"<details><summary aria-label="Menu">•••</summary><button type="button" data-relation="/api/users/{n}/block" data-method="PUT">Block</button></details>"#
-            );
-        }
-    } else {
-        let logo = field(data, "logo");
-        if logo.starts_with("https://") && safe_url(logo) {
-            let _ = write!(
-                html,
-                r#"<img width="24" height="24" alt="" referrerpolicy="no-referrer" loading="lazy" src="{}">"#,
-                esc(logo)
-            );
-        }
-        let _ = write!(
-            html,
-            r#"<a href="/company/{}">{label}</a>"#,
-            component(&topic_slug(name))
-        );
-        let wiki = field(data, "wiki");
-        if Url::parse(wiki).is_ok_and(|url| {
-            url.scheme() == "https"
-                && url
-                    .host_str()
-                    .is_some_and(|host| host == "wikipedia.org" || host.ends_with(".wikipedia.org"))
-        }) {
-            let _ = write!(
-                html,
-                r#"<a class="search-wiki" href="{}" aria-label="Wikipedia" target="_blank" rel="noreferrer">W</a>"#,
-                esc(wiki)
-            );
-        }
-    }
-    html.push_str("</h2>");
-    let description = field(data, "description").trim();
-    if !description.is_empty() {
-        let tag = if user { "blockquote" } else { "p" };
-        let _ = write!(html, "<{tag}>{}</{tag}>", esc(description));
-    }
-    if !user {
-        let parent = field(data, "parent").trim();
-        let ticker = field(data, "ticker").trim();
-        if !parent.is_empty() {
-            let term = format!("company:\"{}\"", parent.replace(['"', '“', '”'], ""));
-            let _ = write!(
-                html,
-                r#"<a href="/search?q={}">Parent company · {}</a>"#,
-                component(&term),
-                esc(parent)
-            );
-        }
-        if !ticker.is_empty() {
-            let _ = write!(
-                html,
-                r#"<a href="/search?q=ticker%3A{}">${}</a>"#,
-                component(ticker),
-                esc(ticker)
-            );
-        }
-    }
-    let count = data["followers"].as_u64().unwrap_or_default();
-    let unit = if count == 1 { "follower" } else { "followers" };
-    let _ = write!(html, r#"<div class="search-social"><span>{count} {unit}"#);
-    if let Some(following) = data["following"].as_u64() {
-        let _ = write!(html, " · {following} following");
-    }
-    html.push_str("</span>");
-    if !own {
-        if user {
-            let _ = write!(html, r#"<a href="/messages?with={n}">Message</a>"#);
-        }
-        if viewer > 0 {
-            let (verb, caption) = if data["followed"] == true {
-                ("DELETE", "Unfollow")
-            } else {
-                ("POST", "Follow")
-            };
-            let _ = write!(
-                html,
-                r#"<button type="button" data-relation="/api/{group}/{n}/follow" data-method="{verb}">{caption}</button>"#
-            );
-        } else {
-            html.push_str(r#"<a class="nav-action" href="/login" data-login>Follow</a>"#);
-        }
-    }
-    html.push_str(r#"</div><span role="status"></span></section>"#);
-    html
-}
+mod context;
+use context::search_context;
 
 // Search pages share the timeline's filters, drawer and date rail. The
 // relevance view instead packs cards in their original result order.
@@ -937,58 +858,84 @@ fn search_controls(p: &Params, ranked: bool, context: &str) -> String {
 }
 
 fn search_body(p: &Params, tz: Tz, title: &str, page: SearchPage, context: &str) -> String {
+    let mut body = format!(
+        r#"<div class="layout search-layout"><h1 class="sr">{}</h1>{}"#,
+        esc(title),
+        search_controls(p, page.ranked, context)
+    );
+    if q(p).starts_with("date:") {
+        body.push_str(r#"<a href="/" data-back-to-timeline hidden>Back to the timeline</a>"#);
+    }
+    body.push_str(&search_results(p, tz, page));
+    body.push_str("</div>");
+    body
+}
+
+// Return only the grid or timeline and its two ordinary navigation links
+// on incremental requests. Their hrefs always open a complete document.
+fn search_results(p: &Params, tz: Tz, page: SearchPage) -> String {
     let SearchPage {
         mut pins,
         links,
         ranked,
     } = page;
-    let mut body = format!(
-        r#"<div class="layout search-layout"><h1 class="sr">{}</h1>{}"#,
-        esc(title),
-        search_controls(p, ranked, context)
-    );
-    if q(p).starts_with("date:") {
-        body.push_str(r#"<a href="/" data-back-to-timeline hidden>Back to the timeline</a>"#);
-    }
+    let mut body = String::new();
+    let pager = |body: &mut String, rel: &str| {
+        if let Some((_, s)) = links.iter().find(|(edge, _)| *edge == rel) {
+            let label = match (ranked, rel) {
+                (false, "next") => "Later pins →",
+                (false, _) => "← Earlier pins",
+                (true, "next") => "Next →",
+                (true, _) => "← Previous",
+            };
+            body.push_str(r#"<nav class="search-paging">"#);
+            body.push_str(&paging(rel, &format!("/search?{s}"), label));
+            body.push_str("</nav>");
+        }
+    };
+    pager(&mut body, "previous");
     if pins.is_empty() {
         body.push_str(r#"<p class="search-empty" role="status">No matching pins.</p>"#);
     } else if ranked {
-        body.push_str(r#"<div class="results-grid">"#);
+        body.push_str(r#"<div class="results-grid" data-search-results="relevance">"#);
         for pin in &pins {
             body.push_str(&card(pin, tz, false));
         }
         body.push_str("</div>");
     } else {
-        // The query pages newest first. Display each day in ascending order.
-        // Leave normal paging links outside #timeline so its home-page loader
-        // cannot replace a filtered page with unrelated timeline fragments.
         for pin in &mut pins {
             if let Some(fields) = pin.as_object_mut() {
                 fields.remove("searchScore");
             }
         }
-        pins.reverse();
+        let today = Utc::now().with_timezone(&tz).date_naive();
+        let crosses_today = !q(p).contains("date:")
+            && pins
+                .iter()
+                .any(|pin| day(pin, tz).is_some_and(|d| d < today))
+            && pins
+                .iter()
+                .any(|pin| day(pin, tz).is_some_and(|d| d > today));
         let _ = write!(
             body,
-            r#"<div id="timeline" data-whole>{}</div>"#,
-            groups(&pins, &[], tz, false)
+            r#"<div id="timeline" data-whole data-search-results="date">{}</div>"#,
+            groups(&pins, &[], tz, crosses_today)
         );
     }
-    if !links.is_empty() {
-        body.push_str(r#"<nav class="search-paging">"#);
-        for (rel, s) in links {
-            let label = match (ranked, rel) {
-                (false, "next") => "← Earlier pins",
-                (false, _) => "Later pins →",
-                (true, "next") => "Next →",
-                (true, _) => "← Previous",
-            };
-            body.push_str(&paging(rel, &format!("/search?{s}"), label));
-        }
-        body.push_str("</nav>");
-    }
-    body.push_str("</div>");
+    pager(&mut body, "next");
     body
+}
+
+fn search_scope(p: &Params, tz: Tz, now: DateTime<Utc>) -> Result<Params> {
+    let mut scope = p.clone();
+    scope.remove("fragment");
+    scope.insert("tz".into(), tz.name().into());
+    // Retain the relative label on the form, and use a fixed cutoff for
+    // every subsequent fetch so results do not drift between pages.
+    if let Some(since) = timeline::cutoff(&scope, now)? {
+        scope.insert("created_since".into(), since.to_rfc3339());
+    }
+    Ok(scope)
 }
 
 pub(super) async fn listing(
@@ -1000,8 +947,13 @@ pub(super) async fn listing(
     path: &str,
     extra: &str,
 ) -> Result<Html<String>> {
-    let pending = results(app, p, tz, viewer, extra, 25);
     if path == "/search" {
+        let tz = p.get("tz").and_then(|s| s.parse().ok()).unwrap_or(tz);
+        let scope = search_scope(p, tz, Utc::now())?;
+        let pending = results(app, &scope, tz, viewer, extra, 25, true);
+        if p.get("fragment").is_some_and(|s| s == "results") {
+            return Ok(locale::render(search_results(&scope, tz, pending.await?)));
+        }
         let (page, context) = tokio::join!(pending, search_context(app, q(p), viewer));
         return Ok(doc(
             title,
@@ -1009,7 +961,7 @@ pub(super) async fn listing(
             &search_body(p, tz, title, page?, &context),
         ));
     }
-    let page = pending.await?;
+    let page = results(app, p, tz, viewer, extra, 25, false).await?;
     let SearchPage { pins, links, .. } = page;
     let mut body = format!(r#"<div class="results"><h1>{}</h1>"#, esc(title));
     if path.starts_with("/company/") {
@@ -1042,6 +994,7 @@ pub(super) async fn listing(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use context::{Subject, subject_card, subjects};
     #[test]
     fn profiles_require_one_unambiguous_search_subject() {
         assert_eq!(
@@ -1144,6 +1097,115 @@ mod tests {
         assert!(!html.contains("offset="));
         let evil = Params::from([("q".into(), "\"><script>alert(1)</script>".into())]);
         assert!(!search_controls(&evil, true, "").contains("<script>"));
+    }
+
+    #[test]
+    fn date_cursor_keeps_shared_instants_ordered_and_trims_only_probes() {
+        let start = "2040-06-01T00:00:00.123456Z"
+            .parse::<DateTime<Utc>>()
+            .unwrap();
+        let cursor = DateCursor {
+            start,
+            id: 0,
+            earlier: None,
+        };
+        let past = start - Duration::days(1);
+        let keys = [
+            (past, 1),
+            (past, 2),
+            (past, 3),
+            (start, 4),
+            (start, 5),
+            (start, 6),
+        ];
+        let query = Params::from([
+            ("q".into(), "company:\"A & B\"".into()),
+            ("f".into(), "watch".into()),
+        ]);
+        let (range, links) = cursor.slice(&query, &keys, 2);
+        assert_eq!(range, 1..5);
+        assert_eq!(links.len(), 2);
+        for (i, (rel, edge)) in links.iter().enumerate() {
+            let p: Params = form_urlencoded::parse(edge.as_bytes())
+                .into_owned()
+                .collect();
+            let next = DateCursor::read(&p).unwrap();
+            assert_eq!(q(&p), q(&query));
+            assert_eq!(p["f"], "watch");
+            assert_eq!(*rel, if i == 0 { "previous" } else { "next" });
+            assert_eq!(next.earlier, Some(i == 0));
+            assert_eq!((next.start, next.id), keys[if i == 0 { 1 } else { 4 }]);
+            let remaining = if i == 0 { &keys[..1] } else { &keys[5..] };
+            let (end, back) = next.slice(&p, remaining, 2);
+            assert_eq!(end, 0..1);
+            assert_eq!(back.len(), 1);
+            assert_ne!(*rel, back[0].0);
+        }
+        assert!(cursor.slice(&query, &keys[1..5], 2).1.is_empty());
+        assert!(cursor.slice(&query, &[], 2).1.is_empty());
+    }
+
+    #[test]
+    fn search_pages_lock_filter_time_and_keep_fragment_flag_out_of_links() {
+        let now = "2027-01-03T07:00:00Z".parse::<DateTime<Utc>>().unwrap();
+        let mut p = Params::from([
+            ("q".into(), "tag:Space".into()),
+            ("created_within".into(), "1d".into()),
+            ("predicted".into(), "0".into()),
+            ("lang".into(), "fr".into()),
+            ("fragment".into(), "results".into()),
+        ]);
+        let tz = chrono_tz::Europe::Paris;
+        let scope = search_scope(&p, tz, now).unwrap();
+        assert_eq!(scope["tz"], "Europe/Paris");
+        assert_eq!(scope["created_since"], "2027-01-02T07:00:00+00:00");
+        assert_eq!(scope["created_within"], "1d");
+        assert_eq!(scope["lang"], "fr");
+        assert_eq!(scope["predicted"], "0");
+        assert!(!scope.contains_key("fragment"));
+        assert_eq!(
+            search_scope(&scope, tz, now + Duration::days(1)).unwrap(),
+            scope
+        );
+        p.insert("from_date_time".into(), now.to_rfc3339());
+        assert!(DateCursor::read(&p).is_err());
+        p.insert("last_pin_id".into(), "0".into());
+        assert!(DateCursor::read(&p).is_err());
+        p.insert("last_pin_id".into(), "12".into());
+        p.insert("from_date_time".into(), "invalid".into());
+        assert!(DateCursor::read(&p).is_err());
+    }
+
+    #[test]
+    fn search_fragments_keep_real_pagers_at_the_matching_edges() {
+        for ranked in [false, true] {
+            let page = SearchPage {
+                pins: vec![
+                    json!({"id":12,"title":"First","utcStartDateTime":"2027-01-03T14:00:00Z","searchScore":0.82}),
+                    json!({"id":13,"title":"Second","utcStartDateTime":"2027-01-03T14:00:00Z","searchScore":0.63}),
+                ],
+                links: vec![
+                    ("previous", "q=space&offset=0".into()),
+                    ("next", "q=space&offset=50".into()),
+                ],
+                ranked,
+            };
+            let html = search_results(&Params::new(), chrono_tz::UTC, page);
+            assert!(!html.contains("timeline-controls"));
+            assert!(!html.contains("fragment="));
+            assert_eq!(html.contains("card-score"), ranked);
+            let dom = scraper::Html::parse_fragment(&html);
+            let first = html.find(r#"data-pin-id="12""#).unwrap();
+            let second = html.find(r#"data-pin-id="13""#).unwrap();
+            assert!(html.find("q=space&amp;offset=0").unwrap() < first);
+            assert!(first < second);
+            assert!(second < html.find("q=space&amp;offset=50").unwrap());
+            let selector = scraper::Selector::parse(
+                ".search-paging + [data-search-results] + .search-paging a[rel=next]",
+            )
+            .unwrap();
+            assert!(dom.select(&selector).next().is_some());
+        }
     }
 
     #[test]
