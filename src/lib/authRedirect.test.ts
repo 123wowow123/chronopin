@@ -27,6 +27,10 @@ describe('afterLoginPath', () => {
     expect(afterLoginPath('/\t/example.com')).toBe('/');
     expect(afterLoginPath('/\n/example.com')).toBe('/');
     expect(afterLoginPath('/\r/example.com')).toBe('/');
+    for (const code of [0, 31, 127, 159]) {
+      expect(afterLoginPath('/search?q=' + String.fromCharCode(code))).toBe('/');
+    }
+    expect(afterLoginPath('/café')).toBe('/café');
   });
 });
 

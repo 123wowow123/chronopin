@@ -11,7 +11,7 @@ const DAY_MS = 86_400_000;
 
 // Text values: backslash, semicolon, comma and newline are escaped.
 export function icsText(value: string): string {
-  return value.replace(/\\/g, '\\\\').replace(/;/g, '\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n');
+  return value.replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n');
 }
 
 // Content lines are folded at 75 octets, continuation lines starting with a

@@ -7,7 +7,7 @@ const pin = (over: Partial<PinJson>) => ({ id: 7, title: 'Big Launch; part 1, li
 
 describe('ics', () => {
   it('escapes text and folds long lines on character boundaries', () => {
-    expect(icsText('a,b;c\\d\ne')).toBe('a\\,b\;c\\\\d\\ne');
+    expect(icsText('a,b;c\\d\ne')).toBe('a\\,b\\;c\\\\d\\ne');
     const folded = foldLine('X:' + '長'.repeat(60));
     for (const part of folded.split('\r\n')) expect(Buffer.byteLength(part)).toBeLessThanOrEqual(75);
     expect(folded.replace(/\r\n /g, '')).toBe('X:' + '長'.repeat(60));
@@ -18,7 +18,7 @@ describe('ics', () => {
     expect(text).toContain('UID:pin-7@chronopin.com');
     expect(text).toContain('DTSTART:20270304T183000Z');
     expect(text).toContain('DTEND:20270304T200000Z');
-    expect(text).toContain('SUMMARY:Big Launch\; part 1\\, live');
+    expect(text).toContain('SUMMARY:Big Launch\\; part 1\\, live');
     expect(text).toContain('STATUS:CONFIRMED');
     expect(text.endsWith('END:VCALENDAR\r\n')).toBe(true);
   });

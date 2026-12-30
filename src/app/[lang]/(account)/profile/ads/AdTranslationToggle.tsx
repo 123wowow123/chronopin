@@ -23,7 +23,7 @@ export function AdTranslationToggle({ id, enabled, admin = false }: { id: number
   return (
     <div>
       <label className="flex items-center gap-2 text-sm">
-        <input type="checkbox" role="switch" className="accent-accent" checked={enabled} disabled={busy} onChange={(event) => void change(event.target.checked)} />
+        <input type="checkbox" className="accent-accent" checked={enabled} disabled={busy} onChange={(event) => void change(event.target.checked)} />
         Auto-translate into all site languages
       </label>
       <p className="mt-1 text-xs text-subtle">Headline and text only. Readers see the original until translations are ready.</p>

@@ -14,7 +14,7 @@ export function afterLoginPath(redirect: string | null | undefined): string {
     !redirect.startsWith('/') ||
     redirect.startsWith('//') ||
     redirect.startsWith('/\\') ||
-    /[\s\\\x00-\x1f\x7f]/.test(redirect)
+    /[\s\\\p{Cc}]/u.test(redirect)
   ) {
     return '/';
   }

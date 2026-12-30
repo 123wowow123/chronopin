@@ -153,7 +153,7 @@ export function AdForm({ initial, preselect }: { initial: Initial | null; presel
           </p>
         </div>
         <label className="flex items-start gap-3">
-          <input type="checkbox" role="switch" className="mt-1 accent-accent" checked={autoTranslate} onChange={(event) => setAutoTranslate(event.target.checked)} />
+          <input type="checkbox" className="mt-1 accent-accent" checked={autoTranslate} onChange={(event) => setAutoTranslate(event.target.checked)} />
           <span>
             <span className="block text-sm font-medium">Auto-translate into all site languages</span>
             <span className="block text-xs text-subtle">Translate the headline and text after saving. Readers see their selected language when ready; otherwise they see your original text. Text in pictures is unchanged.</span>
