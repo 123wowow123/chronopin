@@ -1,5 +1,7 @@
 'use strict';
 const root = document.documentElement;
+// Standalone previews may omit lang. Intl rejects an empty language tag.
+if (!root.lang) root.lang = 'en';
 const clientLabels=JSON.parse(document.head.querySelector('meta[name="client-labels"]')?.content||'{}');
 window.cpLabel=key=>Object.hasOwn(clientLabels,key)?clientLabels[key]:key;
 const localeSelect=document.querySelector('#locale');
@@ -60,7 +62,7 @@ const hasMarketCards=timeline||rankedResults||document.querySelector('.card-mark
 const stockPin=document.querySelector('[data-stock-alerts]');
 if((detailViews||hasMarketCards||marketPin||stockPin)&&window.EventSource){
   let live,channel,timer,lastStocks='',lastOdds='';
-  const num=new Intl.NumberFormat(root.lang||'en',{maximumFractionDigits:4});
+  const num=new Intl.NumberFormat(root.lang,{maximumFractionDigits:4});
   function quote(q){
     if(!Number.isFinite(q.price)||typeof q.symbol!=='string')return;
     const change=Number.isFinite(q.changePercent)?' ('+(q.changePercent>0?'+':'')+num.format(q.changePercent)+'%)':'';
