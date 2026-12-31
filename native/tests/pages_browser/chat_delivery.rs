@@ -163,16 +163,38 @@ async fn image_delivery_and_reconnect() -> Result<()> {
     sender.wait(&format!(
         "q('.chat-list article:last-child')?.textContent.includes({reply:?}) && !!q('.chat-retry')"
     ))?;
-    // Wait for the refreshed thread to paint before targeting its retry
-    // button. Check the actual user gesture as well as the resulting message.
+    // Reconnection can redraw the thread and scroll on image load. Listen
+    // in capture on the document so a replacement button is observable too.
     sender.call("Page.bringToFront", json!({}))?;
-    sender.eval(r#"(async()=>{
+    sender.eval(&format!(r#"(() => {{
+        window.retryClicks=[];
+        document.addEventListener('click',event=>{{
+            const row=event.target.closest('.chat-retry')?.closest('.chat-outgoing');
+            if(row?.querySelector('p')?.textContent==={pending:?}) retryClicks.push(event.isTrusted);
+        }},true);
+    }})()"#))?;
+    sender.wait(r#"(async()=>{
+        const photos=[...document.querySelectorAll('.chat-list article:nth-last-child(2) [data-view-photo] img')];
+        if(photos.length!==2 || photos.some(img=>!img.complete || !img.naturalWidth))return false;
+        await Promise.all(photos.map(img=>img.decode()));
+        const button=q('.chat-outgoing .chat-retry:enabled');
+        if(!button || document.hidden || !document.hasFocus())return false;
+        button.scrollIntoView({block:'center',inline:'nearest',behavior:'instant'});
         await new Promise(requestAnimationFrame);
-        q('.chat-retry').addEventListener('click', event=>window.retried=event.isTrusted,{once:true});
+        const before=button.getBoundingClientRect();
+        await new Promise(requestAnimationFrame);
+        const r=button.getBoundingClientRect(), x=r.left+r.width/2, y=r.top+r.height/2;
+        return photos.every(img=>img.isConnected) && button===q('.chat-outgoing .chat-retry:enabled') &&
+            before.x===r.x && before.y===r.y && before.width===r.width && before.height===r.height &&
+            button.contains(document.elementFromPoint(x,y));
     })()"#)?;
-    press(&mut sender, ".chat-retry", false)?;
-    sender.wait("window.retried===true")?;
-    sender.wait("!q('.chat-retry') && !q('.chat-outgoing')")?;
+    press(&mut sender, ".chat-outgoing .chat-retry", false)?;
+    sender.wait("retryClicks.length>0 && !q('.chat-retry') && !q('.chat-outgoing')")?;
+    assert_eq!(
+        sender.eval("retryClicks")?,
+        json!([true]),
+        "Expected one trusted retry click"
+    );
     recipient.wait(&format!(
         "q('.chat-list article:last-child')?.textContent.includes({pending:?})"
     ))?;
