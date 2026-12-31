@@ -417,6 +417,41 @@ async fn compose_and_reply() -> Result<()> {
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 #[ignore = "requires Chrome"]
+async fn retry_stays_under_pointer_during_reconnect() -> Result<()> {
+    let mut c = fixture(1440, false).await?;
+    visit(&mut c, "messages?with=4")?;
+    c.wait("!!q('.chat-compose textarea:enabled') && !!q('.chat-list article')")?;
+    c.eval("mock.seen(4,5);mock.failNext=true;q('.chat-compose textarea').focus()")?;
+    c.call("Input.insertText", json!({"text":"Try again"}))?;
+    key(&mut c, "Enter", 13, false)?;
+    c.wait("visible('.chat-seen') && visible('.chat-retry')")?;
+
+    // A peer's reply advances their read position on the server. Deliver
+    // the live message first, then its HTTP snapshot during a real press.
+    c.eval("mock.arrive(4,'Got it');mock.readReceipt=mock.messages[4].at(-1).id")?;
+    c.wait("q('.chat-list article:last-child')?.textContent.includes('Got it')")?;
+    let point = hit_point(&mut c, ".chat-retry")?;
+    c.call(
+        "Input.dispatchMouseEvent",
+        json!({"type":"mousePressed","x":point[0],"y":point[1],"button":"left","buttons":1,"clickCount":1}),
+    )?;
+    c.eval("mock.intro=q('.chat-pagination > :first-child');emit('cp-live-open')")?;
+    c.wait("!mock.intro.isConnected && !q('.chat-seen')")?;
+    assert_eq!(c.eval("mock.posts.length")?, 1);
+    c.call(
+        "Input.dispatchMouseEvent",
+        json!({"type":"mouseReleased","x":point[0],"y":point[1],"button":"left","buttons":0,"clickCount":1}),
+    )?;
+    c.wait("!q('.chat-retry') && q('.chat-list article:last-child')?.textContent.includes('Try again')")?;
+    assert_eq!(
+        c.eval("mock.posts.map(p=>p.body)")?,
+        json!(["Try again", "Try again"])
+    );
+    check(&mut c)
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+#[ignore = "requires Chrome"]
 async fn delivery_interrupted_after_commit() -> Result<()> {
     let mut c = fixture(1440, false).await?;
     visit(&mut c, "messages?with=2")?;
