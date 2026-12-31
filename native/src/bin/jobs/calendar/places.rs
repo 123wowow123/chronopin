@@ -193,6 +193,9 @@ async fn panel(root: &Path, src: &Sources, id: i32, place: &str) -> Result<Strin
     let output = std::process::Command::new(browser)
         .args([
             "--headless",
+            // Ephemeral profiles must not request the owner's macOS login keychain.
+            #[cfg(target_os = "macos")]
+            "--use-mock-keychain",
             "--no-first-run",
             "--disable-background-networking",
             "--disable-extensions",

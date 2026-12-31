@@ -247,57 +247,146 @@ pub(super) async fn page(
     Ok((PRIVATE, doc(title, "", &out)).into_response())
 }
 
-const STATUS: &str = r#"SELECT
- EXISTS(SELECT FROM "Follow" WHERE "followerId"=$1 AND "followeeId"=$2 AND "utcDeletedDateTime" IS NULL),
- EXISTS(SELECT FROM "UserBlock" WHERE "blockerId"=$1 AND "blockedId"=$2),
- EXISTS(SELECT FROM "CompanyFollow" WHERE "userId"=$1 AND "companyId"=$3 AND "utcDeletedDateTime" IS NULL),
- EXISTS(SELECT FROM "CompanyBlock" WHERE "userId"=$1 AND "companyId"=$3)"#;
+#[derive(Default)]
+struct Follow {
+    followers: i32,
+    following: i32,
+    selected: bool,
+    reciprocal: bool,
+    blocked: bool,
+}
+
+fn author_card(user: &Value, viewer: i32, state: &Follow) -> String {
+    let author = id(user);
+    let name = field(user, "userName");
+    if author <= 0 || name.is_empty() {
+        return String::new();
+    }
+    let picture = field(user, "pictureUrl");
+    let mut html = format!(
+        r#"<div class="pin-author relation" data-author-id="{author}"><a class="pin-handle" href="{}"><span class="pin-avatar" data-name="{}" aria-hidden="true">"#,
+        pin_card::search_url("user", name),
+        esc(name)
+    );
+    if let Some(src) = image_url(&json!({"thumbName":picture})) {
+        let _ = write!(
+            html,
+            r#"<img src="{}" alt="" loading="lazy" referrerpolicy="no-referrer">"#,
+            esc(&src)
+        );
+    }
+    let _ = write!(html, "</span>{}</a>", esc(name));
+    if i64::from(viewer) != author && !state.blocked {
+        let lang = locale::current().unwrap_or("en");
+        let text = |key: &str| esc(locale::label(lang, key));
+        let suffix = if state.followers == 1 {
+            "follower"
+        } else {
+            "followers"
+        };
+        let _ = write!(
+            html,
+            r#"<div class="pin-social"><span data-follow-totals>{} {suffix} · {} following</span><div>{}"#,
+            state.followers,
+            state.following,
+            navigation::contact(author, name, picture, viewer > 0)
+        );
+        if viewer > 0 {
+            let idle = if state.reciprocal {
+                "Follow back"
+            } else {
+                "Follow"
+            };
+            let (method, caption) = if state.selected {
+                ("DELETE", "Following")
+            } else {
+                ("POST", idle)
+            };
+            let _ = write!(
+                html,
+                r#"<button type="button" class="pin-follow" data-relation="/api/users/{author}/follow" data-method="{method}" aria-pressed="{}" data-following="{}" data-unfollow="{}" data-idle="{}">{}</button>"#,
+                state.selected,
+                text("Following"),
+                text("Unfollow"),
+                text(idle),
+                text(caption)
+            );
+        } else {
+            let _ = write!(
+                html,
+                r#"<a class="pin-follow" href="/login" data-login data-follow-author="{author}">{}</a>"#,
+                text("Follow")
+            );
+        }
+        html.push_str(r#"</div></div><span role="status"></span>"#);
+    }
+    html.push_str("</div>");
+    html
+}
 
 pub(super) async fn pin_controls(app: &App, viewer: i32, p: &Value) -> Result<String> {
-    let author = id(&p["user"]) as i32;
-    if viewer <= 0 {
-        let name = field(&p["user"], "userName");
-        if author <= 0 || name.is_empty() {
-            return Ok(String::new());
-        }
-        let profile = component(&format!("user:{name}"));
-        return Ok(format!(
-            r#"<div class="relation"><a href="/search?q={profile}">{}</a>{}<a class="nav-action" href="/login" data-login>Follow</a></div>"#,
-            esc(name),
-            navigation::contact(i64::from(author), name, "", false)
-        ));
+    let user = &p["user"];
+    let author = id(user) as i32;
+    if author <= 0 || author == viewer || field(user, "userName").is_empty() {
+        return Ok(author_card(user, viewer, &Follow::default()));
     }
-    let company = p["companyId"].as_i64().unwrap_or(0) as i32;
     let db = app.db().await?;
-    let state = db
-        .query_one(STATUS, &[&viewer, &author, &company])
+    let sql = format!(
+        r#"SELECT s.*, EXISTS(SELECT FROM "UserBlock" WHERE ("blockerId","blockedId") IN (($1,$2),($2,$1))) FROM ({}) s"#,
+        social::USER_FOLLOW_STATUS
+    );
+    let row = db
+        .query_one(&sql, &[&author, &viewer])
         .await
         .map_err(db_error)?;
-    let mut html = String::new();
-    if author > 0 && author != viewer {
-        html.push_str(&controls(
-            author,
-            field(&p["user"], "userName"),
-            false,
-            state.get(0),
-            state.get(1),
-        ));
-    }
-    if company > 0 {
-        html.push_str(&controls(
-            company,
-            field(p, "company"),
-            true,
-            state.get(2),
-            state.get(3),
-        ));
-    }
-    Ok(html)
+    let state = Follow {
+        followers: row.get(0),
+        selected: row.get(1),
+        following: row.get(2),
+        reciprocal: row.get(3),
+        blocked: row.get(4),
+    };
+    Ok(author_card(user, viewer, &state))
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn pin_author_controls_respect_viewer_and_follow_states() {
+        let user =
+            json!({"id":42,"userName":"@<Bob>","pictureUrl":"https://example.invalid/picture.png"});
+        let mut state = Follow {
+            followers: 1,
+            following: 12,
+            reciprocal: true,
+            ..Follow::default()
+        };
+        let guest = author_card(&user, 0, &state);
+        assert!(
+            guest.contains("1 follower · 12 following") && guest.contains("data-follow-author")
+        );
+        assert!(!guest.contains("data-relation") && !guest.contains("<Bob>"));
+        let owner = author_card(&user, 42, &state);
+        assert!(
+            owner.contains("pin-handle")
+                && owner.contains("picture.png")
+                && !owner.contains("pin-social")
+        );
+        let reader = author_card(&user, 7, &state);
+        assert!(reader.contains("Follow back</button>") && reader.contains("/messages?with=42"));
+        assert!(!reader.contains("/block"));
+        state.selected = true;
+        let following = author_card(&user, 7, &state);
+        assert!(
+            following.contains("Following</button>")
+                && following.contains(r#"data-method="DELETE""#)
+        );
+        state.blocked = true;
+        assert!(!author_card(&user, 7, &state).contains("pin-social"));
+        assert!(author_card(&Value::Null, 7, &state).is_empty());
+    }
+
     #[test]
     fn handle_and_page_bounds() {
         let mut p = Params::from([

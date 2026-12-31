@@ -241,6 +241,13 @@ async fn change(
         timeline::detail_for(&app, id, user, None).await?,
     ))
 }
+
+// Match the author card to the follow API, including deleted-account exclusions.
+pub(crate) const USER_FOLLOW_STATUS: &str = r#"SELECT (SELECT count(*)::int FROM "Follow" f JOIN "User" u ON f."followerId"=u.id WHERE f."followeeId"=$1 AND f."utcDeletedDateTime" IS NULL AND u."utcDeletedDateTime" IS NULL),
+    EXISTS(SELECT FROM "Follow" WHERE "followerId"=$2 AND "followeeId"=$1 AND "utcDeletedDateTime" IS NULL),
+    (SELECT count(*)::int FROM "Follow" f JOIN "User" u ON f."followeeId"=u.id WHERE f."followerId"=$1 AND f."utcDeletedDateTime" IS NULL AND u."utcDeletedDateTime" IS NULL),
+    EXISTS(SELECT FROM "Follow" WHERE "followerId"=$1 AND "followeeId"=$2 AND "utcDeletedDateTime" IS NULL)"#;
+
 async fn relation(
     State(app): State<App>,
     Path(id): Path<i32>,
@@ -371,10 +378,7 @@ async fn relation(
         let sql = if company {
             r#"SELECT count(*)::int,COALESCE(bool_or("userId"=$2),FALSE) FROM "CompanyFollow" WHERE "companyId"=$1 AND "utcDeletedDateTime" IS NULL"#
         } else {
-            r#"SELECT (SELECT count(*)::int FROM "Follow" f JOIN "User" u ON f."followerId"=u.id WHERE f."followeeId"=$1 AND f."utcDeletedDateTime" IS NULL AND u."utcDeletedDateTime" IS NULL),
-    EXISTS(SELECT FROM "Follow" WHERE "followerId"=$2 AND "followeeId"=$1 AND "utcDeletedDateTime" IS NULL),
-    (SELECT count(*)::int FROM "Follow" f JOIN "User" u ON f."followeeId"=u.id WHERE f."followerId"=$1 AND f."utcDeletedDateTime" IS NULL AND u."utcDeletedDateTime" IS NULL),
-    EXISTS(SELECT FROM "Follow" WHERE "followerId"=$1 AND "followeeId"=$2 AND "utcDeletedDateTime" IS NULL)"#
+            USER_FOLLOW_STATUS
         };
         let r = tx.query_one(sql, &[&id, &viewer]).await.map_err(db_error)?;
         result["followerCount"] = r.get::<_, i32>(0).into();

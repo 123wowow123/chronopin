@@ -138,6 +138,9 @@ impl Chrome {
             .arg(path)
             .args([
                 "--headless",
+                // Ephemeral profiles must not request the owner's macOS login keychain.
+                #[cfg(target_os = "macos")]
+                "--use-mock-keychain",
                 "--remote-debugging-pipe",
                 "--no-first-run",
                 "--no-default-browser-check",

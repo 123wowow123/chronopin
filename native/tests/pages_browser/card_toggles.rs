@@ -15,9 +15,14 @@ const FIXTURE: &str = r##"(()=>{
     '<div data-pin-main-end><div class="relation"><a href="#">Pat</a>'+
     '<button data-relation="/api/users/7/follow" data-method="POST">Follow</button>'+
     '<button data-relation="/api/users/7/block" data-method="PUT">Block</button><span role="status"></span></div></div>'+
-    '<section id="comments"><article id="comment-15"><span class="comment-actions" data-comment-pin="42" data-comment-id="15" data-author-id="9" data-author-name="@Sam" data-can-delete="true" data-can-block="true" data-reportable="true" hidden>'+
-    '<button class="comment-react" data-mine="" aria-label="Choose a reaction">React</button><button class="comment-menu" aria-label="More actions">Options</button></span>'+
-    '<div class="comment-fallback"></div></article></section>'+
+    '<section id="comments"><ul><li><article id="comment-15"><span class="comment-avatar"></span><div><div class="comment-byline">@SamJones</div>'+
+    '<div class="comment-row"><div class="comment-bubble">Interesting<span class="comment-counts" data-counts="{&quot;love&quot;:2,&quot;wow&quot;:3,&quot;haha&quot;:1}"></span></div>'+
+    '<span class="comment-actions" data-comment-pin="42" data-comment-id="15" data-author-id="9" data-author-name="@Sam" data-can-delete="true" data-can-block="true" data-reportable="true" hidden>'+
+    '<button class="comment-react" data-mine="" aria-label="Choose a reaction">React</button>'+
+    '<button class="comment-reply" aria-controls="reply-15" aria-expanded="false">Reply</button><button class="comment-menu" aria-label="More actions">Options</button></span>'+
+    '</div><form id="reply-15" data-request="comment" method="post" action="/api/pins/42/comment" hidden><input type="hidden" name="parentCommentId" value="15">'+
+    '<textarea name="text" rows="2" required></textarea><button type="button" data-cancel-reply>Cancel</button><button type="submit" disabled>Reply</button><span role="status"></span></form>'+
+    '<div class="comment-fallback"></div></div></article><ul><li><article id="comment-16">Surviving reply</article></li></ul></li></ul></section>'+
     '<section id="photos"><article data-photo-endpoint="pins/42/photos/5"><img alt="Test photo">'+
     '<span class="photo-counts"></span><form data-request="reaction"><select name="reaction"><option value="">None</option><option>sad</option></select><button>Apply</button><span role="status"></span></form>'+
     '<button class="photo-flag">Flag</button><div role="menu" hidden><button data-reason="wrong">Wrong</button><button data-reason="private">Private</button></div></article></section>'+
@@ -72,12 +77,17 @@ fn card_toggles() -> Result<()> {
     c.eval(FIXTURE)?;
     c.eval(&format!(
         "document.head.appendChild(document.createElement('style')).textContent={}",
-        json!(include_str!("../../static/cards.css"))
+        json!(concat!(
+            include_str!("../../static/cards.css"),
+            include_str!("../../static/pin-discussion.css")
+        ))
     ))?;
     c.eval(concat!(
         include_str!("../../static/timeline.js"),
         "\n;",
         include_str!("../../static/cards.js"),
+        "\n;",
+        include_str!("../../static/pin-discussion.js"),
         "\n;",
         include_str!("../../static/forms.js")
     ))?;
@@ -120,10 +130,23 @@ fn card_toggles() -> Result<()> {
     c.eval("tap('[data-action=user]')")?;
     c.wait(r#"!testState.blocking && el('[data-relation$="/follow"]')?.dataset.method==='POST'"#)?;
 
+    for (width, height) in [(1440, 900), (320, 720), (390, 844)] {
+        c.resize(width, height)?;
+        c.wait("el('.comment-avatar').textContent==='SJ' && el('.comment-counts').textContent==='😮❤️😆6'")?;
+        c.wait("el('#comments').scrollWidth<=el('#comments').clientWidth && el('.comment-menu').getBoundingClientRect().right<=el('#comments').getBoundingClientRect().right")?;
+        c.eval("tap('.comment-reply')")?;
+        c.wait("!el('#reply-15').hidden && document.activeElement===el('#reply-15 textarea') && el('.comment-reply').ariaExpanded==='true'")?;
+        c.eval("el('#reply-15 textarea').value='draft';tap('[data-cancel-reply]')")?;
+        c.wait("el('#reply-15').hidden && !el('#reply-15 textarea').value && document.activeElement===el('.comment-reply')")?;
+        c.eval("tap('.comment-reply');keys('#reply-15 textarea','Escape')")?;
+        c.wait("el('#reply-15').hidden && el('.comment-reply').ariaExpanded==='false'")?;
+    }
+    c.eval("el('.comment-react').scrollIntoView({block:'center'});tap('.comment-react');tap('[data-reaction=haha]')")?;
+    c.wait(
+        "el('.comment-react').ariaPressed==='true' && el('.comment-counts').textContent==='😆2'",
+    )?;
     c.eval("tap('.comment-react');tap('[data-reaction=haha]')")?;
-    c.wait("el('.comment-react').ariaPressed==='true' && el('.comment-fallback').textContent.includes('2')")?;
-    c.eval("tap('.comment-react');tap('[data-reaction=haha]')")?;
-    c.wait("el('.comment-react').ariaPressed==='false' && !el('.comment-fallback small')")?;
+    c.wait("el('.comment-react').ariaPressed==='false' && !el('.comment-counts').textContent")?;
     assert_eq!(
         c.eval("testState.writes.at(-1)[1]")?,
         json!({"reaction":null})
@@ -135,7 +158,7 @@ fn card_toggles() -> Result<()> {
         json!({"reason":"spam"})
     );
     c.eval("keys('#pin-actions','Escape');tap('.comment-menu');tap('[data-action=remove]');tap('[data-action=confirm]')")?;
-    c.wait("!el('#comment-15')")?;
+    c.wait("!el('#comment-15') && !!el('#comments>ul>li>#comment-16')")?;
 
     c.eval("tap('.reader-grid button');el('.reader-viewer select').value='sad';tap('.reader-viewer form button')")?;
     c.wait(

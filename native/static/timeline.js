@@ -14,11 +14,8 @@ localeSelect?.addEventListener('change',()=>{
   url.searchParams.delete('lang');
   location.assign(url);
 });
-const resolveTheme=theme=>theme==='system'?(matchMedia('(prefers-color-scheme: light)').matches?'light':'dark'):theme;
-try { root.dataset.theme = resolveTheme(localStorage.getItem('chronopin-theme') || localStorage.getItem('theme') || 'dark'); } catch {}
 document.querySelector('#theme')?.addEventListener('click', () => {
-  root.dataset.theme = ({dark:'light', light:'cream', cream:'dark'})[root.dataset.theme] || 'dark';
-  try { localStorage.setItem('chronopin-theme',root.dataset.theme); } catch {}
+  window.cpTheme(({dark:'light', light:'cream', cream:'dark'})[root.dataset.theme]);
 });
 document.addEventListener('click', async e => {
   const button = e.target.closest('[data-copy]');
@@ -56,7 +53,100 @@ if(location.pathname===pagePath('/search')){
   const q=new URLSearchParams(location.search).get('q');
   if(q && q.length<=300 && /\s/.test(q)) metrics('popular-queries',{q});
 }
+// The stored guide ratings remain visible if the live provider has no data.
+const placePanel=document.querySelector('.pin-story [data-place-id]');
+if(placePanel) loadPinPlace(placePanel).catch(()=>{});
+async function loadPinPlace(panel){
+  const id=Number(panel.dataset.placeId);
+  if(!Number.isSafeInteger(id)||id<1)return;
+  const response=await fetch('/api/pins/'+id+'/place',{referrerPolicy:'no-referrer'});
+  if(!response.ok||response.status===204)return;
+  const place=await response.json();
+  if(!panel.isConnected||!place)return;
+  const facts=panel.querySelector('.place-facts');
+  const scores=facts.querySelector('.place-scores');
+  function add(parent,tag,cls,text){
+    const el=document.createElement(tag);
+    if(cls)el.className=cls;
+    if(text!=null)el.textContent=text;
+    parent.append(el);
+    return el;
+  }
+  function external(parent,cls,url,text){
+    if(typeof url!=='string'||!URL.canParse(url)||!['https:','http:'].includes(new URL(url).protocol))return;
+    const a=add(parent,'a',cls,text);
+    a.href=url;
+    a.target='_blank';
+    a.rel='noopener noreferrer nofollow';
+    return a;
+  }
+  const num=new Intl.NumberFormat(root.lang);
+  const plurals=new Intl.PluralRules(root.lang);
+  for(const score of place.scores||[]){
+    if(!Number.isFinite(score.rating)||!score.source)continue;
+    const value=score.rating.toFixed(1);
+    const item=external(scores,'place-rating',score.url)||add(scores,'span','place-rating');
+    item.title=cpLabel('{source} rating: {rating} out of {max}').replace('{source}',()=>score.source).replace('{rating}',value).replace('{max}','5');
+    add(item,'b','',value);
+    add(item,'span','',score.source);
+    if(Number.isSafeInteger(score.count)&&score.count>=0){
+      const form=plurals.select(score.count);
+      const key='{count} reviews ['+form+']';
+      const text=form==='one'?cpLabel('{count} review'):clientLabels[key]||cpLabel('{count} reviews');
+      add(item,'small','',text.replace('{count}',num.format(score.count)));
+    }
+    scores.hidden=false;
+  }
+  const open=place.hours?.openNow;
+  if(typeof open==='boolean'){
+    const hours=add(facts,'span','place-hours',cpLabel(open?'Open now':'Closed'));
+    hours.classList.toggle('open',open);
+    if(open&&place.hours.closing)add(hours,'span','',place.hours.closing);
+  }
+  const booking=place.reservation;
+  if(booking?.url){
+    external(facts,'place-book',booking.url,booking.provider?
+      cpLabel('Book on {provider}').replace('{provider}',()=>booking.provider):cpLabel('Book a table'));
+  }
+  const busy=place.busy;
+  if(busy){
+    const trends={'much-less':'Not busy',less:'Less busy than usual',usual:'As busy as usual',
+      more:'Busier than usual','much-more':'As busy as it gets'};
+    const level=busy.live??busy.typical;
+    const trend=Object.hasOwn(trends,busy.trend)?cpLabel(trends[busy.trend]):null;
+    if(trend||Number.isFinite(level)||Number.isFinite(busy.waitMinutes)){
+      const row=add(panel,'div','place-busy');
+      if(trend)add(row,'b','',trend);
+      else if(Number.isFinite(busy.live))add(row,'b','',cpLabel('{percent}% as busy as its peak').replace('{percent}',num.format(busy.live)));
+      if(Number.isFinite(level)){
+        const bar=add(row,'progress');
+        bar.max=100;
+        bar.value=Math.min(100,Math.max(0,level));
+        bar.setAttribute('aria-label',cpLabel('{percent}% as busy as its busiest hour').replace('{percent}',num.format(bar.value)));
+      }
+      if(Number.isFinite(busy.waitMinutes))add(row,'span','',cpLabel('about {minutes} min wait').replace('{minutes}',num.format(busy.waitMinutes)));
+    }
+  }
+  facts.hidden=scores.hidden&&facts.childElementCount===1;
+  panel.hidden=facts.hidden&&panel.childElementCount===1;
+}
+
 const marketPin=document.querySelector('.insight[data-market-pin]');
+const articleBadges=document.querySelector('.pin-story .article-badges');
+function tradedVolume(value){
+  if(!articleBadges||!Number.isFinite(value)||value<=0)return;
+  let chip=articleBadges.querySelector('.story-volume');
+  if(!chip){
+    chip=document.createElement('span');
+    chip.className='story-volume';
+    chip.title=cpLabel('Money traded on the prediction markets this pin cites. Polymarket reports dollars; Kalshi counts contracts, priced here at their last trade.');
+    chip.innerHTML='<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 18 7-7 4 4 7-9m-7 0h7v7"/></svg><b></b>';
+    articleBadges.append(chip);
+  }
+  const amount=new Intl.NumberFormat(root.lang,{style:'currency',currency:'USD',notation:'compact',maximumFractionDigits:1}).format(value);
+  chip.querySelector('b').textContent=cpLabel('{amount} traded').replace('{amount}',()=>amount);
+}
+if(articleBadges)tradedVolume(Number(articleBadges.querySelector('[data-stored-volume]')?.dataset.storedVolume));
 const rankedResults=document.querySelector('[data-search-results="relevance"]');
 const hasMarketCards=timeline||rankedResults||document.querySelector('.card-markets');
 const stockPin=document.querySelector('[data-stock-alerts]');
@@ -99,6 +189,9 @@ if((livePage||liveMenu)&&window.EventSource){
   }
   function odds({pinId,markets}){
     if(!Number.isInteger(pinId)||!Array.isArray(markets))return;
+    if(marketPin&&Number(marketPin.dataset.marketPin)===pinId){
+      tradedVolume(markets.reduce((sum,m)=>Number.isFinite(m?.volume)&&m.volume>0?sum+m.volume:sum,0));
+    }
     for(const host of document.querySelectorAll('[data-market-pin="'+pinId+'"] [data-odds-url]')){
       const market=markets.find(m=>m.url===host.dataset.oddsUrl);
       if(host.classList.contains('card-market')){cardOdds(host,market);continue;}
@@ -945,9 +1038,7 @@ for(const form of document.querySelectorAll('form[data-settings]')){
         return;
       }
       if(mode==='preferences'){
-        const theme=body.themePreference||'dark';
-        root.dataset.theme=resolveTheme(theme);
-        try{localStorage.setItem('chronopin-theme',theme);}catch{}
+        window.cpTheme(body.themePreference);
       }else if(mode==='password')form.reset();
       else{
         const saved=await res.json();
@@ -1017,8 +1108,13 @@ document.addEventListener('click',async event=>{
       for(const b of document.querySelectorAll('[data-relation="'+url+'"]')){
         b.dataset.method=following?'DELETE':'POST';
         b.setAttribute('aria-pressed',following);
-        b.textContent=cpLabel(following?'Unfollow':'Follow');
-        const totals=b.closest('.search-social')?.querySelector('span');
+        if (b.classList.contains('pin-follow')) {
+          b.textContent=following?b.dataset.following:b.dataset.idle;
+        } else {
+          b.textContent=cpLabel(following?'Unfollow':'Follow');
+        }
+        const totals=b.closest('.pin-social')?.querySelector('[data-follow-totals]') ||
+          b.closest('.search-social')?.querySelector('span');
         if(totals && Number.isInteger(data.followerCount)) {
           const n=data.followerCount;
           totals.textContent=n+(n===1?' follower':' followers')+

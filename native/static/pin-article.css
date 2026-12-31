@@ -1,12 +1,33 @@
 /* Detail articles have room for a full image. Only multi-image galleries
    cap ordinary slides to keep their controls in view. */
 [data-pin-page] .pin-story {min-width:0; color:var(--ink)}
-[data-pin-page] .story-meta {line-height:16px; gap:4px 8px}
-[data-pin-page] .story-meta nav {gap:8px; justify-content:flex-end}
+[data-pin-page] .story-meta {line-height:16px; gap:0; overflow-wrap:anywhere}
+[data-pin-page] .story-meta > .story-chip {margin-inline-end:8px}
+[data-pin-page] .story-author::before {margin-inline:6px}
+[data-pin-page] .story-meta nav {flex-wrap:wrap; gap:8px; justify-content:flex-end; max-width:100%}
+[data-pin-page] .story-meta .story-chip {max-width:100%; transition:background-color .15s,color .15s}
+[data-pin-page] .story-meta .story-chip svg {flex:none}
 [data-pin-page] .story-meta a:not(.story-chip):hover {color:var(--ink); text-decoration:none}
-[data-pin-page] .story-chip:active {box-shadow:inset 0 0 0 1px var(--subtle)}
+[data-pin-page] .story-chip:active {box-shadow:inset 0 0 0 1px color-mix(in oklab,var(--subtle) 60%,transparent)}
+[data-pin-page] .story-chip.curated {
+  font-family:var(--font-luxe,Georgia,serif); font-weight:600; color:var(--color-curated,#ffc400);
+  background:color-mix(in oklab,currentColor 15%,transparent);
+  box-shadow:inset 0 0 0 1px color-mix(in oklab,currentColor 40%,transparent)
+}
+[data-pin-page] .story-chip.curated svg {color:inherit}
+[data-pin-page] .story-chip.curated:hover {background:color-mix(in oklab,currentColor 25%,transparent)}
+[data-pin-page] .story-chip.curated:active {box-shadow:inset 0 0 0 1px color-mix(in oklab,currentColor 70%,transparent)}
 [data-pin-page] .pin-story .card-place {font-size:14px; line-height:20px; gap:4px 12px; margin-bottom:8px}
 [data-pin-page] .card-place .card-company {font:inherit; background:none; padding:0; box-shadow:none}
+[data-pin-page] .card-place .card-address {overflow-wrap:anywhere}
+[data-pin-page] .card-place .card-address a {color:inherit; text-decoration:none}
+[data-pin-page] .card-place .card-address a:hover {color:var(--ink)}
+[data-pin-page] .card-place .card-address .estimated-place {
+  display:inline-block; margin-inline-end:6px; padding:1px 8px; border-radius:999px; vertical-align:middle;
+  color:var(--color-warning-soft,#fcd34d); background:#f59e0b26; box-shadow:inset 0 0 0 1px #f59e0b4d;
+  font-size:10px; font-weight:600; letter-spacing:.025em
+}
+[data-pin-page] .card-place .card-address .estimated-place:hover {box-shadow:inset 0 0 0 1px currentColor}
 [data-pin-page] .pin-story .card-media:not([data-media-carousel]) .card-photo:not([hidden], [data-video]) {aspect-ratio:auto; max-height:none}
 [data-pin-page] .pin-story .card-media:not([data-media-carousel]) .card-photo:not([data-video]) img {max-height:none}
 [data-pin-page] .pin-story .card-media .card-photo[data-media-band]:not([hidden]) {aspect-ratio:var(--band-ratio); max-height:none}
@@ -18,16 +39,79 @@
 [data-pin-page] .pin-story .card-date > a:first-child {overflow:visible}
 [data-pin-page] .pin-story .card-date time {font-variant-numeric:tabular-nums}
 [data-pin-page] .pin-story .card-reason {line-height:1.625}
+[data-pin-page] .pin-story .card-reason sup {position:relative; top:-.5em; margin-inline-start:1px; font-size:75%; font-style:normal; line-height:0; vertical-align:baseline}
+[data-pin-page] .pin-story .card-reason sup a {position:relative; font-weight:500}
+[data-pin-page] .pin-story .card-reason sup a::after {content:''; position:absolute; inset:-8px 0}
+[data-pin-page] .pin-story .date-ranges,
+[data-pin-page] .date-ranges :is(div,dd) {display:flex; align-items:center; flex-wrap:wrap; min-width:0}
+[data-pin-page] .pin-story .date-ranges {margin:6px 0 0; justify-content:space-between; gap:4px 24px; font-size:12px; line-height:16px; color:var(--subtle)}
+[data-pin-page] .date-ranges div {gap:2px 12px}
+[data-pin-page] .date-ranges dd {margin:0; gap:2px 8px}
+[data-pin-page] .date-ranges dd > span {min-width:0; overflow-wrap:anywhere}
+[data-pin-page] .date-ranges time {color:var(--muted); font-weight:500; font-variant-numeric:tabular-nums}
+[data-pin-page] .date-ranges .card-badge {font-variant-numeric:tabular-nums; line-height:13px}
+[data-pin-page] .date-ranges .card-badge:hover {text-decoration:none}
+[data-pin-page] .date-ranges span a:hover {text-decoration:underline dotted; text-underline-offset:2px}
 [data-pin-page] .story-clock {line-height:16px; flex-wrap:wrap}
 [data-pin-page] .story-clock.cancelled {--clock:var(--color-danger-soft,#fca5a5); background:#ef44441a; border-color:#ef44444d}
 [data-pin-page] .story-clock progress {min-width:36px; transition:height .15s}
 [data-pin-page] .story-clock progress:hover {height:10px}
 [data-pin-page] .pin-story h1 {display:flex; align-items:flex-start; gap:8px; color:var(--ink)}
-[data-pin-page] .pin-story h1 a {min-width:0; overflow-wrap:anywhere}
+[data-pin-page] .pin-story h1 a {min-width:0; overflow-wrap:anywhere; transition:color .15s}
 [data-pin-page] .pin-story h1 .story-source {display:flex; align-items:center; height:1lh; flex:none; color:var(--subtle)}
 [data-pin-page] .pin-story h1 .story-source:hover {color:var(--link)}
 [data-pin-page] .pin-story h1 .story-source svg {color:inherit}
+[data-pin-page] .story-original {line-height:16px}
+[data-pin-page] .story-original summary {cursor:pointer}
 [data-pin-page] .story-original summary:hover {color:var(--ink)}
+[data-pin-page] .story-original p {margin:4px 0 0}
+[data-pin-page] .story-original p span {color:var(--muted)}
+[data-pin-page] .story-place:not([hidden]) {display:flex; flex-direction:column; gap:12px; margin:0 0 16px; padding:12px 16px; border-radius:12px; background:var(--panel); border:1px solid var(--line); font-size:14px; line-height:20px}
+[data-pin-page] :is(.place-facts,.place-scores,.place-busy):not([hidden]) {display:flex; align-items:center; gap:8px; flex-wrap:wrap}
+[data-pin-page] .place-scores:not([hidden]) {gap:4px 16px; padding:6px 12px; border:1px solid var(--line); border-radius:16px; min-width:0}
+[data-pin-page] .place-scores > svg {flex:none; color:#f59e0b}
+[data-pin-page] :is(.place-rating,.place-hours,.place-book) {display:flex; align-items:center; gap:6px; color:var(--muted); min-width:0; overflow-wrap:anywhere}
+[data-pin-page] .place-rating b,.place-busy b {font-weight:600; font-variant-numeric:tabular-nums; color:var(--ink)}
+[data-pin-page] .place-rating small {font-size:12px; line-height:16px; color:var(--subtle); white-space:nowrap}
+[data-pin-page] a:is(.place-rating,.place-book)::after {content:'↗'; opacity:.7; font-size:12px}
+[data-pin-page] :is(.place-hours,.place-book) {font-size:12px; font-weight:600; line-height:16px; border-radius:999px; padding:4px 12px; background:var(--raised)}
+[data-pin-page] .place-hours.open {background:#10b9811a; color:var(--color-success,#10b981)}
+[data-pin-page] .place-hours span {font-weight:400; color:var(--muted)}
+[data-pin-page] .place-book {color:white; background:var(--accent); padding-block:8px}
+[data-pin-page] .place-book:hover {text-decoration:none; filter:brightness(1.1)}
+[data-pin-page] .place-busy:not([hidden]) {gap:4px 12px; color:var(--muted)}
+[data-pin-page] .place-busy progress {width:96px; height:6px; accent-color:var(--accent)}
+@media(width < 40rem) { [data-pin-page] .place-rating small {display:none} }
+[data-pin-page] [data-music-panel] {display:flex; align-items:flex-start; gap:12px; margin:0 0 16px; padding:16px; border-radius:12px; border:1px solid var(--line); background:color-mix(in oklab,var(--raised) 40%,transparent); font-size:12px; line-height:16px; color:var(--muted)}
+[data-pin-page] [data-music-panel] [role=img] {font-size:24px; line-height:32px}
+[data-pin-page] [data-music-panel] > div {min-width:0}
+[data-pin-page] [data-music-panel] > div > a {font-size:14px; line-height:20px; font-weight:600; color:var(--ink)}
+[data-pin-page] [data-music-panel] > div > div {display:flex; flex-wrap:wrap; align-items:center; gap:4px 8px; margin-top:4px}
+[data-pin-page] [data-music-panel] .story-chip {max-width:100%; overflow-wrap:anywhere; color:var(--ink)}
+[data-pin-page] [data-music-panel] p {margin:6px 0 0}
+[data-pin-page] .story-ratings {display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin:0; padding:0; list-style:none}
+[data-pin-page] :is(.story-rating,.card-episodes,.story-volume) {
+  display:flex; gap:6px; align-items:center; background:var(--panel); color:var(--muted);
+  font:400 12px/16px var(--font-sans,system-ui); border:1px solid var(--line); border-radius:999px; padding:4px 12px
+}
+[data-pin-page] :is(.story-rating,.card-episodes,.story-volume) b {color:var(--ink); font-weight:600; font-variant-numeric:tabular-nums}
+[data-pin-page] :is(.story-rating,.card-episodes,.story-volume) svg {flex:none; width:14px; height:14px; color:var(--subtle)}
+[data-pin-page] .story-rating svg:first-child {color:#f59e0b}
+[data-pin-page] .story-rating svg:last-child {width:12px; height:12px; opacity:.7}
+[data-pin-page] a.story-rating:hover {box-shadow:inset 0 0 0 1px var(--line); text-decoration:none}
+[data-pin-page] .story-ratings .card-rating {display:flex; gap:8px; padding:6px 16px 6px 12px}
+[data-pin-page] .story-ratings .card-rating svg {width:20px; height:20px; color:#f59e0b}
+[data-pin-page] .story-ratings .card-rating b {font-size:20px; line-height:1; font-variant-numeric:tabular-nums}
+[data-pin-page] .story-ratings .card-rating small {font:400 11px/1.25 var(--font-sans,system-ui); color:var(--muted)}
+[data-pin-page] .story-ratings .card-rating:hover {box-shadow:inset 0 0 0 1px #f59e0b99; text-decoration:none}
+[data-pin-page] .story-awards {margin:0 0 16px; font-size:14px; line-height:20px; color:var(--subtle)}
+[data-pin-page] .story-awards h2 {margin:0 0 6px; font-size:11px; font-weight:600; letter-spacing:.05em; text-transform:uppercase; color:inherit}
+[data-pin-page] .story-awards ul {list-style:none; padding:0; margin:4px 0 0}
+[data-pin-page] .story-awards li {display:flex; gap:8px; margin:4px 0}
+[data-pin-page] .story-awards a {color:var(--ink); font-weight:500}
+[data-pin-page] .story-awards a:hover {color:var(--link); text-decoration:none}
+[data-pin-page] .story-awards summary {cursor:pointer}
+[data-pin-page] .story-awards summary:hover {color:var(--ink)}
 [data-pin-page] .pin-story .story-intro {color:var(--ink)}
 [data-pin-page] .pin-story .copy :is(p,ol,ul) {margin-block:0}
 [data-pin-page] .pin-story .copy p + :is(p,ul,ol) {margin-top:16px}

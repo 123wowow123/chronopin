@@ -122,7 +122,8 @@ window.cpMaps=(()=>{
       for(const r of redraws)choose.append(new Option(r.name,r.id));
       tools.append(choose,version);
     }
-    button(tools,'Fit map',()=>fit(map,layer));
+    const detail=!!tools.closest('.pin-map-frame');
+    if(!detail)button(tools,'Fit map',()=>fit(map,layer));
     tools.append(selection);
     const link=(p,label)=>{const node=el('span',label);p.bindTooltip(node);};
     function render(recenter){
@@ -131,7 +132,7 @@ window.cpMaps=(()=>{
       version.hidden=!plan;
       const show=!plan?[['main',shape?.geojson?.features||[]]]:
         ['after','before'].filter(k=>version.value==='compare'||version.value===k).map(k=>[k,plan[k].features]);
-      if(point&&!plan&&!tools.closest('.pin-map-frame'))L.circleMarker(point,{radius:7,color:'#fff',weight:2,fillColor:'#1d4ed8',fillOpacity:1}).addTo(layer);
+      if(point&&!plan&&!detail)L.circleMarker(point,{radius:7,color:'#fff',weight:2,fillColor:'#1d4ed8',fillOpacity:1}).addTo(layer);
       if(!plan&&track?.points?.length>1){
         let center=point?.[1]??track.points[0][1];
         const line=track.points.map(([y,x])=>[y,center=near(x,center)]);
@@ -245,12 +246,11 @@ window.cpMaps=(()=>{
     if(detail||!current)toggle.click();
   }
   // Pin pages reserve the map's full footprint before Leaflet loads. Keep
-  // measurement tools available without adding an extra row to the article.
+  // district controls above the map and the legend below it.
   async function pinMap(panel) {
     const frame=panel.querySelector('.pin-map-frame');
     const host=frame.querySelector('.map-viewport');
     const tools=panel.querySelector('[data-map-tools]');
-    const actions=tools.parentElement;
     const id=Number(panel.dataset.pin);
     const y=JSON.parse(panel.dataset.lat),x=JSON.parse(panel.dataset.lon);
     const point=Number.isFinite(y)&&Number.isFinite(x)?[y,x]:null;
@@ -271,20 +271,12 @@ window.cpMaps=(()=>{
     map.on('blur',disarm);
     host.addEventListener('mouseleave',disarm);
     new ResizeObserver(()=>map.invalidateSize({pan:false})).observe(host);
-    frame.addEventListener('keydown',event=>{
-      if(event.key==='Escape'&&actions.open){
-        actions.open=false;
-        actions.querySelector('summary').focus();
-      }
-    });
-    host.addEventListener('pointerdown',()=>{actions.open=false;});
     let marker;
     if(point){
       const icon=L.divIcon({className:'pin-map-marker',iconSize:[25,41],iconAnchor:[12,41],popupAnchor:[1,-34]});
       const title=panel.dataset.title;
       marker=L.marker(point,{icon,title,alt:title}).addTo(map).bindPopup(el('strong',title));
     }
-    ruler(map,tools,point);
     stops(map,frame,id,marker,!!(shape||track));
     if(shape||track){
       const note=el('span',t('Loading…'));
@@ -301,6 +293,7 @@ window.cpMaps=(()=>{
       if(track||outline){
         const fitView=zoom===map.getZoom()&&center.equals(map.getCenter());
         draw(map,tools,point,track,outline,fitView);
+        if(tools.querySelector('select'))frame.before(tools);
         const legend=tools.querySelector('.map-key');
         if(legend)frame.after(legend);
       }

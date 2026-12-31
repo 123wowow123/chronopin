@@ -1,4 +1,5 @@
 use super::*;
+mod comments;
 mod duplicates;
 pub(super) mod menus;
 mod photos;
@@ -7,6 +8,7 @@ use crate::{
     api::public::{COMMENTS, PHOTOS, REVIEWS},
     db_error,
 };
+use comments::comments;
 use std::sync::LazyLock;
 
 // Reuse the API's hidden-content and viewer projections. One round trip
@@ -58,18 +60,16 @@ fn controls(endpoint: &str, item: &Value, photo: bool, viewer: i32, admin: bool)
             r#"<span class="photo-counts" aria-live="polite" data-counts="{}">"#,
             esc(&item["reactions"].to_string())
         );
-    }
-    if let Some(counts) = item["reactions"].as_object() {
-        for (key, n) in counts {
-            let _ = write!(
-                out,
-                "<small>{} {} </small>",
-                esc(key),
-                n.as_i64().unwrap_or_default()
-            );
+        if let Some(counts) = item["reactions"].as_object() {
+            for (key, n) in counts {
+                let _ = write!(
+                    out,
+                    "<small>{} {} </small>",
+                    esc(key),
+                    n.as_i64().unwrap_or_default()
+                );
+            }
         }
-    }
-    if photo {
         out.push_str("</span>");
     }
     if viewer == 0 {
@@ -133,82 +133,6 @@ fn controls(endpoint: &str, item: &Value, photo: bool, viewer: i32, admin: bool)
         out.push_str(r#"</select></label><button disabled>Submit report</button><span role="status"></span></form></details>"#);
     }
     out
-}
-
-fn comments(pin: i32, viewer: i32, admin: bool, rows: &Value) -> String {
-    let mut html = String::from(r#"<section id="comments"><h2>Comments</h2>"#);
-    if viewer > 0 {
-        let _ = write!(
-            html,
-            r#"<form action="/api/pins/{pin}/comment" method="post" data-request="comment"><label>Add a comment<textarea required name="text" rows="3"></textarea></label><button disabled>Post comment</button><span role="status"></span></form>"#
-        );
-    } else {
-        let _ = write!(
-            html,
-            r#"<p><a href="/login?redirect=%2Fpin%2F{pin}%23comments">Sign in</a> to comment or add a review.</p>"#
-        );
-    }
-    for c in rows.as_array().into_iter().flatten() {
-        let n = id(c);
-        let _ = write!(
-            html,
-            r#"<article id="comment-{n}"><strong>{}</strong> <time>{}</time>"#,
-            esc(field(c, "userName")),
-            esc(field(c, "utcCreatedDateTime")
-                .split('T')
-                .next()
-                .unwrap_or(""))
-        );
-        let owner = c["userId"].as_i64().unwrap_or_default();
-        let delete = admin || owner == i64::from(viewer);
-        let visible = c["hidden"] != true;
-        let can_block = owner > 0 && owner != i64::from(viewer);
-        if viewer > 0 && (visible || delete) {
-            let _ = write!(
-                html,
-                r#"<span class="comment-actions" data-comment-pin="{pin}" data-comment-id="{n}" data-author-id="{owner}" data-can-block="{can_block}" data-author-name="{}" data-can-delete="{delete}" data-reportable="{visible}" hidden>"#,
-                esc(field(c, "userName"))
-            );
-            if visible {
-                let _ = write!(
-                    html,
-                    r#"<button type="button" class="comment-react" aria-label="Choose a reaction" title="Choose a reaction" aria-expanded="false" data-mine="{}"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M8 14q4 5 8 0M9 9h.1M15 9h.1"/></svg></button>"#,
-                    esc(field(c, "myReaction"))
-                );
-            }
-            let _ = write!(
-                html,
-                r#"<button type="button" class="comment-menu" aria-label="More actions" title="More actions" aria-haspopup="menu" aria-expanded="false">{}</button></span>"#,
-                pin_card::dots()
-            );
-        }
-        if let Some(parent) = c["parentCommentId"].as_i64() {
-            let _ = write!(html, r##" <a href="#comment-{parent}">Parent comment</a>"##);
-        }
-        if c["hidden"] == true {
-            html.push_str("<p>Comment hidden.</p>");
-        } else {
-            let _ = write!(html, "<p>{}</p>", esc(field(c, "text")));
-            if viewer > 0 {
-                let _ = write!(
-                    html,
-                    r#"<details><summary>Reply</summary><form method="post" action="/api/pins/{pin}/comment" data-request="comment">
-                    <input type="hidden" name="parentCommentId" value="{n}"><label>Reply<textarea name="text" rows="2" required></textarea></label><button disabled>Post reply</button><span role="status"></span></form></details>"#
-                );
-            }
-        }
-        html.push_str(r#"<div class="comment-fallback">"#);
-        html.push_str(&controls(
-            &format!("/api/pins/{pin}/comment/{n}"),
-            c,
-            false,
-            viewer,
-            admin,
-        ));
-        html.push_str("</div></article>");
-    }
-    html.push_str("</section>");
-    html
 }
 
 fn gallery(pin: i32, viewer: i32, admin: bool, rows: &Value, names: &[String]) -> String {
@@ -310,7 +234,7 @@ fn review_photos(out: &mut String, review: &Value, editing: bool) {
 }
 
 fn reviews(pin: i32, viewer: i32, rows: &Value, summary: &Value, reviewable: bool) -> String {
-    if rows.is_null() && viewer == 0 && !reviewable {
+    if !reviewable {
         return String::new();
     }
     let mut html = String::from(r#"<section id="reviews"><h2>Reviews</h2>"#);
@@ -483,6 +407,7 @@ mod tests {
     fn guest_ratings_link_back_to_reviewable_pins() {
         let empty = &Value::Null;
         assert!(reviews(42, 0, empty, empty, false).is_empty());
+        assert!(reviews(42, 17, empty, empty, false).is_empty());
         let html = reviews(42, 0, empty, empty, true);
         assert!(html.contains("/login?redirect=%2Fpin%2F42%23reviews"));
         assert!(!html.contains("<form"));

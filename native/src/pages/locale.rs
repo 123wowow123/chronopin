@@ -312,6 +312,34 @@ pub(super) fn script_labels(body: &str) -> String {
             "The photo could not be uploaded. Please try again.",
         ]);
     }
+    if body.contains("data-place-id=") {
+        keys.extend([
+            "Open now",
+            "Closed",
+            "Book a table",
+            "Book on {provider}",
+            "{source} rating: {rating} out of {max}",
+            "{count} review",
+            "{count} reviews",
+            "{count} reviews [zero]",
+            "{count} reviews [two]",
+            "{count} reviews [few]",
+            "{count} reviews [many]",
+            "Not busy",
+            "Less busy than usual",
+            "As busy as usual",
+            "Busier than usual",
+            "As busy as it gets",
+            "{percent}% as busy as its peak",
+            "about {minutes} min wait",
+            "{percent}% as busy as its busiest hour",
+        ]);
+    }
+    if body.contains("data-pin-page")
+        && (body.contains("data-market-pin=") || body.contains("data-stored-volume="))
+    {
+        keys.extend(["{amount} traded", "Money traded on the prediction markets this pin cites. Polymarket reports dollars; Kalshi counts contracts, priced here at their last trade."]);
+    }
     if body.contains("/assets/map-tools.js") {
         keys.extend([
             "Start",
