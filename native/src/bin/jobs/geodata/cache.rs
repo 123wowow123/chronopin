@@ -50,7 +50,7 @@ fn check(source: &Source, bytes: &[u8]) -> Result<BTreeSet<String>> {
         if z.is_empty() {
             return Err("Empty ZIP archive".into());
         }
-        if source.name.ends_with(".xlsx") && !z.file_names().any(|s| s == "xl/workbook.xml") {
+        if source.name.ends_with(".xlsx") && z.index_for_name("xl/workbook.xml").is_none() {
             return Err("Missing workbook".into());
         }
     } else if source.name.ends_with(".csv") {

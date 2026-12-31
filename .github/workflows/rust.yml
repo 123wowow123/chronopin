@@ -1,23 +1,96 @@
 name: Rust verification
-on: [push, pull_request]
+
+on:
+  pull_request:
+    branches: [perf/rust-only]
+  push:
+    branches: [perf/rust-only]
+  workflow_dispatch:
+
 permissions:
   contents: read
+
+concurrency:
+  group: rust-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
-  verify:
-    runs-on: ubuntu-latest
+  services:
+    name: Rust services and jobs
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - run: make test
-      - run: make image
-      # The browser target also runs the full image smoke check.
-      - name: Browser timeline, editor and messaging
-        env:
-          CHROME: google-chrome
-          CHROME_BIN: google-chrome
-          CARGO_PROFILE_TEST_DEBUG: "0"
+
+  verify:
+    name: Rust image and browser parity
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      CHRONOPIN_REVISION: ${{ github.sha }}
+      CHROME: google-chrome
+      CHROME_BIN: google-chrome
+      CARGO_PROFILE_TEST_DEBUG: "0"
+    outputs:
+      image_id: ${{ steps.image.outputs.id }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Build and identify the release candidate
+        id: image
         run: |
+          make image
+          test "$(docker run --network none --rm chronopin-native:local cat /srv/revision)" = "$CHRONOPIN_REVISION"
+          echo "id=$(docker image inspect --format '{{.Id}}' chronopin-native:local)" >> "$GITHUB_OUTPUT"
+      - name: Test the image with disposable data on desktop and mobile
+        run: |
+          docker build -t chronopin-postgis:17 Docker/postgis
           google-chrome --version
           make browser
-          cargo test --locked --manifest-path native/Cargo.toml --bin chronopin pages_browser:: -- --ignored --nocapture
+      - name: Save the tested image
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/perf/rust-only'
+        run: docker save -o "$RUNNER_TEMP/chronopin.tar" chronopin-native:local
+      - name: Transfer the candidate to the publish job
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/perf/rust-only'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: chronopin-${{ github.sha }}
+          path: ${{ runner.temp }}/chronopin.tar
+          retention-days: 1
+          if-no-files-found: error
+          overwrite: true
+
+  release:
+    name: Publish verified Rust image
+    needs: [services, verify]
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/perf/rust-only'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      packages: write
+    env:
+      IMAGE: ghcr.io/123wowow123/chronopin:${{ github.sha }}
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: chronopin-${{ github.sha }}
+          path: ${{ runner.temp }}/candidate
+      - name: Match the image ID and revision before publishing
+        env:
+          TESTED_ID: ${{ needs.verify.outputs.image_id }}
+        run: |
+          docker load -i "$RUNNER_TEMP/candidate/chronopin.tar"
+          test "$(docker image inspect --format '{{.Id}}' chronopin-native:local)" = "$TESTED_ID"
+          test "$(docker run --network none --rm "$TESTED_ID" cat /srv/revision)" = "$GITHUB_SHA"
+          docker tag "$TESTED_ID" "$IMAGE"
+      - name: Push the verified commit tag
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          printf '%s' "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          docker push "$IMAGE"

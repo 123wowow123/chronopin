@@ -1,6 +1,6 @@
 # Rust rollout client
 
-The rollout binary is a workstation tool. It is excluded from the runtime image. Its four commands replace the package scripts for image rollouts, VM builds and indexing. This branch has no assigned production target. Do not point the template at an existing deployment without first checking the proxy, database, secrets, Docker project and persistent storage.
+The rollout binary is a workstation tool. It is excluded from the runtime image. Its four commands replace the package scripts for image rollouts, VM builds and indexing. The public template has no assigned production target. Do not point the template at an existing deployment without first checking the proxy, database, secrets, Docker project and persistent storage.
 
 ## Preview
 

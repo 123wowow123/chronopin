@@ -163,6 +163,7 @@ pub fn routes() -> Router<App> {
         .route("/timeline-fragment", get(fragment))
         .route("/pin/{id}", get(short_pin))
         .route("/pin/{id}/{slug}", get(pin))
+        .route("/pin/{id}/related/cards", get(related_cards))
         .route("/search", get(search::page))
         .route("/api/pins/search", get(search::api))
         .route("/api/search", get(search::api))
@@ -794,6 +795,28 @@ async fn fragment(
     })
     .await
 }
+// The public related API has anonymous counts. Render this private fragment
+// with the current viewer so a saved watch or like is never toggled off.
+async fn related_cards(
+    State(app): State<App>,
+    Path(id): Path<i32>,
+    headers: HeaderMap,
+) -> Result<Response> {
+    let viewer = crate::auth::viewer(&app, &headers).await?;
+    let ids = crate::extra::pins::related_ids(&app, id).await?;
+    let pins = cards(&app, &ids, viewer, locale::current()).await?;
+    Ok(related_response(&pins, zone(&headers)))
+}
+
+fn related_response(pins: &[Value], tz: Tz) -> Response {
+    let html = pins.iter().map(|p| card(p, tz, false)).collect::<String>();
+    (
+        [(header::CACHE_CONTROL, "private, no-store")],
+        locale::render(html),
+    )
+        .into_response()
+}
+
 async fn short_pin(
     State(app): State<App>,
     Path(id): Path<i32>,
@@ -859,7 +882,9 @@ async fn pin(
 {story}
 <aside data-pin-side>{address}{map}{thread}{charts}{directory}{tags}<div data-placement="pin-strip" data-pin="{n}"></div>{discussion}</aside>
 <div data-pin-main-end><nav>{links}</nav>{controls}{sources}</div>
-</div></div>"#
+</div></div>
+<section class="related" data-related="{n}" aria-labelledby="related-heading" aria-busy="true">
+<h2 id="related-heading" hidden>More like this</h2><div class="results-grid"></div></section>"#
         ),
         Some((&p,&canonical,&sitemap::pin_policy(&signals,&p))),
     )
@@ -886,6 +911,31 @@ mod tests {
         assert!(html.contains("&lt;h3&gt;Title"));
         assert!(html.contains("<em>OK</em>"));
     }
+    #[tokio::test]
+    async fn related_cards_are_private_ranked_and_viewer_aware() {
+        let pins = [
+            json!({"id":7,"title":"First <script>","hasFavorite":true}),
+            json!({"id":4,"title":"Second","hasFavorite":false}),
+        ];
+        let response = related_response(&pins, chrono_tz::UTC);
+        assert_eq!(
+            response.headers()[header::CACHE_CONTROL],
+            "private, no-store"
+        );
+        let bytes = axum::body::to_bytes(response.into_body(), 100_000)
+            .await
+            .unwrap();
+        let html = std::str::from_utf8(&bytes).unwrap();
+        assert!(!html.contains("<script>"));
+        let first = html
+            .find(r#"/api/pins/7/favorite" aria-pressed="true""#)
+            .unwrap();
+        let second = html
+            .find(r#"/api/pins/4/favorite" aria-pressed="false""#)
+            .unwrap();
+        assert!(first < second);
+    }
+
     #[test]
     fn local_and_utc_days() {
         let mut pin = json!({"utcStartDateTime":"2026-01-01T00:00:00.000Z"});

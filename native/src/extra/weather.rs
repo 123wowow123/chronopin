@@ -85,7 +85,7 @@ pub(crate) async fn geo_code(ip: IpAddr) -> Option<String> {
         })
         .await
         .as_ref()?;
-    let record: V = reader.lookup(ip).ok()??;
+    let record: V = reader.lookup(ip).ok()?.decode().ok()??;
     record["country"]["iso_code"]
         .as_str()
         .filter(|s| s.len() == 2 && s.bytes().all(|b| b.is_ascii_alphabetic()))

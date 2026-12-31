@@ -1,8 +1,8 @@
 # Chronopin in Rust
 
-The `perf/rust-only` worktree uses Rust for the web server and command-line jobs. Axum serves HTML, browser JavaScript and CSS. Data lives in PostgreSQL with PostGIS. Redis caches anonymous reads. Build and run without Node.js or npm. The original implementation remains available on `perf/rust-native` while feature migration and verification continue.
+Chronopin uses Rust for the web server and command-line jobs. Axum serves HTML, browser JavaScript and CSS. Data lives in PostgreSQL with PostGIS. Redis caches anonymous reads. The build and application image require no Node.js or npm.
 
-Production has not switched to this build. Use disposable databases during development.
+Production follows the protected `perf/rust-only` branch. Use disposable databases during development.
 
 ## Local use
 
@@ -106,7 +106,9 @@ PROFILE=dev OFFLINE_BUILD=1 make test
 
 The Rust build and test runner reuses the `cp-native-build` Docker volume. Set a different `CARGO_VOLUME` for concurrent builds. To rerun just the job suites with the same development executables, use `PROFILE=dev sh native/jobs/test-suite.sh`. Both suites use the selected profile unless you specify an executable with `JOBS_BINARY` or override its location in the build volume with `JOBS_EXE` or `JOBS_BUILD_TARGET`.
 
-Run `make benchmark` separately. The scale test temporarily uses several GiB. Some additional tests need a populated local database and specific fixture IDs. See [public API checks](tests/public-api.md), [browser checks](PAGES.md) and [benchmark methodology](bench/README.md).
+After `make test`, run `make image` and `make browser` to test the candidate. To run the browser suite independently, first build the database image with `docker build -t chronopin-postgis:17 Docker/postgis`. Install Rust and Chrome on the host. Set both `CHROME` and `CHROME_BIN` to the Chrome executable if needed. See [browser checks](PAGES.md) and [public API checks](tests/public-api.md).
+
+Run `make benchmark` separately. The scale test temporarily uses several GiB. See the [benchmark methodology](bench/README.md).
 
 For a route inventory, run the following in a source checkout. The first command reproduces the checked-in manifest for the original reference revision. The second checks the actual Axum matcher without calling database handlers. It strips Next route groups and the language prefix, normalizes dynamic parameters and prints each matched and missing path. The method manifest also checks HTTP verbs. The two JPEG routes originally declared in route.tsx, robots, the manifest and the sitemaps have separate HTTP tests. Registration alone cannot verify localization, permissions or feature parity.
 

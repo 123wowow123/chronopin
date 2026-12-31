@@ -26,7 +26,7 @@ Taste radar (food/drink), car performance (EV and gas), restaurant dining, AI mo
 
 ## Deploying to production
 
-Never deploy, restart, resize or build on the production VM (20.109.175.187) unless the user has asked for that deploy in this conversation, in words. Editing code, committing and pushing are not a request to deploy, and approval for one deploy does not cover the next. `npm run deploy` is the only deploy (GitHub builds the image, the VM pulls it). Never build on the VM. Set `DEPLOY_CONFIRMED=1` only after the user asked for this deploy, never to get around a refusal. If a build is already running (`pgrep -f next-build`), wait. Full flow: `.agents/skills/deploy-production/`.
+Never deploy, restart, resize or build on the production VM (20.109.175.187) unless the user has asked for that deploy in this conversation, in words. Editing code, committing and pushing are not a request to deploy, and approval for one deploy does not cover the next. `npm run deploy` in the private release workspace is the only deploy (GitHub builds the image, the VM pulls it). Never build on the VM. Set `DEPLOY_CONFIRMED=1` only after the user asked for this deploy, never to get around a refusal. If a build is already running (`pgrep -f next-build`), wait. Full flow: `.agents/skills/deploy-production/`.
 
 ## Pin media storage
 

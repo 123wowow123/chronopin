@@ -111,10 +111,9 @@ fn filters(c: &mut Chrome, mobile: bool) -> Result<()> {
 #[tokio::test]
 #[ignore = "requires Chrome and the loopback pages.rs fixture"]
 async fn sliders_and_switches() -> Result<()> {
-    let Ok(port) = env::var("CHRONOPIN_LAYOUT_PORT") else {
-        return Ok(());
-    };
-    let mut c = Chrome::launch(port.parse()?)?;
+    let fixture = fixture::layout().await?;
+    let port = fixture.port;
+    let mut c = Chrome::launch(port)?;
     c.call("Page.bringToFront", json!({}))?;
     c.call(
         "Emulation.setFocusEmulationEnabled",

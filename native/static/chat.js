@@ -1034,6 +1034,9 @@
     function integrate(message){
       if(messages.has(message.id)||earlier)return;
       revision++;
+      // Sending also advances the sender's read position on the server.
+      // Apply it with the reply so a later refresh cannot move Retry.
+      if(message.senderId===peer)readThrough=Math.max(readThrough,message.id);
       messages.set(message.id,message);
       if(messages.size===1&&!more)updatePagination();
       draw();

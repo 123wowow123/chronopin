@@ -1,6 +1,9 @@
 ;(() => {
   const story = document.querySelector('[data-pin-page] .pin-story');
+  const grid = document.querySelector('[data-related] .results-grid');
   const host = story || document.querySelector('#timeline, .results-grid:has(> .pin-card)');
+  const list = grid || (!story && host);
+  const surface = grid ? document.getElementById('content') : host;
   if (!host) return;
 
   // A card's contents may be recreated during pagination and windowing.
@@ -190,7 +193,7 @@
   const currencies = new Map();
   let pack;
   function mount(card) {
-    pack?.observe(card);
+    if (card !== story) pack?.observe(card);
     for (const b of card.querySelectorAll('button[data-toggle]')) pinToggles.sync(b);
     for (const frame of card.querySelectorAll('.card-media:has(.card-photo[data-video])')) videoObserver?.observe(frame);
     card.querySelector('[data-media-carousel]')?.addEventListener('wheel',wheelGallery,{passive:false});
@@ -212,7 +215,7 @@
       el.textContent = currencies.get(key).format(amount);
     }
     for (const el of card.querySelectorAll('[data-count], [data-views]')) {
-      if (story && el.hasAttribute('data-views')) continue;
+      if (card === story && el.hasAttribute('data-views')) continue;
       const count = Number(el.dataset.count || el.textContent);
       if (!Number.isInteger(count)) continue;
       if (el.hasAttribute('data-count')) el.dataset.count = String(count);
@@ -236,29 +239,30 @@
     }, {once:true});
     const clock = story.querySelector('[data-pin-start]');
     if (clock) updateClock(clock);
-  } else if (host.id !== 'timeline') {
+  }
+  if (list && list.id !== 'timeline') {
     // Lift each search result under the preceding card in its column without
     // changing the ranking or keyboard order, then release the unused space.
     pack = new ResizeObserver(() => {
-      const cards = [...host.querySelectorAll(':scope > .pin-card')];
-      if (!cards.length) { host.style.marginBottom = ''; return; }
-      const css = getComputedStyle(host);
+      const cards = [...list.querySelectorAll(':scope > .pin-card')];
+      if (!cards.length) { list.style.marginBottom = ''; return; }
+      const css = getComputedStyle(list);
       const columns = css.gridTemplateColumns.split(' ').length;
       const gap = parseFloat(css.rowGap);
       for (const card of cards) card.style.top = '';
       const boxes = cards.map(card => [card.offsetTop,card.offsetHeight]);
-      const height = host.offsetHeight, bottoms = [];
+      const height = list.offsetHeight, bottoms = [];
       boxes.forEach(([top,h],i) => {
         const col = i % columns;
         const y = col in bottoms ? bottoms[col] + gap : top;
         cards[i].style.top = (y - top) + 'px';
         bottoms[col] = y + h;
       });
-      host.style.marginBottom = Math.min(0, Math.max(...bottoms) - height) + 'px';
+      list.style.marginBottom = Math.min(0, Math.max(...bottoms) - height) + 'px';
     });
-    pack.observe(host);
+    pack.observe(list);
   }
-  if (!story) {
+  if (list) {
     new MutationObserver(changes => {
       for (const change of changes) {
         for (const node of change.removedNodes) cardsWithin(node, card => {
@@ -275,7 +279,7 @@
         });
         for (const node of change.addedNodes) cardsWithin(node, mount);
       }
-    }).observe(host, {childList:true, subtree:host.id === 'timeline'});
+    }).observe(list, {childList:true, subtree:list.id === 'timeline'});
   }
 
   // Rebuild only known player URLs. The poster link stays usable when the
@@ -457,7 +461,7 @@
       show(frame, active === slide ? i : rest.indexOf(active));
     }
   }
-  host.addEventListener('error', event => {
+  surface.addEventListener('error', event => {
     if (event.target instanceof HTMLImageElement) missing(event.target);
   }, true);
   if (story) mount(story);
@@ -465,7 +469,7 @@
 
   document.addEventListener('click', event => {
     const poster = event.target.closest('.card-photo[data-video]');
-    if (poster && host.contains(poster) && !event.defaultPrevented && !event.button &&
+    if (poster && surface.contains(poster) && !event.defaultPrevented && !event.button &&
         !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey && playVideo(poster)) {
       event.preventDefault();
       return;
@@ -476,7 +480,7 @@
     if (button.dataset.step) step(frame, Number(button.dataset.step));
     else show(frame, Number(button.dataset.slide));
   });
-  host.addEventListener('keydown', event => {
+  surface.addEventListener('keydown', event => {
     if (event.key === 'Escape') {
       if (players.has(event.target)) { stopVideo(event.target,true); return; }
     }
@@ -510,7 +514,7 @@
 
   // Pan-y and pinch-zoom stay native. Suppress only the click following a swipe.
   let drag, swiped;
-  host.addEventListener('pointerdown', event => {
+  surface.addEventListener('pointerdown', event => {
     swiped = null;
     const photo = event.target.closest('[data-media-carousel] .card-photo')
       || (players.has(event.target) && event.target.hasAttribute('data-media-carousel')
@@ -519,8 +523,8 @@
     drag = {photo, id:event.pointerId, x:event.clientX, y:event.clientY};
     photo.setPointerCapture(event.pointerId);
   });
-  host.addEventListener('pointercancel', () => { drag = null; });
-  host.addEventListener('pointerup', event => {
+  surface.addEventListener('pointercancel', () => { drag = null; });
+  surface.addEventListener('pointerup', event => {
     if (!drag || drag.id !== event.pointerId) return;
     const {photo,x,y} = drag;
     drag = null;
@@ -529,7 +533,7 @@
     swiped = photo;
     step(photo.closest('.card-media'), dx < 0 ? 1 : -1);
   });
-  host.addEventListener('click', event => {
+  surface.addEventListener('click', event => {
     if (event.detail && swiped?.contains(event.target)) event.preventDefault();
     swiped = null;
   }, true);

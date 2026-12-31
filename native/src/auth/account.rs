@@ -413,7 +413,7 @@ fn link(app: &App, id: i32, email: &str) -> Result<String> {
             iat: now,
             exp: now + 259200,
         },
-        &EncodingKey::from_secret(app.secret.as_deref().ok_or(OFF)?.as_bytes()),
+        &EncodingKey::from_secret(app.secret.as_deref().ok_or(OFF)?.as_bytes()).map_err(|_| OFF)?,
     )
     .map_err(|_| OFF)?;
     Ok(format!("{}/auth/verify-email?token={token}", app.origin))
@@ -499,7 +499,7 @@ async fn verify(
     let secret = app.secret.as_deref().ok_or(OFF)?;
     let result = decode::<Confirmation>(
         q.get("token").map_or("", String::as_str),
-        &DecodingKey::from_secret(secret.as_bytes()),
+        &DecodingKey::from_secret(secret.as_bytes()).map_err(|_| OFF)?,
         &validation,
     );
     let status = match result {

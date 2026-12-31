@@ -1,5 +1,5 @@
 //! Authenticated delivery tests against a disposable media fixture.
-//! Both ports must be set explicitly. The regular layout fixture is read-only.
+//! The regular layout fixture is read-only.
 use super::chat::{key, press, screenshot};
 use super::*;
 
@@ -93,14 +93,11 @@ fn photo_controls(c: &mut Chrome) -> Result<()> {
     c.wait("!q('.chat-photo-viewer[open]') && document.activeElement===preview")
 }
 
-#[tokio::test]
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 #[ignore = "requires Chrome, disposable reader/admin accounts and a loopback media server"]
 async fn image_delivery_and_reconnect() -> Result<()> {
-    let Ok(port) = env::var("CHRONOPIN_MEDIA_TEST_PORT") else {
-        return Ok(());
-    };
-    let port = port.parse()?;
-    let blob = env::var("CHRONOPIN_BLOB_TEST_PORT")?.parse()?;
+    let fixture = fixture::media().await?;
+    let (port, blob) = (fixture.port, fixture.blob);
     let mut sender = session(port, blob, "reader", "messages?with=994001", 1440).await?;
     let mut mirror = session(port, blob, "admin", "about", 1440).await?;
     // Browser-generated PNGs exercise the actual multipart parser, server
@@ -166,8 +163,38 @@ async fn image_delivery_and_reconnect() -> Result<()> {
     sender.wait(&format!(
         "q('.chat-list article:last-child')?.textContent.includes({reply:?}) && !!q('.chat-retry')"
     ))?;
-    press(&mut sender, ".chat-retry", false)?;
-    sender.wait("!q('.chat-retry') && !q('.chat-outgoing')")?;
+    // Reconnection can redraw the thread and scroll on image load. Listen
+    // in capture on the document so a replacement button is observable too.
+    sender.call("Page.bringToFront", json!({}))?;
+    sender.eval(&format!(r#"(() => {{
+        window.retryClicks=[];
+        document.addEventListener('click',event=>{{
+            const row=event.target.closest('.chat-retry')?.closest('.chat-outgoing');
+            if(row?.querySelector('p')?.textContent==={pending:?}) retryClicks.push(event.isTrusted);
+        }},true);
+    }})()"#))?;
+    sender.wait(r#"(async()=>{
+        const photos=[...document.querySelectorAll('.chat-list article:nth-last-child(2) [data-view-photo] img')];
+        if(photos.length!==2 || photos.some(img=>!img.complete || !img.naturalWidth))return false;
+        await Promise.all(photos.map(img=>img.decode()));
+        const button=q('.chat-outgoing .chat-retry:enabled');
+        if(!button || document.hidden || !document.hasFocus())return false;
+        button.scrollIntoView({block:'center',inline:'nearest',behavior:'instant'});
+        await new Promise(requestAnimationFrame);
+        const before=button.getBoundingClientRect();
+        await new Promise(requestAnimationFrame);
+        const r=button.getBoundingClientRect(), x=r.left+r.width/2, y=r.top+r.height/2;
+        return photos.every(img=>img.isConnected) && button===q('.chat-outgoing .chat-retry:enabled') &&
+            before.x===r.x && before.y===r.y && before.width===r.width && before.height===r.height &&
+            button.contains(document.elementFromPoint(x,y));
+    })()"#)?;
+    press(&mut sender, ".chat-outgoing .chat-retry", false)?;
+    sender.wait("retryClicks.length>0 && !q('.chat-retry') && !q('.chat-outgoing')")?;
+    assert_eq!(
+        sender.eval("retryClicks")?,
+        json!([true]),
+        "Expected one trusted retry click"
+    );
     recipient.wait(&format!(
         "q('.chat-list article:last-child')?.textContent.includes({pending:?})"
     ))?;

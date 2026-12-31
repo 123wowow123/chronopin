@@ -9,10 +9,8 @@ mod routes;
 #[tokio::test]
 #[ignore = "requires a loopback server seeded with the pages.rs fixture"]
 async fn responsive_pages() -> Result<()> {
-    let Ok(port) = env::var("CHRONOPIN_LAYOUT_PORT") else {
-        return Ok(());
-    };
-    let port: u16 = port.parse()?;
+    let fixture = fixture::layout().await?;
+    let port = fixture.port;
     let password = env::var("CHRONOPIN_FIXTURE_PASSWORD")?;
     let client = reqwest::Client::builder()
         .no_proxy()

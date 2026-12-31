@@ -9,9 +9,13 @@ pub(super) fn routes() -> Router<App> {
 fn subscriber(token: &str, secret: &str) -> Option<i32> {
     let mut v = Validation::new(Algorithm::HS256);
     v.required_spec_claims.clear();
-    let data = decode::<Value>(token, &DecodingKey::from_secret(secret.as_bytes()), &v)
-        .ok()?
-        .claims;
+    let data = decode::<Value>(
+        token,
+        &DecodingKey::from_secret(secret.as_bytes()).ok()?,
+        &v,
+    )
+    .ok()?
+    .claims;
     if data["purpose"] != "digest-unsubscribe" {
         return None;
     }
@@ -91,7 +95,7 @@ fn purpose_is_required() {
         let token = encode(
             &Header::default(),
             &json!({"id":123,"purpose":purpose}),
-            &EncodingKey::from_secret(secret.as_bytes()),
+            &EncodingKey::from_secret(secret.as_bytes()).unwrap(),
         )
         .unwrap();
         assert_eq!(subscriber(&token, secret), result);

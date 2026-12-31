@@ -585,7 +585,7 @@ async fn account_and_watch_cycle() {
         let signed = jsonwebtoken::encode(
             &jsonwebtoken::Header::default(),
             &payload,
-            &jsonwebtoken::EncodingKey::from_secret(secret.as_bytes()),
+            &jsonwebtoken::EncodingKey::from_secret(secret.as_bytes()).unwrap(),
         )
         .unwrap();
         let res = browser

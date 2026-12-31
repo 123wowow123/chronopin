@@ -2,11 +2,8 @@
 //! never follows an authorization redirect. Both back-channel URLs are local.
 use super::*;
 use axum::Form;
-use rsa::{
-    RsaPrivateKey,
-    pkcs8::{DecodePrivateKey, EncodePrivateKey, EncodePublicKey, LineEnding},
-    traits::PublicKeyParts,
-};
+use p256::pkcs8::{DecodePrivateKey, EncodePublicKey, LineEnding};
+use rsa::{Generate, PrivateKey, pkcs8::EncodePrivateKey as _, traits::PublicKeyParts};
 use std::sync::{
     Arc,
     atomic::{AtomicUsize, Ordering},
@@ -131,12 +128,16 @@ async fn apple_provider_cycle() {
         .public_key()
         .to_public_key_pem(LineEnding::LF)
         .unwrap();
-    let rsa = RsaPrivateKey::new(&mut rand::rngs::OsRng, 2048).unwrap();
+    let rsa = PrivateKey::generate();
     let stub = Arc::new(Stub {
         client_key: DecodingKey::from_ec_pem(public.as_bytes()).unwrap(),
-        id_key: EncodingKey::from_rsa_pem(rsa.to_pkcs8_pem(LineEnding::LF).unwrap().as_bytes())
-            .unwrap(),
-        keys: json!({"keys":[{"kid":KID,"alg":"RS256","use":"sig","kty":"RSA","n":URL_SAFE_NO_PAD.encode(rsa.n().to_bytes_be()),"e":URL_SAFE_NO_PAD.encode(rsa.e().to_bytes_be())}]}),
+        id_key: EncodingKey::from_rsa_pem(
+            rsa.to_pkcs8_pem(rsa::pkcs8::LineEnding::LF)
+                .unwrap()
+                .as_bytes(),
+        )
+        .unwrap(),
+        keys: json!({"keys":[{"kid":KID,"alg":"RS256","use":"sig","kty":"RSA","n":URL_SAFE_NO_PAD.encode(rsa.n_bytes()),"e":URL_SAFE_NO_PAD.encode(rsa.e_bytes())}]}),
         codes: Mutex::new(HashMap::new()),
         exchanges: AtomicUsize::new(0),
         discoveries: AtomicUsize::new(0),
