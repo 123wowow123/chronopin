@@ -1,4 +1,5 @@
 use super::*;
+mod capacity;
 
 // Count distinct, published metrics. Old profiles used a display label instead of a key.
 const METRICS: &[(&str, &str)] = &[
@@ -144,25 +145,6 @@ fn timeline(out: &mut String, rows: &[Value]) {
     more(out, &rows[end..], "more");
     out.push_str("</ol>");
 }
-fn capacity(out: &mut String, points: &[Value]) {
-    let Some(max) = points
-        .iter()
-        .filter_map(|v| v["mw"].as_f64())
-        .filter(|n| *n > 0.)
-        .reduce(f64::max)
-    else {
-        return;
-    };
-    out.push_str("<h3>Capacity over time</h3>");
-    for p in points {
-        if let Some(mw) = p["mw"].as_f64() {
-            let name = format!("{} · {}", field(p, "date"), field(p, "label"));
-            bar(out, &name, mw, max, "MW");
-            badge(out, field(p, "basis"));
-            evidence(out, &p["source"]);
-        }
-    }
-}
 pub(super) fn render(out: &mut String, profile: &Value) {
     let metrics = METRICS
         .iter()
@@ -210,7 +192,7 @@ pub(super) fn render(out: &mut String, profile: &Value) {
             metric(out, title, row);
         }
         out.push_str("</dl>");
-        capacity(out, items(profile, "capacityPoints"));
+        capacity::render(out, items(profile, "capacityPoints"));
         timeline(out, items(profile, "milestones"));
         out.push_str("</section>");
     }

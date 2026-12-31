@@ -11,7 +11,7 @@ fn icon(path: &str) -> String {
     )
 }
 
-fn search_url(key: &str, value: &str) -> String {
+pub(super) fn search_url(key: &str, value: &str) -> String {
     let cleaned = value.replace(['"', '“', '”'], "");
     let term = if cleaned.contains(char::is_whitespace) {
         format!(r#"{key}:"{cleaned}""#)
@@ -1012,7 +1012,7 @@ pub(super) fn address(p: &Value) -> String {
     format!(r#"<div class="story-address">{location}{map}</div>"#)
 }
 
-pub(super) fn tags(p: &Value) -> String {
+pub(super) fn tags(p: &Value, names: &std::collections::HashSet<String>) -> String {
     let mut chips = String::new();
     let mut seen = std::collections::HashSet::new();
     let tags = items(p, "tags");
@@ -1043,7 +1043,10 @@ pub(super) fn tags(p: &Value) -> String {
         add(category, "category");
     }
     for tag in tags {
-        add(field(tag, "name"), "topic");
+        let name = field(tag, "name").trim();
+        if !names.contains(&name.to_lowercase()) {
+            add(name, "topic");
+        }
     }
     if chips.is_empty() {
         return String::new();
@@ -1306,7 +1309,9 @@ mod tests {
             assert!(html.contains(needle), "{needle}");
         }
         assert!(pin_evidence::render(&p, chrono_tz::UTC).contains(r#"id="ref-1""#));
-        assert!(tags(&p).contains(r#"href="/search?q=tag%3A%22Test%20tag%22""#));
+        assert!(
+            tags(&p, &Default::default()).contains(r#"href="/search?q=tag%3A%22Test%20tag%22""#)
+        );
     }
 
     #[test]
@@ -1332,7 +1337,7 @@ mod tests {
     #[test]
     fn article_chips_refine_search_without_duplicating_categories() {
         let p = json!({"dateConfidence":"estimated", "tags":[{"name":"Prediction Market"}, {"name":"science"}], "categories":["Economy", "Science"]});
-        let chips = tags(&p);
+        let chips = tags(&p, &Default::default());
         assert!(chips.contains(r#"class="reserved" href="/search?q=tag%3APredicted""#));
         assert!(chips.contains(r#"class="category" href="/search?q=tag%3AScience""#));
         assert_eq!(chips.matches("<li>").count(), 3);

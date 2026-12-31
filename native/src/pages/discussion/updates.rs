@@ -22,7 +22,7 @@ static COPY: LazyLock<Value> = LazyLock::new(|| {
     serde_json::from_str(include_str!("../data/pin_updates.json")).expect("pin update labels")
 });
 
-fn count(copy: &Value, key: &str, n: usize, lang: &str) -> String {
+pub(super) fn count(copy: &Value, key: &str, n: usize, lang: &str) -> String {
     let form = match lang {
         "ar" if n == 2 => "two",
         "ar" if (3..=10).contains(&n) => "few",

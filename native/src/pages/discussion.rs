@@ -1,4 +1,5 @@
 use super::*;
+mod duplicates;
 pub(super) mod menus;
 mod photos;
 mod updates;
@@ -14,6 +15,7 @@ static SQL: LazyLock<String> = LazyLock::new(|| {
     let analytics = analytics::projection();
     let thread = threads::SUMMARY;
     let updates = updates::SQL;
+    let duplicates = duplicates::SQL;
     let comments = COMMENTS.replace("$2", "NULLIF($2,0)").replace("$3", "10");
     let reviews = REVIEWS.replace("$3", "''");
     format!(
@@ -24,7 +26,11 @@ static SQL: LazyLock<String> = LazyLock::new(|| {
         EXISTS(SELECT FROM "User" WHERE id=$2 AND role='admin' AND "utcDeletedDateTime" IS NULL),
         jsonb_build_object(
           'analytics',{analytics},
+          'reviewable',EXISTS(SELECT FROM "PinTag" WHERE "pinId"=$1 AND kind='category'
+            AND name IN ('Food','Travel','Retail','Electronics','Automotive','Music','Audio','Fashion','Gaming','Tabletop')),
           'thread',{thread},
+          'duplicates',{duplicates},
+          'translatedTitles',(SELECT jsonb_object_agg(locale::text,title) FROM "PinTranslation" WHERE "pinId"=$1 AND btrim(title)<>''),
           'siteShape',EXISTS(SELECT FROM "PinSiteShape" WHERE "pinId"=$1),
           'hide',(SELECT value->'enabled' FROM "AppSetting" WHERE key='hideThinPins'),
           'config',(SELECT value FROM "AppSetting" WHERE key='multilingual'),
@@ -303,8 +309,8 @@ fn review_photos(out: &mut String, review: &Value, editing: bool) {
     out.push_str("</div>");
 }
 
-fn reviews(pin: i32, viewer: i32, rows: &Value, summary: &Value) -> String {
-    if rows.is_null() && viewer == 0 {
+fn reviews(pin: i32, viewer: i32, rows: &Value, summary: &Value, reviewable: bool) -> String {
+    if rows.is_null() && viewer == 0 && !reviewable {
         return String::new();
     }
     let mut html = String::from(r#"<section id="reviews"><h2>Reviews</h2>"#);
@@ -369,6 +375,13 @@ fn reviews(pin: i32, viewer: i32, rows: &Value, summary: &Value) -> String {
             );
         }
         html.push_str("</div>");
+    } else {
+        let url = signin::link("/login", &format!("/pin/{pin}#reviews"));
+        let _ = write!(
+            html,
+            r#"<a class="review-login" href="{}">Log in to rate this</a>"#,
+            esc(&url)
+        );
     }
     for review in rows.as_array().into_iter().flatten() {
         let stars = review["stars"].as_u64().unwrap_or_default().min(5);
@@ -446,7 +459,14 @@ pub(super) async fn load(
         photos::review_dialog(&mut html, pin, &root, login.as_deref());
     }
     updates::render(&mut html, &data(8), tz, locale::current().unwrap_or("en"));
-    html.push_str(&reviews(pin, viewer, &data(2), &ratings[""]));
+    duplicates::render(&mut html, &signals["duplicates"].take(), pin, tz);
+    html.push_str(&reviews(
+        pin,
+        viewer,
+        &data(2),
+        &ratings[""],
+        signals["reviewable"] == true,
+    ));
     html.push_str(&gallery(pin, viewer, admin, &data(1), &names));
     html.push_str(&comments(pin, viewer, admin, &data(0)));
     if viewer > 0 || has_items {
@@ -459,6 +479,15 @@ pub(super) async fn load(
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn guest_ratings_link_back_to_reviewable_pins() {
+        let empty = &Value::Null;
+        assert!(reviews(42, 0, empty, empty, false).is_empty());
+        let html = reviews(42, 0, empty, empty, true);
+        assert!(html.contains("/login?redirect=%2Fpin%2F42%23reviews"));
+        assert!(!html.contains("<form"));
+    }
+
     #[test]
     fn menu_labels_and_photo_boxes_are_scoped_and_escaped() {
         let base = json!({"menus":[{"label":"Main","items":[{"name":"Old"}]}]});

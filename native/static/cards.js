@@ -720,9 +720,16 @@
     menu.append(inner);
     (button.closest('dialog[open]') || document.body).append(menu);
     const signal = s.listeners.signal;
+    // A scroll that brought the button into view can dispatch after opening.
+    // Dismiss only when the picker actually moves away from its anchor.
+    const anchor = picker && button.getBoundingClientRect();
     const follow = e => {
       if (e.target instanceof Node && menu.contains(e.target)) return;
-      if (picker && e.type==='scroll') return close(s,false);
+      if (picker && e.type==='scroll') {
+        const box = button.getBoundingClientRect();
+        if (box.left!==anchor.left || box.top!==anchor.top) close(s,false);
+        return;
+      }
       cancelAnimationFrame(frame);
       frame=requestAnimationFrame(() => position(s));
     };

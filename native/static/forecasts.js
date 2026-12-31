@@ -149,20 +149,25 @@
         }
       }
     }
-    svg.addEventListener('pointermove', event => {
+    function inspect(event) {
       const pos = new DOMPoint(event.clientX, event.clientY).matrixTransform(svg.getScreenCTM().inverse());
       const distance = p => Math.hypot(p.cx - pos.x, p.cy - pos.y);
       const nearest = points.reduce((a,b) => distance(a) < distance(b) ? a : b);
       tip.textContent = nearest.x + ' · ' + nearest.text;
+    }
+    svg.addEventListener('pointerdown', inspect);
+    svg.addEventListener('pointermove', inspect);
+    svg.addEventListener('pointerleave', event => {
+      if (event.pointerType !== 'touch') tip.textContent = '';
     });
-    svg.addEventListener('pointerleave', () => { tip.textContent = ''; });
   }
   const dialog = desk.querySelector('.desk-dialog');
+  const sidebar = desk.hasAttribute('data-pin-forecasts');
   const cards = all(desk, '.desk-grid .desk-card');
   for (const card of cards) {
     draw(card);
     const button = card.querySelector('.desk-expand');
-    button.hidden = false;
+    button.hidden = sidebar;
     button.addEventListener('click', () => {
       const copy = card.cloneNode(true);
       copy.querySelector('.desk-expand').remove();
@@ -177,15 +182,20 @@
   });
   dialog.addEventListener('close', () => dialog.querySelector('div').replaceChildren());
 
-  function addLive(card, line) {
-    if (!line.points.length) return;
+  function addLine(card, line, kind) {
+    if (!line.points?.length) return;
     const number = new Intl.NumberFormat('en-US', {maximumFractionDigits:2});
     const details = document.createElement('details');
-    details.dataset.line = 'live';
+    details.dataset.line = kind;
     const summary = document.createElement('summary');
-    summary.append(line.label + ' ');
+    if (Number.isSafeInteger(line.pinId) && line.pinId > 0) {
+      const link = document.createElement('a');
+      link.href = '/pin/' + line.pinId;
+      link.textContent = line.label;
+      summary.append(link, ' ');
+    } else summary.append(line.label + ' ');
     const table = document.createElement('table');
-    table.createCaption().textContent = 'Live';
+    table.createCaption().textContent = kind;
     const latest = document.createElement('b');
     for (const point of line.points) {
       const row = table.insertRow();
@@ -193,24 +203,53 @@
       row.insertCell().textContent = point.x;
       const value = card.dataset.prefix + number.format(point.value) + card.dataset.suffix;
       row.insertCell().textContent = value;
-      latest.textContent = value + ' (' + point.x + ')';
+      if (kind !== 'projection' || !latest.textContent) latest.textContent = value + ' (' + point.x + ')';
     }
     summary.append(latest);
     details.append(summary, table);
-    card.querySelector('.desk-lines').prepend(details);
+    const container = card.querySelector('.desk-lines');
+    if (sidebar) container.append(details);
+    else container.prepend(details);
   }
-  const live = cards.filter(card => card.hasAttribute('data-live'));
-  if (live.length) {
-    const slugs = live.map(card => card.dataset.slug);
+
+  function request(group) {
+    if (!group.length) return;
+    const targets = new Map(group.map(card => [card.dataset.slug, card]));
+    const slugs = Array.from(targets.keys());
     fetch('/api/industry-forecasts?slugs=' + encodeURIComponent(slugs.join(',')))
       .then(response => response.ok ? response.json() : [])
       .then(data => {
         for (const panel of data) {
-          const card = live.find(item => item.dataset.slug === panel.slug);
+          const card = targets.get(panel.slug);
           if (!card) continue;
-          for (const line of panel.lines) if (line.kind === 'live') addLive(card,line);
+          for (const line of panel.lines) {
+            if (sidebar || line.kind === 'live') addLine(card, line, line.kind);
+          }
+          if (sidebar) {
+            if (panel.projection) addLine(card, panel.projection, 'projection');
+            for (const line of panel.earlier || []) addLine(card, line, 'earlier');
+          }
           draw(card);
+          if (sidebar) card.querySelector('.desk-expand').hidden = !card.querySelector('.desk-chart svg');
         }
-      }).catch(() => { /* Keep reported figures available if live data is offline. */ });
+      }).catch(() => { /* The industry links and cited sources remain available offline. */ });
   }
+  if (sidebar) {
+    const visible = cards.filter(card => !card.closest('.pin-more-forecasts'));
+    if ('IntersectionObserver' in window) {
+      const observer = new IntersectionObserver(entries => {
+        if (!entries.some(entry => entry.isIntersecting)) return;
+        observer.disconnect();
+        request(visible);
+      }, {rootMargin:'320px'});
+      observer.observe(desk);
+    } else request(visible);
+    const more = desk.querySelector('.pin-more-forecasts');
+    more?.addEventListener('toggle', function opened() {
+      if (!more.open) return;
+      more.removeEventListener('toggle', opened);
+      const remaining = cards.slice(visible.length);
+      for (let i = 0; i < remaining.length; i += 100) request(remaining.slice(i, i + 100));
+    });
+  } else request(cards.filter(card => card.hasAttribute('data-live')));
 })();

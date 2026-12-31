@@ -1,5 +1,8 @@
 use super::*;
 use std::collections::BTreeSet;
+pub(super) mod sidebar;
+
+const DIALOG: &str = r#"<dialog class="desk-dialog" aria-label="Expanded forecast"><form method="dialog"><button aria-label="Close forecast">×</button></form><div></div></dialog>"#;
 
 const PANELS: &str = r#"SELECT row_to_json(panel) FROM (SELECT slug,industry,title,tags,prefix,suffix,live,snapshot,projection,earlier,sources,note,"checkedAt" FROM "IndustryForecast" ORDER BY id) panel"#;
 const GROUPS: &[(&str, &[&str])] = &[
@@ -230,7 +233,8 @@ fn render(panels: &[Value], industry: Option<&str>, q: &str) -> String {
             esc(q)
         );
     }
-    out.push_str(r#"<dialog class="desk-dialog" aria-label="Expanded forecast"><form method="dialog"><button aria-label="Close forecast">×</button></form><div></div></dialog></div></div>"#);
+    out.push_str(DIALOG);
+    out.push_str("</div></div>");
     out
 }
 

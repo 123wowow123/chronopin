@@ -55,6 +55,7 @@ mod profile;
 mod publisher;
 mod rail;
 mod restaurant_admin;
+mod service_status;
 mod signin;
 pub(crate) use signin::landing as login_landing;
 mod sitemap;
@@ -163,6 +164,7 @@ pub fn routes() -> Router<App> {
         .route("/timeline-fragment", get(fragment))
         .route("/timeline-highlights", get(highlights))
         .route("/pin/{id}", get(short_pin))
+        .route("/pin-service-status/{id}", get(service_status::fragment))
         .route("/pin/{id}/{slug}", get(pin))
         .route("/pin/{id}/related/cards", get(related_cards))
         .route("/search", get(search::page))
@@ -204,6 +206,9 @@ pub fn routes() -> Router<App> {
                         include_str!("../static/map.css"),
                         include_str!("../static/pin-detail.css"),
                         include_str!("../static/pin-insights.css"),
+                        include_str!("../static/pin-reviews.css"),
+                        include_str!("../static/pin-duplicates.css"),
+                        include_str!("../static/pin-service-status.css"),
                         include_str!("../static/pin-article.css"),
                         include_str!("../static/pin-map.css"),
                         include_str!("../static/pin-updates.css")
@@ -285,6 +290,30 @@ pub fn routes() -> Router<App> {
                 asset(
                     "text/javascript; charset=utf-8",
                     include_str!("../static/map-tools.js"),
+                )
+            }),
+        )
+        .route(
+            "/assets/pin-panels.js",
+            get(|| async {
+                asset(
+                    "text/javascript; charset=utf-8",
+                    concat!(
+                        include_str!("../static/pin-reviews.js"),
+                        "\n;",
+                        include_str!("../static/pin-duplicates.js"),
+                        "\n;",
+                        include_str!("../static/pin-service-status.js")
+                    ),
+                )
+            }),
+        )
+        .route(
+            "/assets/steam-players.js",
+            get(|| async {
+                asset(
+                    "text/javascript; charset=utf-8",
+                    include_str!("../static/steam-players.js"),
                 )
             }),
         )
@@ -532,6 +561,7 @@ fn rendered(
 
 mod pin_card;
 mod pin_evidence;
+mod pin_names;
 
 fn card(p: &Value, tz: Tz, expanded: bool) -> String {
     if expanded {
@@ -926,7 +956,7 @@ async fn pin(
     let charts = analytics::render(&p, &signals);
     let story = pin_card::story_with_signals(&p, zone(&headers), &signals);
     let address = pin_card::address(&p);
-    let tags = pin_card::tags(&p);
+    let tags = pin_names::render(&p, &signals["translatedTitles"]);
     let sources = pin_evidence::render(&p, zone(&headers));
     let correction = pin_evidence::correction(n, viewer);
     Ok(rendered(
@@ -939,8 +969,9 @@ async fn pin(
 <div data-pin-main-end>{sources}{correction}<nav class="pin-manage">{links}</nav>{controls}</div>
 <div data-placement="pin-bottom" data-pin="{n}"></div>
 </div></div>
-<section class="related" data-related="{n}" aria-labelledby="related-heading" aria-busy="true">
-<h2 id="related-heading" hidden>More like this</h2><div class="results-grid"></div></section>"#
+<script defer src="/assets/pin-panels.js?v={version}"></script><section class="related" data-related="{n}" aria-labelledby="related-heading" aria-busy="true">
+<h2 id="related-heading" hidden>More like this</h2><div class="results-grid"></div></section>"#,
+            version = asset_version()
         ),
         Some((&p,&canonical,&sitemap::pin_policy(&signals,&p))),
     )

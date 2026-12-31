@@ -4,8 +4,11 @@
 @media (min-width:64rem) {
   [data-pin-page] [data-placement="pin-bottom"] { grid-row:3 }
 }
-[data-pin-page]:has(+ .related) { padding-bottom:0 }
-[data-pin-page] + .related { margin-top:40px; margin-bottom:80px }
+[data-pin-page]:has(+ .related .pin-card) { padding-bottom:0 }
+/* Keep asynchronously loaded sidebar and recommendation cards from
+   anchoring the page while a reader is using the reference list. */
+[data-pin-page]:has(.story-sources:focus-within) :is([data-pin-side],[data-placement=pin-bottom]),[data-pin-page]:has(.story-sources:focus-within) + .related { overflow-anchor:none }
+[data-pin-page] + .related:has(.pin-card) { margin-top:40px; margin-bottom:80px }
 [data-pin-page] .pin-manage:not(:empty) { display:flex; gap:16px; margin-block:16px; font-size:14px }
 [data-pin-side] .pin-tags { display:flex; align-items:baseline; gap:10px; margin-block:16px; font:500 12px/16px var(--font-sans) }
 [data-pin-side] .pin-tags h2 { font:600 11px/16px var(--font-sans); margin:0; text-transform:uppercase; letter-spacing:.05em; color:var(--subtle) }
@@ -68,3 +71,16 @@
   .story-sources li { grid-template-columns:18px 42px minmax(0,1fr); gap:8px }
   .pin-correction form textarea { font-size:16px }
 }
+
+[data-pin-side] .pin-names { margin-block:16px; font-size:12px }
+[data-pin-side] .pin-names h2 { display:flex; align-items:center; justify-content:space-between; font-size:11px; letter-spacing:.05em; color:var(--subtle); margin:0 0 8px; text-transform:uppercase }
+.pin-names div { padding:6px 12px; border:1px solid var(--line); background:var(--surface); border-radius:12px }
+.pin-names ul { padding:0; margin:0; list-style:none }
+.pin-names li { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:6px 0 }
+.pin-names :is(li+li, summary) { border-top:1px solid var(--line) }
+.pin-names a { color:var(--ink); overflow-wrap:anywhere; font-weight:500 }
+.pin-names small { flex:none; background:var(--field); color:var(--muted); padding:2px 6px; font-size:10px; border-radius:4px }
+.pin-names summary { list-style:none; text-align:center; color:var(--muted); cursor:pointer; padding:8px 0 }
+.pin-names summary::-webkit-details-marker { display:none }
+.pin-names :is(summary,a):is(:hover,:focus-visible) { color:var(--link) }
+.pin-names details:not([open]) span:last-child, .pin-names details[open] span:first-child { display:none }

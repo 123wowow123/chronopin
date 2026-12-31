@@ -2,6 +2,7 @@ use super::*;
 
 mod factory;
 mod profiles;
+mod reviews;
 
 // Keep the projections in sync with the public read endpoints. Primary-key
 // probes share the existing pin discussion statement and round trip.
@@ -23,7 +24,11 @@ pub(super) fn projection() -> String {
       AND NOT EXISTS(SELECT 1 FROM "UserBlock" b WHERE (b."blockerId",b."blockedId") IN (($2,p."userId"),(p."userId",$2)))
       ORDER BY (p.id=$1) DESC,p."utcStartDateTime" DESC,p.id LIMIT 400
     ) m) END"#;
-    format!("jsonb_build_object({fields},'comparison',{comparison})")
+    let players = r#"EXISTS(SELECT 1 FROM "PinSteamApp" WHERE "pinId"=$1)"#;
+    let industries = forecasts::sidebar::PROJECTION;
+    format!(
+        "jsonb_build_object({fields},'comparison',{comparison},'steamPlayers',{players},'industries',{industries})"
+    )
 }
 fn heading(k: &str) -> &str {
     match k {
@@ -183,49 +188,6 @@ fn source(out: &mut String, v: &Value) {
         let _ = write!(out, "<p>{}</p>", link(field(v, "sourceUrl"), "Source"));
     }
 }
-fn reviews(out: &mut String, v: &Value) {
-    let all = items(v, "reviews");
-    if all.is_empty() {
-        return;
-    }
-    out.push_str("<h3>Independent reviews</h3>");
-    for (i, row) in all.iter().enumerate() {
-        if i == 5 {
-            let _ = write!(
-                out,
-                "<details><summary>Show {} more reviews</summary>",
-                all.len() - 5
-            );
-        }
-        let url = field(row, "url");
-        let parsed = Url::parse(url).ok();
-        let host = parsed
-            .as_ref()
-            .and_then(Url::host_str)
-            .unwrap_or("Source")
-            .trim_start_matches("www.");
-        let name = row["title"]
-            .as_str()
-            .filter(|s| !s.is_empty())
-            .unwrap_or(host);
-        let _ = write!(out, r#"<div class="pi-review">{} <small>"#, link(url, name));
-        if host != name {
-            out.push_str(&esc(host));
-        }
-        let _ = write!(
-            out,
-            " <time>{}</time></small>",
-            esc(field(row, "publishedDate"))
-        );
-        if let Some(quote) = row["quote"].as_str().filter(|s| !s.is_empty()) {
-            let _ = write!(out, "<blockquote>{}</blockquote>", esc(quote));
-        }
-        out.push_str("</div>");
-    }
-    if all.len() > 5 {
-        out.push_str("</details>");
-    }
-}
 fn axes(k: &str) -> &'static [&'static str] {
     match k {
         "factory" => &[
@@ -375,7 +337,7 @@ fn radar(out: &mut String, k: &str, v: &Value) {
         let _ = write!(out, "<p>{}</p>", esc(basis));
     }
     source(out, v);
-    reviews(out, v);
+    reviews::render(out, k, v);
 }
 fn bar(out: &mut String, name: &str, n: f64, max: f64, suffix: &str) {
     let width = (100. * n / max).clamp(0., 100.);
@@ -513,7 +475,26 @@ pub(super) fn after_title(pin: &Value, signals: &Value) -> String {
             id(pin)
         );
     }
+    if signals["analytics"]["steamPlayers"] == true {
+        let _ = write!(
+            out,
+            r#"<div data-steam-players="{}" hidden></div><script defer src="/assets/steam-players.js?v={}"></script>"#,
+            id(pin),
+            asset_version()
+        );
+    }
     out
+}
+
+#[test]
+fn player_charts_only_load_for_pins_with_steam_apps() {
+    let pin = json!({"id": 71});
+    let chart = after_title(&pin, &json!({"analytics":{"steamPlayers":true}}));
+    assert!(chart.contains(r#"data-steam-players="71" hidden"#));
+    assert!(chart.contains("/assets/steam-players.js?v="));
+    for signals in [Value::Null, json!({"analytics":{"steamPlayers":false}})] {
+        assert!(!after_title(&pin, &signals).contains("steam-players"));
+    }
 }
 
 pub(super) fn render(pin: &Value, signals: &Value) -> String {
@@ -549,9 +530,11 @@ pub(super) fn render(pin: &Value, signals: &Value) -> String {
             continue;
         }
         if k == "factory" {
+            out.push_str(&service_status::mount(pin));
             for row in items(data, k) {
                 factory::render(&mut out, &row["profile"]);
             }
+            forecasts::sidebar::render(&mut out, pin, items(data, "industries"));
             continue;
         }
         let rows = items(data, k);
@@ -568,7 +551,7 @@ pub(super) fn render(pin: &Value, signals: &Value) -> String {
                 } else if k == "performance" {
                     performance(&mut content, row);
                 } else if k == "critic-reviews" {
-                    reviews(&mut content, row);
+                    reviews::render(&mut content, k, row);
                     if !field(row, "basis").is_empty() {
                         let _ = write!(
                             content,
@@ -582,7 +565,7 @@ pub(super) fn render(pin: &Value, signals: &Value) -> String {
                     if !detail.is_empty() {
                         let _ = write!(content, r#"<div class="fact">{detail}</div>"#);
                     }
-                    reviews(&mut content, row);
+                    reviews::render(&mut content, k, row);
                 }
             }
         }

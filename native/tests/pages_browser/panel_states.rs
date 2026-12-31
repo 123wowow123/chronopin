@@ -580,12 +580,18 @@ fn pin_extras(c: &mut Chrome) -> Result<()> {
                 r#"(() => {
                 const button=document.querySelector('#photos .reader-show');
                 button.scrollIntoView({block:'center',behavior:'instant'});
-                return button.getBoundingClientRect().top;
+                // On narrow screens the article references now follow the
+                // photos. Reach the actual observer and compare document
+                // coordinates so our own scroll cannot mask a layout shift.
+                const top=button.getBoundingClientRect().top+scrollY;
+                const related=document.querySelector('[data-related]');
+                if (related.ariaBusy==='true') related.scrollIntoView({block:'nearest',behavior:'instant'});
+                return top;
             })()"#,
             )?;
             c.wait("!!document.querySelector('[data-related][aria-busy=false][hidden] h2:not([hidden])')")?;
             empty_related(c)?;
-            c.wait(&format!("Math.abs(document.querySelector('#photos .reader-show').getBoundingClientRect().top-{position})<1"))?;
+            c.wait(&format!("Math.abs(document.querySelector('#photos .reader-show').getBoundingClientRect().top+scrollY-{position})<1"))?;
         }
         click(c, "#photos .reader-show")?;
         c.wait("document.querySelector('.reader-library').open")?;

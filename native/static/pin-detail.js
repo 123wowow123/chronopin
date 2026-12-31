@@ -30,7 +30,13 @@
     }
     expand(false);
     more.hidden=false;
-    more.addEventListener('click',()=>expand(more.getAttribute('aria-expanded')!=='true'));
+    more.addEventListener('click',()=>{
+      const collapse=more.getAttribute('aria-expanded')==='true';
+      const top=more.getBoundingClientRect().top;
+      expand(!collapse);
+      // Keep the toggle under the pointer when a long bibliography folds.
+      if(collapse)scrollBy({top:more.getBoundingClientRect().top-top,behavior:'instant'});
+    });
     window.addEventListener('hashchange',reveal);
     page.addEventListener('click',e=>{
       const id=e.target.closest('a[href^="#ref-"]')?.hash;
