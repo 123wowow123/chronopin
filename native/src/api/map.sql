@@ -44,4 +44,3 @@ SELECT "p"."id", "p"."title", "p"."address", ARRAY(SELECT "c"."name"::text FROM 
         AND ($4::integer IS NULL OR COALESCE((SELECT "pcs"."score" FROM "PinConfidence" AS "pcs" WHERE "pcs"."pinId" = "p"."id"), $4) >= $4 OR EXISTS (SELECT 1 FROM "PinTagView" AS "pt" WHERE "pt"."pinId" = "p"."id" AND ("pt"."name" = 'Predicted'::citext OR ("p"."dateConfidence" = 'estimated' AND "pt"."name" = 'Prediction Market'::citext))))
         AND ($7::integer[] IS NULL OR "p"."id" = ANY($7))
         AND ($8::double precision IS NULL OR ST_DWithin("p"."location", ST_SetSRID(ST_MakePoint($8,$9::double precision),4326)::geography,160934.4))
-      ORDER BY "p"."utcStartDateTime", "p"."id"

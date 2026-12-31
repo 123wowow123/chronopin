@@ -90,8 +90,18 @@
   display:grid; place-items:center; color:white; background:#0a0c10; font-size:14px; cursor:pointer; text-decoration:underline;
 }
 .pin-story .card-media::part(video-frame),.pin-story .card-media::part(video-failed) { max-height:416px }
+/* The iframe and stills share one canvas. The provider and close links
+   sit beside the gallery controls, outside the player's own controls. */
 .pin-story .card-media:has(.card-dots)::part(video-frame),
-.pin-story .card-media:has(.card-dots)::part(video-failed) { margin-bottom:-32px }
+.pin-story .card-media:has(.card-dots)::part(video-failed) { aspect-ratio:var(--media-ratio,16/9) }
+.pin-story .card-media:has(.card-dots)::part(video-tools) {
+  position:absolute; inset:auto 0 0; height:32px; background:#000;
+}
+.pin-story .card-media:has(.card-dots)::part(video-link) { font-size:11px; padding:0 2px; height:100% }
+.pin-story .card-media:has(.card-dots)::part(video-button) { height:100% }
+.pin-story .card-dots[slot] { inset-inline:76px; pointer-events:auto; z-index:1 }
+.pin-story .card-dots { overflow-x:auto; justify-content:safe center; scrollbar-width:none }
+.pin-story .card-dots button { flex:none }
 .card-photo img:not([hidden]) { display:block; width:100%; height:auto; max-height:260px; object-fit:cover; transition:transform .4s ease-out }
 .card-photo:hover img { transform:scale(1.025) }
 .card-media[data-media-carousel] .card-photo { touch-action:pan-y pinch-zoom; user-select:none; -webkit-user-select:none }
@@ -247,6 +257,8 @@
 .pin-story .card-media .card-company { bottom:12px; left:12px }
 .pin-story .card-media .card-address { top:12px; right:12px }
 .pin-story .card-media:has(.card-dots) { padding-bottom:32px }
+/* Match the player's minimum height when a phone is narrower than its preferred ratio. */
+.pin-story .card-media:has(.card-dots):has([data-video]) .card-photo:not([hidden]) { min-height:180px }
 .pin-story .card-media:has(.card-dots) .card-company { bottom:44px }
 .pin-story .card-dots { bottom:4px }
 .pin-story .card-photo:not([hidden]),.pin-story .card-photo img:not([hidden]) { max-height:416px; object-fit:contain; transform:none }

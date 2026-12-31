@@ -273,13 +273,77 @@ fn message(key: &str, parts: &[(&str, &str)]) -> String {
     result
 }
 
+fn alert_message(n: &Value) -> Option<String> {
+    if n["type"] == "ticker" {
+        let ticker = &n["ticker"];
+        let symbol = ticker["symbol"].as_str().filter(|s| !s.is_empty())?;
+        let change = ticker["change"].as_f64()?;
+        let multiple = ticker["multiple"].as_f64()?;
+        let day = ticker["day"]
+            .as_str()?
+            .get(..10)?
+            .parse::<NaiveDate>()
+            .ok()?;
+        let key = if change > 0.0 {
+            "{symbol} closed up {change} on {multiple}× its average volume ({day})"
+        } else {
+            "{symbol} closed down {change} on {multiple}× its average volume ({day})"
+        };
+        let percent = format!("{:.1}", change.abs() * 100.);
+        return Some(message(
+            key,
+            &[
+                ("symbol", &esc(symbol)),
+                ("change", &format!("{}%", percent.trim_end_matches(".0"))),
+                ("multiple", &format!("{multiple:.1}")),
+                ("day", &day.format("%b %-d").to_string()),
+            ],
+        ));
+    }
+    if n["type"] != "move" {
+        return None;
+    }
+    let alert = &n["move"];
+    let (from, to) = (alert["from"].as_f64()?, alert["to"].as_f64()?);
+    let format_price = |v: f64| {
+        if alert["kind"] == "stock" {
+            format!("${v:.2}")
+        } else {
+            format!("{}%", v.round())
+        }
+    };
+    let key = if to > from {
+        "{label} rose from {from} to {to}"
+    } else {
+        "{label} fell from {from} to {to}"
+    };
+    let label = [field(alert, "outcome"), field(alert, "label")]
+        .into_iter()
+        .filter(|s| !s.is_empty())
+        .collect::<Vec<_>>()
+        .join(" · ");
+    if label.is_empty() {
+        return None;
+    }
+    Some(message(
+        key,
+        &[
+            ("label", &esc(&label)),
+            ("from", &format_price(from)),
+            ("to", &format_price(to)),
+        ],
+    ))
+}
+
 fn row(out: &mut String, n: &Value, guest: bool) {
     let kind = field(n, "type");
     let actor = &n["actor"];
     let user = field(actor, "userName");
     let company = field(n, "companyName");
     let name = field(n, "personName");
-    let ticker = field(n, "ticker");
+    let ticker = n["ticker"]["symbol"]
+        .as_str()
+        .unwrap_or_else(|| field(n, "ticker"));
     let group = n["groupCount"].as_i64().unwrap_or(1);
     let (subject, href, photo) = match kind {
         "company" | "companyUpdate" => (
@@ -297,9 +361,12 @@ fn row(out: &mut String, n: &Value, guest: bool) {
             format!("/search?q={}", component(field(n, "searchQuery"))),
             "",
         ),
-        "ticker" | "move" => (
-            ticker,
-            format!("/search?q=ticker%3A{}", component(ticker)),
+        "ticker" => (ticker, "/trades".into(), ""),
+        "move" => (
+            field(&n["move"], "label"),
+            n["pinId"]
+                .as_i64()
+                .map_or_else(|| "/".into(), |id| format!("/pin/{id}")),
             "",
         ),
         _ => (
@@ -368,12 +435,17 @@ fn row(out: &mut String, n: &Value, guest: bool) {
         out.push_str("</a>");
     }
     out.push_str(r#"<div class="notice-body">"#);
+    let update_anchor = if matches!(kind, "update" | "companyUpdate") {
+        "#updates"
+    } else {
+        ""
+    };
     let mut pin = String::new();
     if let Some(id) = n["pinId"].as_i64() {
         let anchor = n["commentId"]
             .as_i64()
             .map(|i| format!("#comment-{i}"))
-            .unwrap_or_default();
+            .unwrap_or_else(|| update_anchor.to_owned());
         let title = field(n, "pinTitle");
         let text = if title.is_empty() || title.eq_ignore_ascii_case(subject) {
             label("View pin")
@@ -408,7 +480,10 @@ fn row(out: &mut String, n: &Value, guest: bool) {
         ("pin", pin.as_str()),
         ("count", &group.to_string()),
     ];
-    if subject_link.is_empty() && !pin.is_empty() && template.contains("{actor}") {
+    let alert = alert_message(n);
+    if let Some(text) = &alert {
+        let _ = write!(out, r#"<a class="notice-alert" href="{href}">{text}</a>"#);
+    } else if subject_link.is_empty() && !pin.is_empty() && template.contains("{actor}") {
         out.push_str(&pin);
     } else {
         out.push_str(&message(template, &parts));
@@ -419,7 +494,7 @@ fn row(out: &mut String, n: &Value, guest: bool) {
             if let (Some(id), Some(title)) = (id.as_i64(), title.as_str()) {
                 let _ = write!(
                     out,
-                    r#"<a class="notice-title" href="/pin/{id}">{}</a>"#,
+                    r#"<a class="notice-title" href="/pin/{id}{update_anchor}">{}</a>"#,
                     esc(title)
                 );
             }
@@ -431,7 +506,9 @@ fn row(out: &mut String, n: &Value, guest: bool) {
             );
         }
     }
-    if let (Some(from), Some(to)) = (n["move"]["from"].as_f64(), n["move"]["to"].as_f64()) {
+    if alert.is_none()
+        && let (Some(from), Some(to)) = (n["move"]["from"].as_f64(), n["move"]["to"].as_f64())
+    {
         let _ = write!(
             out,
             "<p>{} · {from} → {to}</p>",
@@ -451,14 +528,24 @@ fn row(out: &mut String, n: &Value, guest: bool) {
         "reply" => "Your comment",
         "thread" => "A thread you watch",
         "search" => "You saved this search",
+        "ticker" => "On your ticker list",
+        "move" => "Your price alert",
         "today" | "start" | "soon" | "update" => "A pin you watch",
         _ => "",
     };
-    let _ = write!(
-        out,
-        r#"<small class="notice-reason">{}</small>"#,
-        message(reason, &[("actor", &esc(subject))])
-    );
+    let reason = message(reason, &[("actor", &esc(subject))]);
+    out.push_str(r#"<small class="notice-reason">"#);
+    if !reason.is_empty()
+        && matches!(
+            kind,
+            "ticker" | "search" | "company" | "companyUpdate" | "pin" | "trade"
+        )
+    {
+        let _ = write!(out, r#"<a href="{href}">{reason}</a>"#);
+    } else {
+        out.push_str(&reason);
+    }
+    out.push_str("</small>");
     if let Some(date) = n["utcCreatedDateTime"].as_str() {
         let _ = write!(out, r#"<time data-ago datetime="{}"></time>"#, esc(date));
     }
@@ -550,4 +637,39 @@ fn notices_escape_and_group() {
         assert!(html.contains(s), "{s}");
     }
     assert!(!list(&[], 0).contains("data-read-all"));
+}
+
+#[test]
+fn ticker_and_price_alerts_show_the_claim_and_destination() {
+    let data = json!([
+        {"type":"ticker","ticker":{"symbol":"A&B","change":-0.074,"multiple":2.31,"day":"2026-12-20"}},
+        {"type":"move","pinId":12,"move":{"kind":"stock","label":"XYZ","from":4.5,"to":6.38}},
+        {"type":"move","pinId":14,"move":{"kind":"market","label":"<b>","outcome":"Yes","from":62,"to":48}},
+    ]);
+    let html = list(data.as_array().unwrap(), 0);
+    assert!(html.contains(
+        r#"href="/trades">A&amp;B closed down 7.4% on 2.3× its average volume (Dec 20)"#
+    ));
+    assert!(html.contains(r#"href="/trades">On your ticker list"#));
+    assert!(html.contains(r#"href="/pin/12">XYZ rose from $4.50 to $6.38"#));
+    assert!(html.contains(r#"href="/pin/14">Yes · &lt;b&gt; fell from 62% to 48%"#));
+    assert!(!html.contains("ticker%3A"));
+}
+
+#[test]
+fn pin_update_notifications_jump_to_history() {
+    let alerts = json!([
+        {"type":"update","pinId":9,"pinTitle":"Changed"},
+        {"type":"companyUpdate","companyName":"Example","groupCount":2,"pinIds":[10,11],"pinTitles":["News","Other"]},
+        {"type":"reply","pinId":12,"commentId":14,"actor":{"userName":"@sam"}}
+    ]);
+    let html = list(alerts.as_array().unwrap(), 0);
+    for path in [
+        "/pin/9#updates",
+        "/pin/10#updates",
+        "/pin/11#updates",
+        "/pin/12#comment-14",
+    ] {
+        assert!(html.contains(path), "{path}: {html}");
+    }
 }

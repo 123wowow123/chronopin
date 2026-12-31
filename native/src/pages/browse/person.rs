@@ -21,7 +21,8 @@ async fn load(app: &App, slug: &str, viewer: i32, offset: i64) -> Result<Value> 
     let sql = format!(
         r#"SELECT jsonb_build_object(
         'id',$1::int,
-        'traderSlug',CASE WHEN EXISTS(SELECT FROM "TraderPosition" WHERE "traderSlug"=$5::text) THEN $5::text END,
+        'traderSlug',CASE WHEN EXISTS(SELECT FROM "TraderPosition" WHERE "traderSlug"=ANY($6::text[])) THEN $5::text END,
+        'hasWiki',EXISTS(SELECT FROM "PersonWiki" WHERE "personId"=$1),
         'profile',coalesce((SELECT profile FROM "PersonWiki" WHERE "personId"=$1),({base})),
         'watching',EXISTS(SELECT FROM "PersonTradeWatch" WHERE "personId"=$1 AND "userId"=$4::int AND "utcDeletedDateTime" IS NULL),
         'total',(SELECT count(*) FROM "PersonTrade" WHERE "personId"=$1),
@@ -37,7 +38,17 @@ async fn load(app: &App, slug: &str, viewer: i32, offset: i64) -> Result<Value> 
     );
     let statement = db.prepare_cached(&sql).await.map_err(db_error)?;
     let data = db
-        .query_one(&statement, &[&id, &TRADE_PAGE, &offset, &viewer, &slug])
+        .query_one(
+            &statement,
+            &[
+                &id,
+                &TRADE_PAGE,
+                &offset,
+                &viewer,
+                &slug,
+                &crate::traders::profile_slugs(slug),
+            ],
+        )
         .await
         .map_err(db_error)?;
     Ok(data.get(0))
@@ -66,6 +77,27 @@ fn joined(row: &Value, keys: &[&str]) -> String {
         .collect::<Vec<_>>()
         .join(" · ")
 }
+fn marker(profile: &Value, n: i64) -> Option<String> {
+    if n <= 0
+        || !items(profile, "references")
+            .iter()
+            .any(|r| r["ref"] == n && safe_url(field(r, "url")))
+    {
+        return None;
+    }
+    Some(format!(r##"<sup><a href="#source-{n}">[{n}]</a></sup>"##))
+}
+
+fn citation(profile: &Value, url: &str) -> String {
+    if !safe_url(url) {
+        return String::new();
+    }
+    profile["refs"][url]
+        .as_i64()
+        .and_then(|n| marker(profile, n))
+        .unwrap_or_else(|| link(url, "Source"))
+}
+
 pub(super) fn facts(out: &mut String, profile: &Value) {
     let mut list = String::new();
     for (key, label, source_key) in [
@@ -83,7 +115,7 @@ pub(super) fn facts(out: &mut String, profile: &Value) {
         if value.is_empty() {
             continue;
         }
-        let reference = link(field(profile, source_key), "Source");
+        let reference = citation(profile, field(profile, source_key));
         if matches!(key, "religion" | "politics" | "health" | "weightKg") && reference.is_empty() {
             continue;
         }
@@ -181,7 +213,7 @@ fn earnings(profile: &Value) -> String {
                 "<p>{} · <b>{}</b> {}</p>",
                 joined(row, &["label", "kind"]),
                 amount(row, "amount"),
-                source(row)
+                citation(profile, field(row, "sourceUrl"))
             );
         }
         out.push_str("</article>");
@@ -433,7 +465,7 @@ fn records(data: &Value, key: &str, title: &str, keys: &[&str]) -> String {
         if !summary.is_empty() {
             let _ = write!(out, "<p>{summary}</p>");
         }
-        out.push_str(&source(row));
+        out.push_str(&citation(data, field(row, "sourceUrl")));
         if key == "contributions" {
             assessment::contribution(&mut out, &row["impact"]);
         }
@@ -450,23 +482,55 @@ fn records(data: &Value, key: &str, title: &str, keys: &[&str]) -> String {
     result
 }
 
-fn sources(profile: &Value) -> String {
+fn sources(data: &Value) -> String {
+    let profile = &data["profile"];
     let mut out = String::new();
-    for row in items(profile, "references") {
+    let mut seen = std::collections::HashSet::new();
+    for (index, row) in items(profile, "references").iter().enumerate() {
+        let n = row["ref"]
+            .as_i64()
+            .filter(|id| *id > 0)
+            .unwrap_or(index as i64 + 1);
         let label = row["title"]
             .as_str()
             .filter(|s| !s.is_empty())
             .unwrap_or_else(|| field(row, "host"));
         let a = link(field(row, "url"), label);
-        if !a.is_empty() {
-            let _ = write!(out, "<li>{a} {}</li>", esc(field(row, "recorded")));
+        if !a.is_empty() && seen.insert(n) {
+            let host = if field(row, "title").is_empty() {
+                ""
+            } else {
+                field(row, "host")
+            };
+            let meta = [host, field(row, "recorded")]
+                .into_iter()
+                .filter(|s| !s.is_empty())
+                .map(esc)
+                .collect::<Vec<_>>()
+                .join(" · ");
+            let _ = write!(
+                out,
+                r#"<li id="source-{n}"><span>[{n}]</span><div>{a}<small>{meta}</small></div></li>"#
+            );
         }
     }
-    if out.is_empty() {
-        out
-    } else {
-        format!("<ol>{out}</ol>")
+    let mut html = String::new();
+    if data["hasWiki"] == true
+        && let Some(id) = data["id"].as_i64()
+    {
+        let lang = locale::current().unwrap_or("en");
+        let about = locale::label(lang,"Biographical facts about {name} are backed by the wiki and its numbered references. Holdings and trade disclosures cite their sources within their own sections.").replace("{name}",field(profile,"name"));
+        let _ = write!(
+            html,
+            r#"<p>{} <a href="/api/people/{id}/wiki?path=page" target="_blank" rel="noopener">{}</a></p>"#,
+            esc(&about),
+            esc(locale::label(lang, "Read the wiki"))
+        );
     }
+    if !out.is_empty() {
+        let _ = write!(html, r#"<ol class="person-sources">{out}</ol>"#);
+    }
+    html
 }
 
 static PREMIUM: LazyLock<Value> = LazyLock::new(|| {
@@ -617,7 +681,7 @@ fn body(
         ),
     );
     section("pins", "Pins", pins.to_owned());
-    section("sources", "Sources", sources(profile));
+    section("sources", "Sources", sources(data));
     format!(r#"{nav}</nav>{out}<script defer src="/assets/person-premium.js"></script>"#)
 }
 
@@ -680,6 +744,18 @@ mod tests {
         assert!(
             html.contains(r##"href="#premium-trades""##) && html.contains(r#"id="premium-trades""#)
         );
+    }
+
+    #[test]
+    fn profile_footnotes_link_to_visible_wiki_sources_only() {
+        let data = json!({"id":31,"hasWiki":true,"profile":{"name":"<Name>","educationNote":"Study","educationSourceUrl":"https://example.org/a","refs":{"https://example.org/a":5,"https://example.org/b":9},"references":[{"ref":5,"title":"<Proof>","url":"https://example.org/a","host":"example.org"},{"ref":9,"url":"javascript:x"}]}});
+        let mut html = String::new();
+        facts(&mut html, &data["profile"]);
+        html.push_str(&sources(&data));
+        assert!(html.contains(r##"href="#source-5""##) && html.contains(r#"id="source-5""#));
+        assert!(html.contains("/api/people/31/wiki?path=page") && html.contains("&lt;Proof&gt;"));
+        assert!(!html.contains("javascript:") && !html.contains("source-9"));
+        assert!(!citation(&data["profile"], "https://example.org/b").contains("#source-"));
     }
 
     #[test]

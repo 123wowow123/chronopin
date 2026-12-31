@@ -201,8 +201,11 @@ mod tests {
 // The anchor IDs are page-local, while stored citations identify the source by URL.
 pub(super) fn sources(p: &Value) -> Vec<&str> {
     let mut seen = std::collections::HashSet::new();
+    let mut refs: Vec<_> = items(p, "references").iter().collect();
+    // Keep reference numbering identical in the article and its evidence list.
+    refs.sort_by_cached_key(|r| pin_evidence::timestamp(r).map(std::cmp::Reverse));
     std::iter::once(field(p, "sourceUrl"))
-        .chain(items(p, "references").iter().map(|r| field(r, "url")))
+        .chain(refs.into_iter().map(|r| field(r, "url")))
         .filter(|s| safe_url(s) && seen.insert(*s))
         .collect()
 }

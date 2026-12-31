@@ -1,5 +1,7 @@
 *{box-sizing:border-box}
-html{scrollbar-color:var(--raised-2) transparent;scrollbar-gutter:stable}
+html{scrollbar-color:var(--raised-2) transparent;scrollbar-gutter:stable;--desktop-edge:16px}
+/* The map fills one viewport. Reserve space on the timeline only for a real scrollbar. */
+html:has(.map-screen,#timeline){scrollbar-gutter:auto}
 :where([id],a,button,input,select,textarea,[tabindex],[contenteditable]):not(header *){scroll-margin-top:60px}
 body{margin:0;background:var(--page);color:var(--ink);font:15px/1.55 var(--font-sans);overflow-wrap:anywhere;overflow-x:clip;-webkit-font-smoothing:antialiased}
 ::selection{background:color-mix(in oklab,var(--accent) 55%,transparent);color:white}

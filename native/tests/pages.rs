@@ -45,6 +45,7 @@ async fn render_legacy_pages() {
         .unwrap();
     let admin = token(&client, "adminpages@example.invalid").await;
     let reader = token(&client, "readerpages@example.invalid").await;
+    trader_profiles(&db, &client, &admin, &reader).await;
     for kind in ["users", "companies"] {
         let url = format!("{SERVER}/api/{kind}/994001/block");
         // A rerun after an interrupted assertion starts with no fixture block.
@@ -171,7 +172,7 @@ async fn render_legacy_pages() {
         ("/ar/map", r#"dir="rtl""#),
         (
             "/fr/map?show=market&listing=994002",
-            r#"value="market" selected"#,
+            r#"type="hidden" name="show" value="market""#,
         ),
         ("/de/map?pin=994001", r#"name="to" value="""#),
         ("/profile", r#"/profile/password"#),
@@ -192,6 +193,19 @@ async fn render_legacy_pages() {
         assert_eq!(response.status(), 200, "{route}");
         let body = response.text().await.unwrap();
         assert!(body.contains(marker), "{route} missing {marker}");
+    }
+    for path in ["/pin/994001", "/pin/994001/outdated-title"] {
+        let query = "play=1&from=pin%3A1";
+        let res = client
+            .get(format!("{SERVER}{path}?{query}"))
+            .send()
+            .await
+            .unwrap();
+        assert_eq!(res.status(), 308);
+        assert_eq!(
+            res.headers()["location"],
+            format!("/pin/994001/first-page?{query}")
+        );
     }
     let res = client
         .get(format!("{SERVER}/es/profile"))
@@ -1519,4 +1533,76 @@ async fn editor_cycle(client: &Client, admin: &str, reader: &str, db: &tokio_pos
     for key in ["latitude", "longitude", "flightPath"] {
         assert!(pin[key].is_null());
     }
+}
+
+// Some alerts were sent with pre-0224 handles and later imports reused
+// them. Both disclosure sets belong to the same entitlement-checked page.
+async fn trader_profiles(db: &tokio_postgres::Client, client: &Client, admin: &str, reader: &str) {
+    db.batch_execute(r#"
+        INSERT INTO "TraderPosition" ("traderSlug","traderName",ticker,instrument,action,"tradeDate",summary,"sourceUrl","sourceTitle")
+        VALUES ('shrubstack','Shrubstack','XX1','stock','buy',current_date,'duplicate fixture','https://example.org/fixture','Fixture'),
+               ('le-shrub','Le Shrub','XX1','stock','buy',current_date,'canonical fixture','https://example.org/fixture','Fixture'),
+               ('shrubstack','Shrubstack','XX2','stock','buy',current_date,'private fixture','https://example.org/fixture','Fixture'),
+               ('hfir','HFIR','XX3','stock','sell',current_date,'private fixture','https://example.org/fixture','Fixture')
+        ON CONFLICT DO NOTHING"#).await.unwrap();
+
+    for (old, slug, count) in [("shrubstack", "le-shrub", 2), ("hfir", "hfi-research", 1)] {
+        let old_url = format!("{SERVER}/fr/person/{old}?tradeOffset=25");
+        let res = client.get(old_url).send().await.unwrap();
+        assert_eq!(res.status(), 308);
+        assert_eq!(
+            res.headers()["location"],
+            format!("/fr/person/{slug}?tradeOffset=25")
+        );
+        let page = client
+            .get(format!("{SERVER}/person/{slug}"))
+            .send()
+            .await
+            .unwrap()
+            .text()
+            .await
+            .unwrap();
+        assert!(page.contains(r#"id="premium-trades""#));
+        assert!(page.contains(&format!(r#"data-portfolio="{slug}""#)));
+        assert!(!page.contains("private fixture"));
+        for identity in [old, slug] {
+            let url = format!("{SERVER}/api/traders/{identity}");
+            for viewer in [None, Some(reader)] {
+                let mut req = client.get(&url);
+                if let Some(token) = viewer {
+                    req = req.bearer_auth(token);
+                }
+                let res = req.send().await.unwrap();
+                assert_eq!(res.headers()["cache-control"], "private, no-store");
+                assert_eq!(
+                    res.json::<Value>().await.unwrap(),
+                    json!({"locked":true,"count":count})
+                );
+            }
+            let res = client.get(&url).bearer_auth(admin).send().await.unwrap();
+            assert_eq!(res.headers()["cache-control"], "private, no-store");
+            let payload: Value = res.json().await.unwrap();
+            assert_eq!(payload["locked"], false);
+            let positions = payload["positions"].as_array().unwrap();
+            assert_eq!(positions.len(), count);
+            assert!(
+                positions
+                    .iter()
+                    .all(|r| r["traderSlug"] == slug && r["summary"] != "duplicate fixture")
+            );
+        }
+    }
+    let directory = client
+        .get(format!("{SERVER}/premium"))
+        .send()
+        .await
+        .unwrap()
+        .text()
+        .await
+        .unwrap();
+    assert_eq!(
+        directory.matches("/person/le-shrub#premium-trades").count(),
+        1
+    );
+    assert!(directory.contains("Le Shrub · 2") && directory.contains("HFI Research · 1"));
 }

@@ -1,6 +1,7 @@
 use super::*;
 pub(super) mod menus;
 mod photos;
+mod updates;
 use crate::{
     api::public::{COMMENTS, PHOTOS, REVIEWS},
     db_error,
@@ -12,6 +13,7 @@ use std::sync::LazyLock;
 static SQL: LazyLock<String> = LazyLock::new(|| {
     let analytics = analytics::projection();
     let thread = threads::SUMMARY;
+    let updates = updates::SQL;
     let comments = COMMENTS.replace("$2", "NULLIF($2,0)").replace("$3", "10");
     let reviews = REVIEWS.replace("$3", "''");
     format!(
@@ -29,13 +31,15 @@ static SQL: LazyLock<String> = LazyLock::new(|| {
           'chars',(SELECT "textLength" FROM "PinSearchQuality" WHERE "pinId"=$1),
           'sources',(SELECT "sourceCount" FROM "PinSearchQuality" WHERE "pinId"=$1),
           'translations',ARRAY(SELECT locale::text FROM "PinTranslation" WHERE "pinId"=$1 AND btrim(title)<>'')),
-        (SELECT profile->'menu' FROM "RestaurantContent" WHERE enabled AND "sourceKey"=$3::text),
+        (SELECT jsonb_build_object('menu', profile->'menu', 'details',profile->'details',
+            'priceRange',profile->'tile'->'priceRange') FROM "RestaurantContent" WHERE enabled AND "sourceKey"=$3::text),
         (SELECT profile FROM "RestaurantSpecialVenue" WHERE enabled AND "sourceKey"=$3::text),
         (SELECT jsonb_object_agg(item,jsonb_build_object('average',average,'count',n)) FROM (
             SELECT r."menuItem" AS item, ROUND(AVG(r.stars)::numeric,1) AS average, count(*) AS n
             FROM "PinReview" r JOIN "User" u ON u.id=r."userId" AND u."utcDeletedDateTime" IS NULL
             WHERE r."pinId"=$1 AND r."utcDeletedDateTime" IS NULL
-            GROUP BY r."menuItem") summaries)"#
+            GROUP BY r."menuItem") summaries),
+        {updates}"#
     )
 });
 
@@ -409,6 +413,7 @@ pub(super) async fn load(
     pin: i32,
     viewer: i32,
     source: &str,
+    tz: Tz,
 ) -> Result<(bool, String, Value)> {
     let db = app.db().await?;
     let stmt = db.prepare_cached(SQL.as_str()).await.map_err(db_error)?;
@@ -422,8 +427,10 @@ pub(super) async fn load(
     let data = |i: usize| row.get::<_, Option<Value>>(i).unwrap_or_default();
     let admin = row.get::<_, bool>(3);
     let mut html = String::from(r#"<div class="discussion">"#);
-    let names = menus::pin(&mut html, &data(5), &data(6));
-    let has_items = html.contains("data-rate-dish");
+    let mut signals = data(4);
+    signals["restaurant"] = data(5);
+    signals["venue"] = data(6);
+    let (names, has_items) = menus::dishes(&signals["restaurant"]["menu"], &signals["venue"]);
     let ratings = data(7);
     if has_items {
         if ratings.is_object() {
@@ -438,14 +445,15 @@ pub(super) async fn load(
             (viewer == 0).then(|| signin::link("/login", &format!("/pin/{pin}#restaurant-menu")));
         photos::review_dialog(&mut html, pin, &root, login.as_deref());
     }
-    html.push_str(&comments(pin, viewer, admin, &data(0)));
+    updates::render(&mut html, &data(8), tz, locale::current().unwrap_or("en"));
     html.push_str(&reviews(pin, viewer, &data(2), &ratings[""]));
     html.push_str(&gallery(pin, viewer, admin, &data(1), &names));
+    html.push_str(&comments(pin, viewer, admin, &data(0)));
     if viewer > 0 || has_items {
         html.push_str(r#"<script defer src="/assets/forms.js"></script>"#);
     }
     html.push_str("</div>");
-    Ok((admin, html, data(4)))
+    Ok((admin, html, signals))
 }
 
 #[cfg(test)]
@@ -456,7 +464,13 @@ mod tests {
         let base = json!({"menus":[{"label":"Main","items":[{"name":"Old"}]}]});
         let venue = json!({"menus":[{"label":"Main","items":[{"name":"Soup & rice"},{"name":" Soup & rice "},{"name":"<img onerror=bad>"},{"name":"x".repeat(121)}]}]});
         let mut html = String::new();
-        let dishes = menus::pin(&mut html, &base, &venue);
+        let (dishes, has_items) = menus::dishes(&base, &venue);
+        assert!(has_items);
+        menus::article(
+            &mut html,
+            &Value::Null,
+            &json!({"restaurant":{"menu":base},"venue":venue}),
+        );
         assert_eq!(dishes, ["Soup & rice", "<img onerror=bad>"]);
         assert!(!html.contains("Old") && !html.contains("<img onerror"));
         let photo = json!([{"id":4,"userId":5,"blobName":"dish.png","caption":"Lunch","tags":[

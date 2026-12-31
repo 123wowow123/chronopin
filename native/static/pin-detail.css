@@ -1,0 +1,70 @@
+/* Pin details use separate sections under the article and the map. */
+[data-pin-page] [data-placement="pin-bottom"] { grid-column:1/-1; min-width:0 }
+[data-pin-page] [data-placement="pin-bottom"]:empty { display:none }
+@media (min-width:64rem) {
+  [data-pin-page] [data-placement="pin-bottom"] { grid-row:3 }
+}
+[data-pin-page]:has(+ .related) { padding-bottom:0 }
+[data-pin-page] + .related { margin-top:40px; margin-bottom:80px }
+[data-pin-page] .pin-manage:not(:empty) { display:flex; gap:16px; margin-block:16px; font-size:14px }
+[data-pin-side] .pin-tags { display:flex; align-items:baseline; gap:10px; margin-block:16px; font:500 12px/16px var(--font-sans) }
+[data-pin-side] .pin-tags h2 { font:600 11px/16px var(--font-sans); margin:0; text-transform:uppercase; letter-spacing:.05em; color:var(--subtle) }
+[data-pin-side] .pin-tags ul { display:flex; flex-wrap:wrap; flex:1; min-width:0; gap:6px; list-style:none; padding:0; margin:0 }
+[data-pin-side] .pin-tags li { max-width:100% }
+[data-pin-side] .pin-tags a { display:block; border-radius:999px; color:var(--muted); padding:4px 10px; overflow-wrap:anywhere }
+[data-pin-side] .pin-tags .reserved { color:var(--color-tags); background:color-mix(in srgb,var(--color-tags) 10%,transparent); border:1px dashed color-mix(in srgb,var(--color-tags) 50%,transparent) }
+[data-pin-side] .pin-tags a:hover { border-color:currentColor; text-decoration:none }
+[data-pin-side] .insight dl { grid-template-columns:minmax(0,28%) minmax(0,1fr); font-size:14px }
+[data-pin-side] .insight :is(dd,dt) { min-width:0; overflow-wrap:anywhere }
+[data-pin-side] .insight dl dl { display:block; margin:0 }
+[data-pin-side] .insight dl dl dt { margin-top:6px; font-size:12px; font-weight:600 }
+[data-pin-side] .insight dt:has(+dd dl), [data-pin-side] .insight dd:has(dl) { grid-column:1/-1 }
+[data-pin-side] .insight dd:has(dl) { margin-bottom:8px }
+[data-pin-side] .insight dl dl .fact { padding-block:8px }
+[data-pin-page] .thread-head { display:flex; flex-wrap:wrap; align-items:center; gap:8px; font-size:13px }
+[data-pin-page] .thread-head h2 { margin:0 }
+[data-pin-page] .thread-head > a { margin-inline-start:auto; color:var(--link) }
+[data-pin-page] .thread-head button { font-size:12px }
+[data-pin-page] .thread ol { margin:12px 0 0; list-style:none; padding:0; overflow-y:auto; max-height:34rem; overscroll-behavior:contain; scrollbar-width:thin }
+[data-pin-page] .thread li { padding:0; font-size:14px; line-height:20px }
+[data-pin-page] .thread .branch { margin-inline-start:16px; border-inline-start:1px solid var(--line) }
+[data-pin-page] .thread li>a { display:flex; gap:12px; padding:10px 12px; border-radius:8px; overflow-wrap:anywhere }
+[data-pin-page] .thread li>a:is(:hover,:focus-visible) { background:var(--raised); outline-offset:-2px }
+[data-pin-page] .thread li>a>span:first-child { min-width:16px; color:var(--subtle); text-align:end; font-variant-numeric:tabular-nums }
+[data-pin-page] .thread time { font-weight:400; display:block; margin-top:6px; line-height:16px }
+[data-pin-page] .story-sources, [data-pin-page] .pin-correction {
+  padding:12px 16px; font-size:14px; line-height:1.5; border-radius:16px;
+  background:var(--panel); border:1px solid var(--line); min-width:0; overflow-wrap:anywhere;
+}
+[data-pin-page] .story-sources { margin:0 }
+[data-pin-page] .pin-correction { margin:24px 0 0 }
+[data-pin-page] :is(.story-sources,.pin-correction) h2 { display:flex; align-items:center; flex-wrap:wrap; gap:8px; margin:0; font:600 16px/24px var(--font-display) }
+.story-sources h2 span { font:400 14px/20px var(--font-sans); color:var(--subtle) }
+[data-pin-page] :is(.story-sources,.pin-correction)>p { margin:4px 0; font-size:12px; line-height:1.6; color:var(--subtle) }
+.story-sources .reference-score { display:inline-block; text-align:center; color:var(--muted); background:var(--raised); border-radius:999px; padding:1px 6px; font:600 11px/16px var(--font-sans); font-variant-numeric:tabular-nums }
+.story-sources .reference-score:not(.unscored) { background:color-mix(in oklab,currentColor 10%,var(--panel)); box-shadow:inset 0 0 0 1px color-mix(in oklab,currentColor 21%,transparent) }
+.reference-score.high { color:var(--color-tags) }
+.reference-score.medium { color:var(--color-past) }
+.reference-score.low { color:var(--color-danger,#cf3742) }
+.story-sources ol { list-style:none; padding:0; margin:4px 0 0 }
+.story-sources li { display:grid; align-items:start; grid-template-columns:24px 48px minmax(0,1fr); gap:12px; padding:10px 0; font-size:12px }
+.story-sources li[hidden] { display:none }
+.story-sources li>div>a { display:flex; align-items:baseline; gap:6px; min-width:0; font-size:14px; font-weight:500 }
+.story-sources li>div>a span { white-space:nowrap; overflow:hidden; text-overflow:ellipsis }
+.story-sources small { font-size:12px }
+.story-sources .ref-note { font-style:italic; line-height:1.625; color:var(--muted); margin-top:4px }
+.story-sources .ref-note p { margin:0 }
+[data-pin-page] .story-sources li:target { border-radius:8px; background:var(--raised) }
+[data-pin-page] [data-reference-more], .pin-correction summary, .pin-correction button { padding:6px 0; color:var(--link); cursor:pointer; font:500 14px/20px var(--font-sans) }
+.pin-correction h2 span { color:var(--link) }
+.pin-correction summary { list-style:none }
+.pin-correction summary::-webkit-details-marker { display:none }
+.pin-correction form { display:grid; gap:8px; margin-top:8px }
+.pin-correction form textarea { background:var(--field); border:1px solid var(--line); color:var(--ink); padding:10px; border-radius:10px; font:inherit; width:100%; resize:vertical }
+.pin-correction form button[type=submit] { background:var(--color-accent); color:white; padding:6px 14px; margin-inline-end:14px; border-radius:999px }
+.pin-correction [data-feedback]>div { border-top:1px solid var(--line); margin-top:10px; padding-top:10px; white-space:pre-line }
+.pin-correction [data-feedback] small { display:block; color:var(--muted) }
+@media (width < 40rem) {
+  .story-sources li { grid-template-columns:18px 42px minmax(0,1fr); gap:8px }
+  .pin-correction form textarea { font-size:16px }
+}

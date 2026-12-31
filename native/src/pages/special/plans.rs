@@ -417,11 +417,12 @@ pub(super) async fn page(
         let db = app.db().await?;
         let rows = db
             .query(
-                r#"
-            SELECT t."traderName",count(*),p.slug
-            FROM "TraderPosition" t LEFT JOIN "Person" p ON p.slug=t."traderSlug"
-            GROUP BY 1,3 ORDER BY 2 DESC,1 LIMIT 100"#,
-                &[],
+                &format!(
+                    "{} SELECT t.name,count(*),p.slug FROM moves t LEFT JOIN \"Person\" p ON p.slug=t.slug
+                     GROUP BY 1,3 ORDER BY 2 DESC,1 LIMIT 100",
+                    crate::traders::MOVES,
+                ),
+                &[&*crate::traders::ALIASES],
             )
             .await
             .map_err(db_error)?;

@@ -1,5 +1,8 @@
 use super::*;
 
+mod factory;
+mod profiles;
+
 // Keep the projections in sync with the public read endpoints. Primary-key
 // probes share the existing pin discussion statement and round trip.
 pub(super) fn projection() -> String {
@@ -56,6 +59,11 @@ fn heading(k: &str) -> &str {
 }
 fn label(k: &str) -> String {
     let name = match k {
+        "scale" => "Production scale",
+        "technical" => "Technical capability",
+        "efficiency" => "Efficiency",
+        "supplyChain" => "Supply-chain contribution",
+        "workforce" => "Workforce development",
         "abv" => "Alcohol by volume",
         "gwh" => "GWh",
         "assistance" => "Driver assist",
@@ -176,29 +184,58 @@ fn source(out: &mut String, v: &Value) {
     }
 }
 fn reviews(out: &mut String, v: &Value) {
-    if items(v, "reviews").is_empty() {
+    let all = items(v, "reviews");
+    if all.is_empty() {
         return;
     }
-    out.push_str("<details><summary>Independent reviews</summary>");
-    for r in items(v, "reviews") {
-        let title = field(r, "title");
+    out.push_str("<h3>Independent reviews</h3>");
+    for (i, row) in all.iter().enumerate() {
+        if i == 5 {
+            let _ = write!(
+                out,
+                "<details><summary>Show {} more reviews</summary>",
+                all.len() - 5
+            );
+        }
+        let url = field(row, "url");
+        let parsed = Url::parse(url).ok();
+        let host = parsed
+            .as_ref()
+            .and_then(Url::host_str)
+            .unwrap_or("Source")
+            .trim_start_matches("www.");
+        let name = row["title"]
+            .as_str()
+            .filter(|s| !s.is_empty())
+            .unwrap_or(host);
+        let _ = write!(out, r#"<div class="pi-review">{} <small>"#, link(url, name));
+        if host != name {
+            out.push_str(&esc(host));
+        }
         let _ = write!(
             out,
-            "<p>{} <time>{}</time></p>",
-            link(
-                field(r, "url"),
-                if title.is_empty() { "Source" } else { title }
-            ),
-            esc(field(r, "publishedDate"))
+            " <time>{}</time></small>",
+            esc(field(row, "publishedDate"))
         );
-        if let Some(quote) = r["quote"].as_str() {
+        if let Some(quote) = row["quote"].as_str().filter(|s| !s.is_empty()) {
             let _ = write!(out, "<blockquote>{}</blockquote>", esc(quote));
         }
+        out.push_str("</div>");
     }
-    out.push_str("</details>");
+    if all.len() > 5 {
+        out.push_str("</details>");
+    }
 }
 fn axes(k: &str) -> &'static [&'static str] {
     match k {
+        "factory" => &[
+            "scale",
+            "automation",
+            "technical",
+            "efficiency",
+            "supplyChain",
+            "workforce",
+        ],
         "taste" => &[
             "aroma",
             "bitterness",
@@ -344,8 +381,13 @@ fn bar(out: &mut String, name: &str, n: f64, max: f64, suffix: &str) {
     let width = (100. * n / max).clamp(0., 100.);
     let _ = write!(
         out,
-        r#"<div class="pin-bar"><span>{}</span><b>{n} {}</b><div><i style="width:{width:.2}%"></i></div></div>"#,
+        r#"<div class="pin-bar"><span>{}</span><b>{n}{}{}</b><div><i style="width:{width:.2}%"></i></div></div>"#,
         esc(name),
+        if suffix.is_empty() || suffix == "%" {
+            ""
+        } else {
+            " "
+        },
         esc(suffix)
     );
 }
@@ -423,57 +465,13 @@ fn sales(out: &mut String, rows: &[Value]) {
         }
     }
 }
-pub(super) fn render(pin: &Value, signals: &Value) -> String {
-    let data = &signals["analytics"];
+pub(super) use profiles::{after_text, before_title};
+pub(super) fn after_title(pin: &Value, signals: &Value) -> String {
     let mut out = String::new();
-    for &(k, _) in crate::api::RESOURCES {
-        let rows = items(data, k);
-        if rows.is_empty() {
-            continue;
-        }
-        let mut content = String::new();
-        if k == "sales" {
-            sales(&mut content, rows);
-        } else {
-            for row in rows {
-                if !axes(k).is_empty() {
-                    radar(&mut content, k, row);
-                } else if k == "performance" {
-                    performance(&mut content, row);
-                } else {
-                    let detail = facts(row, 0);
-                    if !detail.is_empty() {
-                        let _ = write!(content, r#"<div class="fact">{detail}</div>"#);
-                    }
-                    reviews(&mut content, row);
-                }
-            }
-        }
-        if !content.is_empty() {
-            let _ = write!(
-                out,
-                r#"<section class="insight"><h2>{}</h2>{content}</section>"#,
-                heading(k)
-            );
-        }
-    }
-    if !items(pin, "ratings").is_empty() {
-        out.push_str(r#"<section class="insight"><h2>Ratings</h2>"#);
-        for r in items(pin, "ratings") {
-            if let (Some(n), Some(max)) = (r["score"].as_f64(), r["scoreMax"].as_f64())
-                && max > 0.
-            {
-                bar(&mut out, field(r, "source"), n, max, &format!("/ {max}"));
-                if safe_url(field(r, "url")) {
-                    out.push_str(&link(field(r, "url"), "Source"));
-                }
-            }
-        }
-        out.push_str("</section>");
-    }
     let auth = signin::has_credentials();
     let markets = market_panels(pin, auth);
     out.push_str(&markets);
+    profiles::predictions(&mut out, pin, &signals["analytics"]);
     let stocks = items(pin, "stocks");
     if !stocks.is_empty() {
         let _ = write!(
@@ -508,6 +506,19 @@ pub(super) fn render(pin: &Value, signals: &Value) -> String {
     if auth && (!markets.is_empty() || !stocks.is_empty()) {
         out.push_str(r#"<script defer src="/assets/alerts.js"></script>"#);
     }
+    if !items(pin, "series").is_empty() {
+        let _ = write!(
+            out,
+            r#"<section class="insight" data-series="{}"><h2>Historical data</h2><button type="button">Load chart</button><span role="status"></span></section>"#,
+            id(pin)
+        );
+    }
+    out
+}
+
+pub(super) fn render(pin: &Value, signals: &Value) -> String {
+    let data = &signals["analytics"];
+    let mut out = String::new();
     let earnings = items(pin, "tags")
         .iter()
         .any(|tag| field(tag, "name").eq_ignore_ascii_case("Earnings"));
@@ -518,12 +529,70 @@ pub(super) fn render(pin: &Value, signals: &Value) -> String {
             id(pin)
         );
     }
-    if !items(pin, "series").is_empty() {
-        let _ = write!(
-            out,
-            r#"<section class="insight" data-series="{}"><h2>Historical data</h2><button type="button">Load chart</button><span role="status"></span></section>"#,
-            id(pin)
-        );
+    for k in [
+        "game-info",
+        "sales",
+        "taste",
+        "performance",
+        "car-performance",
+        "gas-car-performance",
+        "game-performance",
+        "aircraft-performance",
+        "video-performance",
+        "llm-performance",
+        "factory",
+        "dining",
+        "hotel",
+        "critic-reviews",
+    ] {
+        if k == "performance" && profiles::election(pin) {
+            continue;
+        }
+        if k == "factory" {
+            for row in items(data, k) {
+                factory::render(&mut out, &row["profile"]);
+            }
+            continue;
+        }
+        let rows = items(data, k);
+        if rows.is_empty() {
+            continue;
+        }
+        let mut content = String::new();
+        if k == "sales" {
+            sales(&mut content, rows);
+        } else {
+            for row in rows {
+                if !axes(k).is_empty() {
+                    radar(&mut content, k, row);
+                } else if k == "performance" {
+                    performance(&mut content, row);
+                } else if k == "critic-reviews" {
+                    reviews(&mut content, row);
+                    if !field(row, "basis").is_empty() {
+                        let _ = write!(
+                            content,
+                            r#"<p class="pi-caption">{}</p>"#,
+                            esc(field(row, "basis"))
+                        );
+                    }
+                    source(&mut content, row);
+                } else {
+                    let detail = facts(row, 0);
+                    if !detail.is_empty() {
+                        let _ = write!(content, r#"<div class="fact">{detail}</div>"#);
+                    }
+                    reviews(&mut content, row);
+                }
+            }
+        }
+        if !content.is_empty() {
+            let _ = write!(
+                out,
+                r#"<section class="insight pin-insight"><h2>{}</h2>{content}</section>"#,
+                heading(k)
+            );
+        }
     }
     let compare = !items(data, "comparison").is_empty()
         || items(pin, "categories").iter().any(|v| v == "AI")
@@ -540,7 +609,7 @@ pub(super) fn render(pin: &Value, signals: &Value) -> String {
             esc(&json!(items(data, "comparison")).to_string())
         );
     }
-    if earnings || compare || !stocks.is_empty() || !items(pin, "series").is_empty() {
+    if earnings || compare || !items(pin, "stocks").is_empty() || !items(pin, "series").is_empty() {
         let _ = write!(
             out,
             r#"<script defer src="/assets/series.js?v={}"></script>"#,
@@ -563,7 +632,8 @@ fn earnings_widgets_load_only_on_earnings_pins() {
 #[test]
 fn chart_units_and_untrusted_inputs() {
     let data = json!({"analytics":{"sales":[{"metric":"units","value":20},{"metric":"units","value":5},{"metric":"revenue","value":5000,"currency":"EUR"}],"hotel":[{"rooms":4,"reviews":[{"quote":"<img>","url":"javascript:bad"}]}],"performance":[{"charts":[{"title":"<unsafe>","bars":[{"label":"<x>","value":5}]}]}],"forecast":[{"probability":62}]}});
-    let html = render(&json!({"id":7,"series":[{}]}), &data);
+    let p = json!({"id":7,"series":[{}]});
+    let html = render(&p, &data) + &after_title(&p, &data);
     for snippet in [
         "25.00%",
         "4/5",

@@ -110,6 +110,249 @@ fn filters(c: &mut Chrome, mobile: bool) -> Result<()> {
 
 #[tokio::test]
 #[ignore = "requires Chrome and the loopback pages.rs fixture"]
+async fn map_marker_previews_and_wrapping() -> Result<()> {
+    let fixture = fixture::layout().await?;
+    let mut c = Chrome::launch(fixture.port)?;
+    c.call("Page.bringToFront", json!({}))?;
+    c.call("Page.addScriptToEvaluateOnNewDocument",json!({"source":r#"(()=>{
+  document.addEventListener('load',event=>{
+    if(event.target.tagName!=='SCRIPT'||!event.target.src||!new URL(event.target.src).pathname.endsWith('/map-tools.js'))return;
+    const {create}=window.cpMaps;
+    window.cpMaps.create=host=>window.probeMap=create(host);
+  },true);
+  const next=window.fetch;
+  window.fetch=(input,options)=>{
+    const url=new URL(input.url||input,location.href);
+    const filtered=url.searchParams.has('created_within');
+    if(url.pathname==='/api/pins/map'){
+      if(url.searchParams.has('count'))return Promise.resolve(Response.json({count:filtered?0:2}));
+      return Promise.resolve(Response.json({pins:[
+        {id:70001,title:'West fixture',latitude:39.8,longitude:-104,allDay:true,utcStartDateTime:'2024-01-01T00:00:00Z',utcEndDateTime:'2024-01-04T00:00:00Z',price:123,priceCurrency:'USD'},
+        {id:70002,title:'East fixture',latitude:39.8,longitude:-93,utcStartDateTime:'2050-01-01T00:00:00Z'},
+      ]}));
+    }
+    if(url.pathname==='/api/listings/map')return Promise.resolve(Response.json({listings:[]}));
+    return next.call(window,input,options);
+  };
+})()"#}))?;
+    fn over(c: &mut Chrome, selector: &str) -> Result<()> {
+        let pos = c.eval(&format!("(()=>{{const r=document.querySelector({selector:?}).getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2]}})()"))?;
+        c.call(
+            "Input.dispatchMouseEvent",
+            json!({"type":"mouseMoved","x":pos[0],"y":pos[1]}),
+        )?;
+        Ok(())
+    }
+    for mobile in [false, true] {
+        c.resize(if mobile { 390 } else { 1440 }, 844)?;
+        c.call(
+            "Emulation.setTouchEmulationEnabled",
+            json!({"enabled":mobile}),
+        )?;
+        visit(
+            &mut c,
+            if mobile {
+                "map?mobile=1"
+            } else {
+                "map?desktop=1"
+            },
+        )?;
+        c.wait("document.querySelectorAll('.map-pin').length===2 && document.querySelector('.map-layers a[href*=market]').hidden")?;
+        c.wait("!document.querySelector('.map-layers').hidden && !document.querySelector('.map-layers a[href*=restaurants]').hidden")?;
+        if !mobile {
+            over(&mut c, ".map-pin.past")?;
+            c.wait("!!document.querySelector('.pin-popup a')")?;
+            over(&mut c, ".pin-popup a")?;
+            // The preview remains clickable beyond its marker-leave grace period.
+            c.eval("new Promise(resolve=>setTimeout(()=>resolve(true),300))")?;
+            let popup = c.eval("document.querySelector('.pin-popup').innerText")?;
+            let text = popup.as_str().unwrap_or("");
+            assert!(
+                text.contains("West fixture")
+                    && text.contains("01/03/2024")
+                    && text.contains("$123"),
+                "{text}"
+            );
+            over(&mut c, "#map")?;
+            c.wait("!document.querySelector('.pin-popup')")?;
+        }
+        gesture(&mut c, ".map-pin.past", mobile, false)?;
+        c.wait("!!document.querySelector('.pin-popup')")?;
+        if !mobile {
+            over(&mut c, ".map-pin:not(.past)")?;
+            c.wait("document.querySelectorAll('.pin-popup').length===2")?;
+            over(&mut c, "#map")?;
+            c.wait("document.querySelectorAll('.pin-popup').length===1 && document.querySelector('.pin-popup').innerText.includes('West fixture')")?;
+        }
+        assert_eq!(
+            c.eval(
+                r#"(()=>{
+            for(const turn of [360,-360,0]){
+                probeMap.setView([39.8,-98+turn],4,{animate:false});
+                if(Math.abs(probeMap.getCenter().lng+98-turn)>1 ||
+                    document.querySelectorAll('.map-pin').length!==2 ||
+                    document.querySelector('#map').dataset.visiblePins!=='70001,70002')return false;
+                const rect=document.querySelector('.map-pin.past').getBoundingClientRect();
+                if(rect.x<=0 || rect.right>=innerWidth)return false;
+            }
+            return true;
+        })()"#
+            )?,
+            true
+        );
+        if !mobile {
+            c.eval("probeMap.setView([39.8,-98],1,{animate:false});true")?;
+            c.wait("document.querySelectorAll('.map-pin').length>=6 && document.querySelector('#map').dataset.visiblePins==='70001,70002'")?;
+        }
+        c.eval("history.pushState(null,'','?created_within=1d');dispatchEvent(new PopStateEvent('popstate'));true")?;
+        c.wait("getComputedStyle(document.querySelector('.map-layers')).display==='none'")?;
+    }
+    assert!(c.errors.is_empty(), "{:?}", c.errors);
+    Ok(())
+}
+
+#[tokio::test]
+#[ignore = "requires Chrome and the loopback pages.rs fixture"]
+async fn map_filters_update_without_navigation() -> Result<()> {
+    let fixture = fixture::layout().await?;
+    let mut c = Chrome::launch(fixture.port)?;
+    c.call("Page.bringToFront", json!({}))?;
+    c.call(
+        "Emulation.setFocusEmulationEnabled",
+        json!({"enabled":true}),
+    )?;
+    // Avoid live ad requests and exercise the map-only affiliate layout.
+    c.call(
+        "Page.addScriptToEvaluateOnNewDocument",
+        json!({"source":r#"(() => {
+            const previous = window.fetch;
+            window.fetch = (input, options) => {
+                const url = new URL(input.url || input, location.href);
+                // The disposable database may contain no restaurants in the last day.
+                if (url.pathname === '/api/pins/map' && url.searchParams.has('count'))
+                    return Promise.resolve(Response.json({count:1}));
+                if (url.pathname !== '/api/ads' || url.searchParams.get('slot') !== 'map-strip')
+                    return previous.call(window, input, options);
+                return Promise.resolve(Response.json({
+                    ads: [{key:'test', url:'https://example.org', title:'Test item', display:{cta:'Visit'}}],
+                    labels:{label:'Sponsored', disclosures:['Affiliate test']}
+                }));
+            };
+        })()"#}),
+    )?;
+    for mobile in [false, true] {
+        c.resize(if mobile { 390 } else { 1440 }, 844)?;
+        c.call(
+            "Emulation.setTouchEmulationEnabled",
+            json!({"enabled":mobile}),
+        )?;
+        visit(
+            &mut c,
+            if mobile {
+                "map?posted=1d"
+            } else {
+                "map?posted=1w"
+            },
+        )?;
+        c.wait("!!document.querySelector('.map-location')")?;
+        c.wait("!!document.querySelector('.map-ads .ad-tile')")?;
+        assert_eq!(
+            c.eval(
+                r#"(() => {
+                    const row = document.querySelector('.map-ads');
+                    const gap = innerHeight - row.getBoundingClientRect().bottom;
+                    return row.querySelector('a[rel~=sponsored] small')?.innerText === 'Sponsored' &&
+                        row.parentElement.childElementCount === 1 &&
+                        row.getAttribute('aria-description') === 'Affiliate test' &&
+                        gap === (innerWidth < 1024 ? 12 : 16);
+                })()"#
+            )?,
+            true
+        );
+        // Search and layer navigation live outside the panel. Their values
+        // must survive changes to the visible range controls.
+        assert_eq!(
+            c.eval(
+                r#"(() => {
+                  const form = document.getElementById('map-filter');
+                  return !form.querySelector('.panel-options, [type=search], [type=date], [type=checkbox], select[name=show]') &&
+                      ['q','show','from','to'].every(name => form.elements[name].type === 'hidden') &&
+                      form.querySelectorAll('input[type=range]').length === 3;
+                })()"#
+            )?,
+            true
+        );
+        // The count is absent visually, but keyboard users still have a list.
+        c.wait("getComputedStyle(document.querySelector('.map-list')).clipPath !== 'none'")?;
+        focus(&mut c, ".map-list summary")?;
+        c.wait("getComputedStyle(document.querySelector('.map-list')).clipPath === 'none'")?;
+        key(&mut c, "Enter", 13)?;
+        c.wait("!!document.querySelector('.map-list[open]')")?;
+        key(&mut c, "Escape", 27)?;
+        c.wait("!document.querySelector('.map-list[open]')")?;
+        filters(&mut c, mobile)?;
+        c.eval(
+            r#"
+            window.initialMapPane = document.querySelector('#map .leaflet-map-pane');
+            window.initialMapForm = document.querySelector('#map-filter');
+            window.initialMenu = document.querySelector('#site-menu');
+            true
+        "#,
+        )?;
+        focus(&mut c, PAST)?;
+        key(&mut c, "ArrowLeft", 37)?;
+        applied(&mut c, PAST, &[("past", "2y")])?;
+        // Rapid successive changes must leave the last result and one set
+        // of controls, without unmounting the map or the phone drawer.
+        gesture(&mut c, "[data-span-now]", mobile, false)?;
+        applied(&mut c, PAST, &[("past", "0d"), ("future", "1d")])?;
+        gesture(&mut c, "[data-span-reset]", mobile, false)?;
+        applied(&mut c, PAST, &[("past", "all"), ("future", "all")])?;
+        c.wait("!document.querySelector('#map[aria-busy]')")?;
+        assert_eq!(
+            c.eval(
+                r#"initialMapPane === document.querySelector('#map .leaflet-map-pane') &&
+            initialMapForm === document.querySelector('#map-filter') &&
+            initialMenu.open === (innerWidth < 1024) &&
+            document.querySelectorAll('.map-location').length === 1 &&
+            document.querySelectorAll('.leaflet-tile-pane').length === 1 &&
+            !initialMapForm.elements.from.value && !initialMapForm.elements.to.value"#
+            )?,
+            true
+        );
+        c.eval("history.back()")?;
+        c.wait(
+            "location.search.includes('past=0d') && !document.querySelector('#map[aria-busy]')",
+        )?;
+        assert_eq!(
+            c.eval(
+                r#"initialMapForm.elements.future.value === '1d' &&
+            initialMapForm.elements.past.value === '0d' &&
+            !!initialMapForm.elements.from.value && !!initialMapForm.elements.to.value &&
+            initialMapPane === document.querySelector('#map .leaflet-map-pane')"#
+            )?,
+            true
+        );
+        gesture(
+            &mut c,
+            ".map-layers a[href*='show=restaurants']",
+            mobile,
+            false,
+        )?;
+        c.wait("location.search.includes('show=restaurants') && !initialMenu.open")?;
+        c.wait("location.search.includes('past=all') && location.search.includes('future=all')")?;
+        assert_eq!(c.eval("!initialMapForm.elements.from.value && !initialMapForm.elements.to.value && initialMapPane === document.querySelector('#map .leaflet-map-pane')")?, true);
+        c.eval("history.back()")?;
+        c.wait(
+            "location.search.includes('past=0d') && initialMapForm.elements.future.value === '1d'",
+        )?;
+    }
+    assert!(c.errors.is_empty(), "{:?}", c.errors);
+    Ok(())
+}
+
+#[tokio::test]
+#[ignore = "requires Chrome and the loopback pages.rs fixture"]
 async fn sliders_and_switches() -> Result<()> {
     let fixture = fixture::layout().await?;
     let port = fixture.port;
@@ -157,8 +400,14 @@ async fn sliders_and_switches() -> Result<()> {
 
     println!("Map: defaults, keyboard, Now, All and marketplace");
     // Keep the actual Leaflet instance in this isolated test tab so we can
-    // compare the viewport before and after the browser's GET navigation.
+    // compare the viewport before and after the in-place result update.
     let probe=c.call("Page.addScriptToEvaluateOnNewDocument",json!({"source": r#"
+        const originalFetch=window.fetch;
+        window.fetch=(input,options)=>{
+            if(new URL(input.url||input,location.href).pathname==='/api/listings/map')
+                return Promise.resolve(Response.json({listings:[{id:101,title:'Map fixture',price:10,currency:'USD',location:{latitude:38.7,longitude:-9.1}}]}));
+            return originalFetch.call(window,input,options);
+        };
         document.addEventListener('load', event=>{
             if (event.target.tagName!=='SCRIPT' || !event.target.src || !new URL(event.target.src).pathname.endsWith('/map-tools.js'))return;
             const {create,decorate}=window.cpMaps;
@@ -196,6 +445,7 @@ async fn sliders_and_switches() -> Result<()> {
         &[("past", "2y"), ("future", "1y"), ("created_within", "1w")],
     )?;
     c.wait("!!window.rangeMap && !!document.querySelector('.map-location')")?;
+    c.wait("!document.querySelector('#map[aria-busy]')")?;
     // Wait for the single-pin detail layer as well as the main markers.
     // If it finishes late its auto-fit must not move the restored camera.
     c.eval("window.rangeMapReady.then(()=>true)")?;
@@ -210,7 +460,9 @@ async fn sliders_and_switches() -> Result<()> {
     applied(&mut c, PAST, &[("past", "0d"), ("future", "1d")])?;
     gesture(&mut c, "[data-span-reset]", false, false)?;
     applied(&mut c, PAST, &[("past", "all"), ("future", "all")])?;
-    c.wait("[...document.querySelectorAll('#map-dates input[type=date]')].every(el=>!el.value)")?;
+    c.wait(
+        "['from','to'].every(name=>!document.getElementById('map-filter').elements[name].value)",
+    )?;
     c.wait("!!document.querySelector('.map-location')")?;
     gesture(&mut c, ".map-layers a[href*='show=market']", false, false)?;
     c.wait("document.readyState==='complete' && !!document.querySelector('.map-location') && !!document.querySelector('.map-layers a[href*=\"show=market\"][aria-current]') && window.rangeMap.getZoom()===9 && window.rangeMap.distance([38.7,-9.1],window.rangeMap.getCenter())<500")?;
@@ -218,7 +470,7 @@ async fn sliders_and_switches() -> Result<()> {
         "Page.removeScriptToEvaluateOnNewDocument",
         json!({"identifier":probe["identifier"]}),
     )?;
-    filters(&mut c, false)?;
+    c.wait("document.querySelector('.timeline-controls').open")?;
     assert_eq!(c.eval("document.querySelector('[data-event-span]').disabled && !document.querySelector('[data-event-span]').getClientRects().length")?,true);
 
     // Use two actual fixture markers, independent of the IDs in a particular
@@ -231,9 +483,9 @@ async fn sliders_and_switches() -> Result<()> {
             &mut c,
             &format!("map?q=pin%3A{a}%3D10%2C{b}%3D2&past=all&future=all&at={b}"),
         )?;
-        c.wait("document.querySelector('.map-steps output')?.value==='2 / 2' && document.querySelectorAll('.map-pin b').length===2")?;
+        c.wait("document.querySelector('.map-steps output')?.value==='2 / 2' && [...document.querySelectorAll('.map-pin b')].some(node=>node.textContent==='2')")?;
         gesture(&mut c, ".map-steps button:last-child", false, false)?;
-        c.wait("document.querySelector('.map-steps output').value==='10 / 2'")?;
+        c.wait("document.querySelector('.map-steps output').value==='10 / 2' && [...document.querySelectorAll('.map-pin b')].some(node=>node.textContent==='10')")?;
         focus(&mut c, ".map-steps button:first-child")?;
         key(&mut c, "Enter", 13)?;
         c.wait("document.querySelector('.map-steps output').value==='2 / 2'")?;

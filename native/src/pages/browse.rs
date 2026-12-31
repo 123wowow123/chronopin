@@ -927,12 +927,25 @@ async fn topic(
     OriginalUri(uri): OriginalUri,
     Path(slug): Path<String>,
     Query(p): Query<Params>,
-) -> Result<Html<String>> {
+) -> Result<Response> {
     let kind = uri.path().split('/').nth(1).ok_or(MISSING)?;
+    let canonical = crate::traders::canonical(&slug);
+    if kind == "person" && canonical != slug {
+        // A fragment-free Location lets the browser carry #premium-trades
+        // (or any other original section) across the profile rename.
+        let mut target = format!("/person/{canonical}");
+        if let Some(query) = uri.query() {
+            target.push('?');
+            target.push_str(query);
+        }
+        return Ok(Redirect::permanent(&target).into_response());
+    }
     let viewer = crate::auth::viewer(&app, &headers).await?;
     let tz = zone(&headers);
     if kind == "person" {
-        return person::page(&app, viewer, tz, &slug, &p, uri.path()).await;
+        return Ok(person::page(&app, viewer, tz, &slug, &p, uri.path())
+            .await?
+            .into_response());
     }
     let name = super::topic_name(&app, kind, &slug).await?;
     let profile = if kind == "company" {
@@ -965,7 +978,7 @@ async fn topic(
     }
     out.push_str("</div>");
     let title = format!("{name}: upcoming dates");
-    Ok(doc(&title, "", &out))
+    Ok(doc(&title, "", &out).into_response())
 }
 
 #[test]
@@ -1088,9 +1101,12 @@ async fn history(
 fn map_filters(p: &Params, now: DateTime<Utc>, viewer: i32) -> String {
     let show = p.get("show").map(String::as_str).unwrap_or("");
     let market = show == "market" || p.contains_key("listing") || p.contains_key("listings");
-    let choice = |v: bool| if v { " selected" } else { "" };
-    // Sliders use relative windows around the same instant. Explicit dates
-    // continue to work for bookmarked links and the non-script form.
+    let layer = match (market, show) {
+        (true, _) => "market",
+        (_, "restaurants") => "restaurants",
+        _ => "",
+    };
+    // Bookmarks can supply exact dates instead of a relative slider window.
     let mut spans = Params::new();
     let mut date = |name: &str, side: &str| {
         if let Some(raw) = p.get(name) {
@@ -1124,17 +1140,13 @@ fn map_filters(p: &Params, now: DateTime<Utc>, viewer: i32) -> String {
     let (to, end) = date("to", "future");
     let windows = search::event_controls(&spans, true);
     let q = esc(p.get("q").map(String::as_str).unwrap_or(""));
-    let mut watch = String::new();
-    if viewer > 0 {
-        let checked = if p.get("f").is_some_and(|s| s == "watch") {
-            " checked"
-        } else {
-            ""
-        };
-        watch = format!(
-            r#"<label><input type="checkbox" name="f" value="watch"{checked}> Watching</label>"#
-        );
-    }
+    let watch = if viewer == 0 {
+        ""
+    } else if p.get("f").is_some_and(|s| s == "watch") {
+        r#"<input type="hidden" name="f" value="watch">"#
+    } else {
+        r#"<input type="hidden" name="f" value="watch" disabled>"#
+    };
     let media = image_url(&json!({"thumbName":"listing/"})).unwrap_or_default();
     let lang = locale::current().unwrap_or("en");
     let span = p.get("created_within").map(String::as_str).unwrap_or("");
@@ -1147,15 +1159,12 @@ fn map_filters(p: &Params, now: DateTime<Utc>, viewer: i32) -> String {
         r#"<form id="map-filter" action="/map" data-map-filters>
 <label class="panel-range">Refreshed within <select name="created_within">{}</select></label>
 <div data-map-span hidden>{windows}</div>
-<div class="panel-options">
-<select name="show" aria-label="Map layer"><option value="">Pins</option><option value="restaurants"{}>Restaurants</option><option value="market"{}>Marketplace</option></select>
-<input type="search" name="q" value="{q}" aria-label="Filter map" placeholder="Search pins">
-<div id="map-dates"><label>From <input type="date" name="from" value="{from}" {start}></label><label>To <input type="date" name="to" value="{to}" {end}></label>{watch}</div>
-<div><button>Update</button><a href="/map">Reset</a></div>
-</div></form>"#,
+<input type="hidden" name="show" value="{layer}">
+<input type="hidden" name="q" value="{q}">
+<input type="hidden" name="from" value="{from}" {start}>
+<input type="hidden" name="to" value="{to}" {end}>{watch}
+</form>"#,
         refresh_options(span),
-        choice(!market && show == "restaurants"),
-        choice(market)
     );
     let controls = timeline_panels(&esc(status), &form, !span.is_empty() || !q.is_empty());
     let pin = panel_icon(
@@ -1172,13 +1181,19 @@ fn map_filters(p: &Params, now: DateTime<Utc>, viewer: i32) -> String {
             "q" | "from" | "to" | "past" | "future" | "f" | "created_within" | "lang"
         )
     });
-    let layer = if market { "market" } else { show };
     for (value, label, icon) in [
         ("", "Pins", &pin),
         ("market", "Marketplace", &cart),
         ("restaurants", "Restaurants", &pin),
     ] {
+        let mut scope = scope.clone();
         scope.insert("show".into(), value.into());
+        if value == "restaurants" && layer != value {
+            scope.remove("from");
+            scope.remove("to");
+            scope.insert("past".into(), "all".into());
+            scope.insert("future".into(), "all".into());
+        }
         let selected = if value == layer {
             r#" aria-current="page""#
         } else {
@@ -1204,10 +1219,14 @@ fn map_filters(p: &Params, now: DateTime<Utc>, viewer: i32) -> String {
         fallback.insert("show".into(), "market".into());
     }
     let list_url = format!("/map?{}", query(&fallback));
+    // Preserve the originating detail page on a numbered thread map.
     let back = p
-        .get("pin")
+        .get("returnTo")
+        .and_then(|url| url.strip_prefix("/pin/"))
+        .and_then(|tail| tail.split('/').next())
+        .or_else(|| p.get("pin").map(String::as_str))
         .and_then(|raw| raw.parse::<u32>().ok())
-        .filter(|_| !market)
+        .filter(|id| *id > 0 && !market)
         .map(|id| format!(r#"<a class="map-return" href="/pin/{id}">← Back to pin</a>"#))
         .unwrap_or_default();
     let version = asset_version();
@@ -1321,7 +1340,7 @@ mod map_tests {
             today,
             0,
         );
-        assert!(form.contains("value=\"market\" selected"));
+        assert!(form.contains(r#"type="hidden" name="show" value="market""#));
         assert!(!form.contains("\"><script>"));
         assert!(!form.contains("name=\"f\""));
         let form = map_filters(
@@ -1352,8 +1371,20 @@ mod map_tests {
         );
         assert!(manual.contains(r#"name="from" value="2026-01-10" data-absolute"#));
         assert!(form.contains("name=\"to\" value=\"\""));
-        assert!(form.contains("value=\"watch\" checked"));
+        assert!(form.contains(r#"type="hidden" name="f" value="watch">"#));
         assert!(form.contains("data-map-filters"));
+        assert!(!form.contains("panel-options"));
+        let filter = form
+            .split_once(r#"<form id="map-filter""#)
+            .unwrap()
+            .1
+            .split_once("</form>")
+            .unwrap()
+            .0;
+        assert!(!filter.contains(r#"type="date""#));
+        assert!(!filter.contains(r#"type="search""#));
+        assert!(!filter.contains(r#"<select name="show""#));
+        assert!(filter.contains(r#"type="hidden" name="q""#));
         assert!(form.contains("class=\"map-layers\""));
         assert!(form.contains("view=list"));
     }

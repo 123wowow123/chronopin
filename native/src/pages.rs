@@ -161,6 +161,7 @@ pub fn routes() -> Router<App> {
         .route("/profile/password", get(account::settings))
         .route("/profile/notifications", get(account::settings))
         .route("/timeline-fragment", get(fragment))
+        .route("/timeline-highlights", get(highlights))
         .route("/pin/{id}", get(short_pin))
         .route("/pin/{id}/{slug}", get(pin))
         .route("/pin/{id}/related/cards", get(related_cards))
@@ -200,7 +201,12 @@ pub fn routes() -> Router<App> {
                         include_str!("../static/activities.css"),
                         include_str!("../static/forecasts.css"),
                         include_str!("../static/people.css"),
-                        include_str!("../static/map.css")
+                        include_str!("../static/map.css"),
+                        include_str!("../static/pin-detail.css"),
+                        include_str!("../static/pin-insights.css"),
+                        include_str!("../static/pin-article.css"),
+                        include_str!("../static/pin-map.css"),
+                        include_str!("../static/pin-updates.css")
                     ),
                 )
             }),
@@ -240,6 +246,8 @@ pub fn routes() -> Router<App> {
                         include_str!("../static/chat-preview.js"),
                         "\n;",
                         include_str!("../static/cards.js"),
+                        "\n;",
+                        include_str!("../static/pin-detail.js"),
                         "\n;",
                         include_str!("../static/panels.js"),
                         "\n;",
@@ -415,13 +423,25 @@ pub fn pin_path(id: i32, title: &str) -> String {
 fn safe_url(s: &str) -> bool {
     Url::parse(s).is_ok_and(|url| matches!(url.scheme(), "https" | "http") && url.has_host())
 }
+// Some imported pins store the full address of our retired public Azure
+// container. Resolve those photos on the CDN without changing stored credits,
+// signed URLs, third-party images, or the Azurite prefix for local uploads.
+fn published_image(url: &str) -> String {
+    if let Some(name) = url.strip_prefix("https://chronopin.blob.core.windows.net/thumb/")
+        && !name.contains(['?', '#'])
+    {
+        return format!("https://img.chronopin.com/thumb/{name}");
+    }
+    url.to_owned()
+}
+
 fn image_url(m: &Value) -> Option<String> {
     let key = field(m, "thumbName");
     if key.is_empty() {
         return None;
     }
     if safe_url(key) {
-        return Some(key.to_string());
+        return Some(published_image(key));
     }
     if key.starts_with('/') && !key.starts_with("//") && !key.contains('\\') {
         return Some(key.to_string());
@@ -511,6 +531,7 @@ fn rendered(
 }
 
 mod pin_card;
+mod pin_evidence;
 
 fn card(p: &Value, tz: Tz, expanded: bool) -> String {
     if expanded {
@@ -771,6 +792,16 @@ async fn home(
         ),
     ).into_response())
 }
+// Reuse the timeline's server-side labels, ranking and image fallbacks
+// in the phone drawer, including on pages without a timeline.
+async fn highlights(State(app): State<App>) -> Result<Response> {
+    Ok((
+        [(header::CACHE_CONTROL, "private, no-store")],
+        locale::render(browse::sidebar(&app).await?),
+    )
+        .into_response())
+}
+
 async fn fragment(
     State(app): State<App>,
     Query(params): Query<Params>,
@@ -820,13 +851,15 @@ fn related_response(pins: &[Value], tz: Tz) -> Response {
 async fn short_pin(
     State(app): State<App>,
     Path(id): Path<i32>,
+    uri: OriginalUri,
     headers: HeaderMap,
 ) -> Result<Response> {
-    pin(State(app), Path((id, String::new())), headers).await
+    pin(State(app), Path((id, String::new())), uri, headers).await
 }
 async fn pin(
     State(app): State<App>,
     Path((n, s)): Path<(i32, String)>,
+    OriginalUri(uri): OriginalUri,
     headers: HeaderMap,
 ) -> Result<Response> {
     let viewer = crate::auth::viewer(&app, &headers).await?;
@@ -836,21 +869,28 @@ async fn pin(
     }
     let canonical = href(&p);
     if canonical != format!("/pin/{n}/{s}").trim_end_matches('/') {
-        return Ok(Redirect::permanent(&canonical).into_response());
+        let mut destination = canonical;
+        if let Some(query) = uri.query() {
+            destination.push('?');
+            destination.push_str(query);
+        }
+        return Ok(Redirect::permanent(&destination).into_response());
     }
     let ((admin, discussion, signals), controls, directory) = tokio::try_join!(
-        discussion::load(&app, n, viewer, field(&p, "sourceUrl")),
+        discussion::load(&app, n, viewer, field(&p, "sourceUrl"), zone(&headers)),
         connections::pin_controls(&app, viewer, &p),
         hub::directory(&app, n)
     )?;
+    let thread = threads::render(&signals, n, zone(&headers), &app.origin);
     let mut links = String::new();
     if viewer > 0 {
-        let _ = write!(links, r#"<a href="/respond/{n}">Respond</a>"#);
+        if thread.is_empty() {
+            let _ = write!(links, r#"<a href="/respond/{n}">Respond</a>"#);
+        }
         if admin || id(&p["user"]) == i64::from(viewer) {
             let _ = write!(links, r#"<a href="/update/{n}">Edit</a>"#);
         }
     }
-    let thread = threads::render(&signals, n, zone(&headers), &app.origin);
     let map = if p["latitude"].is_number() && p["longitude"].is_number()
         || p["flightPath"].is_object()
         || signals["siteShape"] == true
@@ -859,8 +899,22 @@ async fn pin(
                 .iter()
                 .any(|row| row["latitude"].is_number() && row["longitude"].is_number()))
     {
+        let title = esc(field(&p, "title"));
+        let map_label = esc(locale::label(locale::current().unwrap_or("en"), "Map"));
+        let location = if p["latitude"].is_number() && p["longitude"].is_number() {
+            format!(
+                r#"<a class="pin-distance" href="/map?pin={n}" data-place-pin="{n}" data-lat="{}" data-lon="{}" referrerpolicy="no-referrer" hidden></a><div class="pin-weather" hidden></div>"#,
+                p["latitude"], p["longitude"]
+            )
+        } else {
+            String::new()
+        };
         format!(
-            r#"<details class="pin-map" data-pin="{n}" data-shape="{}" data-lat="{}" data-lon="{}" data-track="{}"><summary>Explore map</summary><div class="map-viewport"></div><div data-map-tools></div><script defer src="/assets/map-tools.js"></script></details>"#,
+            r#"<section class="pin-map" data-pin="{n}" data-shape="{}" data-lat="{}" data-lon="{}" data-track="{}" data-title="{title}">
+<div class="pin-map-frame" role="group" aria-label="{map_label} · {title}">
+<div class="map-viewport"></div>
+<details class="pin-map-actions"><summary aria-label="Map tools" title="Map tools"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m3 15 12-12 6 6L9 21zM7 11l3 3M11 7l3 3M15 3l3 3"/></svg></summary><div data-map-tools></div></details>
+</div>{location}<script defer src="/assets/map-tools.js"></script></section>"#,
             signals["siteShape"] == true,
             p["latitude"],
             p["longitude"],
@@ -870,10 +924,11 @@ async fn pin(
         String::new()
     };
     let charts = analytics::render(&p, &signals);
-    let story = card(&p, zone(&headers), true);
+    let story = pin_card::story_with_signals(&p, zone(&headers), &signals);
     let address = pin_card::address(&p);
     let tags = pin_card::tags(&p);
-    let sources = pin_card::sources(&p);
+    let sources = pin_evidence::render(&p, zone(&headers));
+    let correction = pin_evidence::correction(n, viewer);
     Ok(rendered(
         field(&p, "title"),
         "",
@@ -881,7 +936,8 @@ async fn pin(
             r#"<div class="detail" data-pin-page><div data-pin-grid>
 {story}
 <aside data-pin-side>{address}{map}{thread}{charts}{directory}{tags}<div data-placement="pin-strip" data-pin="{n}"></div>{discussion}</aside>
-<div data-pin-main-end><nav>{links}</nav>{controls}{sources}</div>
+<div data-pin-main-end>{sources}{correction}<nav class="pin-manage">{links}</nav>{controls}</div>
+<div data-placement="pin-bottom" data-pin="{n}"></div>
 </div></div>
 <section class="related" data-related="{n}" aria-labelledby="related-heading" aria-busy="true">
 <h2 id="related-heading" hidden>More like this</h2><div class="results-grid"></div></section>"#

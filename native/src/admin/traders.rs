@@ -69,8 +69,7 @@ async fn alerts(State(app): State<App>, h: HeaderMap) -> Result<Json<V>> {
 }
 fn position(raw: &V) -> Result<V> {
     let text = |k: &str| raw[k].as_str().unwrap_or_default().trim();
-    let slug = text("traderSlug");
-    let name = text("traderName");
+    let (slug, name) = crate::traders::identity(text("traderSlug"), text("traderName"));
     let ticker = text("ticker").to_ascii_uppercase();
     let day = text("tradeDate")
         .parse::<chrono::NaiveDate>()
@@ -153,7 +152,7 @@ async fn deliver(app: &App, id: i32) -> Result<usize> {
         "hold" => "is holding",
         _ => "swapped into",
     };
-    let payload = json!({"title":format!("{} {verb} {}",r.get::<_,&str>(0),r.get::<_,&str>(2)),"body":r.get::<_,&str>(3),"tag":format!("trader-{id}"),"url":format!("/person/{}#premium-trades",r.get::<_,&str>(4))});
+    let payload = json!({"title":format!("{} {verb} {}",r.get::<_,&str>(0),r.get::<_,&str>(2)),"body":r.get::<_,&str>(3),"tag":format!("trader-{id}"),"url":format!("/person/{}#premium-trades",crate::traders::canonical(r.get::<_,&str>(4)))});
     let sent = push::send(app, &users, &payload).await;
     tx.execute(
         r#"UPDATE "TraderPosition" SET "utcPushedDateTime"=now() WHERE id=$1"#,

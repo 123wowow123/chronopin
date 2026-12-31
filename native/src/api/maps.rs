@@ -24,7 +24,19 @@ fn coordinates(input: &str) -> Result<(f64, f64)> {
     }
 }
 
-async fn markers(app: &App, h: &HeaderMap, p: &Params, localize: bool) -> Result<Vec<Value>> {
+#[derive(Default)]
+struct Markers {
+    pins: Vec<Value>,
+    count: usize,
+}
+
+enum Projection {
+    Count,
+    Localized,
+    GeoJson,
+}
+
+async fn markers(app: &App, h: &HeaderMap, p: &Params, projection: Projection) -> Result<Markers> {
     let from = p
         .get("from")
         .filter(|s| !s.is_empty())
@@ -68,7 +80,7 @@ async fn markers(app: &App, h: &HeaderMap, p: &Params, localize: bool) -> Result
         .collect::<Vec<_>>()
         .join(" ");
     if nearby && near.is_none() {
-        return Ok(Vec::new());
+        return Ok(Markers::default());
     }
     let near = near.filter(|_| nearby);
     let ids = if q.is_empty() {
@@ -83,9 +95,22 @@ async fn markers(app: &App, h: &HeaderMap, p: &Params, localize: bool) -> Result
     };
     let lon = near.map(|p| p.1);
     let lat = near.map(|p| p.0);
+    // Alternate layers need only their count. Let PostgreSQL skip the
+    // unused media, ratings and other projections, with identical filters.
+    let sql = match projection {
+        Projection::Count => concat!(
+            "SELECT count(*) AS count FROM (",
+            include_str!("map.sql"),
+            ") markers"
+        ),
+        _ => concat!(
+            include_str!("map.sql"),
+            r#" ORDER BY "p"."utcStartDateTime", "p"."id""#
+        ),
+    };
     let mut result = rows(
         app,
-        include_str!("map.sql"),
+        sql,
         &[
             &from,
             &to,
@@ -99,6 +124,16 @@ async fn markers(app: &App, h: &HeaderMap, p: &Params, localize: bool) -> Result
         ],
     )
     .await?;
+    if matches!(projection, Projection::Count) {
+        let count = result
+            .first()
+            .and_then(|r| r["count"].as_u64())
+            .ok_or(UNAVAILABLE)?;
+        return Ok(Markers {
+            pins: vec![],
+            count: count as usize,
+        });
+    }
     for pin in &mut result {
         normalize_times(
             pin,
@@ -110,7 +145,7 @@ async fn markers(app: &App, h: &HeaderMap, p: &Params, localize: bool) -> Result
             pin["restaurantPriceRange"] = price.into()
         }
     }
-    if localize
+    if matches!(projection, Projection::Localized)
         && let Some(lang) = p
             .get("lang")
             .cloned()
@@ -126,7 +161,10 @@ async fn markers(app: &App, h: &HeaderMap, p: &Params, localize: bool) -> Result
             translate(&db, chunk, &ids, Some(&lang)).await?;
         }
     }
-    Ok(result)
+    Ok(Markers {
+        count: result.len(),
+        pins: result,
+    })
 }
 
 // Curated offers are the only source of links and positions. Only the
@@ -209,11 +247,12 @@ pub(super) async fn map(
             .into_response());
     }
     let count = p.get("count").is_some_and(|v| v == "1");
-    let pins = markers(&app, &h, &p, !count).await?;
     let result = if count {
-        json!({"count":pins.len()})
+        let data = markers(&app, &h, &p, Projection::Count).await?;
+        json!({"count":data.count})
     } else {
-        json!({"pins":pins})
+        let data = markers(&app, &h, &p, Projection::Localized).await?;
+        json!({"pins":data.pins})
     };
     Ok(([(header::CACHE_CONTROL, "private, no-store")], Json(result)).into_response())
 }
@@ -229,8 +268,9 @@ pub(super) async fn geojson(
     h: HeaderMap,
     Query(p): Query<Params>,
 ) -> Result<Response> {
-    let features = markers(&app, &h, &p, false)
+    let features = markers(&app, &h, &p, Projection::GeoJson)
         .await?
+        .pins
         .into_iter()
         .map(|pin| feature(&app.origin, pin))
         .collect::<Vec<_>>();

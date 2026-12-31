@@ -19,8 +19,6 @@ window.cpFilterTerm = (field, name, reserved) => {
   const side = document.querySelector('.timeline-side');
   if (!side) return;
   const controls = side.querySelector('.timeline-controls');
-  const highlights = side.querySelector('.panel-highlights');
-  const sections = Array.from(highlights?.querySelectorAll('section') || []);
   const drawer = document.querySelector('[data-drawer-panels]');
   const bar = side.querySelector('[data-today-bar]');
   const toggle = bar.querySelector('[aria-controls]');
@@ -32,86 +30,14 @@ window.cpFilterTerm = (field, name, reserved) => {
   const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
   side.dataset.ready = '';
 
-  // Divide the height between panels, counting only whole visible rows. Hide
-  // the overflow from keyboard navigation and assistive tech as well.
-  function fit() {
-    if (!wide.matches || !highlights) return;
-    const room = highlights.clientHeight;
-    sections.forEach(section => {
-      section.hidden = false;
-      for (const row of section.querySelectorAll('li')) row.hidden = false;
-    });
-    const lists = sections.map(section => {
-      const rows = Array.from(section.querySelectorAll('li'));
-      const heights = rows.map(row => row.getBoundingClientRect().height);
-      const base = section.getBoundingClientRect().height - heights.reduce((n,h) => n+h,0);
-      return {section, rows, heights, base, count:0};
-    });
-    const gap = parseFloat(getComputedStyle(highlights).rowGap) || 0;
-    let used = 0;
-    let added;
-    do {
-      added = false;
-      for (const list of lists) {
-        const h = list.heights[list.count];
-        if (!h) continue;
-        const needed = h + (list.count ? 0 : list.base + (used ? gap : 0));
-        if (used + needed > room) continue;
-        list.count++;
-        used += needed;
-        added = true;
-      }
-    } while (added);
-    for (const {section, rows, count} of lists) {
-      section.hidden = !count;
-      rows.forEach((row,i) => { row.hidden = i >= count; });
-    }
-  }
-
-  // The drawer uses the same nodes as the desktop rail. No duplicated forms,
-  // ids, thumbnails, or nested interactive headings.
   function position() {
-    const inDrawer = mobile.matches && drawer;
     controls.open = false;
-    if (inDrawer) {
-      drawer.append(controls);
-      if (highlights) drawer.append(highlights);
-    } else {
-      side.prepend(controls);
-      if (highlights) controls.after(highlights);
-    }
-    for (const section of sections) {
-      section.hidden = false;
-      const heading = section.querySelector('h2');
-      const list = section.querySelector('ol');
-      list.hidden = !!inDrawer;
-      const button = heading.querySelector('button');
-      if (inDrawer && !button) {
-        const fold = document.createElement('button');
-        fold.type = 'button';
-        list.id = heading.id + '-list';
-        fold.setAttribute('aria-controls',list.id);
-        fold.setAttribute('aria-expanded','false');
-        fold.append(...heading.childNodes);
-        heading.append(fold);
-        fold.addEventListener('click', () => {
-          list.hidden = !list.hidden;
-          fold.setAttribute('aria-expanded',String(!list.hidden));
-        });
-      } else if (!inDrawer && button) {
-        button.replaceWith(...button.childNodes);
-      }
-      Array.from(list.children).forEach((row,i) => { row.hidden = !!inDrawer && i >= 8; });
-    }
-    fit();
+    if (mobile.matches && drawer) drawer.append(controls);
+    else side.prepend(controls);
   }
   position();
   mobile.addEventListener('change', position);
   wide.addEventListener('change', position);
-  if (highlights) {
-    new ResizeObserver(fit).observe(highlights);
-    document.fonts.ready.then(fit);
-  }
 
   function closePill() {
     if (!wide.matches && !mobile.matches && controls.open) {
@@ -195,10 +121,16 @@ window.cpFilterTerm = (field, name, reserved) => {
 
   // Keep the original select as the successful control. Insert any custom
   // value in ascending order so the next arrow key always advances one step.
+  const mapSliders = new Map();
   let lastControl = '';
   function applyFilter(name) {
     lastControl = name;
     form.requestSubmit();
+    if (filteringMap && form.hasAttribute('data-live')) {
+      // Keep keyboard control after Now, All and the typed-value action.
+      const target = form.querySelector('[data-range="' + CSS.escape(name) + '"] input[type=range]');
+      target?.focus({preventScroll:true});
+    }
   }
   function slider(host, source, steps, caption, event = false) {
     const radius = host.hasAttribute('data-radius');
@@ -312,6 +244,7 @@ window.cpFilterTerm = (field, name, reserved) => {
     if (typing) host.append(box);
     host.dataset.range = source.name;
     update(source.value);
+    if (filteringMap) mapSliders.set(source.name,update);
     return update;
   }
   function enhance(target, event) {
@@ -406,7 +339,7 @@ window.cpFilterTerm = (field, name, reserved) => {
   } catch {}
   form.addEventListener('submit', () => {
     try {
-      if (controls.open && (lastControl || wide.matches)) {
+      if (!form.hasAttribute('data-live') && controls.open && (lastControl || wide.matches)) {
         sessionStorage.setItem(memory,JSON.stringify({path:location.pathname,time:Date.now(),control:lastControl}));
       }
     } catch {}
@@ -494,29 +427,15 @@ window.cpFilterTerm = (field, name, reserved) => {
   const canonical = s => s.toLowerCase().replace(/["'“”‘’]/g,'').replace(/^category:/,'tag:');
   const tagToken = s => /^(-?tag|category|confidence|place|power|mw|energy|cost):|^(posted:>=yesterday|updated:>=today)$/i.test(s);
   const tagName = word => word.slice(word.indexOf(':')+1).replace(/["'“”‘’]/g,'');
-  const activeWords = queryWords().filter(tagToken);
-  for (const kind of ['tags','country']) {
-    const button = controls.querySelector('[data-cloud=' + kind + ']');
-    const chosen = activeWords.filter(word => /^place:/i.test(word) === (kind === 'country'));
-    if (chosen.length) button.querySelector('span').textContent = chosen.map(tagName).join(', ');
-  }
-  const statusLabel = controls.querySelector('summary [data-active]');
-  const narrowed = activeWords.map(tagName);
-  if (form.elements.past?.value || form.elements.future?.value) {
-    const past = form.elements.past?.value || '', future = form.elements.future?.value || '';
-    narrowed.push(past === future ? '±' + label(past) : '−' + label(past) + ' +' + label(future));
-  }
-  if (statusLabel.textContent !== all) narrowed.push(statusLabel.textContent);
-  if (narrowed.length) {
-    statusLabel.dataset.active = 'true';
-    statusLabel.textContent = narrowed.join(' · ');
-  }
+  const watching = () => filteringMap
+    ? !!watch && !watch.disabled
+    : form.elements.hasFavorite?.checked || watch?.checked;
   function destination(words) {
     const values = new URLSearchParams();
     const keep = words.filter((w,i) => w !== 'OR' || (i && i+1 < words.length && words[i-1] !== 'OR'));
     if (keep.length) values.set('q',keep.join(' '));
     if (select?.value) values.set('created_within',select.value);
-    if (form.elements.hasFavorite?.checked || form.elements.f?.checked) values.set('f','watch');
+    if (watching()) values.set('f','watch');
     if (form.elements.predicted?.checked) values.set('predicted','0');
     if (filteringMap) {
       for (const [date,side] of [['from','past'],['to','future']]) {
@@ -532,8 +451,39 @@ window.cpFilterTerm = (field, name, reserved) => {
     const route = filteringMap ? '/map' : keep.length || values.get('f') ? '/search' : '/';
     return pagePath(route) + (values.size ? '?' + values : '');
   }
-  clearCloud.href = destination(queryWords().filter(word => !tagToken(word)));
-  clearCloud.hidden = !activeWords.length;
+  function updateSummary() {
+    const activeWords = queryWords().filter(tagToken);
+    for (const kind of ['tags','country']) {
+      const button = controls.querySelector('[data-cloud=' + kind + ']');
+      const chosen = activeWords.filter(word => /^place:/i.test(word) === (kind === 'country'));
+      button.querySelector('span').textContent = chosen.length ? chosen.map(tagName).join(', ') : all;
+    }
+    const statusLabel = controls.querySelector('summary [data-active]');
+    const narrowed = activeWords.map(tagName);
+    if (!events?.disabled && (form.elements.past?.value || form.elements.future?.value)) {
+      const past = form.elements.past?.value || '', future = form.elements.future?.value || '';
+      narrowed.push(past === future ? '±' + label(past) : '−' + label(past) + ' +' + label(future));
+    }
+    const original = filteringMap ? select.value || all : statusLabel.textContent;
+    if (original !== all) narrowed.push(original);
+    if (filteringMap) {
+      statusLabel.dataset.active = String(!!form.elements.q.value);
+      statusLabel.textContent = all;
+    }
+    if (narrowed.length) {
+      statusLabel.dataset.active = 'true';
+      statusLabel.textContent = narrowed.join(' · ');
+    }
+    clearCloud.href = destination(queryWords().filter(word => !tagToken(word)));
+    clearCloud.hidden = !activeWords.length;
+  }
+  updateSummary();
+  if (filteringMap) form.addEventListener('mapfilterschange',({detail}) => {
+    for (const [key,update] of mapSliders) {
+      if (detail[key] !== form.elements[key].value) update(detail[key]);
+    }
+    updateSummary();
+  });
   const defaultCaption = cpLabel('Select a tag to include it. Select it again to exclude it.');
   const shown = () => Array.from(terms.querySelectorAll('a:not([hidden])'));
   let request;
@@ -694,9 +644,9 @@ window.cpFilterTerm = (field, name, reserved) => {
     loadSaved(controller.signal).catch(()=>{});
     const params = new URLSearchParams({limit:200});
     if (select?.value) params.set('created_within',select.value);
-    if (form.elements.q?.value || form.elements.hasFavorite?.checked || form.elements.f?.checked) {
+    if (form.elements.q?.value || watching()) {
       params.set('q',form.elements.q?.value || '');
-      if (form.elements.hasFavorite?.checked || form.elements.f?.checked) params.set('f','watch');
+      if (watching()) params.set('f','watch');
     }
     const url = '/api/pins/' + (tags ? 'tag' : 'place') + '-counts?' + params;
     try {
@@ -740,43 +690,6 @@ window.cpFilterTerm = (field, name, reserved) => {
     if (event.clientX < r.left || event.clientX > r.right || event.clientY < r.top || event.clientY > r.bottom) cloud.close();
   });
   cloud.addEventListener('close', () => request?.abort());
-
-  // A failed small rendition falls back to the full thumbnail, original,
-  // then the server-rendered first letter under the image.
-  for (const image of highlights?.querySelectorAll('img') || []) {
-    let index = 0;
-    function fallback() {
-      const src = image.dataset['fallback' + index++];
-      if (src) image.src = src;
-      else image.remove();
-    }
-    image.addEventListener('error', fallback);
-    if (image.complete && !image.naturalWidth) fallback();
-  }
-
-  const times = Array.from(highlights?.querySelectorAll('time') || []);
-  const relative = new Intl.RelativeTimeFormat(document.documentElement.lang);
-  function updateTimes() {
-    const now = new Date();
-    const midnight = Date.UTC(now.getFullYear(),now.getMonth(),now.getDate());
-    for (const time of times) {
-      const day = time.dataset.allDay === 'true';
-      const ms = day ? Date.parse(time.dateTime.slice(0,10)) - midnight : Date.parse(time.dateTime) - now.getTime();
-      if (!Number.isFinite(ms)) continue;
-      const days = Math.round(ms / 86400000);
-      const [n,unit] = Math.abs(days) >= 365 ? [Math.round(days/36.525)/10,'year'] :
-        day || Math.abs(ms) >= 86400000 ? [days,'day'] :
-        Math.abs(ms) >= 3600000 ? [Math.round(ms/3600000),'hour'] : [Math.round(ms/60000),'minute'];
-      const english = document.documentElement.lang === 'en';
-      const when = day && !days ? bar.querySelector('[data-go-today]').textContent.trim().toLocaleLowerCase() : relative.format(n,unit);
-      time.textContent = (english ? (ms < 0 ? 'Started ' : 'Starts ') : '') + when;
-      time.toggleAttribute('data-upcoming',ms >= 0);
-    }
-  }
-  if (times.length) {
-    updateTimes();
-    setInterval(() => { if (!document.hidden) updateTimes(); }, 60000);
-  }
 
   const today = bar.querySelector('[data-go-today]');
   const dates = document.querySelector('[data-search-results="date"]');
@@ -840,6 +753,11 @@ window.cpFilterTerm = (field, name, reserved) => {
   new MutationObserver(changes => {
     if (changes.some(c=>c.target.matches('[data-toggle$="/favorite"]'))) loadWeek().catch(()=>{});
   }).observe(document.getElementById('timeline'),{subtree:true,attributes:true,attributeFilter:['aria-pressed']});
+  let recount;
+  document.addEventListener('cp-pin-change',() => {
+    clearTimeout(recount);
+    recount = setTimeout(() => loadWeek().catch(()=>{}),1000);
+  });
   loadWeek().catch(()=>{});
 })();
 
@@ -997,4 +915,185 @@ window.cpFilterTerm = (field, name, reserved) => {
     saved(rows[0]);
   }).catch(()=>{});
   else enable();
+})();
+
+// On the home page reuse the wide rail in the drawer. Elsewhere request the
+// same localized HTML only when the phone menu is opened.
+;(() => {
+  const menu = document.getElementById('site-menu');
+  const drawer = menu?.querySelector('[data-drawer-panels]');
+  if (!drawer) return;
+  const rail = document.querySelector('.timeline-side .panel-highlights, [data-drawer-panels] .panel-highlights');
+  const controls = document.querySelector('.timeline-controls');
+  const highlights = rail || document.createElement('div');
+  highlights.className = 'panel-highlights';
+  const mobile = matchMedia('(width < 64rem)');
+  const wide = matchMedia('(width >= 80rem)');
+  const today = cpLabel('Today').toLocaleLowerCase();
+
+  // Divide the height between panels, counting only whole visible rows. Hide
+  // the overflow from keyboard navigation and assistive tech as well.
+  function fit() {
+    if (!wide.matches || !rail) return;
+    const sections = Array.from(highlights.querySelectorAll('section'));
+    const room = highlights.clientHeight;
+    sections.forEach(section => {
+      section.hidden = false;
+      for (const row of section.querySelectorAll('li')) row.hidden = false;
+    });
+    const lists = sections.map(section => {
+      const rows = Array.from(section.querySelectorAll('li'));
+      const heights = rows.map(row => row.getBoundingClientRect().height);
+      const base = section.getBoundingClientRect().height - heights.reduce((n,h) => n+h,0);
+      return {section, rows, heights, base, count:0};
+    });
+    const gap = parseFloat(getComputedStyle(highlights).rowGap) || 0;
+    let used = 0;
+    let added;
+    do {
+      added = false;
+      for (const list of lists) {
+        const h = list.heights[list.count];
+        if (!h) continue;
+        const needed = h + (list.count ? 0 : list.base + (used ? gap : 0));
+        if (used + needed > room) continue;
+        list.count++;
+        used += needed;
+        added = true;
+      }
+    } while (added);
+    for (const {section, rows, count} of lists) {
+      section.hidden = !count;
+      rows.forEach((row,i) => { row.hidden = i >= count; });
+    }
+  }
+
+  const relative = new Intl.RelativeTimeFormat(document.documentElement.lang);
+  function updateTimes() {
+    const now = new Date();
+    const midnight = Date.UTC(now.getFullYear(),now.getMonth(),now.getDate());
+    for (const time of highlights.querySelectorAll('time')) {
+      const day = time.dataset.allDay === 'true';
+      const ms = day ? Date.parse(time.dateTime.slice(0,10)) - midnight : Date.parse(time.dateTime) - now.getTime();
+      if (!Number.isFinite(ms)) continue;
+      const days = Math.round(ms / 86400000);
+      const [n,unit] = Math.abs(days) >= 365 ? [Math.round(days/36.525)/10,'year'] :
+        day || Math.abs(ms) >= 86400000 ? [days,'day'] :
+        Math.abs(ms) >= 3600000 ? [Math.round(ms/3600000),'hour'] : [Math.round(ms/60000),'minute'];
+      const english = document.documentElement.lang === 'en';
+      const when = day && !days ? today : relative.format(n,unit);
+      time.textContent = (english ? (ms < 0 ? 'Started ' : 'Starts ') : '') + when;
+      time.toggleAttribute('data-upcoming',ms >= 0);
+    }
+  }
+
+  function prepareRows() {
+    // A failed small rendition falls back to the full thumbnail, original,
+    // then the server-rendered first letter under the image.
+    for (const image of highlights.querySelectorAll('img')) {
+      let index = 0;
+      function fallback() {
+        const src = image.dataset['fallback' + index++];
+        if (src) image.src = src;
+        else image.remove();
+      }
+      image.addEventListener('error', fallback);
+      if (image.complete && !image.naturalWidth) fallback();
+    }
+
+    updateTimes();
+  }
+
+  function expand(active) {
+    for (const button of highlights.querySelectorAll('h2 button')) {
+      const open = button === active;
+      button.setAttribute('aria-expanded',String(open));
+      button.closest('section').querySelector('ol').hidden = !open;
+    }
+  }
+  highlights.addEventListener('click',event => {
+    const button = event.target.closest('h2 button');
+    if (button) expand(button.getAttribute('aria-expanded') === 'true' ? null : button);
+  });
+  function position() {
+    if (mobile.matches) drawer.append(highlights);
+    else if (rail && controls) controls.after(highlights);
+    else highlights.remove();
+    for (const section of highlights.querySelectorAll('section')) {
+      section.hidden = false;
+      const heading = section.querySelector('h2');
+      const list = section.querySelector('ol');
+      const button = heading.querySelector('button');
+      if (mobile.matches && !button) {
+        const fold = document.createElement('button');
+        fold.type = 'button';
+        list.id = heading.id + '-list';
+        list.hidden = true;
+        fold.setAttribute('aria-controls',list.id);
+        fold.setAttribute('aria-expanded','false');
+        fold.append(...heading.childNodes);
+        heading.append(fold);
+      } else if (!mobile.matches && button) {
+        button.replaceWith(...button.childNodes);
+        list.hidden = false;
+      }
+      Array.from(list.children).forEach((row,i) => { row.hidden = mobile.matches && i >= 8; });
+    }
+    fit();
+  }
+  position();
+  mobile.addEventListener('change', position);
+  wide.addEventListener('change', position);
+  if (rail) {
+    prepareRows();
+    new ResizeObserver(fit).observe(highlights);
+    document.fonts.ready.then(fit);
+  }
+
+  const visible = () => !document.hidden && ((mobile.matches && menu.open) || (rail && wide.matches));
+  let pending, timer;
+  async function refresh(trip) {
+    if (!visible()) return;
+    pending?.abort();
+    const request = pending = new AbortController();
+    try {
+      const response = await fetch(pagePath('/timeline-highlights'),{
+        mode:'same-origin',redirect:'error',cache:'no-store',signal:request.signal
+      });
+      if (!response.ok) return;
+      const template = document.createElement('template');
+      template.innerHTML = await response.text();
+      const next = template.content.querySelector('.panel-highlights');
+      if (!next || request.signal.aborted || !visible()) return;
+      const selected = highlights.querySelector('button[aria-expanded=true]')?.parentElement.id || trip?.highlight;
+      const scroll = highlights.querySelector('ol:not([hidden])')?.scrollTop;
+      const focused = highlights.contains(document.activeElement) ? document.activeElement : null;
+      highlights.replaceChildren(...next.children);
+      position();
+      prepareRows();
+      if (selected) {
+        const heading = document.getElementById(selected);
+        const button = highlights.contains(heading) && heading.querySelector('button');
+        if (button) {
+          expand(button);
+          button.closest('section').querySelector('ol').scrollTop = scroll || 0;
+        }
+      }
+      if (trip?.offset && menu.open && menu.scrollTop < trip.offset) menu.scrollTop = trip.offset;
+      if (focused) {
+        const target = focused.href
+          ? Array.from(highlights.querySelectorAll('a')).find(a=>a.href===focused.href)
+          : document.getElementById(focused.parentElement?.id)?.querySelector('button');
+        (target || menu.querySelector('[data-close-menu]'))?.focus({preventScroll:true});
+      }
+    } catch { /* Keep the last good server-rendered list while offline. */ }
+  }
+  menu.addEventListener('cp-menu-open', event => refresh(event.detail));
+  menu.addEventListener('close', () => { if (mobile.matches) pending?.abort(); });
+  document.addEventListener('cp-pin-change', () => {
+    clearTimeout(timer);
+    if (visible()) timer = setTimeout(refresh,600);
+  });
+  document.addEventListener('cp-live-reconnect',refresh);
+  setInterval(() => { if (visible()) updateTimes(); },60000);
 })();

@@ -30,6 +30,7 @@ fn fixture() -> Result<Chrome> {
     for css in [
         include_str!("../../static/catalog.css"),
         include_str!("../../static/cards.css"),
+        include_str!("../../static/pin-article.css"),
     ] {
         c.eval(&format!(
             "document.head.appendChild(document.createElement('style')).textContent={}",
@@ -98,6 +99,47 @@ fn playback() -> Result<()> {
     c.eval("tap('[data-preview]');tap('[data-dismiss]')")?;
     c.wait("tracks.every(a=>a.paused) && q('.music-dock').hidden && document.activeElement===q('[data-preview]')")?;
     assert!(c.errors.is_empty(), "{:?}", c.errors);
+    Ok(())
+}
+
+#[test]
+#[ignore = "requires Chrome"]
+fn story_video_plays_only_on_request() -> Result<()> {
+    for (query, expected) in [("?play=0", 0), ("?play=1", 1), ("?autoplay=1", 1)] {
+        let mut c = fixture()?;
+        c.resize(390, 844)?;
+        c.eval(r##"(()=>{
+            const video = '<div class="card-media" style="--media-ratio:1.6"><a href="#" class="card-photo" data-video="YouTube" data-video-id="abcdefghijk">Play</a></div>';
+            document.body.innerHTML = '<main id="content" data-pin-page><article class="pin-story">'+video+
+              '</article><div data-related><div class="results-grid"></div></div></main>';
+            window.frame = q('.card-media');
+            frame.dataset.mediaCarousel = 'true';
+            frame.insertAdjacentHTML('beforeend','<a href="#" class="card-photo" hidden>Photo</a><div class="card-dots"><button type="button" data-slide="0" aria-label="Video 1 of 2" aria-pressed="true"></button><button type="button" data-slide="1" aria-label="Image 2 of 2" aria-pressed="false"></button></div>');
+            window.player = () => frame.shadowRoot?.querySelector('iframe');
+            window.related = '<article class="pin-card">'+video+'</article>';
+        })()"##)?;
+        // Host the script on about:blank with only the query supplied by this fixture.
+        c.eval(&format!(
+            "((location)=>{{\n{}\n}})({{search:{query:?}}})",
+            include_str!("../../static/cards.js")
+        ))?;
+        c.wait(&format!("player()?.src.includes('autoplay={expected}')"))?;
+        assert_ne!(c.eval("document.activeElement===frame")?, true);
+        c.wait("q('.card-dots').offsetWidth>0 && q('.card-dots').getBoundingClientRect().top >= player().getBoundingClientRect().bottom")?;
+        c.eval("tap('[data-slide=\"1\"]')")?;
+        c.wait("!player() && q('.card-photo:not([hidden])').textContent==='Photo' && q('.card-dots').offsetWidth>0")?;
+        c.eval("tap('[data-slide=\"0\"]')")?;
+        c.wait("player()?.src.includes('autoplay=0')")?;
+        c.eval("q('.results-grid').innerHTML=related;window.dispatchEvent(new Event('pagehide'));window.dispatchEvent(new Event('pageshow'))")?;
+        c.wait("player()?.src.includes('autoplay=0')")?;
+        c.eval("new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve(true))))")?;
+        assert_eq!(
+            c.eval("!!q('.pin-card .card-media').shadowRoot?.querySelector('iframe')")?,
+            false,
+            "Related cards must still follow the mobile video preference"
+        );
+        assert!(c.errors.is_empty(), "{:?}", c.errors);
+    }
     Ok(())
 }
 
