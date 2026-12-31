@@ -1,3 +1,8 @@
+# On the owner's SD card, run each recipe with the project's local storage guard.
+ifneq (,$(findstring /Volumes/SD Card/chronopin/,$(CURDIR)/))
+SHELL := /Volumes/SD\ Card/chronopin/with-sd
+endif
+
 .PHONY: build test image benchmark benchmark-mixed benchmark-migration check-providers browser smoke check-source
 build:
 	cargo build --manifest-path native/Cargo.toml --locked --release --bins

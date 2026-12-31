@@ -1,12 +1,13 @@
 
-## Temp files go on the SD card
+## Keep all Chronopin work on the SD card
 
-Owner instruction, 2026-12-26: on the owner's Mac, use `/Volumes/SD Card` for temporary and bulky working files, to keep the internal drive free. Do not use the Samsung drive.
+On the owner's Mac, **all current and future project files must stay under `/Volumes/SD Card/chronopin/`**. This includes source, clones, Git worktrees and metadata, dependencies, builds, caches, downloads, test data, browser profiles, screenshots, reports, archives, backups, logs and temporary files. Apply this to every task, helper, subagent and new checkout. The active website is `/Volumes/SD Card/chronopin/website`. Quote paths containing spaces.
 
-- Put all of this project's temporary files in `.scrape/`, not `/tmp` or `$TMPDIR`. `.scrape`, `tmp`, `scratchpad` and `.next` are links into `/Volumes/SD Card/chronopin/`; do not replace them with real folders.
-- Also on the card: Claude Code's temp folder (`/Volumes/SD Card/claude-tmp`), Docker's disk image (`/Volumes/SD Card/docker`) and Azurite's data (`/Volumes/SD Card/azurite`). Insert the card before starting Docker or the dev server. If it is missing, say so instead of recreating these folders on the internal drive.
-- The path contains a space, so quote it.
-- Checksum anything moved to the card before deleting the original.
+- Before writing, confirm the correct card is mounted and writable, there is space, and the resolved working directory and output paths are on that volume. Stop and report any failure. Never create a missing mount point or fall back to the internal drive, Samsung drive, `/tmp`, `/var/folders`, home caches or Downloads.
+- Run local tools from the SD checkout through `"/Volumes/SD Card/chronopin/with-sd" COMMAND [ARGS...]`. This verifies the volume and sets project temp, build and cache paths. For a shell use `"/Volumes/SD Card/chronopin/with-sd" /bin/zsh -f`. Run redirections and command substitutions inside it. The local website launcher and Rust Makefiles also use this guard. Stop if the guard is unavailable.
+- Use a unique directory from `mktemp -d "$TMPDIR/run.XXXXXXXX"` inside the guarded shell. Use the checkout's `.scrape/` for retained outputs, or `/Volumes/SD Card/chronopin/.scrape/` when an export must be outside the checkout. Override off-card paths even in examples, skills and scripts. Explicitly set any tool-specific paths that ignore the environment, including browser profiles, Swift caches, Xcode archives, exports and result bundles. Run `xcodebuild` directly through the guard for SD DerivedData and package caches.
+- Keep Docker Desktop's disk image under `/Volumes/SD Card/docker`, Azurite data under `/Volumes/SD Card/azurite` and Claude temporary files under `/Volumes/SD Card/claude-tmp`. Verify these locations before starting those tools. Leave credentials, signing keys and protected environment files in their existing secure stores.
+- Preserve existing links including `.scrape`, `tmp`, `scratchpad` and `.next`. Never bulk-clean `.scrape/` because it contains live worktrees and tools. Checksum moved files before deleting originals. Carry these rules into new checkouts. This policy is local to the owner's Mac and leaves CI and production storage unchanged.
 
 ## Daily job updates
 
