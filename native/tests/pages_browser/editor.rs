@@ -23,12 +23,17 @@ fn edit_and_preview() {
     doc.push_str(&format!(
         r#"<template id="notice-fixture">{preview}</template>"#
     ));
+    // Historical series appear beneath the pin title. Model comparisons
+    // and the shared chart script are in the sidebar.
+    let sample = serde_json::json!({"id":123,"series":[{}]});
+    let signals = serde_json::json!({"analytics":{"comparison":[
+        {"name":"Sample","pinId":123,"date":"2025-01-02","params":7,"days":2},
+        {"name":"Peer","pinId":124,"date":"2026-01-02","params":21,"days":10}
+    ]}});
+    doc.push_str(&analytics::after_title(&sample, &signals));
     doc.push_str(
-        &analytics::render(
-            &serde_json::json!({"id":123,"series":[{}]}),
-            &serde_json::json!({"analytics":{"comparison":[{"name":"Sample","pinId":123,"date":"2025-01-02","params":7,"days":2},{"name":"Peer","pinId":124,"date":"2026-01-02","params":21,"days":10}]}}),
-        )
-        .replace("<script defer src=", "<script type='text/plain' data-src="),
+        &analytics::render(&sample, &signals)
+            .replace("<script defer src=", "<script type='text/plain' data-src="),
     );
     doc.push_str(&threads::render(&serde_json::json!({"thread":[{"id":123,"latitude":45,"longitude":0,"title":"Start"},{"id":124,"latitude":46,"longitude":1,"title":"Finish"}]}),123,chrono_tz::UTC,"https://www.chronopin.com"));
     doc.push_str(
