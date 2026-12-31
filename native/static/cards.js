@@ -24,21 +24,41 @@
     const target = date.getTime(), since = Date.parse(clock.dataset.pinSince);
     if (!Number.isFinite(target)) return;
     const elapsed = clock.querySelector('progress'), label = clock.querySelector('time');
-    const relative = new Intl.RelativeTimeFormat(document.documentElement.lang);
+    const lang = document.documentElement.lang || 'en';
+    const relative = new Intl.RelativeTimeFormat(lang);
+    // Count calendar anniversaries before counting days, including leap years.
+    function splitSpan(from, to) {
+      const anniversary = new Date(from);
+      const startYear = anniversary.getFullYear();
+      let years = new Date(to).getFullYear() - startYear;
+      if (anniversary.setFullYear(startYear + years) > to) {
+        anniversary.setTime(from);
+        anniversary.setFullYear(startYear + --years);
+      }
+      const rest = Math.floor((to - anniversary.getTime()) / 1000);
+      const days = Math.floor(rest / 86400);
+      return {rest, span:(years ? years + 'y ' : '') + (years || days ? days + 'd' : '')};
+    }
+    label.dateTime = clock.dataset.pinStart;
+    if (Number.isFinite(since) && since < target) {
+      elapsed.title = new Date(since).toLocaleDateString(lang) + ' – ' + date.toLocaleDateString(lang);
+    }
     function tick() {
-      const now = Date.now(), diff = Math.floor((target - now) / 1000);
+      const now = Date.now(), diff = Math.ceil((target - now) / 1000);
       clock.hidden = false;
       clock.classList.toggle('started', diff <= 0);
       if (diff <= 0) {
         elapsed.value = 1;
         const [unit, scale] = [['year',31557600],['month',2629800],['day',86400],['hour',3600],['minute',60],['second',1]]
           .find(([,size]) => -diff >= size) || ['second',1];
-        label.textContent = relative.format(Math.ceil(diff / scale), unit);
+        const ago = relative.format(Math.ceil(diff / scale), unit);
+        const {span} = splitSpan(target, now);
+        label.textContent = lang === 'en' ? 'Started ' + (span ? span + ' ago' : ago) : ago;
       } else {
         elapsed.value = since < target ? Math.max(0, (now-since) / (target-since)) : 0;
-        const days = Math.floor(diff / 86400);
-        const parts = [Math.floor(diff / 3600) % 24,Math.floor(diff / 60) % 60,diff % 60];
-        label.textContent = (days ? days + 'd ' : '') + parts.map(n => String(n).padStart(2,'0')).join(':');
+        const {rest, span} = splitSpan(now, target);
+        const parts = [Math.floor(rest / 3600) % 24, Math.floor(rest / 60) % 60, rest % 60];
+        label.textContent = (span ? span + ' ' : '') + parts.map(n => String(n).padStart(2,'0')).join(':');
       }
       if (!document.hidden) timer = setTimeout(tick, diff < -3600 ? 60000 : 1000);
     }
@@ -73,14 +93,18 @@
     link.textContent = english ? text + ' away' : text;
     const from = {city:'time zone city',account:'saved location',device:'device location',filter:'filter centre'};
     link.title = english ? text + ' from ' + from[origin.source] + ' · View on map' : text + ' · ' + cpLabel('Map');
+    if (link.classList.contains('pin-distance') && english) {
+      link.textContent = text + ' from ' + (origin.name || from[origin.source]);
+    }
     link.hidden = false;
   }
-  if (!story) {
-    window.cpCardOrigin = (lat, lon, source) => {
+  const pinLocation = story && document.querySelector('[data-pin-side] .pin-distance');
+  if (!story || pinLocation) {
+    window.cpCardOrigin = (lat, lon, source, name) => {
       const priority = ['city','account','device','filter'].indexOf(source);
       if (!Number.isFinite(lat) || !Number.isFinite(lon) || Math.abs(lat) > 90 || Math.abs(lon) > 180
           || priority < 0 || priority < origin?.priority) return;
-      origin = {lat,lon,source,priority};
+      origin = {lat,lon,source,priority,name};
       for (const {link} of visible.values()) distance(link);
     };
     const near = params.get('near')?.split(',');
@@ -121,6 +145,29 @@
     const years = kind === 'typical' && data.fromYear && data.toYear && data.fromYear + '–' + data.toYear;
     const place = badge.closest('.card-body')?.querySelector('.card-address')?.textContent;
     badge.title = [place,label,years,condition,high + low + (imperial ? 'F' : 'C')].filter(Boolean).join(' · ');
+    if (badge.classList.contains('pin-weather')) {
+      const heading = document.createElement('strong');
+      heading.textContent = label;
+      const temperatures = document.createElement('span');
+      temperatures.textContent = high + low + (imperial ? 'F' : 'C');
+      badge.replaceChildren(svg,heading);
+      if (condition || years) badge.append(condition || years);
+      badge.append(temperatures);
+      const precip = Number.isFinite(data.precipitationProbability)
+        ? data.precipitationProbability + '%' : data.precipitationSum > 0
+        ? imperial ? (data.precipitationSum/25.4).toFixed(2)+' in' : data.precipitationSum.toFixed(1)+' mm' : '';
+      function measurement(value) {
+        const item = document.createElement('span');
+        item.textContent = value;
+        badge.append(item);
+      }
+      if (precip) measurement((english ? 'Precip. ' : '') + precip);
+      if (Number.isFinite(data.windSpeedMax)) {
+        measurement((english ? 'Wind ' : '') + Math.round(imperial ? data.windSpeedMax/1.609344 : data.windSpeedMax) + (imperial ? ' mph' : ' km/h'));
+      }
+      badge.hidden = false;
+      return;
+    }
     badge.setAttribute('role','img');
     badge.setAttribute('aria-label',badge.title);
     badge.removeAttribute('aria-hidden');
@@ -185,7 +232,7 @@
     }
     refreshWeather();
   }) : null;
-  if (locations) {
+  if (locations || pinLocation) {
     document.addEventListener('visibilitychange',refreshWeather);
     window.addEventListener('online',refreshWeather);
   }
@@ -231,12 +278,22 @@
     else node.querySelectorAll('.pin-card').forEach(visit);
   }
   if (story) {
-    // Map tools are a deferred script following this bundle. Open the map
-    // once their listener is in place, retaining the native disclosure.
-    document.addEventListener('DOMContentLoaded', () => {
-      const panel = document.querySelector('[data-pin-side] .pin-map');
-      if (panel && window.cpMaps) panel.open = true;
-    }, {once:true});
+    // A detail page has one weather request and one distance. Reuse the
+    // card cache and never request a device location automatically.
+    const panel = document.querySelector('[data-pin-side] .pin-map');
+    const link = panel?.querySelector('[data-place-pin]');
+    if (link) {
+      visible.set(panel,{link,badge:panel.querySelector('.pin-weather'),ready:0});
+      distance(link);
+      refreshWeather();
+      const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
+      if (!origin && tz && tz !== 'UTC') {
+        fetch('/api/place?tz='+encodeURIComponent(tz),{referrerPolicy:'no-referrer'})
+          .then(response=>response.status===200 ? response.json() : null)
+          .then(place=>{if(place)window.cpCardOrigin(place.latitude,place.longitude,'city',place.name);})
+          .catch(()=>{});
+      }
+    }
     const clock = story.querySelector('[data-pin-start]');
     if (clock) updateClock(clock);
   }
@@ -300,13 +357,15 @@
       return 'https://clips.twitch.tv/embed?clip=' + id + '&autoplay=true&parent=' + encodeURIComponent(location.hostname);
   }
 
-  // The admin switch controls whether a card loads its player or waits
-  // for a click on the poster. Neither setting starts a video on its own.
+  // Only the main story can consume an explicit playback link. Returning
+  // from another tab or scrolling back to it must not start playback again.
+  const storyFrame = story?.querySelector('.card-media');
+  let playRequested = params.get('play') === '1' || params.get('autoplay') === '1';
   const mobileVideo = matchMedia('(width < 40rem)');
   const players = new Map(), visibleVideo = new Set(), dismissed = new WeakSet();
   function syncVideo(frame) {
     const key = mobileVideo.matches ? 'videoMobile' : 'videoDesktop';
-    const enabled = !!story || (Object.hasOwn(document.body.dataset,key) && document.body.dataset[key] !== 'false');
+    const enabled = frame === storyFrame || (Object.hasOwn(document.body.dataset,key) && document.body.dataset[key] !== 'false');
     if (!enabled || document.hidden) {
       if (players.get(frame)?.preview || document.hidden) stopVideo(frame);
       return;
@@ -334,13 +393,16 @@
     if (restoreFocus) dismissed.add(poster);
     // Removing the browsing context also stops playback in providers with
     // no JS API. An empty default slot reveals the original poster and dots.
+    frame.querySelector('.card-dots[slot]')?.removeAttribute('slot');
     frame.shadowRoot.replaceChildren(document.createElement('slot'));
     if (restoreFocus && poster.isConnected) poster.focus({preventScroll:true});
   }
-  function playVideo(poster,preview = false) {
+  function playVideo(poster,autoMount = false) {
     const src = playerSource(poster);
     const frame = poster.closest('.card-media');
     if (!src || !frame?.attachShadow || poster.hidden) return false;
+    const preview = autoMount && !(frame === storyFrame && playRequested);
+    if (frame === storyFrame) playRequested = false;
     if (!preview) {
       for (const [other,player] of players) if (!player.preview) stopVideo(other);
     }
@@ -370,7 +432,13 @@
       toolbar.append(button);
       return button;
     }
-    if (frame.hasAttribute('data-media-carousel')) {
+    // Keep the story's actual gallery controls available while the iframe is
+    // mounted, so changing slides updates one selection and stops the player.
+    const dots = frame === storyFrame && frame.querySelector('.card-dots');
+    const slot = document.createElement('slot');
+    if (dots) {
+      dots.slot = slot.name = 'gallery';
+    } else if (frame.hasAttribute('data-media-carousel')) {
       control('‹','Previous',() => step(frame,-1));
       control('›','Next',() => step(frame,1));
     }
@@ -378,6 +446,7 @@
     const active = {poster,preview};
     players.set(frame,active);
     root.replaceChildren(toolbar);
+    if (dots) root.append(slot);
     // A blocked cross-origin frame may fire "load" instead of "error".
     // Keep the provider link and close control visible in either case.
     const failed = () => {
@@ -386,6 +455,7 @@
       retry.type = 'button';
       retry.addEventListener('click',() => playVideo(poster));
       root.replaceChildren(toolbar,retry);
+      if (dots) root.append(slot);
     };
     if (navigator.onLine === false) failed();
     else {
@@ -399,7 +469,7 @@
       player.src = preview ? src.replace('autoplay=1','autoplay=0').replace('autoplay=true','autoplay=false') : src;
       root.append(player);
     }
-    if (!preview) close.focus({preventScroll:true});
+    if (!autoMount) close.focus({preventScroll:true});
     return true;
   }
   document.addEventListener('visibilitychange', () => {
@@ -447,8 +517,14 @@
     const photos = [...frame.querySelectorAll('.card-photo')];
     const active = photos.find(photo => !photo.hidden);
     const i = photos.indexOf(slide);
-    slide.remove();
-    frame.querySelector('[data-slide="'+i+'"]')?.remove();
+    // The bands of an infographic all depend on the same failed source.
+    const broken = slide.hasAttribute('data-media-band')
+      ? photos.filter(photo => photo.hasAttribute('data-media-band') && photo.querySelector('img')?.src === img.src)
+      : [slide];
+    for (const photo of broken) {
+      frame.querySelector('[data-slide="'+photos.indexOf(photo)+'"]')?.remove();
+      photo.remove();
+    }
     const rest = [...frame.querySelectorAll('.card-photo')];
     if (rest.length < 2) {
       frame.querySelector('.card-dots')?.remove();
@@ -458,7 +534,7 @@
       frame.className = 'card-place';
       frame.removeAttribute('dir');
     } else {
-      show(frame, active === slide ? i : rest.indexOf(active));
+      show(frame, rest.includes(active) ? rest.indexOf(active) : i);
     }
   }
   surface.addEventListener('error', event => {
@@ -644,9 +720,16 @@
     menu.append(inner);
     (button.closest('dialog[open]') || document.body).append(menu);
     const signal = s.listeners.signal;
+    // A scroll that brought the button into view can dispatch after opening.
+    // Dismiss only when the picker actually moves away from its anchor.
+    const anchor = picker && button.getBoundingClientRect();
     const follow = e => {
       if (e.target instanceof Node && menu.contains(e.target)) return;
-      if (picker && e.type==='scroll') return close(s,false);
+      if (picker && e.type==='scroll') {
+        const box = button.getBoundingClientRect();
+        if (box.left!==anchor.left || box.top!==anchor.top) close(s,false);
+        return;
+      }
       cancelAnimationFrame(frame);
       frame=requestAnimationFrame(() => position(s));
     };
@@ -716,7 +799,7 @@
   function share(s) {
     const {button,address} = s;
     const article=button.closest('article');
-    const text=(address?button.nextElementSibling.textContent:article.querySelector('h1,h2').textContent).trim();
+    const text=(address?button.dataset.address || button.nextElementSibling.textContent:article.querySelector('h1,h2').textContent).trim();
     const url=address?'':location.origin+pagePath(button.dataset.menuUrl);
     const q=encodeURIComponent, body=q(url?text+' '+url:text), link=q(url);
     const row=el('div','share-buttons');
@@ -1280,7 +1363,7 @@
     if (current?.button===b) return close(current);
     if (b.matches('.comment-react')) return picker(b);
     if (b.matches('.address-share') && navigator.share && matchMedia('(pointer:coarse)').matches) {
-      navigator.share({text:b.nextElementSibling.textContent}).catch(error=>{
+      navigator.share({text:b.dataset.address || b.nextElementSibling.textContent}).catch(error=>{
         if (error.name!=='AbortError' && b.isConnected && !current) share(open(b));
       });
       return;

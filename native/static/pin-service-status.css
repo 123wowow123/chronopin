@@ -1,0 +1,16 @@
+.service-status { font-size:14px; margin-top:16px; overflow-wrap:anywhere }
+.service-status h2,.service-status h3 { font:600 12px/16px var(--font-sans); color:var(--muted); margin:0 0 4px }
+.service-status h2 { text-transform:uppercase; letter-spacing:.05em }
+.service-status > div { padding:8px 12px; border-radius:8px; border:1px solid var(--line); background:var(--panel) }
+.service-status [role=status] { font-weight:600; margin:0 0 8px; padding:4px 8px; border-radius:6px; border:1px solid }
+.service-status strong { font-size:24px; margin-inline-end:8px }
+.service-status .up { color:#059669 }
+.service-status .warning { color:var(--warning,#b45309) }
+.service-status .down { color:var(--danger,#dc2626) }
+.service-status .maintenance { color:var(--link) }
+.service-status [role=list] { display:flex; gap:1px; height:32px; margin:8px 0 12px }
+.service-status [role=listitem] { flex:1; min-width:0; border-radius:2px; background:currentColor }
+.service-status ul { list-style:none; margin:0 0 4px; padding:0 }
+.service-status li { font-size:12px; padding-block:4px; border-top:1px solid var(--line) }
+.service-status small { color:var(--muted); font-size:12px }
+.service-status a { text-decoration:underline }

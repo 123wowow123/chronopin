@@ -440,6 +440,48 @@ async fn interaction_states() -> Result<()> {
     Ok(())
 }
 
+// An empty classic scrollbar gutter used to leave a strip past the map.
+// The fixed controls must also stay behind a long, open panel on both edges.
+#[test]
+#[ignore = "requires Chrome"]
+fn viewport_edges() -> Result<()> {
+    let mut c = Chrome::launch(0)?;
+    let style = concat!(
+        include_str!("../../static/chronopin.css"),
+        include_str!("../../static/timeline.css"),
+        include_str!("../../static/navigation.css"),
+        include_str!("../../static/notices.css"),
+        include_str!("../../static/panels.css"),
+        include_str!("../../static/map.css"),
+    );
+    c.eval(&format!(
+        "document.head.appendChild(document.createElement('style')).textContent={}",
+        json!(style)
+    ))?;
+    c.eval(r#"document.body.innerHTML='<header data-navbar></header><main><div class="map-screen"><div id="map"></div></div></main>';
+        window.bounds=s=>document.querySelector(s).getBoundingClientRect()"#)?;
+    for width in [390, 1634] {
+        c.resize(width, 1289)?;
+        c.wait("bounds('#map').right===innerWidth && bounds('[data-navbar]').right===innerWidth && bounds('#map').bottom===innerHeight")?;
+    }
+    c.eval(r#"document.body.innerHTML=`
+        <header data-navbar><nav style="margin-inline-start:auto"><div data-view-switch>Timeline</div></nav>
+          <details id="inbox"><summary>Bell</summary><div class="inbox-panel"><div style="height:200vh"></div></div></details>
+          <details><summary class="nav-account">Account</summary></details>
+        </header><main><div id="timeline" style="height:200vh"></div>
+        <aside class="timeline-side"><div data-today-bar>Today</div></aside></main>`;
+        document.querySelector('#inbox').open=true"#)?;
+    for dir in ["ltr", "rtl"] {
+        c.eval(&format!("document.documentElement.dir={dir:?}"))?;
+        c.wait(r#"(()=>{
+          const panel=bounds('.inbox-panel'), edge=document.documentElement.dir==='rtl'?'left':'right';
+          return ['.timeline-side','[data-today-bar]','.nav-account'].every(s=>panel[edge]===bounds(s)[edge]) &&
+            panel.bottom===bounds('[data-today-bar]').bottom && document.documentElement.scrollHeight>innerHeight;
+        })()"#)?;
+    }
+    Ok(())
+}
+
 #[test]
 #[ignore = "requires Chrome"]
 fn notification_arrival() -> Result<()> {
@@ -478,6 +520,39 @@ fn notification_arrival() -> Result<()> {
         );
         assert!(c.errors.is_empty(), "{:?}", c.errors);
     }
+    Ok(())
+}
+
+#[test]
+#[ignore = "requires Chrome"]
+fn mobile_highlights_without_timeline() -> Result<()> {
+    let mut c = Chrome::launch(0)?;
+    c.resize(390, 844)?;
+    c.eval(r##"(()=>{
+      document.documentElement.lang='en';
+      document.body.innerHTML='<dialog id="site-menu"><div data-drawer-panels></div></dialog>';
+      window.q=s=>document.querySelector(s);
+      window.menu=q('#site-menu');
+      window.cpLabel=k=>k;
+      window.pagePath=p=>'/es'+p;
+      window.calls=0;
+      window.fetch=async url=>{
+        if(url!=='/es/timeline-highlights')throw Error(url);
+        const version=++calls;
+        const list=name=>'<section><h2 id="'+name+'-heading">'+name+'</h2><ol>'+
+          ('<li>Pin v'+version+'</li>').repeat(10)+'</ol></section>';
+        return new Response('<div class="panel-highlights">'+list('trending')+list('new-pins')+'</div>');
+      };
+    })()"##)?;
+    c.eval(include_str!("../../static/panels.js"))?;
+    assert_eq!(c.eval("calls")?, 0);
+    c.eval("menu.showModal();menu.dispatchEvent(new Event('cp-menu-open'))")?;
+    c.wait("!!q('#new-pins-heading button')")?;
+    c.eval("q('#trending-heading button').click();q('#new-pins-heading button').click()")?;
+    c.wait("q('#trending-heading + ol').hidden && q('#new-pins-heading button').ariaExpanded==='true' && q('#new-pins-heading + ol').querySelectorAll('li:not([hidden])').length===8")?;
+    c.eval("document.dispatchEvent(new Event('cp-live-reconnect'))")?;
+    c.wait("q('#new-pins-heading button').ariaExpanded==='true' && q('#new-pins-heading + ol li').textContent==='Pin v2'")?;
+    assert!(c.errors.is_empty(), "{:?}", c.errors);
     Ok(())
 }
 

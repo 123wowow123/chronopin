@@ -20,12 +20,11 @@ pub(super) fn render(signals: &Value, current: i32, tz: Tz, origin: &str) -> Str
     }
     let watching = pins.iter().any(|n| n["watching"] == true);
     let mut out = format!(
-        r#"<section class="insight thread"><h2>Thread</h2><button type="button" aria-pressed="{watching}" data-toggle="/api/pins/{current}/thread-watch">Watch this thread</button> {}
-    <details><summary>View pins ({})</summary><ol>"#,
+        r#"<section class="insight thread" aria-labelledby="thread-heading"><div class="thread-head"><h2 id="thread-heading">Thread</h2><button type="button" aria-pressed="{watching}" data-toggle="/api/pins/{current}/thread-watch">Watch this thread</button> {}
+        <a href="/respond/{current}">Respond</a></div><ol tabindex="0" aria-label="Thread pins">"#,
         calendar::menu(origin, &format!("/thread/{current}")),
-        pins.len()
     );
-    for p in pins {
+    for (index, p) in pins.iter().enumerate() {
         let Ok(n) = i32::try_from(id(p)) else {
             continue;
         };
@@ -34,7 +33,11 @@ pub(super) fn render(signals: &Value, current: i32, tz: Tz, origin: &str) -> Str
         } else {
             ""
         };
-        let indent = if p["subthread"] == true { "↳ " } else { "" };
+        let indent = if p["subthread"] == true {
+            r#" class="branch""#
+        } else {
+            ""
+        };
         let coords = if p["latitude"].is_number() && p["longitude"].is_number() {
             format!(
                 r#" data-stop="{n}" data-lat="{}" data-lon="{}""#,
@@ -49,15 +52,17 @@ pub(super) fn render(signals: &Value, current: i32, tz: Tz, origin: &str) -> Str
             tz
         };
         let date = DateTime::parse_from_rfc3339(field(p, "start"))
-            .map(|d| d.with_timezone(&zone).format("%Y-%m-%d").to_string())
+            .map(|d| d.with_timezone(&zone).format("%b %-d, %Y").to_string())
             .unwrap_or_default();
         let _ = write!(
             out,
-            r#"<li{coords}><time>{date}</time> {indent}<a href="/pin/{n}"{selected}>{}</a></li>"#,
+            r#"<li{coords}{indent}><a href="{}"{selected}><span>{}</span><span dir="auto">{}<time>{date}</time></span></a></li>"#,
+            esc(&href(p)),
+            index + 1,
             esc(field(p, "title"))
         );
     }
-    out.push_str("</ol></details></section>");
+    out.push_str("</ol></section>");
     out
 }
 #[test]
@@ -66,7 +71,8 @@ fn show_only_located_stops() {
     let html = render(&signals, 12, chrono_tz::UTC, "https://example.org");
     assert!(html.contains("/api/calendar/thread/12.ics"));
     assert!(html.contains(r#"data-stop="12""#));
-    assert!(html.contains(r#"aria-current="page">&lt;one&gt;"#));
+    assert!(html.contains(r#"aria-current="page""#) && html.contains("&lt;one&gt;"));
+    assert!(!html.contains("View pins"));
     assert!(html.contains(r#"aria-pressed="true""#));
     assert!(!html.contains(r#"data-stop="13""#));
     assert!(render(&Value::Null, 12, chrono_tz::UTC, "https://example.org").is_empty());

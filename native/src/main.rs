@@ -35,6 +35,7 @@ mod search_alerts;
 mod shutdown;
 mod social;
 mod timeline;
+mod traders;
 
 #[derive(Clone)]
 pub struct App {

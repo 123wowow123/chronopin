@@ -1,4 +1,5 @@
 use super::*;
+use crate::traders::{ALIASES, MOVES, canonical};
 use chrono::Duration;
 use futures_util::{StreamExt, stream};
 pub(super) fn routes() -> Router<App> {
@@ -39,7 +40,7 @@ pub(super) async fn premium(app: &App, id: i32) -> Result<bool> {
     let db = app.db().await?;
     Ok(db.query_opt(sql, &[&id]).await.map_err(db_error)?.is_some())
 }
-const COLUMNS: &str = r#"id,"traderSlug","traderName",ticker,instrument,action,"tradeDate",summary,"sourceUrl","sourceTitle","entryPrice"::float8 AS "entryPrice","strikePrice"::float8 AS "strikePrice","expirationDate""#;
+const COLUMNS: &str = r#"id,slug AS "traderSlug",name AS "traderName",ticker,instrument,action,"tradeDate",summary,"sourceUrl","sourceTitle","entryPrice"::float8 AS "entryPrice","strikePrice"::float8 AS "strikePrice","expirationDate""#;
 fn rounded(n: f64) -> f64 {
     (n * 10. + 0.5).floor() / 10.
 }
@@ -144,9 +145,9 @@ async fn prices(mut data: Vec<V>, full: bool) -> Vec<V> {
 }
 async fn positions(app: &App, since: NaiveDate, limit: i64) -> Result<Vec<V>> {
     let sql = format!(
-        r#"SELECT {COLUMNS} FROM "TraderPosition" WHERE "tradeDate">=$1::date ORDER BY "tradeDate" DESC,id DESC LIMIT $2"#
+        r#"{MOVES} SELECT {COLUMNS} FROM moves WHERE "tradeDate">=$2::date ORDER BY "tradeDate" DESC,id DESC LIMIT $3"#
     );
-    Ok(prices(rows(app, &sql, &[&since, &limit]).await?, false).await)
+    Ok(prices(rows(app, &sql, &[&*ALIASES, &since, &limit]).await?, false).await)
 }
 async fn recent(State(app): State<App>, h: HeaderMap, Query(q): Query<Params>) -> Result<Response> {
     let user = auth::viewer(&app, &h).await?;
@@ -169,19 +170,20 @@ async fn trader(
     Path(slug): Path<String>,
 ) -> Result<Response> {
     let user = auth::viewer(&app, &h).await?;
+    let slug = canonical(&slug);
     if !premium(&app, user).await? {
         let counts = rows(
             &app,
-            r#"SELECT count(*)::integer AS n FROM "TraderPosition" WHERE "traderSlug"=$1"#,
-            &[&slug],
+            &format!("{MOVES} SELECT count(*)::integer AS n FROM moves WHERE slug=$2"),
+            &[&*ALIASES, &slug],
         )
         .await?;
         return Ok(private(json!({"locked":true,"count":counts[0]["n"]})));
     }
     let sql = format!(
-        r#"SELECT {COLUMNS} FROM "TraderPosition" WHERE "traderSlug"=$1 ORDER BY "tradeDate" DESC,id DESC"#
+        r#"{MOVES} SELECT {COLUMNS} FROM moves WHERE slug=$2 ORDER BY "tradeDate" DESC,id DESC"#
     );
-    let positions = prices(rows(&app, &sql, &[&slug]).await?, true).await;
+    let positions = prices(rows(&app, &sql, &[&*ALIASES, &slug]).await?, true).await;
     let opening: Vec<_> = positions
         .iter()
         .filter(|p| matches!(p["action"].as_str(), Some("buy" | "swap")))

@@ -138,7 +138,7 @@
 }
 @media (width >= 64rem) {
   [data-drawer-panels] { display:none }
-  [data-today-bar] { gap:8px; bottom:16px; inset-inline-end:16px }
+  [data-today-bar] { gap:8px; bottom:var(--desktop-edge); inset-inline-end:var(--desktop-edge) }
   [data-today-bar] > *:not([hidden]) { gap:8px; height:auto; padding:8px 14px }
 }
 @media (64rem <= width < 80rem) {
@@ -155,7 +155,7 @@
 }
 @media (width >= 80rem) {
   .timeline-side {
-    position:fixed; inset-inline-end:16px; top:68px; width:256px; height:calc(100dvh - 136px);
+    position:fixed; inset-inline-end:var(--desktop-edge); top:68px; width:256px; height:calc(100dvh - 136px);
     z-index:30; pointer-events:none;
   }
   .timeline-side > *, .panel-highlights section { pointer-events:auto }

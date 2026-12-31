@@ -1,0 +1,30 @@
+#duplicates { font-size:14px; overflow-wrap:anywhere }
+#duplicates p { color:var(--muted); margin:4px 0 8px }
+#duplicates ul { list-style:none; padding:0; margin:8px 0 0 }
+#duplicates li { padding:10px 12px; border-radius:8px }
+#duplicates li:hover, #duplicates .duplicate-review li { background:var(--raised) }
+#duplicates .duplicate-info { display:flex; align-items:center; gap:12px }
+#duplicates .duplicate-info > div { min-width:0 }
+#duplicates img { width:96px; height:56px; border-radius:6px; object-fit:cover; flex:none }
+#duplicates a { color:var(--ink); font-weight:500 }
+#duplicates a:hover { color:var(--link); text-decoration:none }
+#duplicates small { display:flex; flex-wrap:wrap; gap:4px 8px; font-size:12px; color:var(--muted); margin-top:4px }
+#duplicates strong { background:var(--field); border:1px solid var(--line); padding-inline:6px; border-radius:99px }
+#duplicates .duplicate-review { padding:12px; border-radius:12px; background:color-mix(in srgb,var(--link) 6%,var(--panel)) }
+#duplicates ul + .duplicate-review,#duplicates details details { margin-top:16px }
+#duplicates details ul { max-height:28rem; overflow:auto; overscroll-behavior:contain; padding:1px 4px }
+#duplicates details li + li { margin-top:8px }
+#duplicates summary { cursor:pointer; font-weight:600 }
+#duplicates summary:hover { color:var(--link) }
+#duplicates button { font-size:12px; margin:8px 6px 0 0; padding:6px 12px; border-radius:99px; background:var(--field); color:var(--ink); border:1px solid var(--line) }
+#duplicates button[data-decision=confirmed] { background:var(--link); color:var(--panel) }
+#duplicates button:hover:not(:disabled) { filter:brightness(.9) }
+#duplicates button:active:not(:disabled) { transform:scale(.97) }
+#duplicates button:disabled { cursor:wait; opacity:.6 }
+#duplicates [role=alert],#duplicates .aiDifferent { color:var(--danger,#b91c1c) }
+#duplicates .aiSame { color:var(--success,#15803d) }
+#duplicates .aiUnsure { color:var(--warning,#a16207) }
+@media (width < 40rem) {
+  #duplicates img { width:64px; height:40px }
+  #duplicates li { padding-inline:6px }
+}

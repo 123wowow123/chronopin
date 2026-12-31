@@ -159,7 +159,7 @@ fn menu_content(
                     let _ = write!(
                         out,
                         r#"<template data-dish-photo><figure><img src="{}" loading="lazy" referrerpolicy="no-referrer" alt="{}"><figcaption>{} "#,
-                        esc(src),
+                        esc(&published_image(src)),
                         esc(name),
                         esc(field(image, "caption"))
                     );
@@ -250,7 +250,7 @@ fn menu_content(
             false,
         );
         for (page, label) in pages.iter().zip(labels) {
-            let src = esc(field(page, "src"));
+            let src = esc(&published_image(field(page, "src")));
             let _ = write!(
                 out,
                 r#"<div class="dish-panel"><a href="{src}" target="_blank" rel="noopener noreferrer"><img loading="lazy" referrerpolicy="no-referrer" src="{src}" alt="{}"></a></div>"#,
@@ -342,7 +342,7 @@ pub(in crate::pages) fn card(out: &mut String, data: &Value, offer: &Value, pref
     };
     render(out, menus, prefer, discount, None, &[]);
 }
-pub(super) fn pin(out: &mut String, base: &Value, venue: &Value) -> Vec<String> {
+fn selected<'a>(base: &'a Value, venue: &'a Value) -> Vec<&'a Value> {
     let mut menus: Vec<&Value> = vec![];
     for menu in items(base, "menus").iter().chain(items(venue, "menus")) {
         if items(menu, "items").is_empty()
@@ -357,16 +357,10 @@ pub(super) fn pin(out: &mut String, base: &Value, venue: &Value) -> Vec<String> 
             menus.push(menu)
         }
     }
-    let profile = if venue.is_object() { venue } else { base };
-    let today = chrono::Utc::now().date_naive().to_string();
-    let specials = items(profile, "specials")
-        .iter()
-        .filter(|s| {
-            field(s, "validFrom") <= today.as_str()
-                && (field(s, "validThrough").is_empty()
-                    || field(s, "validThrough") >= today.as_str())
-        })
-        .collect::<Vec<_>>();
+    menus
+}
+pub(super) fn dishes(base: &Value, venue: &Value) -> (Vec<String>, bool) {
+    let menus = selected(base, venue);
     // Use exactly the displayed menus, including a venue's replacements.
     let mut seen = std::collections::HashSet::new();
     let names = menus
@@ -376,10 +370,151 @@ pub(super) fn pin(out: &mut String, base: &Value, venue: &Value) -> Vec<String> 
         .filter(|name| !name.is_empty() && name.encode_utf16().count() <= 120 && seen.insert(*name))
         .map(str::to_owned)
         .collect();
-    render(out, menus, false, false, Some(profile), &specials);
-    names
+    let has_items = menus
+        .iter()
+        .flat_map(|menu| items(menu, "items"))
+        .any(|item| {
+            let name = field(item, "name").trim();
+            !name.is_empty() && name.encode_utf16().count() <= 500
+        });
+    (names, has_items)
 }
 
+pub(in crate::pages) fn article(out: &mut String, p: &Value, signals: &Value) {
+    let data = &signals["restaurant"];
+    let venue = &signals["venue"];
+    let base = &data["menu"];
+    let profile = if venue.is_object() { venue } else { base };
+    let today = Utc::now().date_naive().to_string();
+    let specials = items(profile, "specials")
+        .iter()
+        .filter(|s| {
+            field(s, "validFrom") <= today.as_str()
+                && (field(s, "validThrough").is_empty()
+                    || field(s, "validThrough") >= today.as_str())
+        })
+        .collect::<Vec<_>>();
+    render(
+        out,
+        selected(base, venue),
+        false,
+        false,
+        Some(profile),
+        &specials,
+    );
+
+    let details = if data["details"].is_object() {
+        &data["details"]
+    } else {
+        venue
+    };
+    let restaurant = items(p, "categories").iter().any(|v| v == "Food")
+        && items(p, "tags").iter().any(|tag| {
+            matches!(
+                field(tag, "name").to_ascii_lowercase().as_str(),
+                "restaurants" | "restaurant" | "restaurant opening"
+            )
+        });
+    if !restaurant && !details.is_object() {
+        return;
+    }
+    let name = details["name"]
+        .as_str()
+        .or_else(|| p["company"].as_str())
+        .unwrap_or(field(p, "title"));
+    let _ = write!(
+        out,
+        r#"<section class="pin-insight dish-menu" id="restaurant-details" lang="en" aria-labelledby="restaurant-details-title"><small>{}</small><h2 id="restaurant-details-title">Plan your visit</h2><dl class="pi-visit">"#,
+        esc(name)
+    );
+    let price = field(data, "priceRange");
+    if (1..=4).contains(&price.len()) && price.bytes().all(|b| b == b'$') {
+        let _ = write!(out, "<div><dt>Price range</dt><dd>{price}</dd></div>");
+    }
+    if details["kidsFriendly"] == true {
+        out.push_str("<div><dt>Atmosphere</dt><dd>Kids friendly</dd></div>");
+    }
+    out.push_str("<div><dt>Website</dt><dd>");
+    let url = field(details, "websiteUrl");
+    if safe_url(url)
+        && let Ok(page) = Url::parse(url)
+    {
+        source(
+            out,
+            url,
+            page.host_str()
+                .unwrap_or("Website")
+                .trim_start_matches("www."),
+        );
+    } else {
+        out.push_str("<small>Not verified yet</small>");
+    }
+    out.push_str("</dd></div><div><dt>Phone</dt><dd>");
+    let phone = field(details, "phone");
+    let digits = phone
+        .chars()
+        .filter(|c| c.is_ascii_digit() || *c == '+')
+        .collect::<String>();
+    if digits.chars().any(|c| c.is_ascii_digit()) {
+        let _ = write!(out, r#"<a href="tel:{digits}">{}</a>"#, esc(phone));
+    } else {
+        out.push_str("<small>Phone not verified yet</small>");
+    }
+    out.push_str("</dd></div><div><dt>Opening days &amp; hours</dt><dd>");
+    if items(details, "openingHours").is_empty() {
+        out.push_str("<small>Hours not verified yet</small>");
+    } else {
+        out.push_str("<ul>");
+        for day in items(details, "openingHours") {
+            let _ = write!(
+                out,
+                "<li><b>{}</b><span>{}</span></li>",
+                esc(field(day, "days")),
+                esc(field(day, "hours"))
+            );
+        }
+        out.push_str("</ul><small>Times are local to the restaurant.</small>");
+    }
+    if !field(details, "hoursNote").is_empty() {
+        let _ = write!(out, "<small>{}</small>", esc(field(details, "hoursNote")));
+    }
+    out.push_str("</dd></div></dl>");
+    source(out, field(details, "reservationUrl"), "Reservations");
+    source(
+        out,
+        field(details, "detailsSourceUrl"),
+        "Restaurant’s contact and hours",
+    );
+    for entry in items(details, "additionalSources") {
+        source(out, field(entry, "url"), field(entry, "label"));
+    }
+    if !field(details, "checkedAt").is_empty() {
+        let _ = write!(
+            out,
+            "<small>Checked {}</small>",
+            esc(field(details, "checkedAt"))
+        );
+    }
+    out.push_str("</section>");
+}
+
+#[test]
+fn details_keep_menu_names_hours_and_sanitized_phone_links() {
+    let signals = json!({"restaurant":{"priceRange":"$$","menu":{"menus":[{"label":"Dinner","items":[{"name":"Dish"}]}]},"details":{"phone":"+1 222-555-0123","name":"Café & Tea","websiteUrl":"javascript:bad","openingHours":[{"days":"M–F","hours":"<hours>"}]}}});
+    let mut out = String::new();
+    article(&mut out, &json!({}), &signals);
+    for expected in [
+        "Plan your visit",
+        "tel:+12225550123",
+        "Café &amp; Tea",
+        "&lt;hours&gt;",
+        "$$",
+        "Dish",
+    ] {
+        assert!(out.contains(expected), "{expected}");
+    }
+    assert!(!out.contains("javascript:"));
+}
 #[cfg(test)]
 mod tests {
     use super::*;

@@ -1,0 +1,154 @@
+/* Details attached to the article share the content column on all screens. */
+[data-pin-page] .pin-story .insight {
+  margin:16px 0; border-radius:16px; background:color-mix(in srgb,var(--raised) 40%,var(--panel));
+  line-height:1.5; font-size:14px; min-width:0;
+}
+[data-pin-page] .pin-story .insight h2,
+[data-pin-page] .pin-insight h3 {
+  font-size:12px; font-weight:600; line-height:1.45; letter-spacing:.055em;
+  text-transform:uppercase; color:var(--muted); margin:0 0 10px;
+}
+[data-pin-page] .pin-insight h3 { margin-top:20px }
+.pin-insight .pi-head, .pin-insight .pi-metric dt, .pin-insight .pi-figure {
+  display:flex; flex-wrap:wrap; align-items:baseline; justify-content:space-between; gap:4px 8px;
+}
+.pin-insight .pi-head>a { font-size:12px }
+[data-pin-page] .pin-insight :is(dl,ul,ol) { margin:0; padding:0; list-style:none }
+[data-pin-page] .pin-insight .pi-tiles {
+  display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,134px),1fr)); gap:10px;
+}
+[data-pin-page] .pin-story .pin-insight .pi-tiles { grid-template-columns:repeat(2,minmax(0,1fr)) }
+@media (min-width:40rem) {
+  [data-pin-page] .pin-story .pin-insight .pi-tiles {grid-template-columns:repeat(4,minmax(0,1fr))}
+}
+.pin-insight .pi-tiles>div {
+  background:var(--panel); border-radius:12px; padding:12px;
+  border:1px solid var(--line); min-width:0;
+}
+.pin-insight .pi-tiles dt { font-weight:600; color:var(--muted); font-size:11px; text-transform:uppercase; letter-spacing:.05em }
+.pin-insight .pi-tiles dt::before { display:inline-block; content:""; width:8px; height:8px; border-radius:50%; background:var(--link); margin-inline-end:6px }
+.pin-insight .pi-tiles>div:nth-child(3n+2) dt::before { background:var(--color-success,#169373) }
+.pin-insight .pi-tiles>div:nth-child(3n+3) dt::before { background:var(--color-warning,#af630b) }
+.pin-insight .pi-tiles dd { margin-top:6px; font-size:18px; font-weight:700; font-variant-numeric:tabular-nums; line-height:1.3 }
+.pin-insight .pi-tiles small { display:block; font-size:12px; font-weight:400; margin-top:4px }
+.pin-insight .pi-note { padding-top:10px; border-top:1px solid var(--line); color:var(--muted); font-size:12px; margin:12px 0 0 }
+.pin-insight .pi-caption { color:var(--muted); font-size:12px; font-weight:400 }
+[data-pin-page] .pin-insight .pi-stages { display:flex; flex-wrap:wrap; gap:4px; margin-block:12px }
+.pi-stages li { flex:auto; text-align:center; border-top:4px solid var(--line); padding:5px 0; font-size:11px; color:var(--muted) }
+.pi-stages [aria-current=step] { color:var(--link); border-color:currentColor; font-weight:600 }
+[data-pin-page] .pin-insight .pi-metrics { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px }
+.pi-metric,.pi-figure { background:var(--raised); padding:12px; border-radius:10px }
+.pi-metric dt { font-weight:600; font-size:11px; text-transform:uppercase; color:var(--muted) }
+.pi-metric dd { margin-block-start:6px; font-size:14px }
+.pi-metric:has(.pi-breakdown) { grid-column:1 / -1 }
+@media (max-width:39.999rem) {
+  [data-pin-page] .pin-insight .pi-metrics { grid-template-columns:minmax(0,1fr) }
+}
+.pin-insight .pi-basis { display:inline-block; font-size:11px; border:1px dashed currentColor; color:var(--muted); text-transform:none; font-weight:600; border-radius:20px; padding:0 7px }
+.pin-insight .pi-basis.known { color:var(--link); border:1px solid transparent; background:color-mix(in srgb,var(--link) 12%,transparent) }
+.pin-insight details { font-size:13px; padding-top:6px }
+.pin-insight summary { color:var(--link); cursor:pointer; width:fit-content }
+.pin-insight summary:hover { text-decoration:underline }
+.pin-insight .pi-breakdown { margin-top:10px; border-top:1px solid var(--line) }
+.pin-insight .pi-breakdown li,.pin-insight .pi-review { padding-block:8px }
+.pin-insight .pi-review+.pi-review { border-top:1px solid var(--line) }
+.pin-insight .pi-source { font-size:12px; margin-top:6px }
+.pin-insight blockquote { border-inline-start:2px solid var(--line); padding-inline-start:10px; font-size:13px }
+[data-pin-page] .pin-insight .pi-history { border-inline-start:2px solid var(--line); margin-inline-start:6px }
+.pi-history li { position:relative; padding-inline-start:16px; padding-block-end:14px }
+.pi-history li:last-child { padding-block-end:0 }
+.pi-history .pi-event::before {
+  content:""; position:absolute; inset-block-start:5px; inset-inline-start:-7px;
+  width:12px; height:12px; border:2px solid var(--link); background:var(--panel); border-radius:50%;
+}
+.pi-history .pi-event.known::before { background:var(--link) }
+.pin-insight .pi-history p { margin:3px 0 0; font-size:14px }
+.pi-history details ol { margin-top:8px }
+.pi-odds { display:flex; gap:14px; flex-wrap:wrap }
+.pi-odds .pin-bar { min-width:108px; flex:auto }
+.pi-odds .up i { background:var(--color-success,#169373) }
+.pi-odds .down i { background:var(--color-danger,#de5353) }
+.pin-insight .pi-list>li { display:flex; gap:12px; align-items:center; margin-top:10px; font-size:14px }
+.pi-list>li>div { min-width:0; flex:1 }
+.pi-list img { width:64px; height:48px; border-radius:7px; object-fit:cover }
+.pi-list audio { height:32px; max-width:100%; margin-top:4px }
+.pin-insight .pi-list p { margin:3px 0; color:var(--muted); font-size:13px }
+.pin-insight .pi-list small { display:block; margin-top:3px }
+[data-pin-page] .pin-insight .pi-visit { display:block; margin-top:12px }
+.pi-visit>div { border-top:1px solid var(--rule,var(--line)); display:grid; grid-template-columns:minmax(0,30%) minmax(0,1fr); gap:12px; padding:12px 0 }
+.pi-visit dt { font-weight:600 }
+.pi-visit li { display:flex; flex-wrap:wrap; justify-content:space-between; gap:3px 10px; padding:2px 0 }
+[data-pin-page] .pin-story .dish-menu { margin:18px 0; border-radius:16px; padding:16px; font-size:14px }
+.pin-insight .pi-evidence { font-size:13px; color:var(--muted) }
+.pin-insight .pi-evidence li+li { margin-top:6px }
+.pin-insight :is(a,summary):focus-visible { outline-offset:3px }
+
+#restaurant-details {
+  --paper:#1a241d; --text:#eee9db; --soft:#b2b4a6; --rule:#364238; --green:#b3c69b;
+  background:var(--paper); color:var(--text); border:1px solid var(--rule); border-top:4px solid var(--green); scroll-margin-top:80px;
+}
+:root:is([data-theme=light],[data-theme=cream]) #restaurant-details { --paper:#fffdf7; --text:#293f32; --soft:#737467; --rule:#e5dfcf; --green:#315940 }
+#restaurant-details h2 { margin:4px 0 10px; font:400 28px/1.15 Georgia,serif; letter-spacing:-.7px; color:var(--text) }
+#restaurant-details :is(ul,li) { margin:0; padding:0; list-style:none; border:none }
+#restaurant-details li { display:flex; flex-wrap:wrap; gap:4px 10px; padding-block:3px }
+#restaurant-details a { font-size:14px; margin-inline-end:10px }
+#restaurant-details small { font-size:12px }
+
+.pin-story .article-badges { display:flex; flex-wrap:wrap; align-items:center; gap:8px; font-size:14px; margin:-4px 0 16px }
+.pin-story .article-badges:empty { display:none }
+.pin-insight .pi-review { font-size:13px; overflow-wrap:anywhere }
+.pin-story [data-stock-alerts] details { border-block-start:1px solid var(--line); padding-top:10px }
+.pin-story [data-stock-alerts] summary { cursor:pointer }
+.pin-story [data-stock-alerts] summary:hover { color:var(--link) }
+.pin-story [data-stock-alerts] [data-quote] { font-variant-numeric:tabular-nums; font-weight:600 }
+
+/* Sourced buildout measurements and targets, at the original time scale. */
+.pi-capacity { display:block; width:100%; height:auto; direction:ltr }
+.pi-capacity line { stroke:var(--line) }
+.pi-capacity text { fill:var(--muted); font-size:11px; font-variant-numeric:tabular-nums }
+.pi-capacity path, .pi-capacity circle { stroke:var(--link); stroke-width:2; stroke-linejoin:round }
+.pi-capacity path { fill:none }
+.pi-readings li { background:var(--raised); border-radius:8px; padding:8px 12px; margin-top:6px; font-size:12px; font-variant-numeric:tabular-nums }
+
+[data-steam-players] figure {
+  margin:16px 0; padding:12px; border:1px solid var(--line); border-radius:8px;
+  background:var(--panel); font-size:12px; color:var(--muted); font-variant-numeric:tabular-nums;
+}
+[data-steam-players] figcaption, [data-steam-players] small {
+  display:flex; flex-wrap:wrap; align-items:baseline; justify-content:space-between; gap:4px 12px;
+}
+[data-steam-players] strong { font-size:12px; text-transform:uppercase; letter-spacing:.055em }
+[data-steam-players] figcaption span { font-size:14px; color:var(--ink) }
+[data-steam-players] svg { display:block; width:100%; height:auto; margin-block:8px; direction:ltr }
+[data-steam-players] line { stroke:var(--line) }
+[data-steam-players] text { font-size:11px; fill:var(--muted) }
+[data-steam-players] path { fill:var(--link) }
+[data-steam-players] svg:has(g:hover) g:not(:hover) { opacity:.5 }
+[data-steam-players] output { display:block; min-height:20px }
+[data-steam-players] details { margin-top:8px }
+[data-steam-players] summary { cursor:pointer; width:fit-content }
+[data-steam-players] summary:hover { color:var(--ink) }
+[data-steam-players] details>div { margin-top:8px; max-height:14rem; overflow:auto }
+[data-steam-players] table { width:100%; border-collapse:collapse; font-size:12px }
+[data-steam-players] :is(th,td) { text-align:end; padding-block:4px; font-weight:400 }
+[data-steam-players] th:first-child { text-align:start }
+[data-steam-players] :is(thead,td:nth-child(2)) { color:var(--ink) }
+[data-steam-players] tbody tr { border-top:1px solid var(--line) }
+[data-steam-players] small { justify-content:start; margin-top:8px; font-size:12px }
+
+/* Use pin colors and a single column for the shared forecast cards. */
+[data-pin-forecasts] {
+  --paper-raised:var(--panel); --text:var(--ink); --soft:var(--muted);
+  --rule:var(--line); --green:var(--link); min-width:0; margin-block:16px;
+}
+[data-pin-forecasts] .desk-grid { grid-template-columns:minmax(0,1fr) }
+[data-pin-forecasts] .desk-card { border-radius:14px }
+[data-pin-forecasts] .desk-card h3 { margin-inline-end:24px; font-size:15px; text-transform:none; letter-spacing:normal }
+[data-pin-forecasts] .desk-card small { padding-inline-end:28px }
+[data-pin-forecasts] .desk-chart svg { max-height:270px; touch-action:pan-y }
+[data-pin-forecasts] .desk-dialog .desk-chart svg { max-height:none }
+[data-pin-forecasts] .desk-lines table { table-layout:fixed }
+[data-pin-forecasts] nav { display:flex; gap:4px 16px; flex-wrap:wrap; margin-block:8px; font-size:12px }
+.pin-more-forecasts>summary { width:fit-content; margin-block:8px; font-size:13px; cursor:pointer; color:var(--link) }
+.pin-more-forecasts>summary:hover { text-decoration:underline }
+.pin-more-forecasts[open]>summary>span:first-child, .pin-more-forecasts:not([open])>summary>span:last-child { display:none }

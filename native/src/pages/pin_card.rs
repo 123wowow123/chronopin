@@ -11,7 +11,7 @@ fn icon(path: &str) -> String {
     )
 }
 
-fn search_url(key: &str, value: &str) -> String {
+pub(super) fn search_url(key: &str, value: &str) -> String {
     let cleaned = value.replace(['"', '“', '”'], "");
     let term = if cleaned.contains(char::is_whitespace) {
         format!(r#"{key}:"{cleaned}""#)
@@ -25,6 +25,10 @@ fn tagged(p: &Value, tag: &str) -> bool {
     items(p, "tags")
         .iter()
         .any(|v| field(v, "name").eq_ignore_ascii_case(tag))
+}
+
+fn predicted(p: &Value) -> bool {
+    tagged(p, "Predicted") || (p["dateConfidence"] == "estimated" && tagged(p, "Prediction Market"))
 }
 
 fn timestamp(p: &Value, key: &str) -> Option<DateTime<Utc>> {
@@ -95,31 +99,19 @@ fn heading(out: &mut String, p: &Value, tz: Tz, link: &str, now: DateTime<Utc>) 
         );
     }
     out.push_str(r#"</div><div class="card-badges">"#);
-    if let Some(n) = p["marketImpact"].as_u64().filter(|n| *n >= 3) {
-        let tone = if n >= 7 {
-            "danger"
-        } else if n >= 5 {
-            "warning"
-        } else {
-            "muted"
-        };
-        let _ = write!(
-            out,
-            r#"<a class="card-badge impact" data-tone="{tone}" href="/search?q=impact%3A%3E%3D{n}" title="Market impact {n}/10&#10;{}&#10;{}">{}{n}</a>"#,
-            esc(field(p, "marketImpactReason")),
-            esc(field(p, "marketImpactAssets")),
-            icon(r#"<path d="m3 17 6-6 4 4 8-8M15 7h6v6"/>"#)
-        );
-    }
+    impact(
+        out,
+        &p["marketImpact"],
+        field(p, "marketImpactReason"),
+        field(p, "marketImpactAssets"),
+    );
     if p["curated"] == true {
         out.push_str(r#"<a class="card-status" data-tone="curated" href="/search?q=tag%3ACurated">Curated</a>"#);
     }
     if tagged(p, "Seasonal") {
         out.push_str(r#"<a class="card-status" data-tone="seasonal" href="/search?q=tag%3ASeasonal">Seasonal</a>"#);
     }
-    if tagged(p, "Predicted")
-        || (p["dateConfidence"] == "estimated" && tagged(p, "Prediction Market"))
-    {
+    if predicted(p) {
         out.push_str(r#"<a class="card-status" data-tone="predicted" href="/search?q=tag%3APredicted">Predicted</a>"#);
     }
     if posted.is_some_and(|at| at.date_naive() == now.with_timezone(&tz).date_naive()) {
@@ -148,10 +140,11 @@ fn heading(out: &mut String, p: &Value, tz: Tz, link: &str, now: DateTime<Utc>) 
     );
 }
 
-fn place(out: &mut String, p: &Value) {
+fn place(out: &mut String, p: &Value, detail: bool) {
     let company = field(p, "company");
     let address = field(p, "address");
-    if !address.is_empty() {
+    // On the detail page the map already labels a geocoded location.
+    if !address.is_empty() && (!detail || map_position(p).is_none()) {
         let url = if map_position(p).is_some() {
             format!("/map?pin={}", id(p))
         } else {
@@ -203,7 +196,17 @@ fn prepared(src: &str, detail: bool) -> String {
         return String::new();
     };
     let ext = name.rsplit('.').next().unwrap_or("").to_ascii_lowercase();
-    if name.contains(['/', '?', '#', ',', ' '])
+    let supported = !name.contains('/')
+        || [
+            "restaurant-dishes/",
+            "restaurant-images/",
+            "restaurant-galleries/",
+            "landing-galleries/",
+        ]
+        .iter()
+        .any(|prefix| name.starts_with(prefix));
+    if !supported
+        || name.contains(['?', '#', ',', ' '])
         || !matches!(ext.as_str(), "png" | "jpg" | "jpeg" | "avif" | "webp")
     {
         return String::new();
@@ -370,26 +373,32 @@ fn media(out: &mut String, p: &Value, link: &str, detail: bool) {
                 .filter(|url| !is_video || local_poster(url))
                 .or_else(|| {
                     let url = field(m, "originalUrl");
-                    ((m["type"] == 1 || m["type"] == "1") && safe_url(url)).then(|| url.to_owned())
+                    ((m["type"] == 1 || m["type"] == "1") && safe_url(url))
+                        .then(|| published_image(url))
                 });
             if src.is_none() && video.is_none() {
                 return None;
             }
             let dimension =
                 |key: &str, fallback| m[key].as_u64().filter(|n| *n > 0).unwrap_or(fallback);
-            Some((
-                src,
-                dimension("thumbWidth", dimension("originalWidth", 1000)),
-                dimension("thumbHeight", dimension("originalHeight", 562)),
-                video,
-            ))
+            let w = dimension("thumbWidth", dimension("originalWidth", 1000));
+            let h = dimension("thumbHeight", dimension("originalHeight", 562));
+            // On the article only, turn a tall infographic into readable
+            // full-width bands. Bound the number of slides for bad metadata.
+            let ratio = h as f64 / w as f64;
+            let bands = if detail && (m["type"] == 1 || m["type"] == "1") && ratio >= 2.2 {
+                (ratio.round() as usize).clamp(2, 24)
+            } else {
+                1
+            };
+            Some((src, w, h, video, bands))
         })
         .collect::<Vec<_>>();
-    images.sort_by_key(|(_, _, _, video)| video.is_none());
-    let count = images.len();
+    images.sort_by_key(|(_, _, _, video, _)| video.is_none());
+    let count: usize = images.iter().map(|image| image.4).sum();
     if count == 0 {
         out.push_str(r#"<div class="card-place">"#);
-        place(out, p);
+        place(out, p, detail);
         out.push_str("</div>");
         return;
     }
@@ -401,7 +410,7 @@ fn media(out: &mut String, p: &Value, link: &str, detail: bool) {
     // Reserve the tallest slide upfront so paging images never moves the card below.
     let ratio = images
         .iter()
-        .map(|(_, w, h, _)| *w as f64 / *h as f64)
+        .map(|(_, w, h, _, bands)| *w as f64 * *bands as f64 / *h as f64)
         .fold(f64::INFINITY, f64::min);
     let source = field(p, "sourceUrl");
     let target = if detail && safe_url(source) {
@@ -417,7 +426,10 @@ fn media(out: &mut String, p: &Value, link: &str, detail: bool) {
         r#"<div class="card-media" dir="ltr"{gallery} style="--media-ratio:{ratio:.6}">"#
     );
     let title = esc(field(p, "title"));
-    for (i, (src, w, h, video)) in images.iter().enumerate() {
+    let slides = images
+        .iter()
+        .flat_map(|image| (0..image.4).map(move |band| (image, band)));
+    for (i, ((src, w, h, video, bands), band)) in slides.clone().enumerate() {
         let hidden = if i == 0 { "" } else { " hidden" };
         if let Some(video) = video {
             let provider = video.provider;
@@ -430,6 +442,12 @@ fn media(out: &mut String, p: &Value, link: &str, detail: bool) {
                 r#"<a class="card-photo"{hidden} data-video="{provider}" data-video-id="{}"{start} href="{}" target="_blank" rel="noopener noreferrer" aria-label="Play video on {provider} · {title}" title="Play video on {provider}">"#,
                 video.id,
                 esc(&video.watch)
+            );
+        } else if *bands > 1 {
+            let _ = write!(
+                out,
+                r#"<a class="card-photo" data-media-band="{band}" style="--band-top:-{}%;--band-ratio:{w}/calc({h} / {bands})"{hidden} {target}>"#,
+                band * 100
             );
         } else {
             let _ = write!(out, r#"<a class="card-photo"{hidden} {target}>"#);
@@ -452,10 +470,10 @@ fn media(out: &mut String, p: &Value, link: &str, detail: bool) {
         }
         out.push_str("</a>");
     }
-    place(out, p);
+    place(out, p, detail);
     if count > 1 {
         out.push_str(r#"<div class="card-dots" role="group" aria-label="Media"><button type="button" data-step="-1" aria-label="Previous">‹</button>"#);
-        for (i, (_, _, _, video)) in images.iter().enumerate() {
+        for (i, ((_, _, _, video, _), _)) in slides.enumerate() {
             let kind = if video.is_some() { "Video" } else { "Image" };
             let _ = write!(
                 out,
@@ -493,7 +511,50 @@ fn event_text(p: &Value, tz: Tz, start: DateTime<Utc>, end: Option<DateTime<Utc>
     }
 }
 
-fn date_row(out: &mut String, p: &Value, tz: Tz, now: DateTime<Utc>, link: &str) {
+// A delayed date compares UTC calendar days, independent of the viewer's timezone.
+fn story_delay(p: &Value, day: NaiveDate) -> Option<(NaiveDate, String)> {
+    use chrono::Datelike;
+    let first = field(p, "originalStartDate")
+        .get(..10)?
+        .parse::<NaiveDate>()
+        .ok()?;
+    let days = (day - first).num_days();
+    if days <= 0 || field(p, "dateConfidence") == "cancelled" {
+        return None;
+    }
+    let months = (day.year() - first.year()) * 12 + day.month() as i32 - first.month() as i32;
+    let (span, unit) = if days < 14 {
+        (days as f64, "day")
+    } else if months < 2 {
+        ((days as f64 / 7.).round(), "week")
+    } else if months < 18 {
+        (months as f64, "month")
+    } else {
+        ((months as f64 / 6.).round() / 2., "year")
+    };
+    let plural = if span == 1. { "" } else { "s" };
+    Some((first, format!("{span} {unit}{plural}")))
+}
+
+fn impact(out: &mut String, weight: &Value, reason: &str, assets: &str) {
+    if let Some(n) = weight.as_u64().filter(|n| *n >= 3) {
+        let tone = if n >= 7 {
+            "danger"
+        } else if n >= 5 {
+            "warning"
+        } else {
+            "muted"
+        };
+        let _ = write!(
+            out,
+            r#"<a class="card-badge impact" data-tone="{tone}" href="/search?q=impact%3A%3E%3D{n}" title="Market impact {n}/10&#10;{}&#10;{}">{}{n}</a>"#,
+            esc(reason),
+            esc(assets),
+            icon(r#"<path d="m3 17 6-6 4 4 8-8M15 7h6v6"/>"#)
+        );
+    }
+}
+fn date_row(out: &mut String, p: &Value, tz: Tz, now: DateTime<Utc>, link: &str, market: &Value) {
     let Some(start) = timestamp(p, "utcStartDateTime") else {
         return;
     };
@@ -508,7 +569,14 @@ fn date_row(out: &mut String, p: &Value, tz: Tz, now: DateTime<Utc>, link: &str)
         out,
         r#"<div class="card-date"><a href="/search?q=date%3A{date}"><time datetime="{}">{}</time></a>"#,
         esc(field(p, "utcStartDateTime")),
-        event_text(p, tz, start, end)
+        {
+            let mut text = event_text(p, tz, start, end);
+            if link.is_empty() && p["allDay"] == true && p["allDayStated"] == true {
+                text.push_str(" - ");
+                text.push_str(&label("All day"));
+            }
+            text
+        }
     );
     if !link.is_empty()
         && map_position(p).is_some()
@@ -537,6 +605,22 @@ fn date_row(out: &mut String, p: &Value, tz: Tz, now: DateTime<Utc>, link: &str)
             esc(label)
         );
     }
+    let delay = if link.is_empty() {
+        story_delay(p, start.date_naive())
+    } else {
+        None
+    };
+    if let Some((first, span)) = &delay {
+        let estimated = field(p, "delayReasoning")
+            .split_whitespace()
+            .next()
+            .is_some_and(|word| word.eq_ignore_ascii_case("estimated"));
+        let approx = if estimated { "~" } else { "" };
+        let _ = write!(
+            out,
+            r#"<span class="card-badge" data-tone="danger" title="First promised for {first}">{approx}{span} late</span>"#
+        );
+    }
     if let Some(score) = p["confidenceScore"].as_u64() {
         let (tone, band) = match score {
             75.. => ("success", "high"),
@@ -550,9 +634,15 @@ fn date_row(out: &mut String, p: &Value, tz: Tz, now: DateTime<Utc>, link: &str)
             label("confidence")
         );
     }
-    rating(out, p);
-    if let Some(n) = p["episodeCount"].as_u64().filter(|n| *n > 0) {
-        let _ = write!(out, r#"<span class="card-episodes">▶ {n} episodes</span>"#);
+    if link.is_empty() {
+        impact(
+            out,
+            &market["weight"],
+            field(market, "reason"),
+            field(market, "assets"),
+        );
+    } else {
+        story_badges(out, p);
     }
     if level != "cancelled" && !link.is_empty() {
         let label = match delta {
@@ -575,12 +665,33 @@ fn date_row(out: &mut String, p: &Value, tz: Tz, now: DateTime<Utc>, link: &str)
         };
         let _ = write!(out, r#"<div class="card-reason" dir="auto">{text}</div>"#);
     }
+    if let Some((first, span)) = delay {
+        let reason = esc(field(p, "delayReasoning"));
+        let _ = write!(
+            out,
+            r#"<div class="card-reason" dir="auto">Delayed from {} to {}: {span} later. {reason}</div>"#,
+            first.format("%m/%d/%Y"),
+            start.format("%m/%d/%Y")
+        );
+    }
 }
 
-fn actions(out: &mut String, p: &Value) {
+fn actions(out: &mut String, p: &Value, detail: bool) {
     let n = id(p);
     out.push_str(r#"<div class="card-actions"><div class="card-price">"#);
     if let Some(amount) = p["price"].as_f64().filter(|v| *v != 0.) {
+        if detail {
+            let kind = if field(p, "productName").is_empty() {
+                "Cost"
+            } else {
+                "MSRP"
+            };
+            let _ = write!(
+                out,
+                r#"<span class="story-price-label">{}</span> "#,
+                label(kind)
+            );
+        }
         let currency = field(p, "priceCurrency");
         let (symbol, code) = match currency {
             "" | "USD" => ("$", "USD"),
@@ -677,7 +788,7 @@ pub(super) fn render(p: &Value, tz: Tz) -> String {
     );
     heading(&mut out, p, tz, &link, now);
     media(&mut out, p, &link, false);
-    date_row(&mut out, p, tz, now, &link);
+    date_row(&mut out, p, tz, now, &link, &Value::Null);
     analytics::card_markets(&mut out, p);
     let raw = field(p, "description");
     if !raw.is_empty() {
@@ -691,7 +802,7 @@ pub(super) fn render(p: &Value, tz: Tz) -> String {
         out,
         r#"</div><a class="card-more" href="{link}">Show more</a></div>"#
     );
-    actions(&mut out, p);
+    actions(&mut out, p, false);
     out.push_str("</article>");
     out
 }
@@ -699,13 +810,17 @@ pub(super) fn render(p: &Value, tz: Tz) -> String {
 // The pin page shares its gallery, date and actions with the listing. Its
 // sources are a separate grid region so they can follow comments on mobile.
 pub(super) fn story(p: &Value, tz: Tz) -> String {
+    story_with_signals(p, tz, &Value::Null)
+}
+
+pub(super) fn story_with_signals(p: &Value, tz: Tz, signals: &Value) -> String {
     let mut out = String::from(r#"<article class="pin-story"><div class="story-meta">"#);
     if let Some(category) = p["categories"][0].as_str() {
         let _ = write!(
             out,
-            r#"<a class="story-chip" href="/tag/{}">{}</a>"#,
-            component(&topic_slug(category)),
-            esc(category)
+            r#"<a class="story-chip" href="{}">{}</a>"#,
+            search_url("tag", category),
+            label(category)
         );
     }
     if let Some(posted) = timestamp(p, "utcCreatedDateTime") {
@@ -729,10 +844,19 @@ pub(super) fn story(p: &Value, tz: Tz) -> String {
         );
     }
     let canonical = href(p);
-    let timeline = label("Timeline");
+    out.push_str("<nav>");
+    if tagged(p, "Music Chart") {
+        let _ = write!(
+            out,
+            r#"<a class="story-chip" href="/music">{}{}</a>"#,
+            icon(r#"<path d="M9 18V5l12-2v13a3 3 0 1 1-2-3M9 18a3 3 0 1 1-2-3M9 9l12-2"/>"#),
+            label("Music Rankings")
+        );
+    }
+    let timeline = label("To timeline");
     let _ = write!(
         out,
-        r#"<nav><a class="story-chip" href="/?pin={}">{}{timeline}</a>{}</nav></div>"#,
+        r#"<a class="story-chip" href="/?pin={}">{}{timeline}</a>{}</nav></div>"#,
         id(p),
         icon(
             r#"<path d="M6 3v18M10 6h10M10 12h7M10 18h10"/><circle cx="6" cy="6" r="1.5"/><circle cx="6" cy="18" r="1.5"/>"#
@@ -741,10 +865,21 @@ pub(super) fn story(p: &Value, tz: Tz) -> String {
     );
     let source = field(p, "sourceUrl");
     media(&mut out, p, &canonical, true);
-    date_row(&mut out, p, tz, Utc::now(), "");
-    if let Some(start) =
-        timestamp(p, "utcStartDateTime").filter(|_| p["dateConfidence"] != "cancelled")
-    {
+    date_row(
+        &mut out,
+        p,
+        tz,
+        Utc::now(),
+        "",
+        &signals["analytics"]["market-impact"][0],
+    );
+    if p["dateConfidence"] == "cancelled" && timestamp(p, "utcStartDateTime").is_some() {
+        let _ = write!(
+            out,
+            r#"<div class="story-clock cancelled"><b>{}</b></div>"#,
+            label("Cancelled: no countdown")
+        );
+    } else if let Some(start) = timestamp(p, "utcStartDateTime") {
         let _ = write!(
             out,
             r#"<div class="story-clock" hidden data-pin-start="{}" data-pin-since="{}" data-all-day="{}"><b>Starts in</b><progress aria-label="Elapsed" max="1"></progress><time></time></div>"#,
@@ -753,12 +888,14 @@ pub(super) fn story(p: &Value, tz: Tz) -> String {
             p["allDay"] == true
         );
     }
+    analytics::before_title(&mut out, &signals["analytics"]);
     let title = esc(field(p, "title"));
     if safe_url(source) {
         let _ = write!(
             out,
-            r#"<h1 dir="auto"><a href="{}" target="_blank" rel="noopener noreferrer">{title} {}</a></h1>"#,
+            r#"<h1 dir="auto"><a href="{0}" target="_blank" rel="noopener noreferrer">{title}</a><a class="story-source" href="{0}" target="_blank" rel="noopener noreferrer" aria-label="{1}">{2}</a></h1>"#,
             esc(source),
+            label("Open the source"),
             icon(
                 r#"<path d="M13 5H6a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-7M14 3h7v7M21 3 10 14"/>"#
             )
@@ -776,6 +913,10 @@ pub(super) fn story(p: &Value, tz: Tz) -> String {
             esc(original)
         );
     }
+    out.push_str(r#"<div class="article-badges">"#);
+    story_badges(&mut out, p);
+    out.push_str("</div>");
+    out.push_str(&analytics::after_title(p, signals));
     let sources = editor::sources(p);
     for (key, class) in [
         ("description", "story-intro"),
@@ -790,7 +931,8 @@ pub(super) fn story(p: &Value, tz: Tz) -> String {
             );
         }
     }
-    actions(&mut out, p);
+    analytics::after_text(&mut out, p, signals);
+    actions(&mut out, p, true);
     for merchant in items(p, "merchants") {
         let url = field(merchant, "url");
         if safe_url(url) {
@@ -806,48 +948,61 @@ pub(super) fn story(p: &Value, tz: Tz) -> String {
     out
 }
 
-pub(super) fn sources(p: &Value) -> String {
-    let sources = editor::sources(p);
-    if sources.is_empty() {
-        return String::new();
-    }
-    let mut out = String::from(r#"<section class="story-sources"><h2>Sources</h2><ol>"#);
-    for (index, url) in sources.into_iter().enumerate() {
-        let number = index + 1;
-        let _ = write!(
-            out,
-            r#"<li id="ref-{number}"><a rel="nofollow noreferrer" href="{0}">{0}</a></li>"#,
-            esc(url)
-        );
-    }
-    out.push_str("</ol></section>");
-    out
-}
-
 pub(super) fn address(p: &Value) -> String {
     let address = field(p, "address");
     let location = if address.is_empty() {
         String::new()
     } else {
         let title = label("Share address");
+        let (estimated, place) = address
+            .split_once(':')
+            .filter(|(prefix, _)| {
+                prefix.trim().eq_ignore_ascii_case("estimated")
+                    || prefix.trim().eq_ignore_ascii_case("estimated location")
+            })
+            .map_or((false, address), |(_, place)| (true, place.trim()));
+        let mut parts = String::new();
+        if estimated {
+            let _ = write!(
+                parts,
+                r#"<a class="place-estimate" href="{}">{}</a> "#,
+                search_url("place", "Estimated"),
+                label("Estimated")
+            );
+        }
+        for (i, part) in place
+            .split(',')
+            .map(str::trim)
+            .filter(|part| !part.is_empty())
+            .enumerate()
+        {
+            if i > 0 {
+                parts.push_str(", ");
+            }
+            let _ = write!(
+                parts,
+                r#"<a href="{}">{}</a>"#,
+                search_url("place", part),
+                esc(part)
+            );
+        }
         format!(
-            r#"<span><button type="button" class="address-share" aria-label="{title}" title="{title}" aria-haspopup="menu" aria-expanded="false">{}{}</button><a href="{}">{}</a></span>"#,
+            r#"<span><button type="button" class="address-share" data-address="{}" aria-label="{title}" title="{title}" aria-haspopup="menu" aria-expanded="false">{}{}</button><span class="place-links">{parts}</span></span>"#,
+            esc(address),
             icon(
                 r#"<path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="3"/>"#
             ),
-            dots(),
-            search_url("place", address),
-            esc(address)
+            dots()
         )
     };
     let map_label = if locale::current().is_some_and(|lang| lang != "en") {
         label("Map")
     } else {
-        "View on map".to_owned()
+        "To map".to_owned()
     };
     let map = if map_position(p).is_some() {
         format!(
-            r#"<a class="story-chip" href="/map?pin={}">{}{map_label}</a>"#,
+            r#"<a class="story-chip" data-to-map href="/map?pin={}">{}{map_label}</a>"#,
             id(p),
             icon(r#"<path d="m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3zM9 3v15m6-12v15"/>"#)
         )
@@ -857,41 +1012,57 @@ pub(super) fn address(p: &Value) -> String {
     format!(r#"<div class="story-address">{location}{map}</div>"#)
 }
 
-pub(super) fn tags(p: &Value) -> String {
-    let mut out = String::from(r#"<div class="tags">"#);
-    let company = field(p, "company");
-    if !company.is_empty() {
+pub(super) fn tags(p: &Value, names: &std::collections::HashSet<String>) -> String {
+    let mut chips = String::new();
+    let mut seen = std::collections::HashSet::new();
+    let tags = items(p, "tags");
+    let mut add = |name: &str, kind: &str| {
+        let name = name.trim();
+        if name.is_empty() || !seen.insert(name.to_lowercase()) {
+            return;
+        }
         let _ = write!(
-            out,
-            r#"<a href="/company/{}">{}</a>"#,
-            component(&topic_slug(company)),
-            esc(company)
+            chips,
+            r#"<li><a class="{}" href="{}">{}</a></li>"#,
+            kind,
+            search_url("tag", name),
+            esc(name)
         );
+    };
+    if predicted(p) {
+        add("Predicted", "reserved");
     }
-    for name in items(p, "categories")
+    for tag in tags.iter().filter(|t| t["kind"] == "reserved") {
+        add(field(tag, "name"), "reserved");
+    }
+    for category in items(p, "categories")
         .iter()
         .skip(1)
         .filter_map(Value::as_str)
-        .chain(
-            items(p, "tags")
-                .iter()
-                .filter(|t| t["kind"] != "reserved")
-                .take(40)
-                .map(|t| field(t, "name")),
-        )
-        .filter(|name| !name.is_empty())
     {
-        let _ = write!(
-            out,
-            r#"<a href="/tag/{}">{}</a>"#,
-            component(&topic_slug(name)),
-            esc(name)
-        );
+        add(category, "category");
     }
-    out.push_str("</div>");
-    out
+    for tag in tags {
+        let name = field(tag, "name").trim();
+        if !names.contains(&name.to_lowercase()) {
+            add(name, "topic");
+        }
+    }
+    if chips.is_empty() {
+        return String::new();
+    }
+    format!(
+        r#"<section class="tags pin-tags" aria-labelledby="tags-heading"><h2 id="tags-heading">{}</h2><ul>{chips}</ul></section>"#,
+        label("Tags")
+    )
 }
 
+fn story_badges(out: &mut String, p: &Value) {
+    rating(out, p);
+    if let Some(n) = p["episodeCount"].as_u64().filter(|n| *n > 0) {
+        let _ = write!(out, r#"<span class="card-episodes">▶ {n} episodes</span>"#);
+    }
+}
 fn rating(out: &mut String, p: &Value) {
     // Forecast probabilities are not third-party reviews.
     let scores = items(p, "ratings")
@@ -1082,6 +1253,46 @@ mod tests {
     }
 
     #[test]
+    fn story_keeps_the_location_on_the_map_and_slices_tall_artwork_only_in_detail() {
+        let mut p = json!({"id":42,"title":"Infographic","categories":["Public News"],
+            "latitude":10.0,"longitude":1.0,"address":"A & B","company":"Alpha",
+            "sourceUrl":"https://example.org/a","media":[{"type":1,"thumbName":"/tall.jpg",
+            "thumbWidth":400,"thumbHeight":1200}],"price":1499,"productName":"Laptop"});
+        let html = story(&p, chrono_tz::UTC);
+        assert_eq!(html.matches("data-media-band=").count(), 3);
+        for needle in [
+            "--band-top:-200%",
+            "To timeline",
+            "Open the source",
+            "MSRP",
+            "card-company",
+            "/search?q=tag%3A%22Public%20News%22",
+        ] {
+            assert!(html.contains(needle), "{needle}");
+        }
+        assert!(!html.contains("card-address"));
+        let card = render(&p, chrono_tz::UTC);
+        assert!(card.contains("card-address") && !card.contains("data-media-band"));
+        p["latitude"] = Value::Null;
+        assert!(story(&p, chrono_tz::UTC).contains("A &amp; B"));
+    }
+
+    #[test]
+    fn article_marks_only_stated_all_day_dates_and_explains_delays() {
+        let mut p = json!({"id":42,"title":"Opening","utcStartDateTime":"2026-09-14T00:00:00Z","allDay":true,
+            "originalStartDate":"2026-06-14","delayReasoning":"Estimated <venue> change."});
+        assert!(!story(&p, chrono_tz::UTC).contains(" - All day"));
+        p["allDayStated"] = json!(true);
+        let html = story(&p, chrono_tz::America::Los_Angeles);
+        assert!(html.contains("09/14/2026 - All day"));
+        assert!(html.contains("~3 months late") && html.contains("&lt;venue&gt;"));
+        p["dateConfidence"] = json!("cancelled");
+        let cancelled = story(&p, chrono_tz::UTC);
+        assert!(cancelled.contains("Cancelled: no countdown"));
+        assert!(!cancelled.contains("data-pin-start") && !cancelled.contains("months late"));
+    }
+
+    #[test]
     fn story_has_a_gallery_and_matching_source_anchors() {
         let p = json!({"id":10,"title":"Gallery","media":[{"thumbName":"/one.jpg"},{"thumbName":"/two.jpg"}],"sourceUrl":"https://example.org/source","longFormSummary":r#"<p>Text<cite data-ref="https://example.org/source"></cite></p>"#,"tags":[{"name":"Test tag"}],"ratings":[{"source":"Steam","score":84,"scoreMax":100},{"source":"Forecast","score":1,"scoreMax":100}],"utcStartDateTime":"2026-11-25T00:00:00.000Z"});
         let html = story(&p, chrono_tz::UTC);
@@ -1097,8 +1308,40 @@ mod tests {
         ] {
             assert!(html.contains(needle), "{needle}");
         }
-        assert!(sources(&p).contains(r#"id="ref-1""#));
-        assert!(tags(&p).contains("/tag/test-tag"));
+        assert!(pin_evidence::render(&p, chrono_tz::UTC).contains(r#"id="ref-1""#));
+        assert!(
+            tags(&p, &Default::default()).contains(r#"href="/search?q=tag%3A%22Test%20tag%22""#)
+        );
+    }
+
+    #[test]
+    fn old_photo_urls_have_public_originals_and_prepared_sizes() {
+        let url =
+            "https://chronopin.blob.core.windows.net/thumb/restaurant-images/sedona/photo.webp";
+        let p = json!({"id":7, "title":"Dinner", "media":[{"thumbName":url},{"type":1,"originalUrl":url}]});
+        let html = story(&p, chrono_tz::UTC);
+        assert!(!html.contains("blob.core.windows.net"));
+        assert!(
+            html.contains("https://img.chronopin.com/thumb/restaurant-images/sedona/photo.webp")
+        );
+        assert!(html.contains("/r/v1/640/restaurant-images/sedona/photo.webp 640w"));
+        assert!(prepared("https://img.chronopin.com/thumb/other/img.jpg", true).is_empty());
+        for original in [
+            format!("{url}?sig=example"),
+            "https://example.org/thumb/other.jpg".into(),
+        ] {
+            assert_eq!(published_image(&original), original);
+        }
+    }
+
+    #[test]
+    fn article_chips_refine_search_without_duplicating_categories() {
+        let p = json!({"dateConfidence":"estimated", "tags":[{"name":"Prediction Market"}, {"name":"science"}], "categories":["Economy", "Science"]});
+        let chips = tags(&p, &Default::default());
+        assert!(chips.contains(r#"class="reserved" href="/search?q=tag%3APredicted""#));
+        assert!(chips.contains(r#"class="category" href="/search?q=tag%3AScience""#));
+        assert_eq!(chips.matches("<li>").count(), 3);
+        assert!(!chips.contains("Economy"));
     }
     #[test]
     fn plain_text_and_safe_html_share_no_unsafe_links() {

@@ -144,10 +144,12 @@
 .nav-weather [data-weather-peek] {align-items:center; font-weight:500}
 .nav-weather [data-weather-peek] svg.nav-icon {width:20px; height:20px}
 .nav-row [data-weather-peek] {margin-inline-start:auto}
-.nav-weather-body {
-  display:flex; flex-direction:column; overflow:hidden; inset-inline-end:20px;
+/* Cover the same right and bottom edges as the floating timeline controls. */
+.nav-weather-body, #inbox .inbox-panel {
+  inset-inline-end:var(--desktop-edge); max-height:calc(100dvh - 60px - var(--desktop-edge));
   width:var(--nav-popover-width,44rem); max-width:calc(100vw - 1rem);
 }
+.nav-weather-body {display:flex; flex-direction:column; overflow:hidden}
 .nav-weather-scroll {min-height:0; overflow-y:auto; scrollbar-width:thin; overscroll-behavior:contain}
 .nav-weather-scroll [data-guest-trades]:not(:empty) {border-bottom:1px solid var(--color-line)}
 .nav-weather-links {padding:6px}
@@ -260,9 +262,10 @@ body:has(#map-filter) [data-site-footer] {display:none}
   #site-menu {touch-action:pan-y}
 }
 @media (min-width:64rem) {
+  [data-navbar] {padding-inline-end:var(--desktop-edge)}
   [data-navbar] > .nav-menu-trigger {display:none}
   #site-menu {
-    inset-block:52px auto; inset-inline:auto 20px; width:17rem; height:auto;
+    inset-block:52px auto; inset-inline:auto var(--desktop-edge); width:17rem; height:auto;
     max-height:calc(100dvh - 5rem); border:1px solid var(--color-line); border-radius:12px;
     background:var(--color-panel);
   }

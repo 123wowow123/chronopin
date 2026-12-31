@@ -17,7 +17,7 @@
 .notice-overview .notice-premium {border-bottom:0;border-top:1px solid var(--line)}
 .notice-overview .notice-premium:active {scale:.99}
 .notice-overview :is(a,button):focus-visible {outline-offset:-2px}
-.inbox-panel {inset-inline-end:20px; width:var(--nav-popover-width,44rem); max-width:calc(100vw - 1rem); text-align:start}
+.inbox-panel {text-align:start}
 .inbox-heading,.notice-premium {
   display:flex; align-items:center; gap:12px; padding:10px 16px; font-weight:600;
   color:var(--ink); border-bottom:1px solid var(--line);
@@ -76,6 +76,9 @@
 .company-face img {object-fit:contain}
 .notice-face b {position:absolute; inset-inline-end:-5px; bottom:-4px; padding:0 4px; border-radius:10px; background:var(--accent); color:white; font:600 10px/16px var(--font-sans)}
 .notice-body {min-width:0; flex:1}
+.notice-body .notice-alert {color:var(--ink)}
+.notice-reason a {color:inherit}
+.notice-reason a:hover,.notice-body .notice-alert:hover {color:var(--link); text-decoration:underline}
 .notice-body p,.notice-body blockquote {margin:4px 0 0}
 .notice-body blockquote {white-space:pre-line; padding-inline-start:8px; border-inline-start:2px solid var(--rail); color:var(--muted)}
 .notice-subject {font-weight:600; color:var(--ink)}
@@ -104,7 +107,6 @@
   .workspace .notice-trades {grid-column:1/-1}
 }
 @media (width<40rem) {
-  .inbox-panel {inset-inline-end:12px}
   .notice-day > summary {gap:8px; padding:8px}
   .notice-totals > span {padding:5px}
   .notice {padding:10px; gap:8px}

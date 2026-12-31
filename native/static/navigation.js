@@ -38,11 +38,11 @@
   if (!menu || !input) return;
 
   const path = location.pathname.slice(pagePrefix.length) || '/';
-  const params = new URLSearchParams(location.search);
+  let params = new URLSearchParams(location.search);
   const map = path === '/map';
   const timeline = path === '/' || path === '/search';
   if (path === '/' && params.get('hasFavorite')) params.set('f','watch');
-  const watched = (map || timeline) && params.get('f') === 'watch';
+  let watched = (map || timeline) && params.get('f') === 'watch';
   const wide = matchMedia('(min-width:64rem)');
 
   // Keep search and date scope when switching views. Never copy the query of
@@ -58,26 +58,31 @@
     return pagePath(route + (values.size ? '?' + values : ''));
   }
   const shared = ['q', 'f', 'from', 'to', 'past', 'future', 'posted', 'fit', 'created_within', 'predicted'];
-  for (const link of document.querySelectorAll('[data-view-switch] a')) {
-    const toMap = link.dataset.view === 'map';
-    if (toMap ? map : timeline) link.setAttribute('aria-current', 'page');
-    const values = scope(toMap ? shared : [...shared, 'sort']);
-    const searching = values.has('q') || values.has('f');
-    link.href = localPath(toMap ? '/map' : searching ? '/search' : '/', values);
+  function refreshScope() {
+    for (const link of document.querySelectorAll('[data-view-switch] a')) {
+      const toMap = link.dataset.view === 'map';
+      if (toMap ? map : timeline) link.setAttribute('aria-current', 'page');
+      const values = scope(toMap ? shared : [...shared, 'sort']);
+      const searching = values.has('q') || values.has('f');
+      link.href = localPath(toMap ? '/map' : searching ? '/search' : '/', values);
+    }
+    for (const watch of document.querySelectorAll('[data-watched]')) {
+      const values = scope([...shared, 'sort']);
+      if (watched) {
+        values.delete('f');
+        values.delete('predicted');
+      }
+      else values.set('f', 'watch');
+      watch.href = localPath(map ? '/map' : values.has('q') || !watched ? '/search' : '/', values);
+      watch.setAttribute('aria-checked', String(watched));
+    }
   }
+  refreshScope();
   for (const link of document.querySelectorAll('a.nav-row:not([data-watched]),.nav-profile')) {
     const current = link.pathname === location.pathname || location.pathname.startsWith(link.pathname + '/');
     if (current && (!link.search || link.search === location.search)) link.setAttribute('aria-current', 'page');
   }
   for (const watch of document.querySelectorAll('[data-watched]')) {
-    const values = scope([...shared, 'sort']);
-    if (watched) {
-      values.delete('f');
-      values.delete('predicted');
-    }
-    else values.set('f', 'watch');
-    watch.href = localPath(map ? '/map' : values.has('q') || !watched ? '/search' : '/', values);
-    watch.setAttribute('aria-checked', String(watched));
     watch.addEventListener('keydown', event => {
       if (event.key === ' ') { event.preventDefault(); watch.click(); }
     });
@@ -116,8 +121,9 @@
     const toggle = navbar.querySelector('[data-view-switch]');
     if (!wide.matches || !toggle) return;
     const rect = toggle.getBoundingClientRect();
-    const width = (root.dir === 'rtl' ? rect.right : navbar.clientWidth - rect.left) - 20;
-    navbar.style.setProperty('--nav-popover-width', Math.max(0,width) + 'px');
+    const bar = navbar.getBoundingClientRect();
+    const span = root.dir === 'rtl' ? rect.right - bar.left : bar.right - rect.left;
+    navbar.style.setProperty('--nav-popover-width', 'calc(' + span + 'px - var(--desktop-edge))');
   }
   for (const popover of menus) {
     popover.addEventListener('toggle', () => {
@@ -153,23 +159,90 @@
       popover.querySelector('summary').focus({preventScroll:true});
     }
   });
-  window.addEventListener('resize', () => {
+  // A scrollbar appearing or weather text arriving can move the view switch
+  // without a window resize. The flexible search field takes up that change.
+  const panelSize = new ResizeObserver(() => {
     if (navbar?.querySelector('details[open]')) measurePanel();
   });
+  if (navbar) panelSize.observe(navbar);
+  if (input.form) panelSize.observe(input.form);
   const controls = document.querySelectorAll('[data-open-menu]');
+  const primary = navbar.querySelector('[data-open-menu]');
+  function openMenu(trigger, trip) {
+    closeOthers();
+    refreshWeather();
+    if (!menu.open) menu.showModal();
+    if (trip?.more) menu.querySelector('.nav-more').open = true;
+    if (trip?.filters) menu.querySelector('.timeline-controls')?.setAttribute('open','');
+    menu.scrollTop = trip?.offset || 0;
+    trigger.setAttribute('aria-expanded', 'true');
+    menu.dispatchEvent(new CustomEvent('cp-menu-open',{detail:trip}));
+  }
+
+  // The arrow on an account page returns to the drawer over the page
+  // beneath it. Keep the trip in this tab through reloads and account tabs.
+  const tripKey = 'chronopin.drawer-trip';
+  const accountPage = p => /^\/(profile|notifications|admin|messages)(\/|$)/.test(p);
+  const here = () => location.pathname + location.search + location.hash;
+  function saveTrip(trip) {
+    try {
+      if (trip) sessionStorage.setItem(tripKey,JSON.stringify(trip));
+      else sessionStorage.removeItem(tripKey);
+      return true;
+    } catch { return false; }
+  }
+  function readTrip() {
+    try {
+      const trip = JSON.parse(sessionStorage.getItem(tripKey));
+      if (trip && typeof trip.from === 'string' && trip.from.startsWith('/') &&
+          new URL(trip.from,location.origin).origin === location.origin &&
+          Date.now() - trip.started < 3600000) return trip;
+    } catch { /* Storage may be unavailable. */ }
+  }
+  function backToDrawer() {
+    const trip = readTrip();
+    if (!trip || !saveTrip({...trip,returning:true})) return false;
+    if (location.pathname === trip.to && document.referrer === new URL(trip.from.split('#')[0],location.origin).href && history.length > 1) history.back();
+    else location.assign(trip.from);
+    return true;
+  }
+  window.addEventListener('pageshow', () => {
+    const trip = readTrip();
+    if (!trip) return;
+    if (trip.returning || !accountPage(path)) saveTrip(null);
+    if (wide.matches || !trip.returning || here() !== trip.from) return;
+    requestAnimationFrame(() => {
+      window.scrollTo({top:trip.y,behavior:'instant'});
+      openMenu(primary,trip);
+    });
+  });
+  // The chat list builds its own arrow after the user has been verified.
+  document.addEventListener('click', event => {
+    if (!wide.matches && event.target.closest('[data-back-messages]') && backToDrawer()) {
+      event.preventDefault();
+      event.stopPropagation();
+    }
+  },true);
   for (const trigger of controls) {
     trigger.addEventListener('click', () => {
-      closeOthers();
-      refreshWeather();
-      menu.showModal();
-      menu.scrollTop = 0;
-      trigger.setAttribute('aria-expanded', 'true');
+      if (!wide.matches && trigger.closest('main') && accountPage(path) && backToDrawer()) return;
+      openMenu(trigger);
     });
   }
   menu.addEventListener('close', () => {
     for (const trigger of controls) trigger.setAttribute('aria-expanded', 'false');
   });
   menu.addEventListener('click', event => {
+    const link = event.target.closest('a[href]');
+    if (!event.defaultPrevented && link && !wide.matches && link.origin === location.origin &&
+        !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey && !event.button &&
+        !link.target && accountPage(link.pathname.slice(pagePrefix.length)) && link.href !== location.href) {
+      saveTrip({
+        from:here(),to:link.pathname,y:scrollY,offset:menu.scrollTop,started:Date.now(),
+        more:menu.querySelector('.nav-more')?.open,filters:menu.querySelector('.timeline-controls')?.open,
+        highlight:menu.querySelector('.panel-highlights h2 button[aria-expanded=true]')?.parentElement.id
+      });
+    }
     if (!event.defaultPrevented && event.target.closest('[data-close-menu], a[href]')) menu.close();
     if (event.target !== menu) return;
     const box = menu.getBoundingClientRect();
@@ -394,13 +467,18 @@
     form.action = pagePath('/map');
     input.value = params.get('q') || '';
   }
-  for (const [name,value] of scope(map ? ['f', 'from', 'to', 'past', 'future', 'show','created_within','posted'] : ['f', 'sort', 'posted', 'past', 'future', 'created_within', 'predicted'])) {
-    const field = document.createElement('input');
-    field.type = 'hidden';
-    field.name = name;
-    field.value = value;
-    form.append(field);
+  function searchScope() {
+    for (const field of form.querySelectorAll('[data-search-scope]')) field.remove();
+    for (const [name,value] of scope(map ? ['f', 'from', 'to', 'past', 'future', 'show','created_within','posted'] : ['f', 'sort', 'posted', 'past', 'future', 'created_within', 'predicted'])) {
+      const field = document.createElement('input');
+      field.type = 'hidden';
+      field.dataset.searchScope = '';
+      field.name = name;
+      field.value = value;
+      form.append(field);
+    }
   }
+  searchScope();
   // Keep a real search input for copy/paste, composition and submission.
   // The collapsed row only formats the query. Each edit button selects the
   // complete raw term, preserving quotes, whitespace and boolean operators.
@@ -469,6 +547,17 @@
     }
   }
   renderTerms();
+  if (map) document.addEventListener('mapfilterschange', () => {
+    const previous = params.get('q');
+    params = new URLSearchParams(location.search);
+    watched = params.get('f') === 'watch';
+    refreshScope();
+    searchScope();
+    if (previous !== params.get('q')) {
+      input.value = params.get('q') || '';
+      renderTerms();
+    }
+  });
   input.addEventListener('focus', () => { tokens.hidden = true; });
   input.addEventListener('blur', renderTerms);
 

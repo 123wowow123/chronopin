@@ -401,6 +401,11 @@ body:has(.music-dock:not([hidden])) {padding-bottom:calc(138px + env(safe-area-i
 }
 .person-jump a:hover,.person-watch button:enabled:hover {color:var(--ink); background:var(--raised); text-decoration:none}
 .person-section {margin-top:48px; scroll-margin-top:80px; min-width:0; font-size:14px; line-height:1.6}
+.person-topic .person-sources { display:grid; grid-template-columns:repeat(auto-fill,minmax(min(15rem,100%),1fr)); gap:12px 32px; padding:0; list-style:none }
+.person-sources li { display:flex; gap:10px; min-width:0; scroll-margin-top:80px; overflow-wrap:anywhere }
+.person-sources li:target { background:var(--raised); outline:2px solid var(--link); border-radius:4px }
+.person-sources li > span, .person-sources small { display:block; color:var(--subtle); font-size:12px }
+.person-topic sup a { font-size:10px; margin-inline-start:2px }
 .person-section > h2 {margin:0 0 16px; font:600 24px/32px var(--font-display); letter-spacing:-.025em}
 .person-section > p {margin:8px 0 16px; color:var(--muted)}
 .person-section > details,.person-records,.phase-chart {padding:16px; border-radius:16px; border:1px solid var(--line); background:var(--panel)}

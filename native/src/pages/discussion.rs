@@ -1,6 +1,8 @@
 use super::*;
+mod duplicates;
 pub(super) mod menus;
 mod photos;
+mod updates;
 use crate::{
     api::public::{COMMENTS, PHOTOS, REVIEWS},
     db_error,
@@ -12,6 +14,8 @@ use std::sync::LazyLock;
 static SQL: LazyLock<String> = LazyLock::new(|| {
     let analytics = analytics::projection();
     let thread = threads::SUMMARY;
+    let updates = updates::SQL;
+    let duplicates = duplicates::SQL;
     let comments = COMMENTS.replace("$2", "NULLIF($2,0)").replace("$3", "10");
     let reviews = REVIEWS.replace("$3", "''");
     format!(
@@ -22,20 +26,26 @@ static SQL: LazyLock<String> = LazyLock::new(|| {
         EXISTS(SELECT FROM "User" WHERE id=$2 AND role='admin' AND "utcDeletedDateTime" IS NULL),
         jsonb_build_object(
           'analytics',{analytics},
+          'reviewable',EXISTS(SELECT FROM "PinTag" WHERE "pinId"=$1 AND kind='category'
+            AND name IN ('Food','Travel','Retail','Electronics','Automotive','Music','Audio','Fashion','Gaming','Tabletop')),
           'thread',{thread},
+          'duplicates',{duplicates},
+          'translatedTitles',(SELECT jsonb_object_agg(locale::text,title) FROM "PinTranslation" WHERE "pinId"=$1 AND btrim(title)<>''),
           'siteShape',EXISTS(SELECT FROM "PinSiteShape" WHERE "pinId"=$1),
           'hide',(SELECT value->'enabled' FROM "AppSetting" WHERE key='hideThinPins'),
           'config',(SELECT value FROM "AppSetting" WHERE key='multilingual'),
           'chars',(SELECT "textLength" FROM "PinSearchQuality" WHERE "pinId"=$1),
           'sources',(SELECT "sourceCount" FROM "PinSearchQuality" WHERE "pinId"=$1),
           'translations',ARRAY(SELECT locale::text FROM "PinTranslation" WHERE "pinId"=$1 AND btrim(title)<>'')),
-        (SELECT profile->'menu' FROM "RestaurantContent" WHERE enabled AND "sourceKey"=$3::text),
+        (SELECT jsonb_build_object('menu', profile->'menu', 'details',profile->'details',
+            'priceRange',profile->'tile'->'priceRange') FROM "RestaurantContent" WHERE enabled AND "sourceKey"=$3::text),
         (SELECT profile FROM "RestaurantSpecialVenue" WHERE enabled AND "sourceKey"=$3::text),
         (SELECT jsonb_object_agg(item,jsonb_build_object('average',average,'count',n)) FROM (
             SELECT r."menuItem" AS item, ROUND(AVG(r.stars)::numeric,1) AS average, count(*) AS n
             FROM "PinReview" r JOIN "User" u ON u.id=r."userId" AND u."utcDeletedDateTime" IS NULL
             WHERE r."pinId"=$1 AND r."utcDeletedDateTime" IS NULL
-            GROUP BY r."menuItem") summaries)"#
+            GROUP BY r."menuItem") summaries),
+        {updates}"#
     )
 });
 
@@ -299,8 +309,8 @@ fn review_photos(out: &mut String, review: &Value, editing: bool) {
     out.push_str("</div>");
 }
 
-fn reviews(pin: i32, viewer: i32, rows: &Value, summary: &Value) -> String {
-    if rows.is_null() && viewer == 0 {
+fn reviews(pin: i32, viewer: i32, rows: &Value, summary: &Value, reviewable: bool) -> String {
+    if rows.is_null() && viewer == 0 && !reviewable {
         return String::new();
     }
     let mut html = String::from(r#"<section id="reviews"><h2>Reviews</h2>"#);
@@ -365,6 +375,13 @@ fn reviews(pin: i32, viewer: i32, rows: &Value, summary: &Value) -> String {
             );
         }
         html.push_str("</div>");
+    } else {
+        let url = signin::link("/login", &format!("/pin/{pin}#reviews"));
+        let _ = write!(
+            html,
+            r#"<a class="review-login" href="{}">Log in to rate this</a>"#,
+            esc(&url)
+        );
     }
     for review in rows.as_array().into_iter().flatten() {
         let stars = review["stars"].as_u64().unwrap_or_default().min(5);
@@ -409,6 +426,7 @@ pub(super) async fn load(
     pin: i32,
     viewer: i32,
     source: &str,
+    tz: Tz,
 ) -> Result<(bool, String, Value)> {
     let db = app.db().await?;
     let stmt = db.prepare_cached(SQL.as_str()).await.map_err(db_error)?;
@@ -422,8 +440,10 @@ pub(super) async fn load(
     let data = |i: usize| row.get::<_, Option<Value>>(i).unwrap_or_default();
     let admin = row.get::<_, bool>(3);
     let mut html = String::from(r#"<div class="discussion">"#);
-    let names = menus::pin(&mut html, &data(5), &data(6));
-    let has_items = html.contains("data-rate-dish");
+    let mut signals = data(4);
+    signals["restaurant"] = data(5);
+    signals["venue"] = data(6);
+    let (names, has_items) = menus::dishes(&signals["restaurant"]["menu"], &signals["venue"]);
     let ratings = data(7);
     if has_items {
         if ratings.is_object() {
@@ -438,25 +458,48 @@ pub(super) async fn load(
             (viewer == 0).then(|| signin::link("/login", &format!("/pin/{pin}#restaurant-menu")));
         photos::review_dialog(&mut html, pin, &root, login.as_deref());
     }
-    html.push_str(&comments(pin, viewer, admin, &data(0)));
-    html.push_str(&reviews(pin, viewer, &data(2), &ratings[""]));
+    updates::render(&mut html, &data(8), tz, locale::current().unwrap_or("en"));
+    duplicates::render(&mut html, &signals["duplicates"].take(), pin, tz);
+    html.push_str(&reviews(
+        pin,
+        viewer,
+        &data(2),
+        &ratings[""],
+        signals["reviewable"] == true,
+    ));
     html.push_str(&gallery(pin, viewer, admin, &data(1), &names));
+    html.push_str(&comments(pin, viewer, admin, &data(0)));
     if viewer > 0 || has_items {
         html.push_str(r#"<script defer src="/assets/forms.js"></script>"#);
     }
     html.push_str("</div>");
-    Ok((admin, html, data(4)))
+    Ok((admin, html, signals))
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
     #[test]
+    fn guest_ratings_link_back_to_reviewable_pins() {
+        let empty = &Value::Null;
+        assert!(reviews(42, 0, empty, empty, false).is_empty());
+        let html = reviews(42, 0, empty, empty, true);
+        assert!(html.contains("/login?redirect=%2Fpin%2F42%23reviews"));
+        assert!(!html.contains("<form"));
+    }
+
+    #[test]
     fn menu_labels_and_photo_boxes_are_scoped_and_escaped() {
         let base = json!({"menus":[{"label":"Main","items":[{"name":"Old"}]}]});
         let venue = json!({"menus":[{"label":"Main","items":[{"name":"Soup & rice"},{"name":" Soup & rice "},{"name":"<img onerror=bad>"},{"name":"x".repeat(121)}]}]});
         let mut html = String::new();
-        let dishes = menus::pin(&mut html, &base, &venue);
+        let (dishes, has_items) = menus::dishes(&base, &venue);
+        assert!(has_items);
+        menus::article(
+            &mut html,
+            &Value::Null,
+            &json!({"restaurant":{"menu":base},"venue":venue}),
+        );
         assert_eq!(dishes, ["Soup & rice", "<img onerror=bad>"]);
         assert!(!html.contains("Old") && !html.contains("<img onerror"));
         let photo = json!([{"id":4,"userId":5,"blobName":"dish.png","caption":"Lunch","tags":[

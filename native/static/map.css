@@ -11,7 +11,12 @@ main:has(.map-screen) { min-height:0 }
   font-family:var(--font-sans); background:var(--color-raised);
 }
 .map-screen:has(.map-return) .leaflet-top { padding-top:40px }
-.map-return, .map-layers, .map-list, .map-fallback,
+.map-screen .map-empty {
+  pointer-events:none; left:50%; transform:translateX(-50%); bottom:calc(10rem + env(safe-area-inset-bottom));
+  width:max-content; max-width:calc(100% - 32px); text-align:center; padding:8px 16px; margin:0;
+}
+.map-screen:has(.map-list[open]) .map-empty { display:none }
+.map-return, .map-layers, .map-list, .map-fallback, .map-empty,
 .map-screen [data-map-tools]:not(:empty), .map-location {
   position:absolute; z-index:2; border-radius:12px;
   border:1px solid color-mix(in oklab,var(--color-tint) 7%,transparent);
@@ -29,17 +34,13 @@ main:has(.map-screen) { min-height:0 }
 }
 .map-layers a:hover { text-decoration:none; color:var(--color-ink) }
 .map-layers a[aria-current] { color:white; background:var(--color-accent) }
+[data-drawer-panels] .map-layers[hidden], .map-layers[hidden], .map-layers a[hidden] { display:none }
 .map-layers svg { flex:none }
 .map-screen .map-side:not([data-ready]) { position:absolute; top:16px; inset-inline-end:16px; width:min(256px,85vw) }
 .map-screen .map-side .panel-body { max-height:calc(100dvh - 190px) }
 .map-side [data-go-today] { display:none!important }
 #map-filter { display:block; padding:0; margin:0 }
-#map-filter input:not([type=checkbox]) { max-width:none; min-width:0; width:100% }
-#map-filter input[type=search], #map-filter select {
-  padding:7px 10px; border-radius:8px; color:var(--color-ink);
-  border:1px solid var(--color-line); background:var(--color-field);
-}
-#map-filter #map-dates:not([hidden]) { display:grid; gap:10px }
+#map-filter input[type=range] { max-width:none; width:100% }
 #map-filter select[hidden] { display:none }
 .map-screen [data-map-tools]:empty { display:none }
 .map-screen [data-map-tools]:not(:empty) {
@@ -69,6 +70,10 @@ main:has(.map-screen) { min-height:0 }
 }
 .map-screen:has(.map-return) .map-list { top:50px }
 .map-list:not([open]) { border-radius:999px }
+/* Keep the alternative to interacting with markers available via Tab. */
+.map-screen .map-list:not([open]):not(:focus-within) {
+  width:1px; height:1px; overflow:hidden; clip-path:inset(50%); pointer-events:none;
+}
 .map-list summary {
   display:flex; align-items:center; gap:7px; padding:6px 12px;
   font-size:13px; font-weight:500; list-style:none; background:var(--color-panel);
@@ -85,11 +90,10 @@ main:has(.map-screen) { min-height:0 }
 .map-screen:not([data-ready]) :is(.map-list,.map-layers,[data-map-tools]) { display:none }
 .map-screen .map-fallback { bottom:24px; inset-inline-start:16px; padding:9px 14px }
 .map-screen[data-ready] .map-fallback { display:none }
+.map-screen [data-placement="map-strip"][hidden] { display:none }
 .map-screen [data-placement="map-strip"]:not(:empty) {
-  position:absolute; z-index:1; inset-inline:440px 84px; bottom:20px;
-  display:flex; flex-direction:column; gap:3px; margin:0;
-  max-height:35%; overflow:auto; scrollbar-width:thin;
-
+  position:absolute; z-index:1; inset-inline:440px 84px; bottom:16px;
+  margin:0; max-height:35%; overflow:auto; scrollbar-width:thin;
 }
 .map-ads { display:flex; gap:8px; flex:none; overflow-x:auto; scroll-snap-type:x mandatory; scrollbar-width:none }
 .map-ads .ad-tile {
@@ -100,10 +104,6 @@ main:has(.map-screen) { min-height:0 }
 .map-ads .ad-tile :is(small,strong,span) { margin:0; overflow:hidden; white-space:nowrap; text-overflow:ellipsis }
 .map-ads .ad-tile :is(small,span) { font-size:12px; color:var(--muted); line-height:16px }
 .map-ads .ad-tile img { width:64px; height:48px; margin-inline-end:10px }
-.map-screen [data-placement="map-strip"] > small {
-  align-self:start; background:var(--panel); font:11px/14px var(--font-sans);
-  border-radius:6px; padding:2px 6px;
-}
 
 /* Leaflet is also used in the pin editor. Keep overrides local to the map page. */
 #map .leaflet-bar, #map .leaflet-bar a, #map .leaflet-popup-content-wrapper,
@@ -117,6 +117,14 @@ main:has(.map-screen) { min-height:0 }
 #map .leaflet-popup-content a { color:var(--color-link); font-weight:600 }
 #map .leaflet-popup-close-button { border-radius:50%; background:var(--color-panel); color:var(--color-muted) }
 #map .map-result { padding:7px 10px 9px }
+#map .pin-popup .map-result > a:first-child {
+  display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden; overflow-wrap:anywhere;
+}
+#map .pin-popup .map-date { display:flex; align-items:baseline; justify-content:space-between; gap:8px; margin-top:4px }
+#map .pin-popup .map-date span { margin-inline-start:auto; font-weight:500; color:var(--color-success) }
+#map .pin-popup .map-date .negative { color:var(--color-danger) }
+#map .map-pin:hover { filter:drop-shadow(0 2px 3px #0004) }
+#map .map-price:hover span { color:white; background:var(--color-accent) }
 #map .pin-popup img { margin:0; display:block; width:100%; aspect-ratio:16/9; object-fit:cover }
 #map .leaflet-control-attribution { background:color-mix(in srgb,var(--color-panel) 85%,transparent); color:var(--color-subtle) }
 #map .leaflet-control-attribution a { color:var(--color-muted) }
@@ -145,7 +153,7 @@ main:has(.map-screen) { min-height:0 }
   .map-screen .map-location { bottom:12px; inset-inline-end:12px }
   .map-screen [data-placement="map-strip"]:not(:empty) { inset-inline:12px 68px; bottom:12px }
   [data-drawer-panels] .map-layers {
-    position:static; display:grid; grid-template-columns:repeat(3,minmax(0,1fr));
+    position:static; display:grid; grid-auto-flow:column; grid-auto-columns:minmax(0,1fr);
     background:var(--color-raised); padding:6px; margin:8px 12px;
     border-radius:16px; box-shadow:none; border:1px solid var(--color-line);
   }
