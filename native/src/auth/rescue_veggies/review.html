@@ -8,7 +8,7 @@
 </style>
 <header><strong><svg viewBox="0 0 32 30" aria-hidden="true"><path d="M2 2C9 6 30 0 27 18Q22 13 8 11C14 17 27 13 31 27L27 28Q26 22 22 20C7 26 0 15 2 2Z"/></svg>Rescue Veggies</strong><small>Chronopin · Admin only</small></header>
 <h1>Match review</h1>
-<p class="hint">Check the original crop and correct the identification. Approve only clear photos without people or private details.</p>
+<p class="hint">Check the original photo and correct the identification. Approve only clear photos without people or private details.</p>
 <nav aria-label="Review queue"><button data-view="pending">Pending</button><button data-view="approved">Approved</button><button data-view="rejected">Rejected</button>
 <select id="filter" aria-label="Filter by pest"><option value="">All pests</option></select>
 <button id="refresh">Refresh</button></nav>
@@ -38,26 +38,29 @@ function card(item,pests){
  const el=$('template').content.firstElementChild.cloneNode(true),find=s=>el.querySelector(s)
  const img=find('img'),select=find('select'),approve=find('.approve'),save=find('.save'),reject=find('.reject')
  const url=api+'/'+item.receipt
- img.alt='Submitted crop · '+nameFor(item.pest)
- img.onload=()=>{approve.disabled=false}
- img.onerror=()=>{approve.disabled=true;img.alt='Photo unavailable. Refresh to retry.'}
+ img.alt=item.pest?'Submitted photo · '+nameFor(item.pest):'Unidentified photo'
+ let loaded=false
+ img.onload=()=>{loaded=true;update()}
+ img.onerror=()=>{loaded=false;approve.disabled=true;img.alt='Photo unavailable. Refresh to retry.'}
  img.src=url
  find('.photo').onclick=()=>{$('dialog img').src=url;$('#code').textContent='Receipt '+item.receipt;$('dialog').showModal()}
  find('time').textContent=new Date(item.received).toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'})
  find('.chip').classList.add(item.feedback)
  find('.chip').textContent='User · '+({yes:'Agrees',no:'Disagrees',unsure:'Not sure'})[item.feedback]
- find('h2').textContent=nameFor(item.identification||item.pest)
- find('.original').textContent='Scanner suggested '+nameFor(item.pest)
+ find('h2').textContent=nameFor(item.identification||item.pest)||'Unidentified'
+ find('.original').textContent=item.pest?'Submitted as '+nameFor(item.pest):'No pest selected'
+ if(!item.pest)select.add(new Option('Choose a pest',''))
  for(const p of pests)select.add(new Option(nameFor(p),p))
  select.value=item.identification||item.pest
  approve.disabled=true
  reject.hidden=view==='rejected'
  save.textContent=view==='pending'?'Save correction':'Return to pending'
- const update=()=>{save.disabled=view==='pending'&&select.value===(item.identification||item.pest);approve.hidden=view==='approved'&&select.value===item.identification}
+ const update=()=>{approve.disabled=!loaded||!select.value;save.disabled=view==='pending'&&select.value===(item.identification||item.pest);approve.hidden=view==='approved'&&select.value===item.identification}
  select.onchange=update;update()
  async function decide(decision){
   if(saving)return
-  const identification=select.value
+  const identification=select.value||null
+  if(decision==='approved'&&!identification)return
   if(decision==='approved'&&!confirm('Approve this photo as '+nameFor(identification)+' for training?'))return
   saving=true;message.textContent='Saving…'
   document.querySelectorAll('nav button,nav select,footer button').forEach(b=>b.disabled=true)

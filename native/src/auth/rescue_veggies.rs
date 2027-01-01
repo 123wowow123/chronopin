@@ -40,7 +40,12 @@ fn fields(h: &HeaderMap) -> Result<(&str, &str, &str)> {
     }
     let (id, pest, feedback) = (
         value("x-match-id")?,
-        value("x-match-pest")?,
+        // The inbox uses an empty suggestion for photos submitted without a label.
+        // Only a reviewed identification may become a training label.
+        h.get("x-match-pest")
+            .map(|v| v.to_str().map_err(|_| INVALID))
+            .transpose()?
+            .unwrap_or_default(),
         value("x-match-feedback")?,
     );
     if id.len() != 36
@@ -48,7 +53,7 @@ fn fields(h: &HeaderMap) -> Result<(&str, &str, &str)> {
             8 | 13 | 18 | 23 => c == b'-',
             _ => c.is_ascii_hexdigit(),
         })
-        || !PESTS.contains(&pest)
+        || (!pest.is_empty() && !PESTS.contains(&pest))
         || !matches!(feedback, "yes" | "no" | "unsure")
     {
         return Err(INVALID);
@@ -132,6 +137,8 @@ mod tests {
             "a6293e86-7e42-4aa4-8459-455ae4ea89ed".parse().unwrap(),
         );
         assert!(fields(&h).is_ok());
+        h.remove("x-match-pest");
+        assert_eq!(fields(&h).unwrap().1, "");
         h.insert("x-match-pest", "unknown".parse().unwrap());
         assert!(fields(&h).is_err());
     }
@@ -246,5 +253,28 @@ async fn match_inbox_round_trip() {
     assert_eq!(row.get::<_, String>(0), "no");
     assert!(row.get::<_, Vec<u8>>(1).ends_with(&[255, 217]));
     review::exercise(&client, &target, &db).await;
+    let unlabelled = "b6293e86-7e42-4aa4-8459-455ae4ea89ed";
+    for _ in 0..2 {
+        let response = client
+            .post(&target)
+            .header("content-type", "image/jpeg")
+            .header("x-match-id", unlabelled)
+            .header("x-match-feedback", "unsure")
+            .body(data.clone())
+            .send()
+            .await
+            .unwrap();
+        assert_eq!(response.status(), StatusCode::CREATED);
+    }
+    let row = db
+        .query_one(
+            r#"SELECT pest, decision, identification FROM "RescueVeggiesMatch" WHERE receipt::text=$1"#,
+            &[&unlabelled],
+        )
+        .await
+        .unwrap();
+    assert_eq!(row.get::<_, String>(0), "");
+    assert_eq!(row.get::<_, String>(1), "pending");
+    assert_eq!(row.get::<_, Option<String>>(2), None);
     server.abort();
 }
