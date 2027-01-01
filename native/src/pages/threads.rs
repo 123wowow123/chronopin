@@ -207,7 +207,15 @@ fn a_pin_without_replies_still_offers_the_first_response() {
     assert!(html.contains("/api/pins/12/thread-watch"));
     assert!(html.contains("/api/calendar/thread/12.ics"));
     assert!(html.contains(r#"aria-current="page""#));
-    assert!(render(&json!({"thread":[]}), 12, chrono_tz::UTC, "https://example.org").is_empty());
+    assert!(
+        render(
+            &json!({"thread":[]}),
+            12,
+            chrono_tz::UTC,
+            "https://example.org"
+        )
+        .is_empty()
+    );
 }
 
 #[test]

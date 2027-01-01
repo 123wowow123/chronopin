@@ -83,7 +83,7 @@
 [data-pin-page] .clock-segment:is(:hover,:focus-visible,[aria-expanded=true])::before {height:10px; box-shadow:0 3px 6px #0002}
 [data-pin-page] .clock-segment:active::before {transform:scale(.97,.75); filter:brightness(.9)}
 [data-pin-page] .clock-track .clock-mark {position:absolute; width:16px; margin-inline-start:-8px}
-[data-pin-page] .clock-mark::before {content:''; width:10px; height:10px; border:2px solid var(--panel); border-radius:50%; background:var(--subtle)}
+[data-pin-page] .clock-mark::before {content:''; box-sizing:border-box; width:10px; height:10px; border:2px solid var(--panel); border-radius:50%; background:var(--subtle)}
 [data-pin-page] .clock-mark.reached::before {background:var(--past)}
 [data-pin-page] .clock-mark.latest::before {width:16px; height:16px; border-color:white; box-shadow:0 0 0 2px color-mix(in oklab,var(--past) 50%,transparent),0 3px 6px #0002}
 [data-pin-page] .pin-story h1 {display:flex; align-items:flex-start; gap:8px; color:var(--ink)}
