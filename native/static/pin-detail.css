@@ -24,17 +24,69 @@
 [data-pin-side] .insight dt:has(+dd dl), [data-pin-side] .insight dd:has(dl) { grid-column:1/-1 }
 [data-pin-side] .insight dd:has(dl) { margin-bottom:8px }
 [data-pin-side] .insight dl dl .fact { padding-block:8px }
-[data-pin-page] .thread-head { display:flex; flex-wrap:wrap; align-items:center; gap:8px; font-size:13px }
-[data-pin-page] .thread-head h2 { margin:0 }
-[data-pin-page] .thread-head > a { margin-inline-start:auto; color:var(--link) }
-[data-pin-page] .thread-head button { font-size:12px }
-[data-pin-page] .thread ol { margin:12px 0 0; list-style:none; padding:0; overflow-y:auto; max-height:34rem; overscroll-behavior:contain; scrollbar-width:thin }
-[data-pin-page] .thread li { padding:0; font-size:14px; line-height:20px }
-[data-pin-page] .thread .branch { margin-inline-start:16px; border-inline-start:1px solid var(--line) }
-[data-pin-page] .thread li>a { display:flex; gap:12px; padding:10px 12px; border-radius:8px; overflow-wrap:anywhere }
-[data-pin-page] .thread li>a:is(:hover,:focus-visible) { background:var(--raised); outline-offset:-2px }
-[data-pin-page] .thread li>a>span:first-child { min-width:16px; color:var(--subtle); text-align:end; font-variant-numeric:tabular-nums }
-[data-pin-page] .thread time { font-weight:400; display:block; margin-top:6px; line-height:16px }
+/* Thread rows have independent branches. Keep the current row highlighted
+   inside its branch and leave the calendar menu free to open outside. */
+[data-pin-page] [data-pin-side] .thread {
+  margin:24px 0 0; padding:20px; border:1px solid var(--line); border-radius:12px;
+  background:var(--panel); color:var(--ink); overflow:visible;
+}
+[data-pin-side] .thread .thread-head, [data-pin-side] .thread-head > div {
+  display:flex; align-items:center; min-width:0; gap:8px;
+}
+[data-pin-side] .thread .thread-head { justify-content:space-between; gap:0; font:400 14px/20px var(--font-sans) }
+[data-pin-side] .thread .thread-head h2 { margin:0; font:600 16px/24px var(--font-display) }
+[data-pin-side] .thread .thread-head > a { color:var(--link); font-weight:400 }
+[data-pin-side] .thread .thread-head > a:hover { text-decoration:underline }
+[data-pin-side] .thread .calendar-subscribe > summary { margin:0; padding-block:4px }
+[data-pin-side] .thread .calendar-subscribe [role=menuitem] { color:var(--ink); font-weight:400; border-radius:8px }
+[data-pin-side] .thread .calendar-subscribe button[role=menuitem] { border:none; padding:8px 10px; background:none }
+[data-pin-side] .thread .calendar-subscribe button[role=menuitem]:is(:hover,:focus-visible) { background:var(--raised) }
+[data-pin-side] .thread-watch { position:relative; display:flex; flex:none }
+[data-pin-side] .thread-watch button {
+  width:24px; height:24px; overflow:hidden; font-size:0; border:0; padding:4px;
+  background:transparent; color:var(--subtle); border-radius:6px;
+}
+[data-pin-side] .thread-watch svg {
+  pointer-events:none; position:absolute; inset:4px; width:16px; height:16px;
+  color:var(--subtle); fill:none; stroke:currentColor; stroke-width:2;
+}
+[data-pin-side] .thread-watch button:is(:hover,:focus-visible) + svg { color:var(--ink) }
+[data-pin-side] .thread-watch button[aria-pressed=true] + svg { color:var(--link) }
+[data-pin-side] .thread ol {
+  padding:0; margin:12px 0 0; list-style:none; overflow-y:auto; overscroll-behavior:contain;
+  max-height:none; scrollbar-width:none;
+}
+[data-pin-side] .thread li[data-thread-row] { position:relative; margin:0; padding:0; font:500 14px/20px var(--font-sans) }
+[data-pin-side] .thread li[data-thread-row] + li { margin-top:4px }
+[data-pin-side] .thread li[data-thread-row]:has([aria-current=page]) { background:none; box-shadow:none }
+[data-pin-side] .thread li > i { position:absolute; top:-2px; bottom:-2px; width:1px; background:var(--line) }
+[data-pin-side] .thread li > a {
+  display:flex; gap:12px; padding:10px 12px; font:inherit; color:var(--ink); text-decoration:none;
+  overflow-wrap:anywhere; border-radius:8px; outline-offset:-2px;
+}
+[data-pin-side] .thread li > a:is(:hover,:focus-visible) { background:color-mix(in srgb,var(--raised) 60%,transparent) }
+[data-pin-side] .thread li > a[aria-current=page] { background:var(--raised); box-shadow:inset 0 0 0 1px var(--line) }
+[data-pin-side] .thread li > a > span:first-child { width:16px; flex:none; color:var(--subtle); text-align:end; font-variant-numeric:tabular-nums }
+[data-pin-side] .thread li > a > span:last-child { min-width:0 }
+[data-pin-side] .thread .thread-meta {
+  margin-top:6px; display:flex; flex-wrap:wrap; align-items:center; gap:0 12px;
+  color:var(--subtle); font:400 12px/16px var(--font-sans); font-variant-numeric:tabular-nums;
+}
+[data-pin-side] .thread .thread-meta time { margin:0; color:inherit; font:inherit }
+[data-pin-side] .thread .thread-cancelled { color:var(--color-danger-soft); font-weight:500 }
+[data-pin-side] .thread :is(.thread-chip,.thread-rating) {
+  display:inline-flex; gap:4px; align-items:center; border-radius:999px; padding:2px 8px;
+  background:var(--panel); color:var(--ink); font-weight:600; border:1px solid var(--line);
+}
+[data-pin-side] .thread .thread-rating { background:#f59e0b1a; border:0; box-shadow:inset 0 0 0 1px #f59e0b4d }
+[data-pin-side] .thread .thread-meta svg { width:12px; height:12px; fill:none; stroke:var(--subtle); stroke-width:2; stroke-linejoin:round }
+[data-pin-side] .thread .thread-rating svg { stroke:#f59e0b }
+[data-pin-side] .thread ol::-webkit-scrollbar { display:none }
+@media (width < 40rem) {
+  [data-pin-page] [data-pin-side] .thread { padding-inline:12px }
+  [data-pin-side] .thread .calendar-subscribe > summary { padding:6px 8px }
+  [data-pin-side] .thread .thread-head > div { flex:none }
+}
 [data-pin-page] .story-sources, [data-pin-page] .pin-correction {
   padding:12px 16px; font-size:14px; line-height:1.5; border-radius:16px;
   background:var(--panel); border:1px solid var(--line); min-width:0; overflow-wrap:anywhere;

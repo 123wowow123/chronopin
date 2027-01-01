@@ -1,0 +1,151 @@
+/* Pin comments follow the parent thread, independent of card and photo styling. */
+#comments {
+  margin:24px 0 0; padding:20px; background:var(--panel); border:1px solid var(--line);
+  border-radius:12px; color:var(--ink); font:400 16px/24px var(--font-sans); scroll-margin-top:80px;
+}
+#comments h2 { margin:0 0 12px; font:600 16px/24px var(--font-display) }
+#comments > p { margin:12px 0 0; color:var(--subtle); font-size:14px; line-height:20px }
+#comments > p a { font-weight:500 }
+#comments ul { margin:0; padding:0; list-style:none }
+#comments li { margin:0; padding:0 }
+#comments li + li { margin-top:20px }
+#comments li ul { margin-top:12px; margin-inline-start:44px; border-inline-start:1px solid var(--line); padding-inline-start:12px }
+#comments li li + li { margin-top:12px }
+#comments article {
+  display:flex; gap:8px; margin:0; padding:0; background:none; border:0; border-radius:0;
+  box-shadow:none; overflow:visible; scroll-margin-top:80px;
+}
+#comments article > div { min-width:0; flex:1 }
+#comments .comment-avatar, .pin-author .pin-avatar {
+  position:relative; display:inline-flex; align-items:center; justify-content:center; overflow:hidden;
+  width:36px; height:36px; margin-top:20px; flex:none; color:white; font:700 17.4375px/1 var(--font-sans);
+  border-radius:50%; background:var(--raised-2);
+  background-image:radial-gradient(circle 11px at 84% 84%,#ffffff14 98%,transparent),
+    radial-gradient(circle 6px at 14% 91%,#ffffff14 98%,transparent),
+    radial-gradient(circle at 20% 15%,#ffffff47,transparent 60%),linear-gradient(135deg,var(--avatar-colors));
+}
+#comments .comment-avatar img, .pin-author .pin-avatar img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover }
+#comments .comment-byline {
+  padding-inline-start:16px; font-size:12px; line-height:16px; color:var(--subtle);
+  margin-bottom:2px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
+}
+#comments .comment-row { display:flex; gap:4px; align-items:center; container-type:inline-size }
+#comments .comment-row:has(.comment-counts:not(:empty)) { margin-bottom:12px }
+#comments :is(.comment-bubble,.comment-hidden) {
+  position:relative; min-width:0; border-radius:22px; padding:10px 16px; line-height:22px;
+  background:var(--raised); white-space:pre-wrap; overflow-wrap:anywhere;
+}
+#comments .comment-hidden { border:1px dashed var(--line); color:var(--subtle); background:none; font:italic 14px/20px var(--font-sans) }
+#comments .comment-counts:not(:empty) {
+  position:absolute; inset-inline-end:8px; bottom:-14px; padding:2px 6px; display:inline-flex;
+  align-items:center; gap:2px; border-radius:999px; font:400 12px/16px var(--font-sans);
+  white-space:nowrap; font-variant-numeric:tabular-nums; color:var(--subtle); background:var(--panel);
+  box-shadow:0 0 0 1px var(--line),0 1px 3px #0002;
+}
+#comments .comment-counts span { font-size:14px; line-height:14px }
+#comments .comment-counts small { font:inherit }
+#comments .comment-actions:not([hidden]) { float:none; flex:none; margin:0 }
+#comments .comment-login {
+  display:inline-flex; flex:none; align-items:center; justify-content:center; border-radius:50%;
+  width:36px; height:36px; color:var(--muted); transition:opacity .15s,background-color .15s;
+}
+@media (hover:hover) {
+  #comments .comment-row:not(:hover,:focus-within) .comment-login { opacity:0 }
+}
+#comments .comment-row :is(.comment-login,button):is(:hover,:focus-visible) { color:var(--ink); background:var(--raised) }
+#comments .comment-row :is(.comment-login,button):active { background:var(--raised-2) }
+#comments [hidden] { display:none !important }
+#comments form[data-request=comment] { display:block; margin:8px 0 0; padding:0; border:0 }
+#comments > form[data-request=comment] { margin-top:12px }
+#comments textarea {
+  width:100%; padding:8px 12px; background:var(--field); color:var(--ink); resize:vertical; border:none;
+  border-radius:8px; box-shadow:inset 0 0 0 1px var(--line); font:400 16px/24px var(--font-sans);
+}
+#comments textarea::placeholder { color:var(--subtle) }
+#comments textarea:focus { outline:none; box-shadow:inset 0 0 0 2px var(--link) }
+#comments form > div { display:flex; justify-content:flex-end; gap:8px; margin-top:8px }
+#comments form[data-request=comment] button {
+  padding:4px 12px; border-radius:6px; border:none; font:600 12px/16px var(--font-sans);
+  background:var(--accent); color:white;
+}
+#comments > form[data-request=comment] button { margin-top:8px; padding:8px 16px; font-size:14px; line-height:20px; border-radius:8px }
+#comments form[data-request=comment] button:hover { background:var(--color-accent-hover) }
+#comments form[data-request=comment] button[data-cancel-reply] { background:none; color:var(--muted) }
+#comments form[data-request=comment] button[data-cancel-reply]:hover { background:var(--raised); color:var(--ink) }
+#comments form[data-request=comment] button:disabled { cursor:not-allowed; opacity:.6 }
+#comments [role=status]:not(:empty) { display:block; color:var(--color-danger); font-size:14px; line-height:20px }
+#comments .comment-mood {
+  --tone:var(--subtle); margin-bottom:16px; padding:10px 12px; border-radius:8px; border:1px solid var(--line);
+  color:var(--subtle); background:color-mix(in srgb,var(--raised) 40%,transparent);
+}
+#comments .comment-mood.positive { --tone:var(--color-success) }
+#comments .comment-mood.negative { --tone:var(--color-danger) }
+#comments .comment-mood > div { display:flex; gap:8px; align-items:center; font:400 12px/16px var(--font-sans) }
+#comments .comment-mood > div:first-child { flex-wrap:wrap }
+#comments .comment-mood > div:last-child { margin-top:10px; font-size:11px; line-height:16.5px }
+#comments .comment-mood strong {
+  display:inline-flex; gap:6px; align-items:center; padding:2px 10px; font:500 14px/20px var(--font-sans);
+  border-radius:999px; color:var(--tone); background:color-mix(in srgb,var(--tone) 10%,transparent);
+  box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--tone) 25%,transparent);
+}
+#comments .comment-mood.mixed strong { color:var(--ink); background:var(--raised); box-shadow:inset 0 0 0 1px var(--line) }
+#comments .comment-mood strong::before { content:""; width:6px; height:6px; border-radius:50%; background:var(--tone) }
+#comments .comment-mood > div:first-child span { display:inline-flex; gap:4px; align-items:center; font-weight:500 }
+#comments .warming { color:var(--color-success) }
+#comments .cooling { color:var(--color-danger) }
+#comments .comment-mood small { margin-inline-start:auto; font:inherit }
+#comments [role=meter] {
+  position:relative; height:6px; flex:1; border-radius:999px;
+  background:linear-gradient(to right,color-mix(in srgb,var(--color-danger) 60%,transparent),var(--raised-2),color-mix(in srgb,var(--color-success) 60%,transparent));
+}
+#comments [role=meter] i {
+  position:absolute; top:50%; transform:translate(-50%,-50%); width:12px; height:12px;
+  border-radius:50%; border:2px solid var(--panel); background:var(--tone); box-shadow:0 1px 4px #0003;
+}
+/* Leave room for all three tap targets in the narrowest nested threads. */
+@container (width < 195px) {
+  #comments .comment-actions:not([hidden]) { flex-direction:column }
+}
+@media (max-width:420px) {
+  #comments li ul { margin-inline-start:18px; padding-inline-start:8px }
+}
+
+/* Pin author and the adjacent reader actions, including the owner view. */
+.pin-story .pin-author.relation {
+  display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;
+  margin:24px 0 0; padding:12px 16px; border-radius:12px; border:1px solid var(--line);
+  background:var(--panel); color:var(--ink); font:400 16px/24px var(--font-sans);
+}
+.pin-story .pin-author .pin-avatar { margin:0 }
+.pin-story .pin-author .pin-handle {
+  min-width:0; display:flex; align-items:center; gap:8px; flex:0 1 auto; overflow-wrap:anywhere;
+  text-decoration:none; font-weight:600; color:var(--ink);
+}
+.pin-story .pin-social, .pin-story .pin-social > div {
+  display:flex; align-items:center; flex-wrap:wrap; gap:8px; font:400 14px/20px var(--font-sans);
+  color:var(--muted);
+}
+.pin-story .pin-social [data-follow-totals] { margin-inline-end:4px }
+.pin-story .pin-author .pin-social :is(.chat-contact,.pin-follow) {
+  display:inline-flex; justify-content:center; align-items:center; gap:6px; flex:0 0 auto;
+  font:600 14px/20px var(--font-sans); padding:6px 16px; margin:0; border:0; border-radius:999px;
+  text-decoration:none; background:var(--accent); color:#fff; transition:color .15s,background-color .15s;
+}
+.pin-story .pin-author .pin-social .pin-follow:is(:hover,:focus-visible) { background:var(--color-accent-hover) }
+.pin-story .pin-author .pin-social :is(.chat-contact,.pin-follow[aria-pressed=true]) {
+  background:var(--raised); color:var(--ink); box-shadow:inset 0 0 0 1px var(--line);
+}
+.pin-story .pin-author .pin-social .chat-contact:is(:hover,:focus-visible) { background:var(--raised-2) }
+.pin-story .pin-author .pin-social .pin-follow[aria-pressed=true]:is(:hover,:focus-visible) {
+  color:var(--color-danger-soft); background:#ef444426; box-shadow:inset 0 0 0 1px #ef44444d; font-size:0;
+}
+.pin-story .pin-author .pin-social .pin-follow[aria-pressed=true]:is(:hover,:focus-visible)::after {
+  content:attr(data-unfollow); font-size:14px;
+}
+.pin-story .pin-author [role=status]:empty { display:none }
+.pin-story .pin-author [role=status] { font-size:14px; color:var(--muted) }
+.pin-story .card-counts .pin-edit { padding:6px; color:var(--subtle) }
+.pin-story .card-counts .pin-edit:is(:hover,:focus-visible) { background:var(--raised); color:var(--ink) }
+@media (width < 40rem) {
+  #comments, .pin-story .pin-author.relation { padding-inline:12px }
+}

@@ -4,7 +4,7 @@
 use super::*;
 use crate::db_error;
 use std::collections::{BTreeSet, HashSet};
-use tokio::sync::OnceCell;
+use std::sync::LazyLock;
 
 const PUBLIC: &str = r#"NOT EXISTS(SELECT FROM "UserBlock" WHERE ("blockerId","blockedId") IN (($1,p."userId"),(p."userId",$1)))
  AND NOT EXISTS(SELECT FROM "CompanyBlock" WHERE "userId"=$1 AND "companyId"=p."companyId")"#;
@@ -476,7 +476,51 @@ FROM "Pin" p WHERE {public}
  AND EXISTS(SELECT FROM "PinTag" t WHERE t."pinId"=p.id AND t.name IN ('Music Ranking','Music Chart'))
 ORDER BY p.id DESC"#;
 
-static SONGS: OnceCell<Vec<Value>> = OnceCell::const_new();
+static SONGS: LazyLock<serde_json::Result<Vec<Value>>> = LazyLock::new(read_songs);
+
+// Article links and the chart must address the same ranking even after
+// viewer-specific blocks change how many songs precede it.
+pub(super) fn story_song(pin: &Value) -> Option<&'static Value> {
+    let songs = SONGS.as_ref().ok()?;
+    if let Some(song) = songs.iter().find(|s| s["pinId"].as_i64() == Some(id(pin))) {
+        return Some(song);
+    }
+    for key in ["productName", "originalTitle", "title"] {
+        let text = field(pin, key).trim();
+        if text.is_empty() {
+            continue;
+        }
+        if let Some(song) = songs
+            .iter()
+            .find(|song| field(song, "title").trim().eq_ignore_ascii_case(text))
+        {
+            return Some(song);
+        }
+    }
+    songs
+        .iter()
+        .find(|song| ranking_title(song) == field(pin, "title"))
+}
+
+pub(super) fn ranking_url(song: &Value) -> String {
+    let track = component(field(song, "id"));
+    format!(
+        "/music?year={}&continent={}&track={track}#track-{track}",
+        song["year"].as_u64().unwrap_or_default(),
+        component(continent(song))
+    )
+}
+
+fn ranking_title(song: &Value) -> String {
+    format!(
+        "{} — \"{}\" ({} #{} {})",
+        field(song, "artist"),
+        field(song, "title"),
+        field(song, "chartName"),
+        song["rank"],
+        song["year"]
+    )
+}
 const CONTINENTS: [&str; 6] = [
     "North America",
     "Latin America",
@@ -518,7 +562,9 @@ fn read_songs() -> std::result::Result<Vec<Value>, serde_json::Error> {
         .unwrap_or_default();
     for song in &mut songs {
         if let Some(obj) = song.as_object_mut() {
-            obj.remove("album");
+            if let Some(album) = obj.get_mut("album").and_then(Value::as_object_mut) {
+                album.retain(|key, _| matches!(key.as_str(), "title" | "kind"));
+            }
             obj.remove("songStats");
         }
     }
@@ -559,14 +605,7 @@ impl LivePins {
                 id
             }
         } else {
-            let key = format!(
-                "{} — \"{}\" ({} #{} {})",
-                field(song, "artist"),
-                field(song, "title"),
-                field(song, "chartName"),
-                song["rank"],
-                song["year"]
-            );
+            let key = ranking_title(song);
             *self
                 .titles
                 .get(&key)
@@ -582,14 +621,9 @@ pub(super) async fn music(
     Query(q): Query<Params>,
 ) -> Result<Html<String>> {
     let viewer = crate::auth::viewer(&app, &headers).await?;
-    let songs = SONGS
-        .get_or_try_init(|| async {
-            tokio::task::spawn_blocking(read_songs)
-                .await
-                .map_err(db_error)?
-                .map_err(db_error)
-        })
-        .await?;
+    let songs = tokio::task::spawn_blocking(|| SONGS.as_ref().map_err(db_error))
+        .await
+        .map_err(db_error)??;
     let rows = app
         .db()
         .await?
@@ -759,9 +793,18 @@ fn music_page(songs: &[Value], pins: &LivePins, q: &Params) -> String {
         );
     }
     let offset = q
-        .get("offset")
-        .and_then(|v| v.parse::<usize>().ok())
-        .filter(|n| *n < matched.len())
+        .get("track")
+        .and_then(|track| {
+            matched
+                .iter()
+                .position(|(song, _)| field(song, "id") == track.as_str())
+        })
+        .map(|index| index / 36 * 36)
+        .or_else(|| {
+            q.get("offset")
+                .and_then(|v| v.parse::<usize>().ok())
+                .filter(|n| *n < matched.len())
+        })
         .unwrap_or_default();
     let mut group = None;
     for (song, path) in matched.iter().skip(offset).take(36) {
@@ -781,7 +824,8 @@ fn music_page(songs: &[Value], pins: &LivePins, q: &Params) -> String {
         let title = esc(field(song, "title"));
         let _ = write!(
             html,
-            r#"<article>{}<div><small>{}</small><h3><a href="{path}">{title}</a></h3><p>{}</p>"#,
+            r#"<article id="track-{}">{}<div><small>{}</small><h3><a href="{path}">{title}</a></h3><p>{}</p>"#,
+            esc(field(song, "id")),
             gallery(
                 song,
                 path,
@@ -805,6 +849,7 @@ fn music_page(songs: &[Value], pins: &LivePins, q: &Params) -> String {
     ] {
         if allowed {
             let mut scope = q.clone();
+            scope.remove("track");
             scope.insert("offset".into(), start.to_string());
             let _ = write!(
                 html,
@@ -847,6 +892,29 @@ mod tests {
                 && !html.contains("img.test/hidden")
         );
         assert!(!html.contains("<iframe"));
+    }
+
+    #[test]
+    fn chart_article_links_open_the_page_containing_the_selected_track() {
+        let mut pins = LivePins::default();
+        let songs = (1..=40)
+            .map(|i| {
+                pins.paths.insert(i, format!("/pin/{i}/example"));
+                json!({"id":format!("track{i}"),"pinId":i,"year":2025,"rank":i,
+              "title":format!("Song {i}"),"continent":"Asia","country":"India"})
+            })
+            .collect::<Vec<_>>();
+        let selected = &songs[37];
+        assert_eq!(
+            ranking_url(selected),
+            "/music?year=2025&continent=Asia&track=track38#track-track38"
+        );
+        let mut q = Params::default();
+        q.insert("track".into(), "track38".into());
+        let page = music_page(&songs, &pins, &q);
+        assert!(page.contains(r#"id="track-track38""#));
+        assert!(!page.contains(r#"id="track-track1""#));
+        assert!(!page.contains("track=track38"));
     }
 
     #[test]

@@ -111,6 +111,14 @@ fn fonts() -> Router<App> {
             include_bytes!("../static/fonts/NotoSans-latin.woff2"),
         ),
         (
+            "Cinzel-latin-ext.woff2",
+            include_bytes!("../static/fonts/Cinzel-latin-ext.woff2"),
+        ),
+        (
+            "Cinzel-latin.woff2",
+            include_bytes!("../static/fonts/Cinzel-latin.woff2"),
+        ),
+        (
             "IBMPlexSans.woff2",
             include_bytes!("../static/fonts/IBMPlexSans.woff2"),
         ),
@@ -207,6 +215,7 @@ pub fn routes() -> Router<App> {
                         include_str!("../static/pin-detail.css"),
                         include_str!("../static/pin-insights.css"),
                         include_str!("../static/pin-reviews.css"),
+                        include_str!("../static/pin-discussion.css"),
                         include_str!("../static/pin-duplicates.css"),
                         include_str!("../static/pin-service-status.css"),
                         include_str!("../static/pin-article.css"),
@@ -302,6 +311,8 @@ pub fn routes() -> Router<App> {
                         include_str!("../static/pin-reviews.js"),
                         "\n;",
                         include_str!("../static/pin-duplicates.js"),
+                        "\n;",
+                        include_str!("../static/pin-discussion.js"),
                         "\n;",
                         include_str!("../static/pin-service-status.js")
                     ),
@@ -549,10 +560,11 @@ fn rendered(
             );
         }
     }
+    let theme_boot = include_str!("../static/theme.js");
     let header = navigation::header(&query, &languages, &bell);
     let footer = navigation::footer(&Utc::now().format("%Y").to_string());
     locale::render(format!(
-        r##"<!doctype html><html lang="en"><head><meta charset="utf-8">{labels}<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>{title} · Chronopin</title>{social}<link rel="icon" href="/assets/logo.svg"><link rel="preload" href="/assets/fonts/NotoSans-latin.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="/assets/chronopin.css?v={version}"><script defer src="/assets/timeline.js?v={version}"></script>{messenger}</head><body{display}>
+        r##"<!doctype html><html lang="en"><head><meta charset="utf-8">{labels}<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>{title} · Chronopin</title>{social}<link rel="icon" href="/assets/logo.svg"><link rel="preload" href="/assets/fonts/NotoSans-latin.woff2" as="font" type="font/woff2" crossorigin><script>{theme_boot}</script><link rel="stylesheet" href="/assets/chronopin.css?v={version}"><script defer src="/assets/timeline.js?v={version}"></script>{messenger}</head><body{display}>
 <a class="skip" href="#content">Skip to content</a>
 {header}
 <main id="content">{body}</main>{footer}</body></html>"##
@@ -912,15 +924,6 @@ async fn pin(
         hub::directory(&app, n)
     )?;
     let thread = threads::render(&signals, n, zone(&headers), &app.origin);
-    let mut links = String::new();
-    if viewer > 0 {
-        if thread.is_empty() {
-            let _ = write!(links, r#"<a href="/respond/{n}">Respond</a>"#);
-        }
-        if admin || id(&p["user"]) == i64::from(viewer) {
-            let _ = write!(links, r#"<a href="/update/{n}">Edit</a>"#);
-        }
-    }
     let map = if p["latitude"].is_number() && p["longitude"].is_number()
         || p["flightPath"].is_object()
         || signals["siteShape"] == true
@@ -943,7 +946,7 @@ async fn pin(
             r#"<section class="pin-map" data-pin="{n}" data-shape="{}" data-lat="{}" data-lon="{}" data-track="{}" data-title="{title}">
 <div class="pin-map-frame" role="group" aria-label="{map_label} · {title}">
 <div class="map-viewport"></div>
-<details class="pin-map-actions"><summary aria-label="Map tools" title="Map tools"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m3 15 12-12 6 6L9 21zM7 11l3 3M11 7l3 3M15 3l3 3"/></svg></summary><div data-map-tools></div></details>
+<div data-map-tools></div>
 </div>{location}<script defer src="/assets/map-tools.js"></script></section>"#,
             signals["siteShape"] == true,
             p["latitude"],
@@ -954,7 +957,7 @@ async fn pin(
         String::new()
     };
     let charts = analytics::render(&p, &signals);
-    let story = pin_card::story_with_signals(&p, zone(&headers), &signals);
+    let story = pin_card::story_with_signals(&p, zone(&headers), &signals, &controls, admin);
     let address = pin_card::address(&p);
     let tags = pin_names::render(&p, &signals["translatedTitles"]);
     let sources = pin_evidence::render(&p, zone(&headers));
@@ -966,7 +969,7 @@ async fn pin(
             r#"<div class="detail" data-pin-page><div data-pin-grid>
 {story}
 <aside data-pin-side>{address}{map}{thread}{charts}{directory}{tags}<div data-placement="pin-strip" data-pin="{n}"></div>{discussion}</aside>
-<div data-pin-main-end>{sources}{correction}<nav class="pin-manage">{links}</nav>{controls}</div>
+<div data-pin-main-end>{sources}{correction}</div>
 <div data-placement="pin-bottom" data-pin="{n}"></div>
 </div></div>
 <script defer src="/assets/pin-panels.js?v={version}"></script><section class="related" data-related="{n}" aria-labelledby="related-heading" aria-busy="true">

@@ -11,7 +11,7 @@ pub(super) fn timestamp(r: &Value) -> Option<DateTime<Utc>> {
     field(r, "utcCreatedDateTime").parse().ok()
 }
 
-fn source_score(p: &Value) -> Option<f64> {
+pub(super) fn source_score(p: &Value) -> Option<f64> {
     Some(match field(p, "dateConfidence") {
         "confirmed" => 90.,
         "scheduled" => 75.,

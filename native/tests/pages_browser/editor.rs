@@ -66,6 +66,9 @@ fn edit_and_preview() {
         Command::new(std::env::var("CHROME_BIN").unwrap_or_else(|_| "google-chrome".into()))
             .args([
                 "--headless",
+                // Ephemeral profiles must not request the owner's macOS login keychain.
+                #[cfg(target_os = "macos")]
+                "--use-mock-keychain",
                 "--disable-extensions",
                 "--disable-background-networking",
                 "--disable-component-update",
@@ -112,6 +115,9 @@ fn chat_inbox_and_conversations() {
             Command::new(std::env::var("CHROME_BIN").unwrap_or_else(|_| "google-chrome".into()))
                 .args([
                     "--headless",
+                    // Ephemeral profiles must not request the owner's macOS login keychain.
+                    #[cfg(target_os = "macos")]
+                    "--use-mock-keychain",
                     "--disable-extensions",
                     "--disable-background-networking",
                     "--disable-component-update",

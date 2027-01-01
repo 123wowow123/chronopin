@@ -3,14 +3,41 @@
   const page=document.querySelector('[data-pin-page]');
   if(!page)return;
   const list=page.querySelector('.thread ol');
-  const current=list?.querySelector('a[aria-current=page]');
-  if(current){
-    const locate=()=>{
-      const row=current.getBoundingClientRect(),box=list.getBoundingClientRect();
-      list.scrollTop+=row.top-box.top-(box.height-row.height)/2;
-    };
-    locate();
-    document.fonts?.ready.then(locate);
+  if (list) {
+    const relative=new Intl.RelativeTimeFormat(document.documentElement.lang || 'en',{numeric:'always'});
+    const times=list.querySelectorAll('time[datetime]');
+    const day=(d,utc)=>utc?Date.UTC(d.getUTCFullYear(),d.getUTCMonth(),d.getUTCDate()):
+      Date.UTC(d.getFullYear(),d.getMonth(),d.getDate());
+    function updateAges(){
+      const today=day(new Date(),false);
+      for (const el of times) {
+        const date=day(new Date(el.dateTime),el.dataset.allDay==='true');
+        if (!Number.isFinite(date)) continue;
+        const days=Math.round((date-today)/86400000);
+        const label=days===0?(window.cpLabel?.('Today')||'Today'):relative.format(days,'day');
+        if(el.textContent!==label)el.textContent=label;
+      }
+    }
+    updateAges();
+    if(times.length) setInterval(updateAges,60000);
+    const rows=list.querySelectorAll('[data-thread-row]');
+    if(rows.length>8){
+      // Measure the first eight actual rows. A wrapped title or a changed
+      // author adds height, so a fixed pixel limit cuts off the next row.
+      const measure=()=>{
+        const height=rows[8].offsetTop-rows[0].offsetTop;
+        if(height>0)list.style.maxHeight=height+'px';
+      };
+      measure();
+      const current=list.querySelector('a[aria-current=page]');
+      if(current){
+        const row=current.getBoundingClientRect(),box=list.getBoundingClientRect();
+        list.scrollTop+=row.top-box.top-(box.height-row.height)/2;
+      }
+      // Remeasure after resizing without pulling a reader back to the current pin.
+      new ResizeObserver(measure).observe(list);
+      document.fonts?.ready.then(measure);
+    }
   }
   const more=page.querySelector('[data-reference-more]');
   if(more){

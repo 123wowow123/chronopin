@@ -89,11 +89,11 @@
 .card-media::part(video-failed) {
   display:grid; place-items:center; color:white; background:#0a0c10; font-size:14px; cursor:pointer; text-decoration:underline;
 }
-.pin-story .card-media::part(video-frame),.pin-story .card-media::part(video-failed) { max-height:416px }
-/* The iframe and stills share one canvas. The provider and close links
-   sit beside the gallery controls, outside the player's own controls. */
-.pin-story .card-media:has(.card-dots)::part(video-frame),
-.pin-story .card-media:has(.card-dots)::part(video-failed) { aspect-ratio:var(--media-ratio,16/9) }
+/* Keep the player at 16:9 even beside a taller image. The provider and
+   close links sit beside the gallery controls, outside the player. */
+.pin-story .card-media::part(video-frame),.pin-story .card-media::part(video-failed) {
+  grid-area:1/1; min-height:0; max-height:none
+}
 .pin-story .card-media:has(.card-dots)::part(video-tools) {
   position:absolute; inset:auto 0 0; height:32px; background:#000;
 }
@@ -257,8 +257,16 @@
 .pin-story .card-media .card-company { bottom:12px; left:12px }
 .pin-story .card-media .card-address { top:12px; right:12px }
 .pin-story .card-media:has(.card-dots) { padding-bottom:32px }
-/* Match the player's minimum height when a phone is narrower than its preferred ratio. */
-.pin-story .card-media:has(.card-dots):has([data-video]) .card-photo:not([hidden]) { min-height:180px }
+/* The two spacers hold the tallest capped and uncapped slides in one
+   grid cell. The cell survives the player's shadow root replacing the poster. */
+.pin-story .card-media[data-media-carousel] { display:grid; grid-template-columns:minmax(0,1fr); align-items:center }
+.pin-story .card-media[data-media-carousel]::before,
+.pin-story .card-media[data-media-carousel]::after { content:""; grid-area:1/1; width:100%; pointer-events:none }
+.pin-story .card-media[data-media-carousel]::before { aspect-ratio:var(--media-ratio); max-height:416px }
+.pin-story .card-media[data-media-carousel]::after { aspect-ratio:var(--uncapped-ratio,auto) }
+.pin-story .card-media[data-media-carousel] .card-photo { grid-area:1/1; aspect-ratio:auto }
+.pin-story .card-media .card-photo[data-video]:not([hidden]) { aspect-ratio:16/9; max-height:none }
+.pin-story .card-media .card-photo[data-video] img:not([hidden]) { max-height:100%; min-height:0 }
 .pin-story .card-media:has(.card-dots) .card-company { bottom:44px }
 .pin-story .card-dots { bottom:4px }
 .pin-story .card-photo:not([hidden]),.pin-story .card-photo img:not([hidden]) { max-height:416px; object-fit:contain; transform:none }
@@ -293,7 +301,7 @@
 .pin-story .copy pre { white-space:pre-wrap }
 .pin-story .card-actions { grid-template-columns:minmax(0,1fr) auto auto; margin:0; padding:12px 0; border:0 }
 .pin-story .card-price { font-size:16px; font-weight:600 }
-.story-address { font-size:14px; color:var(--muted); margin-bottom:8px; gap:12px; justify-content:space-between }
+.story-address { font-size:14px; line-height:20px; color:var(--muted); margin-bottom:8px; gap:12px; justify-content:space-between }
 .story-address > .story-chip { margin-inline-start:auto }
 [data-pin-side] .pin-map { padding:0; margin:0; background:none; border:none }
 [data-pin-side] .pin-map summary { font-size:13px; color:var(--muted) }

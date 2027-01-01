@@ -394,6 +394,22 @@ async fn interaction_states() -> Result<()> {
         json!({"enabled":true}),
     )?;
     c.wait("document.readyState==='complete' && !!document.querySelector('[data-navbar]')")?;
+    // No stored preference follows the OS, including changes after initial paint.
+    for scheme in ["light", "dark", "light"] {
+        c.call(
+            "Emulation.setEmulatedMedia",
+            json!({"features":[{"name":"prefers-color-scheme","value":scheme}]}),
+        )?;
+        c.wait(&format!(
+            "document.documentElement.dataset.theme==={scheme:?}"
+        ))?;
+    }
+    c.eval("window.cpTheme('cream')")?;
+    c.call(
+        "Emulation.setEmulatedMedia",
+        json!({"features":[{"name":"prefers-color-scheme","value":"dark"}]}),
+    )?;
+    c.wait("document.documentElement.dataset.theme==='cream' && localStorage.getItem('chronopin-theme')==='cream'")?;
     defer_forecast(&mut c)?;
     for role in ["guest", "reader", "admin"] {
         if role != "guest" {

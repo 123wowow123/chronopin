@@ -262,6 +262,7 @@ body:has(#map-filter) [data-site-footer] {display:none}
   #site-menu {touch-action:pan-y}
 }
 @media (min-width:64rem) {
+  body:has([data-pin-page]) [data-navbar] {--desktop-edge:20px}
   [data-navbar] {padding-inline-end:var(--desktop-edge)}
   [data-navbar] > .nav-menu-trigger {display:none}
   #site-menu {

@@ -1143,12 +1143,23 @@
     }
   }
   let watching;
+  function removeComment(control) {
+    const article=control.closest('article');
+    if (!article) return;
+    const item=article.parentElement;
+    if (!item.matches('#comments li')) return article.remove();
+    const list=item.parentElement;
+    const replies=item.querySelector(':scope > ul');
+    // A deleted or blocked author does not take other readers' replies away.
+    item.replaceWith(...(replies?.children || []));
+    if (!list.childElementCount) list.remove();
+  }
   function exclude(key,id) {
     removed[key].add(id);
     document.querySelectorAll('.pin-card').forEach(removeHidden);
     if (key==='authorId') {
       for (const item of document.querySelectorAll('#comments .comment-actions')) {
-        if (item.dataset.authorId===id) item.closest('article')?.remove();
+        if (item.dataset.authorId===id) removeComment(item);
       }
     }
     const timeline=document.querySelector('#timeline,.results-grid');
@@ -1238,7 +1249,7 @@
       reveal(s,el('p','','Delete this comment?'),
         action('confirm',t('Remove'),()=>save(s,path,'DELETE',null,()=>{
           close(s,false);
-          s.button.closest('article')?.remove();
+          removeComment(s.button);
         }),null,null,true),
         action('cancel',t('Cancel'),()=>close(s)));
     }));
@@ -1253,6 +1264,25 @@
   }
   for (const group of document.querySelectorAll('#comments .comment-actions')) group.hidden=false;
 
+  function commentCounts(area,counts) {
+    const ranked=reactions.filter(([name])=>counts?.[name]>0)
+      .sort(([a],[b])=>counts[b]-counts[a]);
+    area.querySelectorAll('small,span[data-icons]').forEach(node=>node.remove());
+    area.removeAttribute('title');
+    area.removeAttribute('aria-label');
+    if (!ranked.length) return;
+    const total=ranked.reduce((sum,[name])=>sum+counts[name],0);
+    area.title=ranked.map(([name,emoji])=>emoji+' '+counts[name]).join('  ');
+    area.setAttribute('aria-label',t(total===1?'{count} reaction':'{count} reactions').replace('{count}',String(total)));
+    const icons=el('span','',ranked.slice(0,3).map(([,emoji])=>emoji).join(''));
+    icons.dataset.icons='';
+    icons.setAttribute('aria-hidden','true');
+    area.append(icons);
+    if (total>1) area.append(el('small','',String(total)));
+  }
+  for (const area of document.querySelectorAll('#comments .comment-counts')) {
+    commentCounts(area,JSON.parse(area.dataset.counts || '{}'));
+  }
   function chosen(button) {
     if (button.matches('.comment-react')) return button.dataset.mine;
     return button.getAttribute('aria-pressed')==='true'?(button.dataset.likePicker||'love'):'';
@@ -1284,11 +1314,8 @@
     save(s,commentPath(s.comment)+'/reaction','PUT',{reaction},data=>{
       close(s);
       b.dataset.mine=data.myReaction||'';
-      const area=b.closest('article').querySelector('.comment-fallback');
-      area.querySelectorAll('small').forEach(n=>n.remove());
-      for (const [name,emoji] of reactions) {
-        if (data.reactions?.[name]) area.append(el('small','',emoji+' '+data.reactions[name]));
-      }
+      const area=b.closest('article').querySelector('.comment-counts');
+      commentCounts(area,data.reactions);
       updateReaction(b);
     });
   }
