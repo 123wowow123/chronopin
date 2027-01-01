@@ -967,7 +967,7 @@ async fn pin(
         &format!(
             r#"<div class="detail" data-pin-page><div data-pin-grid>
 {story}
-<aside data-pin-side>{address}{map}{thread}{charts}{directory}{tags}<div data-placement="pin-strip" data-pin="{n}"></div>{discussion}</aside>
+<aside data-pin-side>{address}{map}{thread}{directory}{charts}{tags}<div data-placement="pin-strip" data-pin="{n}"></div>{discussion}</aside>
 <div data-pin-main-end>{sources}{correction}</div>
 <div data-placement="pin-bottom" data-pin="{n}"></div>
 </div></div>

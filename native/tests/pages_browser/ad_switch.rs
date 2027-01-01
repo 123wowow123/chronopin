@@ -68,6 +68,27 @@ fn translation_switches() -> Result<()> {
         c.eval(include_str!("../../static/advertiser.js"))?;
         c.wait("document.querySelectorAll('#ad-list input[role=switch]').length===5")?;
         assert_eq!(c.eval("!!editControl(2)")?, admin);
+        if !admin {
+            c.eval(&format!(
+                "document.head.appendChild(document.createElement('style')).textContent={}",
+                json!(include_str!("../../static/profile.css"))
+            ))?;
+            c.eval("document.querySelector('#ad-new').click()")?;
+            c.wait("document.querySelector('#ad-preview b').textContent==='Sample Bagel Shop'")?;
+            c.eval(
+                r#"(()=>{
+              const fields=document.querySelector('#creative').elements;
+              fields.namedItem('title').value='A <test> headline';
+              fields.url.value='javascript:alert(1)';
+              fields.url.dispatchEvent(new Event('input',{bubbles:true}));
+            })()"#,
+            )?;
+            c.wait("[...document.querySelectorAll('#ad-preview a')].every(a=>!a.hasAttribute('href')&&a.querySelector('b').textContent==='A <test> headline')&&toggles.writes.length===0")?;
+            c.wait("document.querySelector('#ad-preview').getBoundingClientRect().bottom<=document.querySelector('#creative').getBoundingClientRect().top")?;
+            c.resize(1440, 900)?;
+            c.wait("document.querySelector('#ad-preview').getBoundingClientRect().left>=document.querySelector('#creative').getBoundingClientRect().right")?;
+            c.resize(390, 844)?;
+        }
         assert_eq!(
             c.eval(r#"['.heic','.heif','image/jpeg','image/png','image/webp'].every(type=>document.querySelector('#ad-list input[type=file]').accept.split(',').includes(type))"#)?,
             true

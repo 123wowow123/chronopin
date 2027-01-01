@@ -340,7 +340,7 @@ fn chart_controls() -> Result<()> {
     key(&mut c, "ArrowRight", 39)?;
     c.wait("q('[data-series] output').textContent.includes('90')")?;
     c.wait("q('.model-cost output')?.textContent.includes('Not rated yet') && !q('.model-cost [data-pinned]') && !!q('.model-cost [data-point]')")?;
-    c.wait("q('[data-chart=eci-chart] button')?.textContent.includes('Retry') && q('[data-chart=time-horizon] [data-point]')?.getClientRects().length")?;
+    c.wait("q('[data-chart=eci-chart] button')?.textContent.includes('Retry') && q('[data-chart=time-horizon] [data-point]')?.getClientRects().length > 0")?;
     c.wait("chartButton('2025+').ariaPressed==='true' && document.querySelectorAll('[data-graph] [data-point]').length===1")?;
     c.eval("chartButton('2025+').click();chartButton('Thread names').click()")?;
     c.wait("q('[data-thread-label]')?.textContent==='First'")?;
