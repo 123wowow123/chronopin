@@ -209,7 +209,11 @@ fn tile(out: &mut String, item: &Value, page: &Value, badge: &str, featured: boo
         out.push_str(&catalog::gallery(&images, &url, &name, badge, Some(&copy)));
         return;
     }
-    out.push_str("<article>");
+    let _ = write!(
+        out,
+        r#"<article data-restaurant-pin="{}">"#,
+        key.unwrap_or_default()
+    );
     if let Some(id) = key {
         let _ = write!(
             out,
@@ -442,6 +446,10 @@ pub(super) async fn restaurants(
         total(&result) as i64,
     ));
     out.push_str("</section></div></div>");
+    if out.contains("data-rate-dish=") {
+        discussion::menu_dialog(&mut out, 0, viewer, &format!("{path}?view={view}#openings"));
+        out.push_str(r#"<script defer src="/assets/forms.js"></script>"#);
+    }
     Ok(doc(&title, "", &out))
 }
 

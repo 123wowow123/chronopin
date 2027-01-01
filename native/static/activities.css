@@ -17,7 +17,25 @@
 [dir=rtl] .activity-controls select{background-position:left 12px center}
 .activity-controls button,.activity-types a{font-size:12px;font-weight:600}
 .activity-controls button{background:var(--green);color:var(--paper)}
-.activity-controls.enhanced:not(:focus-within) button{display:none}
+.activity-controls button:hover{filter:brightness(1.1)}
+.activities .catalog-hero{display:block;padding:26px 0 28px}
+.activities .catalog-hero>div{display:grid;grid-template-columns:1.4fr 1fr;gap:10px 6%;align-items:center}
+.activities .catalog-hero strong{grid-column:1/-1;margin:0}
+.activities .catalog-hero h1{font-size:clamp(38px,4vw,56px);letter-spacing:-.04em;text-wrap:balance;margin:0}
+.activities .catalog-hero p{max-width:50ch;text-wrap:pretty;line-height:1.65}
+.activities .activity-controls{background:var(--paper-raised);margin:0}
+.activities .activity-tabs{border-block-start:0;padding-block:12px;flex-wrap:wrap}
+.activities .activity-cities{flex-wrap:wrap;gap:4px;padding-block:14px;border-bottom:1px solid var(--rule)}
+.activities .activity-cities a{border:0;padding:6px 10px;border-radius:20px}
+.activities .activity-cities a:not([aria-current]):hover{background:var(--rule);text-decoration:none}
+@media(max-width:820px){
+  .activities .catalog-hero>div{display:block}
+  .activities .catalog-hero h1{margin:8px 0 12px}
+  .activities .activity-tabs,.activities .activity-cities{flex-wrap:nowrap;scrollbar-width:none}
+  .activity-controls{gap:10px;padding:12px}
+  .activity-controls label:first-child{flex-basis:100%}
+  .activity-controls label:nth-child(2){flex:1;min-width:0}
+}
 .activity-tabs{gap:5px;padding:18px 0;border-block:1px solid var(--rule)}
 .activity-tabs a{font-size:11px;font-weight:600;color:var(--soft);padding:9px 13px}
 .activity-tabs a:hover{background:var(--rule);text-decoration:none;color:var(--text)}

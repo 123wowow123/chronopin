@@ -419,13 +419,9 @@
   // Rebuild only known player URLs. The poster link stays usable when the
   // browser cannot embed a player, or the visitor opens it in a new tab.
   function playerSource(poster) {
-    const {video,videoId:id,startSeconds} = poster.dataset;
+    const {video,videoId:id} = poster.dataset;
     if (!id || !/^[a-zA-Z0-9_-]{1,128}$/.test(id)) return;
-    if (video === 'YouTube' && id.length === 11) {
-      const start = Number(startSeconds);
-      return 'https://www.youtube-nocookie.com/embed/' + id + '?autoplay=1&playsinline=1'
-        + (Number.isInteger(start) && start > 0 && start <= 86400 ? '&start=' + start : '');
-    }
+    // YouTube pins keep the poster and use the external watch link.
     if (video === 'Vimeo' && /^[0-9]{5,}$/.test(id))
       return 'https://player.vimeo.com/video/' + id + '?autoplay=1&dnt=1';
     if (video === 'Dailymotion' && /^[a-zA-Z0-9]+$/.test(id))

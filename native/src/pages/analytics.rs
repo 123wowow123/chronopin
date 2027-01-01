@@ -428,6 +428,69 @@ fn sales(out: &mut String, rows: &[Value]) {
         }
     }
 }
+fn stock_panel(out: &mut String, pin: &Value, auth: bool) -> bool {
+    let mut groups = [String::new(), String::new(), String::new()];
+    let mut panels = String::new();
+    for (i, row) in items(pin, "stocks").iter().enumerate() {
+        let Some(symbol) = crate::extra::stocks::normalize(field(row, "symbol")) else {
+            continue;
+        };
+        let group = match field(row, "relation") {
+            "company" => 0,
+            "supplier" => 2,
+            _ => 1,
+        };
+        let name = esc(field(row, "name"));
+        let _ = write!(
+            groups[group],
+            r#"<button type="button" aria-expanded="false" aria-controls="stock-{i}" title="{name}" dir="ltr"><b>{symbol}</b><span data-quote="{symbol}"></span></button>"#
+        );
+        let _ = write!(
+            panels,
+            r#"<div class="insight" data-price="{symbol}" id="stock-{i}" hidden><strong>{name}</strong>"#
+        );
+        let note = field(row, "note");
+        if !note.is_empty() {
+            let _ = write!(panels, "<p>{}</p>", esc(note));
+        }
+        if let Some(price) = row["startPrice"].as_f64() {
+            let _ = write!(
+                panels,
+                "<p>Start price · <time>{}</time> <b>${price:.2}</b></p>",
+                esc(field(row, "startDay"))
+            );
+        }
+        let _ = write!(
+            panels,
+            r#"<div class="stock-links"><a href="/search?q=ticker%3A{symbol}">View {symbol} pins</a><a href="https://finance.yahoo.com/quote/{}/" target="_blank" rel="noopener noreferrer nofollow">Yahoo Finance ↗</a></div>"#,
+            symbol.replace('.', "-")
+        );
+        if auth {
+            let _ = write!(panels, r#"<div data-move-list="{symbol}"></div>"#);
+        }
+        panels.push_str(r#"<div data-prices><button type="button">Load chart</button><span role="status"></span></div></div>"#);
+    }
+    if panels.is_empty() {
+        return false;
+    }
+    let _ = write!(
+        out,
+        r#"<section data-stock-alerts="{}" aria-label="Stocks">"#,
+        id(pin)
+    );
+    for (label, buttons) in ["Company", "Related", "Suppliers"].into_iter().zip(groups) {
+        if !buttons.is_empty() {
+            let _ = write!(
+                out,
+                r#"<div class="stock-group"><h3>{label}</h3>{buttons}</div>"#
+            );
+        }
+    }
+    out.push_str(&panels);
+    out.push_str("</section>");
+    true
+}
+
 pub(super) use profiles::{after_text, before_title};
 pub(super) fn after_title(pin: &Value, signals: &Value) -> String {
     let mut out = String::new();
@@ -435,38 +498,8 @@ pub(super) fn after_title(pin: &Value, signals: &Value) -> String {
     let markets = market_panels(pin, auth);
     out.push_str(&markets);
     profiles::predictions(&mut out, pin, &signals["analytics"]);
-    let stocks = items(pin, "stocks");
-    if !stocks.is_empty() {
-        let _ = write!(
-            out,
-            r#"<section class="insight" data-stock-alerts="{}"><h2>Stocks</h2>"#,
-            id(pin)
-        );
-        for row in stocks {
-            let Some(symbol) = crate::extra::stocks::normalize(field(row, "symbol")) else {
-                continue;
-            };
-            let _ = write!(
-                out,
-                r#"<details data-price="{symbol}"><summary><b>{symbol}</b> {} · {} <span data-quote="{symbol}"></span></summary><a href="/search?q=ticker%3A{symbol}">View pins</a>"#,
-                esc(field(row, "name")),
-                esc(field(row, "relation"))
-            );
-            if let Some(price) = row["startPrice"].as_f64() {
-                let _ = write!(
-                    out,
-                    "<p><time>{}</time> · {price}</p>",
-                    esc(field(row, "startDay"))
-                );
-            }
-            if auth {
-                let _ = write!(out, r#"<div data-move-list="{symbol}"></div>"#);
-            }
-            out.push_str(r#"<div data-prices><button type="button">Load chart</button><span role="status"></span></div></details>"#);
-        }
-        out.push_str("</section>");
-    }
-    if auth && (!markets.is_empty() || !stocks.is_empty()) {
+    let has_stocks = stock_panel(&mut out, pin, auth);
+    if auth && (!markets.is_empty() || has_stocks) {
         out.push_str(r#"<script defer src="/assets/alerts.js"></script>"#);
     }
     if !items(pin, "series").is_empty() {
@@ -509,6 +542,21 @@ pub(super) fn render(pin: &Value, signals: &Value) -> String {
             out,
             r#"<section hidden data-earnings="{}" aria-labelledby="earnings-heading"></section>"#,
             id(pin)
+        );
+    }
+    let compare = !items(data, "comparison").is_empty()
+        || items(pin, "categories").iter().any(|v| v == "AI")
+        || items(pin, "tags")
+            .iter()
+            .any(|v| matches!(field(v, "name"), "AI" | "AI Models" | "Video Generation"))
+        || !items(data, "llm-performance").is_empty()
+        || !items(data, "video-performance").is_empty();
+    if compare {
+        let _ = write!(
+            out,
+            r#"<section class="insight model-plot" data-model-pin="{}" data-models="{}"><h2>Performance vs cost</h2><div class="editor-actions"><select aria-label="Metric"></select><select aria-label="Release year"></select><label><input type="checkbox" checked> Log scale</label><button type="button" hidden>Retry</button></div><div data-graph></div><output aria-live="polite"></output></section>"#,
+            id(pin),
+            esc(&json!(items(data, "comparison")).to_string())
         );
     }
     for k in [
@@ -577,21 +625,6 @@ pub(super) fn render(pin: &Value, signals: &Value) -> String {
                 heading(k)
             );
         }
-    }
-    let compare = !items(data, "comparison").is_empty()
-        || items(pin, "categories").iter().any(|v| v == "AI")
-        || items(pin, "tags")
-            .iter()
-            .any(|v| matches!(field(v, "name"), "AI" | "AI Models" | "Video Generation"))
-        || !items(data, "llm-performance").is_empty()
-        || !items(data, "video-performance").is_empty();
-    if compare {
-        let _ = write!(
-            out,
-            r#"<section class="insight model-plot" data-model-pin="{}" data-models="{}"><h2>Compare models</h2><div class="editor-actions"><select aria-label="Metric"></select><select aria-label="Release year"></select><label><input type="checkbox" checked> Log scale</label><button type="button">Load chart</button></div><div data-graph></div><output aria-live="polite"></output></section>"#,
-            id(pin),
-            esc(&json!(items(data, "comparison")).to_string())
-        );
     }
     if earnings || compare || !items(pin, "stocks").is_empty() || !items(pin, "series").is_empty() {
         let _ = write!(
@@ -721,6 +754,33 @@ fn card_markets_reserve_space_only_for_two_distinct_supported_references() {
     assert!(html.ends_with("</a></div>"));
 }
 #[test]
+fn ticker_pills_group_stocks_and_keep_alerts_scoped() {
+    let mut html = String::new();
+    let pin = json!({"id":42,"stocks":[
+        {"symbol":"AMZN","relation":"related","name":"Amazon","startPrice":258.45},
+        {"symbol":"$ant","relation":"company","name":"<Anthropic>"},
+        {"symbol":"NVDA","relation":"supplier"},
+        {"symbol":"not valid"}
+    ]});
+    assert!(stock_panel(&mut html, &pin, true));
+    assert_eq!(html.matches("aria-expanded=\"false\"").count(), 3);
+    assert_eq!(html.matches("data-move-list=").count(), 3);
+    assert!(html.find(">Company<").unwrap() < html.find(">Related<").unwrap());
+    assert!(html.contains(">Suppliers<") && html.contains("&lt;Anthropic&gt;"));
+    assert!(html.contains(r#"data-quote="ANT""#) && html.contains("$258.45"));
+    html.clear();
+    assert!(stock_panel(&mut html, &pin, false));
+    assert!(!html.contains("data-move-list"));
+    html.clear();
+    assert!(!stock_panel(
+        &mut html,
+        &json!({"stocks":[{"symbol":"!"}]}),
+        false
+    ));
+    assert!(html.is_empty());
+}
+
+#[test]
 fn scoped_market_controls() {
     let p = json!({"id":42,"sourceUrl":"https://polymarket.com/event/example","references":[{"url":"https://polymarket.com/event/example"},{"url":"https://kalshi.com/markets/kx-series"},{"url":"https://evil.example/event/no"}]});
     let html = market_panels(&p, true);
@@ -734,6 +794,7 @@ fn scoped_market_controls() {
 fn models_are_scoped() {
     let data = json!({"analytics":{"comparison":[{"pinId":3,"name":"<bad>","params":3}]}});
     let html = render(&json!({"id":3}), &data);
+    assert!(html.contains("Performance vs cost") && !html.contains("Load chart"));
     assert!(
         html.contains("data-model-pin=") && html.contains("&lt;bad&gt;") && !html.contains("<bad>")
     );

@@ -3,6 +3,25 @@
 ;(() => {
   const page = document.querySelector('.trade-page');
   if (!page) return;
+  // The high-volume panels above the filing list fill in asynchronously.
+  // Keep a dated link in view until the reader starts navigating.
+  const target = /^#trades-\d{4}-\d\d-\d\d$/.test(location.hash)
+    && document.getElementById(location.hash.slice(1));
+  const overview = page.querySelector('.trade-overview');
+  if (target && overview && window.ResizeObserver) {
+    const controller = new AbortController();
+    const observer = new ResizeObserver(() => target.scrollIntoView({block:'start',behavior:'instant'}));
+    const stop = () => {
+      observer.disconnect();
+      controller.abort();
+      clearTimeout(timeout);
+    };
+    const timeout = setTimeout(stop,15000);
+    for (const event of ['pointerdown','touchstart','wheel','keydown','hashchange','pagehide']) {
+      window.addEventListener(event,stop,{passive:true,signal:controller.signal});
+    }
+    observer.observe(overview);
+  }
   const lang = document.documentElement.lang || undefined;
   const pct = new Intl.NumberFormat(lang,{style:'percent',maximumFractionDigits:1,signDisplay:'exceptZero'});
   const labelDate = new Intl.DateTimeFormat(lang,{month:'short',day:'numeric',timeZone:'UTC'});
@@ -87,7 +106,8 @@
 
   const relative = new Intl.RelativeTimeFormat(lang,{numeric:'auto'});
   const weekday = new Intl.DateTimeFormat(lang,{weekday:'long',timeZone:'UTC'});
-  const today = Date.parse(new Date().toISOString().slice(0,10));
+  const now = new Date();
+  const today = Date.UTC(now.getFullYear(),now.getMonth(),now.getDate());
   for (const head of page.querySelectorAll('[data-weekday]')) {
     const d=Date.parse(head.dataset.weekday);
     if (!Number.isFinite(d)) continue;

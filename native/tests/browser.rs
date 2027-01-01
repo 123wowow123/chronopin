@@ -540,7 +540,7 @@ fn video_poster(c: &mut Chrome) -> Result<()> {
       const card=document.querySelector('[data-search-results=relevance] .pin-card');
       const frame=document.createElement('div');
       frame.className='card-media';
-      frame.innerHTML='<a class="card-photo" data-video="YouTube" data-video-id="abcdefghijk" aria-label="Play video" href="https://www.youtube.com/watch?v=abcdefghijk"></a>';
+      frame.innerHTML='<a class="card-photo" data-video="Vimeo" data-video-id="12345678" aria-label="Play video" href="https://vimeo.com/12345678"></a>';
       card.prepend(frame);
       frame.scrollIntoView();
       const poster=frame.firstElementChild;
@@ -549,7 +549,7 @@ fn video_poster(c: &mut Chrome) -> Result<()> {
       const shadow=frame.shadowRoot;
       const player=shadow?.querySelector('iframe');
       const fallback=shadow?.querySelector('a');
-      const valid=player?.src.startsWith('https://www.youtube-nocookie.com/embed/abcdefghijk?');
+      const valid=player?.src.startsWith('https://player.vimeo.com/video/12345678?');
       shadow?.querySelector('button')?.click();
       const closed=!player?.isConnected && document.activeElement===poster;
       frame.remove();
@@ -605,7 +605,14 @@ fn timeline_browser() -> Result<()> {
         assert_eq!(c.status, Some(200));
         sleep(Duration::from_millis(1800));
         let initial = c.snapshot()?;
-        let first = c.eval(r#"document.querySelector('[id^="pin-"][data-start]').id"#)?;
+        // Ranking can fold the first chronological pin behind “Show more”.
+        // Exercise restoration with a card that was actually on screen.
+        let first = c.eval(
+            r#"[...document.querySelectorAll('[id^="pin-"][data-start]')].find(slot=>{
+                const r=slot.getBoundingClientRect();
+                return r.width && r.bottom>0 && r.top<innerHeight && slot.querySelector('article');
+            }).id"#,
+        )?;
         for _ in 0..8 {
             let before = c.snapshot()?;
             c.eval("scrollTo(0,document.documentElement.scrollHeight)")?;

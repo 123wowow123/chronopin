@@ -143,21 +143,37 @@ const REPORTS: &[Report] = &[
         order: "updated DESC,setting",
     },
 ];
-const SETTINGS: &[(&str, &str)] = &[
-    ("timeline-confidence", "Timeline confidence"),
-    ("timeline-video", "Timeline video"),
+type SettingGroup = (&'static str, &'static [(&'static str, &'static str)]);
+const SETTINGS: &[SettingGroup] = &[
     (
-        "slider-typing",
-        "Exact values and presets on filter sliders",
+        "Timeline",
+        &[
+            ("timeline-confidence", "Timeline confidence"),
+            ("timeline-video", "Timeline video"),
+            (
+                "slider-typing",
+                "Exact values and presets on filter sliders",
+            ),
+            ("hide-thin-pins", "Hide thin pins"),
+        ],
     ),
-    ("auto-translate", "Automatic translation"),
-    ("multilingual", "Languages"),
-    ("personal-bag", "Personal bag"),
-    ("hide-thin-pins", "Hide thin pins"),
-    ("weekly-digest", "Weekly digest"),
-    ("ad-placements", "Ad placements"),
-    ("adsense-slots", "AdSense slots"),
-    ("site-verification", "Site verification"),
+    (
+        "Features and delivery",
+        &[
+            ("personal-bag", "Personal bag"),
+            ("weekly-digest", "Weekly digest"),
+            ("auto-translate", "Automatic translation"),
+            ("site-verification", "Site verification"),
+        ],
+    ),
+    ("Languages", &[("multilingual", "Enabled languages")]),
+    (
+        "Advertising",
+        &[
+            ("ad-placements", "Ad placements"),
+            ("adsense-slots", "AdSense slots"),
+        ],
+    ),
 ];
 
 pub(super) fn routes() -> Router<App> {
@@ -204,16 +220,23 @@ fn sql(report: &Report) -> String {
 }
 
 fn settings() -> String {
-    let mut out = String::from(r#"<div class="setting-grid">"#);
-    for (key, title) in SETTINGS {
+    let mut out = String::new();
+    for &(heading, group) in SETTINGS {
         let _ = write!(
             out,
-            r#"<form data-setting="{key}" method="post"><fieldset disabled><legend>{title}</legend><div></div><button>Save</button></fieldset><p role="status">Loading…</p></form>"#
+            r#"<h2>{heading}</h2><div class="setting-grid site-settings">"#
         );
+        for &(key, title) in group {
+            let _ = write!(
+                out,
+                r#"<form data-setting="{key}" method="post"><fieldset disabled><legend>{title}</legend><div></div><button>Save</button></fieldset><p role="status">Loading…</p></form>"#
+            );
+        }
+        out.push_str("</div>");
     }
-    out.push_str(
-        r#"</div><script defer src="/assets/dashboard.js"></script><h2>Recent changes</h2>"#,
-    );
+    out.push_str(r#"<script defer src="/assets/dashboard.js"></script><h2>Data tools</h2><div class="admin-tools">"#);
+    out.push_str(operations::IMPORTS);
+    out.push_str("</div><h2>Recent changes</h2>");
     out
 }
 
@@ -463,7 +486,6 @@ async fn page(
         out.push_str(operations::DIGEST);
     }
     if report.path == "settings" {
-        out.push_str(operations::IMPORTS);
         out.push_str(&settings());
     }
     let _ = write!(

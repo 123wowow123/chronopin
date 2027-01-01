@@ -4,7 +4,7 @@ use std::sync::LazyLock;
 
 mod elections;
 pub(super) mod plans;
-mod trades;
+pub(super) mod trades;
 mod weekly;
 
 static ELECTIONS: LazyLock<Value> = LazyLock::new(|| {

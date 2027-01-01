@@ -92,7 +92,7 @@ async fn create(
         <textarea id="quick-note" rows="4" maxlength="2000" aria-describedby="quick-note-hint" placeholder="The Tokyo opening, not the US one.&#10;More sources: https://news.example.com/…&#10;Video: https://youtube.com/watch?v=…"></textarea>
         <p id="quick-note-hint">We’ll look for a title, description and date on the linked page. You can edit the draft, add references and choose media before publishing.</p>
         <p role="status"></p>
-        <div class="quick-actions"><button type="button" data-manual>Enter manually</button><a href="/">Cancel</a><button type="submit" disabled>Create pin</button></div>
+        <div class="quick-actions"><a href="/">Cancel</a><button type="submit" disabled>Create pin</button></div>
         </fieldset></form></div>
         <div class="account pin-review" hidden><p data-review-message></p>{}</div></section>"#,
         market::tabs(false),
@@ -168,13 +168,15 @@ async fn listings(
     let ratings=db.query(r#"SELECT row_to_json(r) FROM (SELECT role,stars,body,"utcCreatedDateTime"::date AS day FROM "ListingRating"
        WHERE "rateeId"=$1 ORDER BY "utcCreatedDateTime" DESC LIMIT 100) r"#,&[&user]).await.map_err(db_error)?;
     let mut out = format!(
-        r#"<section class="publisher-page my-listings"><header>{}<h1>Your listings</h1></header>{FORMS}"#,
+        r#"<section class="publisher-page my-listings"><header>{}<h1>Your listings</h1>
+        <a class="seller-create" href="/create?type=listing"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 8h12M8 2v12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>Create listing</a></header>{FORMS}"#,
         account::BACK_TO_MENU
     );
-    let selected = match p.get("status").map(String::as_str) {
-        Some(value @ ("available" | "pending" | "sold")) => value,
-        _ => "all",
-    };
+    let selected = p
+        .get("status")
+        .map(String::as_str)
+        .filter(|s| matches!(*s, "available" | "pending" | "sold"))
+        .unwrap_or("all");
     let records = records
         .into_iter()
         .map(|row| row.get::<_, Value>(0))
@@ -202,9 +204,9 @@ async fn listings(
     }
     out.push_str("</nav>");
     if records.is_empty() {
-        out.push_str(r#"<div class="seller-empty">You have no listings yet. Open a product’s pin and choose “Sell this item here” or <a href="/create?type=listing">create a listing</a>.</div>"#);
+        out.push_str(&market::picker(false));
     } else if selected != "all" && !records.iter().any(|r| r["status"] == selected) {
-        out.push_str(r#"<div class="seller-empty">No listings with this status.</div>"#);
+        out.push_str(r#"<div class="seller-empty">No listings with this status. <a href="/listings">View all listings</a></div>"#);
     }
     for v in records
         .into_iter()
@@ -214,7 +216,7 @@ async fn listings(
         let n = id(&v);
         let _ = write!(
             out,
-            "<h2>{}</h2><p>{} · {} {} · {}</p><p>{}</p>",
+            r#"<h2>{}</h2><p class="seller-meta">{} · {} {} · {}</p><p>{}</p><div class="seller-links">"#,
             esc(field(&v, "title")),
             esc(field(&v, "kind")),
             esc(field(&v, "currency")),
@@ -225,7 +227,7 @@ async fn listings(
         if v["status"] != "sold" {
             let _ = write!(
                 out,
-                r#"<a href="/map?show=market&amp;listing={n}">View listing</a> · "#
+                r#"<a href="/map?show=market&amp;listing={n}">View listing</a>"#
             );
         }
         if let Some(pin) = v["pinId"].as_i64() {
@@ -233,7 +235,7 @@ async fn listings(
         }
         let _ = write!(
             out,
-            r#"<a href="/listings?edit={n}">Edit listing</a><form method="post" action="/api/listings/{n}" data-request="listing-status" data-method="PATCH">{}<button disabled>Update status</button><p role="status"></p></form>
+            r#"<a href="/listings?edit={n}">Edit listing</a></div><form method="post" action="/api/listings/{n}" data-request="listing-status" data-method="PATCH">{}<button disabled>Update status</button><p role="status"></p></form>
         <form method="post" action="/api/listings/{n}" data-request="listing-delete" data-method="DELETE"><button disabled>Delete listing</button><p role="status"></p></form>"#,
             select(
                 "status",
@@ -274,10 +276,8 @@ async fn listings(
     if !ratings.is_empty() {
         out.push_str(&dashboard::table(&ratings));
     }
-    let _ = write!(
-        out,
-        r#"<details><summary>Create listing</summary>{}</details><a href="/profile">My profile</a> · <a href="/map?show=market">Marketplace</a>"#,
-        market::picker(false)
+    out.push_str(
+        r#"<div class="seller-links"><a href="/profile">My profile</a><a href="/map?show=market">Marketplace</a></div>"#,
     );
     out.push_str("</section>");
     Ok(doc("Your listings", "", &out).into_response())

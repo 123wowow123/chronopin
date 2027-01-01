@@ -210,13 +210,31 @@ article h2 a{color:var(--ink)}
 .copy pre{overflow:auto;max-width:100%}
 .detail [id^=ref-]{scroll-margin-top:72px;overflow-wrap:anywhere}
 .detail [id^=ref-]:target{background:var(--raised)}
-.model-plot select{max-width:100%;border-radius:8px;color:var(--ink);background:var(--field);padding:6px;border:1px solid var(--line)}
+.model-plot .editor-actions{display:flex;align-items:center;flex-wrap:wrap;gap:8px;padding:0 0 12px;font-size:13px}
+.model-plot .editor-actions select:first-child{flex:1 1 70%;font-size:13px}
+.model-plot .editor-actions select:nth-child(2){flex:1 0 auto;font-size:13px}
+.model-plot .editor-actions :is(button,label){min-height:32px}
+.model-plot .editor-actions button{font-size:12px}
+.model-plot .editor-actions button[hidden]{display:none}
+@media(max-width:480px){
+  .model-plot .editor-actions{gap:6px}
+  .model-plot .editor-actions button{padding-inline:7px}
+  .model-plot .editor-actions select:first-child{flex-basis:60%}
+}
+.model-plot .editor-actions label{display:flex;align-items:center;gap:4px;color:var(--muted)}
+.model-plot .editor-actions button{background:var(--raised);color:var(--ink);border-radius:8px;padding:6px 10px}
+.model-plot .editor-actions button[aria-haspopup]{margin-inline-start:auto;color:var(--link)}
+.model-plot select{min-width:0;max-width:100%;border-radius:8px;color:var(--ink);background:var(--field);padding:6px;border:1px solid var(--line)}
+.model-plot [data-graph] select{display:block;width:100%;margin-top:10px;font-size:14px}
+.model-plot [data-graph] p{margin:4px 0 10px;background:var(--raised);border-radius:8px;padding:8px 10px}
+.model-plot [data-model-label]{paint-order:stroke;stroke:var(--panel);stroke-width:5px;stroke-linejoin:round}
 .model-plot svg{display:block;width:100%;direction:ltr}
 .model-plot circle{cursor:pointer}
-.model-plot output{margin-top:8px;font-variant-numeric:tabular-nums}
+.model-plot output{display:block;margin-top:8px;font-size:13px;line-height:1.5;overflow-wrap:anywhere;color:var(--muted);font-variant-numeric:tabular-nums}
 .comparison-dialog{width:min(96vw,1800px);max-width:none;max-height:96dvh;margin:auto;background:var(--panel);color:var(--ink);padding:0;border:1px solid var(--line);border-radius:14px}
 .comparison-dialog::backdrop{background:rgb(0 0 0/.65)}
 html:has(.comparison-dialog[open]){overflow:hidden}
+.comparison-dialog .model-plot output{display:block;block-size:3lh;overflow:auto;overflow-wrap:anywhere}
 .comparison-dialog .model-plot{margin:0;padding:16px}
 .comparison-dialog .model-plot svg{max-height:calc(96dvh - 15rem);min-height:160px}
 .model-plot [data-graph] small{display:block;margin:4px 0 10px;color:var(--muted)}

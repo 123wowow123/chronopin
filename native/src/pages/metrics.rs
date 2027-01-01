@@ -120,20 +120,20 @@ async fn view(
         .map_err(db_error)?
         .get(0);
     drop(db);
-    if added > 0 {
-        if let Some(user) = identity.user {
-            tokio::spawn(async move {
-                let Ok(mut db) = app.pool.get().await else {
-                    return;
-                };
-                let Ok(tx) = db.transaction().await else {
-                    return;
-                };
-                if crate::extra::rebuild_user_wiki(&tx, user).await.is_ok() {
-                    let _ = tx.commit().await;
-                }
-            });
-        }
+    if added > 0
+        && let Some(user) = identity.user
+    {
+        tokio::spawn(async move {
+            let Ok(mut db) = app.pool.get().await else {
+                return;
+            };
+            let Ok(tx) = db.transaction().await else {
+                return;
+            };
+            if crate::extra::rebuild_user_wiki(&tx, user).await.is_ok() {
+                let _ = tx.commit().await;
+            }
+        });
     }
     Ok(identity.reply(Json(json!({"viewCount":count}))))
 }

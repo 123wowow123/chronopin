@@ -224,8 +224,19 @@ async fn session(State(app): State<App>, h: HeaderMap, uri: Uri, body: Bytes) ->
                 user["premium"].clone()
             }
         }
-        if (kind != "adfree" && premium) || (kind != "premium" && adfree) {
-            if !wechat||db.query_opt(r#"SELECT 1 FROM "PrepaidPlan" WHERE "userId"=$1 AND plan IN ($2,'bundle') AND "utcEndDateTime">now() LIMIT 1"#,&[&id,&kind]).await.map_err(db_error)?.is_none(){return Err(CONFLICT)}
+        let already_active = (kind != "adfree" && premium) || (kind != "premium" && adfree);
+        if already_active
+            && (!wechat
+                || db
+                    .query_opt(
+                        r#"SELECT 1 FROM "PrepaidPlan" WHERE "userId"=$1 AND plan IN ($2,'bundle') AND "utcEndDateTime">now() LIMIT 1"#,
+                        &[&id, &kind],
+                    )
+                    .await
+                    .map_err(db_error)?
+                    .is_none())
+        {
+            return Err(CONFLICT);
         }
         if wechat {
             metadata = json!({"prepaidUserId":id.to_string(),"prepaidPlan":kind})

@@ -68,10 +68,13 @@ pub(super) fn picker(create: bool) -> String {
         )
     } else {
         String::from(
-            r#"<section class="listing-picker"><a href="/create?type=listing">Create listing</a>"#,
+            r#"<section class="listing-picker"><h2>Create your first listing</h2><p>Choose a listing type or open a product’s pin and select “Sell this item here”.</p>"#,
         )
     };
-    out.push_str(r#"<h2>Choose listing type</h2><ul class="listing-kinds">"#);
+    if create {
+        out.push_str("<h2>Choose listing type</h2>");
+    }
+    out.push_str(r#"<ul class="listing-kinds">"#);
     let base = if create {
         "/create?type=listing&amp;kind="
     } else {
@@ -530,6 +533,8 @@ mod tests {
     fn listing_picker_links_to_create_and_management_routes() {
         let create = picker(true);
         let manager = picker(false);
+        assert!(manager.contains("Create your first listing"));
+        assert!(!manager.contains("<details"));
         assert!(create.contains(r#"href="/create?type=listing" aria-current="page""#));
         for (kind, _, _, _) in TYPES {
             assert!(create.contains(&format!("/create?type=listing&amp;kind={kind}")));

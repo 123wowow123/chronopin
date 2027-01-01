@@ -57,15 +57,16 @@ pub(super) fn checked(locale: &str, key: &str, tr: &str) -> Res<String> {
         value = YEAR
             .replace_all(&value, |caps: &regex::Captures<'_>| {
                 let raw = &caps[0];
-                if raw.len() == 4 && !source.contains(raw) {
-                    if let Ok(yr @ 2043..=2642) = raw.parse::<u32>() {
-                        let western = (yr - 543).to_string();
-                        if source.contains(&western) {
-                            return western;
-                        }
-                        if (2550..=2589).contains(&yr) {
-                            ambiguous = true
-                        }
+                if raw.len() == 4
+                    && !source.contains(raw)
+                    && let Ok(yr @ 2043..=2642) = raw.parse::<u32>()
+                {
+                    let western = (yr - 543).to_string();
+                    if source.contains(&western) {
+                        return western;
+                    }
+                    if (2550..=2589).contains(&yr) {
+                        ambiguous = true
                     }
                 }
                 raw.to_owned()
@@ -127,10 +128,10 @@ fn id(v: &Value) -> Res<i32> {
         .ok_or_else(|| "missing or invalid id".to_string())
 }
 fn source(r: &Value, hash: String) -> Res<String> {
-    if let Some(h) = r.get("sourceHash") {
-        if h.as_str().map(str::trim) != Some(hash.as_str()) {
-            return Err("stale translation sourceHash".into());
-        }
+    if let Some(h) = r.get("sourceHash")
+        && h.as_str().map(str::trim) != Some(hash.as_str())
+    {
+        return Err("stale translation sourceHash".into());
     }
     Ok(hash)
 }

@@ -28,7 +28,7 @@
 .inbox-heading:hover span {translate:2px}
 .notice-premium {color:var(--muted); font-weight:400}
 .notice-premium svg {width:32px; height:32px; padding:7px; flex:none; border-radius:50%; color:var(--color-warning); background:color-mix(in oklab,currentColor 15%,transparent)}
-:is(.notice-premium,.inbox-heading,.notice-day > summary,.notice-controls button:enabled):is(:hover,:focus-visible) {
+:is(.notice-premium,.inbox-heading,.notice-yesterday,.notice-day > summary,.notice-controls button:enabled):is(:hover,:focus-visible) {
   text-decoration:none; background:var(--raised); color:var(--ink)
 }
 .inbox-panel :is(button,a,summary):focus-visible,.notice-day > summary:focus-visible {outline-offset:-2px}
@@ -90,7 +90,7 @@
 .notice .relation button {font-size:12px; font-weight:600; padding:6px 10px; border-radius:8px; color:var(--link); background:var(--raised)}
 .notice .relation button:enabled:hover {background:var(--raised-2); text-decoration:none}
 .notice-trade-title {padding-block:10px; font-size:14px; color:var(--ink); line-height:20px}
-.notice-day > summary {display:flex; align-items:center; gap:12px; list-style:none; padding:10px 16px; color:var(--muted); font-size:12px}
+.notice-yesterday,.notice-day > summary {display:flex; align-items:center; gap:12px; list-style:none; padding:10px 16px; color:var(--muted); font-size:12px}
 .notice-day > summary::after {content:""; width:6px; height:6px; flex:none; border-inline-end:2px solid; border-bottom:2px solid; rotate:45deg}
 .notice-day[open] > summary::after {rotate:225deg}
 .notice-day[open] > summary {background:var(--field); color:var(--ink)}
@@ -98,6 +98,10 @@
 .notice-totals > span {border-radius:8px; background:color-mix(in oklab,currentColor 9%,transparent); padding:6px 10px}
 .notice-totals b {font-size:16px; font-variant-numeric:tabular-nums}
 .notice-totals small {display:block; text-overflow:ellipsis; white-space:nowrap; overflow:hidden; font-size:11px}
+.notice-yesterday {border-bottom:1px solid var(--line);text-decoration:none}
+.notice-yesterday .notice-totals small {white-space:normal;overflow-wrap:anywhere;line-height:16px}
+.notice-yesterday .notice-totals small:where(.with-assets) {display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3}
+.notice-yesterday .notice-totals > span {min-width:0}
 .notice-Buys {color:var(--color-success)}
 .notice-Sells {color:var(--color-danger)}
 .notice-body :is(.notice-Buys,.notice-Sells) {font-size:13px}
@@ -107,7 +111,7 @@
   .workspace .notice-trades {grid-column:1/-1}
 }
 @media (width<40rem) {
-  .notice-day > summary {gap:8px; padding:8px}
+  .notice-yesterday,.notice-day > summary {gap:8px; padding:8px}
   .notice-totals > span {padding:5px}
   .notice {padding:10px; gap:8px}
 }

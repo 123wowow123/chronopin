@@ -139,7 +139,7 @@ fn menu_content(
         for item in &dishes {
             let name = field(item, "name").trim();
             out.push_str("<li><div>");
-            if compact || name.is_empty() || name.encode_utf16().count() > 500 {
+            if name.is_empty() || name.encode_utf16().count() > 500 {
                 out.push_str(&esc(name));
             } else {
                 let _ = write!(
@@ -174,7 +174,7 @@ fn menu_content(
             if !reviews.is_empty() {
                 let _ = write!(
                     out,
-                    "<details><summary>Reviews ({})</summary>",
+                    "<details hidden><summary>Reviews ({})</summary>",
                     reviews.len()
                 );
                 for review in reviews {
@@ -518,6 +518,16 @@ fn details_keep_menu_names_hours_and_sanitized_phone_links() {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn guide_dishes_keep_their_photo_and_reviews_for_the_shared_dialog() {
+        let menu = json!({"label":"Menu","items":[{"name":"Surf & turf","image":{"src":"https://img.chronopin.com/thumb/taco.webp"},"reviews":[{"provider":"Local","quote":"A crisp taco"}]}]});
+        let mut out = String::new();
+        card(&mut out, &Value::Null, &menu, false);
+        assert!(out.contains(r#"data-rate-dish="Surf &amp; turf""#));
+        assert!(out.contains("data-dish-photo") && out.contains("/thumb/taco.webp"));
+        assert!(out.contains("<details hidden>") && out.contains("A crisp taco"));
+    }
+
     #[test]
     fn food_and_drink_sections_are_safe_and_prioritize_signature_dishes() {
         let menu = json!({"label":"Menu","url":"javascript:alert(0)","items":[{"category":"Food","name":"Regular"},{"category":"Cocktails","name":"Drink"},{"category":"Food","name":"<Dish>","iconic":true,"price":11.50}]});

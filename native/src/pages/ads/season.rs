@@ -64,7 +64,7 @@ fn weighted<'a, T>(v: &[&'a T], w: impl Fn(&T) -> f64, roll: f64) -> Option<&'a 
 fn proximity(offset: i64) -> f64 {
     match offset.unsigned_abs() {
         ..=3 => 4.,
-        ..=10 => 2.,
+        4..=10 => 2.,
         _ => 1.,
     }
 }
@@ -184,7 +184,10 @@ mod tests {
         assert!(field(&shown, "holiday").starts_with("Christmas"));
         assert!(shown.get("tier").is_none());
         assert_eq!(proximity(-3), 4.);
+        assert_eq!(proximity(4), 2.);
         assert_eq!(proximity(8), 2.);
+        assert_eq!(proximity(-10), 2.);
+        assert_eq!(proximity(11), 1.);
         assert_eq!(proximity(12), 1.);
     }
 }

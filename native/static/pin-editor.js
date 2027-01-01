@@ -240,7 +240,7 @@
     const link=quick.querySelector('#quick-url');
     const note=quick.querySelector('#quick-note');
     const review=form.closest('.pin-review');
-    function openEditor(data, message){
+    function openEditor(data){
       const inputs=form.elements;
       inputs.sourceUrl.value=link.validity.valid ? link.value.trim() : '';
       inputs.title.value=data.title||'';
@@ -256,10 +256,9 @@
       }
       quick.closest('[data-quick-start]').hidden=true;
       review.hidden=false;
-      review.querySelector('[data-review-message]').textContent=t(message);
+      review.querySelector('[data-review-message]').textContent=t('Review the title and event date. The page date may be its publication date.');
       inputs.title.focus();
     }
-    quick.querySelector('[data-manual]').addEventListener('click',()=>openEditor({},'Enter the pin details before publishing.'));
     quick.querySelector('[type=submit]').disabled=false;
     quick.addEventListener('submit',async event=>{
       event.preventDefault();
@@ -280,9 +279,15 @@
           signal:AbortSignal.timeout(30000)});
         if(response.ok)data=await response.json();
       }catch{
-        // A private or unavailable page can still be entered by hand.
+        // Keep the submitted link and note available for a retry.
       }
-      openEditor(data||{},data?'Review the title and event date. The page date may be its publication date.':'Unable to read this link. Fill in the pin details before publishing.');
+      if(!data || !(data.title || data.description || data.utcStartDateTime)){
+        fields.disabled=false;
+        feedback.textContent=t('Unable to read this link. Check the URL and try again.');
+        link.focus();
+        return;
+      }
+      openEditor(data);
     });
   }
   const section=form.querySelector('.pin-location');

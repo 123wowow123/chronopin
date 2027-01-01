@@ -124,10 +124,10 @@ static PRICES: LazyLock<HashMap<String, String>> = LazyLock::new(|| {
                 if let (Some(url), Some(p)) = (
                     r["sourceUrl"].as_str().or(r["pinSourceUrl"].as_str()),
                     r["priceRange"].as_str(),
-                ) {
-                    if (1..=4).contains(&p.len()) && p.bytes().all(|c| c == b'$') {
-                        map.insert(source_key(url), p.into());
-                    }
+                ) && (1..=4).contains(&p.len())
+                    && p.bytes().all(|c| c == b'$')
+                {
+                    map.insert(source_key(url), p.into());
                 }
             }
         }

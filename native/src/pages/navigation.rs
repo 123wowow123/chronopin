@@ -238,10 +238,10 @@ fn drawer(languages: &str, action: &str, member: bool) -> String {
         )
     } else {
         let weather = format!(
-            r#"<details class="nav-drawer-weather"><summary><span class="nav-forecast">{sun}<output>{label}</output></span>{down}</summary>
+            r#"<details class="nav-drawer-weather"><summary><span class="nav-forecast"><span aria-hidden="true">{sun}</span><output>{label}</output></span>{down}</summary>
 {forecast}<div data-guest-trades></div></details>"#,
             forecast = forecast(),
-            sun = format!(r#"<span aria-hidden="true">{}</span>"#, icon(SUN)),
+            sun = icon(SUN),
             label = text("Local weather", "Weather"),
             down = icon(DOWN)
         );

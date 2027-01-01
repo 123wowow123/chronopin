@@ -244,19 +244,32 @@ fn present(ad: &mut Value, store: &str, tags: &Value) -> bool {
     ad["store"] = store.into();
     true
 }
+
+struct SelectionContext<'a> {
+    viewer: i32,
+    age: Option<i32>,
+    slot: &'a str,
+    store: &'a str,
+    lang: &'a str,
+    tags: &'a Value,
+}
+
 async fn other(
     tx: &Transaction<'_>,
-    age: Option<i32>,
+    selection: SelectionContext<'_>,
     pins: &[i32],
     avoid: &[&str],
     only: Option<&str>,
     n: i64,
-    store: &str,
-    tags: &Value,
-    slot: &str,
-    lang: &str,
-    viewer: i32,
 ) -> Result<Vec<Value>> {
+    let SelectionContext {
+        viewer,
+        age,
+        slot,
+        store,
+        lang,
+        tags,
+    } = selection;
     let mut ads = vec![];
     let mut context = if pins.is_empty() {
         vec![]
@@ -483,16 +496,18 @@ pub(super) async fn serve(
         ads.extend(
             other(
                 &tx,
-                age,
+                SelectionContext {
+                    viewer,
+                    age,
+                    slot,
+                    store,
+                    lang,
+                    tags: &tags,
+                },
                 &pins,
                 &avoid,
                 None,
                 n - ads.len() as i64,
-                store,
-                &tags,
-                slot,
-                lang,
-                viewer,
             )
             .await?,
         );
@@ -559,16 +574,18 @@ pub(super) async fn click(
     } else {
         other(
             &tx,
-            age,
+            SelectionContext {
+                viewer: user,
+                age,
+                slot,
+                store: "US",
+                lang: "en",
+                tags: &tags,
+            },
             &[],
             &[],
             Some(key),
             1,
-            "US",
-            &tags,
-            slot,
-            "en",
-            user,
         )
         .await?
         .pop()

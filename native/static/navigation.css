@@ -342,7 +342,6 @@ body:has(#map-filter) [data-site-footer] {display:none}
   position:absolute; z-index:3; pointer-events:none; width:2px; height:28px;
   border-radius:99px; background:var(--color-link);
 }
-.panel-cloud [data-search-slot] {position:relative; margin:10px 0}
 .panel-cloud [data-search-slot] input {margin:0}
 .panel-cloud [data-search-slot] #search-suggestions {top:42px; inset-inline:0}
 

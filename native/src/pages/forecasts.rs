@@ -355,7 +355,7 @@ fn card(out: &mut String, p: &Value, sparse: bool, hide: bool) {
         };
         let _ = write!(
             out,
-            r#"<details data-line="{kind}"><summary>{label} <b>{} ({})</b></summary><table><caption>{kind}</caption><tbody>"#,
+            r#"<details data-line="{kind}"><summary><span>{label}</span><b>{}</b><span class="desk-period">{}</span></summary><div class="desk-history"><table><caption>{kind}</caption><tbody>"#,
             figure(p, pt),
             esc(field(pt, "x"))
         );
@@ -369,7 +369,7 @@ fn card(out: &mut String, p: &Value, sparse: bool, hide: bool) {
                 );
             }
         }
-        out.push_str("</tbody></table></details>");
+        out.push_str("</tbody></table></div></details>");
     }
     out.push_str("</div>");
     if !field(p, "note").is_empty() {

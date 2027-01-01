@@ -144,14 +144,14 @@ fn eia(html: &str, url: String) -> Option<Series> {
         else {
             continue;
         };
-        for pair in cells[1..].chunks_exact(2) {
-            let Some((month, day)) = pair[0].split_once('/') else {
+        for [date, raw] in cells[1..].as_chunks::<2>().0 {
+            let Some((month, day)) = date.split_once('/') else {
                 continue;
             };
             let (Ok(mm), Ok(dd), Some(value)) = (
                 month.parse::<u32>(),
                 day.parse::<u32>(),
-                number(&pair[1].replace(',', "")),
+                number(&raw.replace(',', "")),
             ) else {
                 continue;
             };

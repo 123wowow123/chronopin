@@ -588,11 +588,31 @@
   const cloud = document.querySelector('.panel-cloud');
   if (cloud) {
     const slot = form.closest('[data-search-slot]');
-    const home = slot.parentElement;
-    const next = slot.nextSibling;
+    // Preserve its navbar position outside the dialog content. Native
+    // dialogs make an input left behind in the page inert.
+    const spacer = document.createElement('div');
+    spacer.className = 'cloud-search-space';
+    function placeSearch() {
+      if (!spacer.isConnected) return;
+      const {left,width,top} = spacer.getBoundingClientRect();
+      slot.style.left = left+'px';
+      slot.style.top = top+'px';
+      slot.style.width = width+'px';
+    }
+    const resize = new ResizeObserver(placeSearch);
     new MutationObserver(() => {
-      if (cloud.open) cloud.querySelector('nav').before(slot);
-      else home.insertBefore(slot, next);
+      if (cloud.open) {
+        slot.replaceWith(spacer);
+        cloud.append(slot);
+        placeSearch();
+        resize.observe(spacer);
+        window.addEventListener('resize',placeSearch);
+      } else if (spacer.isConnected) {
+        resize.disconnect();
+        window.removeEventListener('resize',placeSearch);
+        slot.style.left = slot.style.top = slot.style.width = '';
+        spacer.replaceWith(slot);
+      }
     }).observe(cloud, {attributes:true, attributeFilter:['open']});
   }
 

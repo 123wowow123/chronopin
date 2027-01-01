@@ -36,10 +36,11 @@ main:has(>.catalog) {max-width:none; margin:0; padding:0; width:100%}
 }
 .catalog-years a:hover,.catalog-shelves a:hover,.catalog-music-filters a:hover {text-decoration:none; border-color:var(--green)}
 .catalog nav a[aria-current],.catalog-music-filters button {color:var(--paper); background:var(--green); border-color:var(--green)}
-.catalog-shelves,.catalog-music-filters nav {flex-wrap:nowrap; overflow-x:auto; scrollbar-width:thin; border-top:0}
+.catalog-shelves {flex-wrap:nowrap; overflow-x:auto; scrollbar-width:thin; border-top:0}
 .catalog-music-filters {display:grid; gap:14px; margin:32px 0 0; border-radius:12px; border:1px solid var(--rule); background:var(--paper-raised); padding:24px}
 .catalog-music-filters nav,.catalog-music-filters div {display:flex; min-width:0; gap:8px; align-items:center; padding-bottom:4px}
-.catalog-music-filters strong {font-size:11px; text-transform:uppercase; letter-spacing:.05em; color:var(--soft)}
+.catalog-music-filters nav {flex-wrap:wrap;border:0}
+.catalog-music-filters strong {flex:none;white-space:nowrap;min-width:82px;font-size:11px; text-transform:uppercase; letter-spacing:.05em; color:var(--soft)}
 .catalog-music-filters :is(a,button) {border-radius:999px; padding:6px 14px}
 .catalog-music-filters input[type=search] {width:min(360px,100%); min-width:0; border:1px solid var(--rule); color:var(--text); background:var(--paper); padding:8px 14px; border-radius:999px; font-size:13px}
 .catalog-inner section {padding-block:36px}
@@ -65,7 +66,10 @@ main:has(>.catalog) {max-width:none; margin:0; padding:0; width:100%}
   .catalog-hero strong {margin-bottom:18px}
   .catalog-digest {grid-template-columns:1fr 1fr; gap:24px 15px}
   .catalog-digest div:nth-child(3) {border:none; padding:0}
-  .catalog-music-filters {padding:14px}
+  .catalog-music-filters {padding:14px;gap:12px}
+  .catalog .catalog-music-filters nav {flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding-bottom:4px}
+  .catalog-music-filters strong {min-width:0;position:sticky;inset-inline-start:0;background:var(--paper-raised);padding-block:8px;padding-inline-end:8px}
+  .catalog-music-filters nav a {scroll-margin-inline-start:84px}
   .catalog .catalog-gallery[data-hero], .catalog .catalog-hero>.catalog-feature {height:340px}
 }
 @media(max-width:600px) {

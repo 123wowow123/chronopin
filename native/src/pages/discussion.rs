@@ -345,6 +345,12 @@ fn reviews(pin: i32, viewer: i32, rows: &Value, summary: &Value, reviewable: boo
     html.push_str("</section>");
     html
 }
+pub(super) fn menu_dialog(html: &mut String, pin: i32, viewer: i32, return_to: &str) {
+    let root = image_url(&json!({"thumbName":"user-photo-"})).unwrap_or_default();
+    let login = (viewer == 0).then(|| signin::link("/login", return_to));
+    photos::review_dialog(html, pin, &root, login.as_deref());
+}
+
 pub(super) async fn load(
     app: &App,
     pin: i32,
@@ -377,10 +383,12 @@ pub(super) async fn load(
                 esc(&ratings.to_string())
             );
         }
-        let root = image_url(&json!({"thumbName":"user-photo-"})).unwrap_or_default();
-        let login =
-            (viewer == 0).then(|| signin::link("/login", &format!("/pin/{pin}#restaurant-menu")));
-        photos::review_dialog(&mut html, pin, &root, login.as_deref());
+        menu_dialog(
+            &mut html,
+            pin,
+            viewer,
+            &format!("/pin/{pin}#restaurant-menu"),
+        );
     }
     updates::render(&mut html, &data(8), tz, locale::current().unwrap_or("en"));
     duplicates::render(&mut html, &signals["duplicates"].take(), pin, tz);

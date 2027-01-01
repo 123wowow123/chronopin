@@ -74,10 +74,10 @@ fn date(v: &V) -> Option<chrono::NaiveDate> {
     v.as_str().filter(|s| s.len() == 10)?.parse().ok()
 }
 fn trade(t: &V) -> Option<V> {
-    let owner = match t["owner"].as_str() {
-        Some(o @ ("spouse" | "joint" | "dependent")) => o,
-        _ => "self",
-    };
+    let owner = t["owner"]
+        .as_str()
+        .filter(|&owner| matches!(owner, "spouse" | "joint" | "dependent"))
+        .unwrap_or("self");
     let kind = t["txType"]
         .as_str()
         .filter(|s| matches!(*s, "purchase" | "sale" | "partial" | "exchange" | "other"))?;
@@ -220,4 +220,13 @@ fn filing_lines() {
             .unwrap();
     assert_eq!(line["amountLow"], 13);
     assert_eq!(line["owner"], "self");
+    for (owner, expected) in [
+        ("spouse", "spouse"),
+        ("joint", "joint"),
+        ("dependent", "dependent"),
+        ("other", "self"),
+    ] {
+        let row = json!({"owner":owner,"asset":"Fund","txType":"sale","txDate":"2026-02-28"});
+        assert_eq!(trade(&row).unwrap()["owner"], expected);
+    }
 }

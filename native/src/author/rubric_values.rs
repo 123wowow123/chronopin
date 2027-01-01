@@ -92,10 +92,10 @@ pub(crate) fn reviews(v: &V, old: &V, critic: bool) -> Result<V> {
             continue;
         }
         let day = field(&item["publishedDate"], 10)?;
-        if let Some(s) = day.as_str() {
-            if s.len() != 10 || s.parse::<chrono::NaiveDate>().is_err() {
-                return Err(BAD);
-            }
+        if let Some(s) = day.as_str()
+            && (s.len() != 10 || s.parse::<chrono::NaiveDate>().is_err())
+        {
+            return Err(BAD);
         }
         let mut sentiment = item["sentiment"].clone();
         if !sentiment.is_null()

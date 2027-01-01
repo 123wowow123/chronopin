@@ -159,6 +159,7 @@
 }
 .card-badge::after,.card-status::after { position:absolute; content:''; inset:-6px 0 }
 .card-badge:hover { box-shadow:inset 0 0 0 1px currentColor }
+:is(.pin-card,.pin-story) :is(a.card-badge,a.card-status,a.card-distance):is(:hover,:focus-visible,:active) { text-decoration:none }
 .card-badge:has(span) { flex-shrink:20; min-width:4.5em }
 .card-badge span { white-space:pre; overflow:hidden; text-overflow:ellipsis; min-width:0 }
 .card-status { padding:2px 6px; box-shadow:none; letter-spacing:.025em }
@@ -200,6 +201,8 @@
   display:inline-flex; align-items:center; gap:6px; min-width:0; white-space:nowrap;
   padding:4px 8px; border-radius:6px; color:inherit; font:inherit; font-variant-numeric:tabular-nums;
 }
+.card-counts button[data-toggle$="/favorite"] {position:relative;overflow:visible}
+.watch-reaction {position:absolute;inset-block-start:0;inset-inline:0;text-align:center;font:23px/1 system-ui;pointer-events:none;z-index:1}
 .card-counts button:hover { color:var(--ink); background:color-mix(in oklab,var(--ink) 10%,transparent) }
 .card-counts button[aria-pressed=true] { color:var(--link); background:color-mix(in oklab,var(--link) 15%,transparent) }
 .card-counts button[aria-pressed=true][data-toggle$="/like"] { color:var(--color-danger-soft,#fca5a5); background:#ef444426 }
@@ -534,14 +537,14 @@
 :is(#reviews,#dish-reviews) .review-attachments div{position:relative}
 :is(#reviews,#dish-reviews) .review-attachments button{position:absolute;inset-block-start:4px;inset-inline-end:4px;background:#000a;color:#fff;border-radius:50%;width:28px;height:28px;line-height:1;padding:0}
 :is(#reviews,#dish-reviews) .review-attachments button:hover{background:#000d}
-#restaurant-menu button[data-rate-dish]{display:inline-flex;align-items:center;flex-wrap:wrap;gap:6px;max-width:100%;padding:0;border:0;text-align:start;color:inherit;font:inherit}
-#restaurant-menu button[data-rate-dish] .dish-thumb{width:48px;height:48px;object-fit:cover;margin:0}
+:is(#restaurant-menu,.dining-grid) button[data-rate-dish]{display:inline-flex;align-items:center;flex-wrap:wrap;gap:6px;max-width:100%;padding:0;border:0;text-align:start;color:inherit;font:inherit}
+:is(#restaurant-menu,.dining-grid) button[data-rate-dish] .dish-thumb{width:48px;height:48px;object-fit:cover;margin:0}
 .dish-menu .dish-source,#dish-reviews .dish-source{display:block;padding:10px;border:1px solid var(--line);border-radius:8px;font-size:13px;margin:6px 0}
 .dish-source q{display:block;color:var(--ink);margin-block:5px;white-space:pre-line}
 .dish-source [data-estimate]{white-space:nowrap}
-#reviews,#dish-reviews .dish-review-columns>div:last-child{padding:12px 16px;background:var(--panel);border:1px solid var(--line);border-radius:12px;scroll-margin-top:80px}
+#reviews{padding:12px 16px;background:var(--panel);border:1px solid var(--line);border-radius:12px;scroll-margin-top:80px}
 #reviews h2,#dish-reviews .dish-review-columns h3{font:600 16px/24px var(--font-display);margin:0}
-#reviews h2::before,#dish-reviews .dish-review-columns>div:last-child h3::before{content:'☆';color:var(--accent);margin-inline-end:8px}
+#reviews h2::before,#dish-reviews .dish-review-columns>div:last-child>h3::before{content:'☆';color:var(--accent);margin-inline-end:8px}
 :is(#reviews,#dish-reviews) article{margin:0;padding:8px 0;background:none;border:0;box-shadow:none;border-radius:0;font:400 14px/20px var(--font-sans)}
 :is(#reviews,#dish-reviews) article+article{border-top:1px solid var(--line)}
 :is(#reviews,#dish-reviews) article p{white-space:pre-line;overflow-wrap:anywhere;margin:4px 0 0}
@@ -564,16 +567,22 @@
 #reviews .review-editor [role=status]:empty{display:none}
 #reviews form[data-request=review] button:not([type=button]){background:var(--accent);color:#fff;border:0}
 #reviews form[data-request=review] button:not([type=button]):hover{filter:brightness(.9)}
-#restaurant-menu button[data-rate-dish] span{color:var(--green);font-weight:600}
-#restaurant-menu button[data-rate-dish]:is(:hover,:focus-visible){color:var(--green);text-decoration:underline;text-underline-offset:3px}
-#dish-reviews{width:min(96vw,60rem);max-width:none;max-height:92dvh;overscroll-behavior:contain;margin:auto;padding:0;color:var(--ink);background:var(--popover);border:none;border-radius:14px}
-#dish-reviews::backdrop{background:#000a}
-#dish-reviews .dish-review-header{display:flex;gap:12px;align-items:center;justify-content:space-between;padding:12px 18px;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:1;background:var(--popover)}
-#dish-reviews h2,#dish-reviews h3{margin:0;color:var(--ink)}
-#dish-reviews [data-close-dish]{flex:none;width:36px;height:36px;padding:0;border:none;border-radius:50%;font-size:22px;color:inherit}
-#dish-reviews .dish-review-columns{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));padding:18px;gap:18px}
-#dish-reviews:has([data-dish-gallery]:empty):has([data-external-reviews]:empty){max-width:34rem}
-#dish-reviews:has([data-dish-gallery]:empty):has([data-external-reviews]:empty) .dish-review-columns{grid-template-columns:minmax(0,1fr);gap:6px}
+:is(#restaurant-menu,.dining-grid) button[data-rate-dish] span{color:var(--green);font-weight:600}
+:is(#restaurant-menu,.dining-grid) button[data-rate-dish]:is(:hover,:focus-visible){color:var(--green);text-decoration:underline;text-underline-offset:3px}
+#dish-reviews{width:min(1280px,100vw - 24px);max-width:none;height:min(820px,90dvh);max-height:90dvh;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;margin:auto;padding:0;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:22px;box-shadow:0 24px 100px #0003;--dish-padding:clamp(14px,3vw,24px)}
+#dish-reviews::backdrop{background:rgb(12 20 16 / .62);backdrop-filter:blur(5px)}
+#dish-reviews .dish-review-header{display:flex;gap:16px;align-items:center;justify-content:space-between;padding:var(--dish-padding) var(--dish-padding) 12px;position:sticky;top:0;z-index:1;background:var(--panel);overflow-wrap:anywhere}
+#dish-reviews .dish-review-header small{font:700 10px/1.4 var(--font-sans);text-transform:uppercase;letter-spacing:.14em;color:var(--muted);margin:0 0 4px}
+#dish-reviews .dish-review-header h2{font:400 28px/1.2 Georgia,serif;letter-spacing:-.5px;margin:0;color:var(--ink)}
+#dish-reviews [data-close-dish]{flex:none;width:36px;height:36px;padding:0;border:none;border-radius:50%;background:var(--raised);font-size:22px;color:var(--muted)}
+#dish-reviews .dish-review-columns{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);align-items:start;padding:4px var(--dish-padding) var(--dish-padding);gap:28px}
+#dish-reviews [data-external-reviews]{border-bottom:1px solid var(--line);margin-bottom:18px;padding-bottom:10px}
+#dish-reviews [data-external-reviews] p{font-size:14px;color:var(--muted);margin:6px 0}
+#dish-reviews [data-external-reviews] .dish-source{padding:10px 0;border:none;border-radius:0;color:var(--ink);font-size:14px}
+#dish-reviews .dish-source q{display:block;margin-block:6px}
+#dish-reviews .dish-source time{color:var(--muted);font-size:12px}
+#dish-reviews:has([data-dish-gallery]:empty){max-width:36rem;height:auto}
+#dish-reviews:has([data-dish-gallery]:empty) .dish-review-columns{grid-template-columns:minmax(0,1fr);gap:6px}
 #dish-reviews [data-dish-gallery]{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;gap:8px;max-width:100%;position:relative}
 #dish-reviews .dish-image-controls{display:flex;align-items:center;justify-content:center;gap:8px}
 #dish-reviews .dish-image-controls button{width:36px;height:36px;padding:0;font-size:20px;line-height:1;border-radius:50%}
@@ -581,7 +590,9 @@
 #dish-reviews .dish-review-columns>div{min-width:0;overflow-wrap:anywhere}
 #dish-reviews>a{display:block;padding:8px 18px 18px}
 #dish-reviews figure{margin:0;flex:0 0 100%;scroll-snap-align:start;min-width:0}
-#dish-reviews figure img{width:100%;height:auto;max-height:50dvh;object-fit:contain;border-radius:10px}
+#dish-reviews figure img{display:block;width:100%;height:min(55dvh,510px);object-fit:contain;background:var(--field);border-radius:12px;margin:0}
+#dish-reviews figcaption a{display:block;margin-top:4px}
+#dish-reviews nav button{border:0;color:var(--link);background:transparent;padding:6px 0;font-size:12px}
 #dish-reviews nav{display:flex;justify-content:space-between;gap:6px;margin:8px 0}
 #dish-reviews :is(figcaption,small){display:block;font-size:12px;color:var(--muted);margin:5px 0}
 #dish-reviews [type=submit]{border:0;background:var(--accent);color:#fff}
@@ -591,7 +602,11 @@
 :is(#reviews,#dish-reviews) .review-file-picker{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;width:100%;border-radius:12px;border:1px dashed var(--line);padding:12px}
 :is(#reviews,#dish-reviews) .review-file-picker small{color:var(--muted);font-size:11px}
 :is(#reviews,#dish-reviews) .review-file-picker button{font-size:13px;background:var(--popover);color:var(--link)}
-@media(width < 40rem){#dish-reviews .dish-review-columns{grid-template-columns:minmax(0,1fr);padding:12px;gap:12px}}
+@media(width < 820px){
+  #dish-reviews .dish-review-columns{grid-template-columns:minmax(0,1fr);gap:16px}
+  #dish-reviews figure img{height:min(75vw,44dvh)}
+  #dish-reviews .dish-review-header h2{font-size:24px}
+}
 #photos .reader-viewer article{margin:0;padding:0 16px 12px;background:transparent}
 .reader-nav{display:flex;align-items:center;gap:8px;padding:6px 12px}
 .reader-position{color:var(--subtle);font-size:12px}
@@ -631,12 +646,18 @@
 .dish-menu .dish-tabs button:is([aria-pressed=true],[aria-selected=true]){color:var(--paper);background:var(--green);border-color:var(--green)}
 .dish-menu :is(button,a,summary,[tabindex]):focus-visible{outline:2px solid var(--green);outline-offset:2px}
 .dish-menu button:active{scale:.97}
+/* Scaling the pressed button changes the thumbnail's containing block,
+   making the pointer land outside the button on release. */
+.dish-menu button[data-rate-dish]:active{scale:none}
 .dish-panel ul{list-style:none;margin:10px 0;padding:0}
 #restaurant-menu ul{max-height:36rem;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
 .dish-menu li:not([hidden]){display:grid;grid-template-columns:minmax(0,1fr) fit-content(45%);gap:12px;align-items:start;padding:8px 0;border-bottom:1px solid var(--rule)}
 .dish-menu strong{text-align:end;font-variant-numeric:tabular-nums}
 .dish-menu em{display:block;color:var(--green);font-size:11px;font-style:normal}
 .dish-menu .dish-panel img{width:100%;height:auto;max-height:none;border-radius:8px}
+.dining-grid .dish-menu li>div:has(.dish-thumb){position:relative;padding-inline-start:58px;min-height:48px}
+.dining-grid .dish-menu [data-rate-dish] .dish-thumb{position:absolute;inset-inline-start:0;top:0}
+.dining-grid .dish-menu [data-rate-dish]{background:none;border-radius:4px;font-weight:600}
 .dish-menu :is([hidden],li[hidden]){display:none}
 
 /* Keep saved, pressed and unavailable states distinct on pin detail. */

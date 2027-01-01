@@ -33,49 +33,6 @@ window.cpMaps=(()=>{
   function fit(map,layer){
     if(layer.getBounds().isValid())map.fitBounds(layer.getBounds(),{padding:[30,30],maxZoom:15});
   }
-  function ruler(map,tools,point,signal){
-    const layer=L.featureGroup().addTo(map);
-    const trace=[],readout=el('span');readout.setAttribute('aria-live','polite');
-    let active=false;
-    const calc=()=>{
-      layer.clearLayers();
-      trace.forEach(p=>L.circleMarker(p,{radius:4,color:'#b91a53',fillOpacity:1}).addTo(layer));
-      if(trace.length>1)L.polyline(trace,{color:'#b91a53',weight:3,dashArray:'5 4'}).addTo(layer);
-      const km=trace.reduce((s,p,i)=>s+(i?map.distance(trace[i-1],p):0),0)/1000;
-      readout.textContent=trace.length>1?km.toFixed(2)+' km · '+(km*.621371).toFixed(2)+' mi':active?t('Select points on the map.'):'';
-      undo.hidden=clear.hidden=trace.length===0;
-    };
-    const measure=button(tools,'Measure distance',()=>{
-      active=!active;measure.setAttribute('aria-pressed',String(active));
-      map.getContainer().style.cursor=active?'crosshair':'';
-      measure.textContent=t(active?'Finish measuring':'Measure distance');
-      calc();
-    });
-    const undo=button(tools,'Undo point',()=>{trace.pop();calc();});
-    const clear=button(tools,'Clear',()=>{trace.length=0;calc();});
-    const me=button(tools,'My location',()=>{
-      if(!navigator.geolocation)return void(readout.textContent=t('Location is unavailable.'));
-      me.disabled=true;
-      navigator.geolocation.getCurrentPosition(({coords})=>{
-        if(signal?.aborted)return;
-        me.disabled=false;trace.length=0;
-        trace.push([coords.latitude,near(coords.longitude,point?.[1]??map.getCenter().lng)]);
-        if(point)trace.push(point);
-        calc();fit(map,layer);
-      },()=>{me.disabled=false;readout.textContent=t('Location is unavailable.');},{timeout:10000});
-    });
-    function measurePoint(e){
-      if(!active)return;
-      trace.push([e.latlng.lat,near(e.latlng.lng,trace.at(-1)?.[1]??map.getCenter().lng)]);calc();
-    }
-    map.on('click',measurePoint);
-    signal?.addEventListener('abort',()=>{
-      map.off('click',measurePoint);
-      map.removeLayer(layer);
-      if(active)map.getContainer().style.cursor='';
-    },{once:true});
-    tools.append(readout);calc();
-  }
   function credit(parent,row){
     if(!row.source&&!row.label)return;
     let link=el('span');
@@ -123,7 +80,6 @@ window.cpMaps=(()=>{
       tools.append(choose,version);
     }
     const detail=!!tools.closest('.pin-map-frame');
-    if(!detail)button(tools,'Fit map',()=>fit(map,layer));
     tools.append(selection);
     const link=(p,label)=>{const node=el('span',label);p.bindTooltip(node);};
     function render(recenter){
@@ -187,7 +143,6 @@ window.cpMaps=(()=>{
     return res.json();
   }
   async function decorate(map,tools,id,point,track,hasShape=true,initialFit=true,signal){
-    ruler(map,tools,point,signal);
     if(!(id>0))return;
     // Detail requests may finish after the reader has panned or zoomed.
     const center=map.getCenter(),zoom=map.getZoom();
@@ -198,7 +153,8 @@ window.cpMaps=(()=>{
     if(signal?.aborted)return;
     if(details.status==='rejected'||shape.status==='rejected')tools.append(el('span',t('Some map layers could not be loaded.')));
     const recenter=initialFit && map.getZoom()===zoom && center.equals(map.getCenter());
-    draw(map,tools,point,track??details.value?.flightPath,shape.value,recenter,signal);
+    const path=track??details.value?.flightPath;
+    if(path?.points?.length>1||shape.value)draw(map,tools,point,path,shape.value,recenter,signal);
   }
   function stops(map,tools,id,marker,keepView=false){
     const rows=Array.from(document.querySelectorAll('.thread li'));
@@ -320,8 +276,9 @@ window.cpMaps=(()=>{
         map.on('mouseout blur',()=>map.scrollWheelZoom.disable());
         const y=JSON.parse(panel.dataset.lat),x=JSON.parse(panel.dataset.lon);
         const point=Number.isFinite(y)&&Number.isFinite(x)?[y,x]:null;
-        await decorate(map,panel.querySelector('[data-map-tools]'),Number(panel.dataset.pin),point,JSON.parse(panel.dataset.track),panel.dataset.shape==='true');
-        stops(map,panel.querySelector('[data-map-tools]'),Number(panel.dataset.pin));
+        const tools=panel.querySelector('[data-map-tools]');
+        await decorate(map,tools,Number(panel.dataset.pin),point,JSON.parse(panel.dataset.track),panel.dataset.shape==='true');
+        stops(map,tools,Number(panel.dataset.pin));
       }catch{panel.querySelector('[data-map-tools]').textContent=t('Map unavailable.');}
       finally{opening=false;}
     });

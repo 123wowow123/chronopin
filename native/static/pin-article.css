@@ -62,7 +62,7 @@
 [data-pin-page] .date-ranges time {color:var(--muted); font-weight:500; font-variant-numeric:tabular-nums}
 [data-pin-page] .date-ranges .card-badge {font-variant-numeric:tabular-nums; line-height:13px}
 [data-pin-page] .date-ranges .card-badge:hover {text-decoration:none}
-[data-pin-page] .date-ranges span a:hover {text-decoration:underline dotted; text-underline-offset:2px}
+[data-pin-page] .date-ranges span a:not(.card-badge):hover {text-decoration:underline dotted; text-underline-offset:2px}
 [data-pin-page] .story-clock {line-height:16px; flex-wrap:wrap}
 [data-pin-page] .story-clock.cancelled {--clock:var(--color-danger-soft,#fca5a5); background:#ef44441a; border-color:#ef44444d}
 [data-pin-page] .story-clock progress {min-width:36px; transition:height .15s}
@@ -151,10 +151,15 @@
 [data-pin-page] .pin-story .copy a:hover {text-decoration-color:var(--link)}
 [data-pin-page] .pin-story .copy :is(h3,h4) {font-weight:600; color:var(--ink); letter-spacing:normal}
 [data-pin-page] .pin-story .copy h4 {margin:16px 0 4px}
-[data-pin-page] .pin-story .copy table {margin-block:12px; line-height:20px}
-[data-pin-page] .pin-story .copy :is(th,td) {min-width:88px; padding:4px 8px; vertical-align:top}
-[data-pin-page] .pin-story .copy thead th {background:var(--panel); color:var(--ink); font-weight:600}
-[data-pin-page] .pin-story .copy tbody th {min-width:128px; color:var(--ink); font-weight:500}
+[data-pin-page] .story-table {overflow-x:auto;max-width:100%;margin-block:12px 18px;border:1px solid var(--line);border-radius:12px;background:var(--panel);scrollbar-width:thin}
+[data-pin-page] .pin-story .copy table {display:table;width:100%;margin:0;line-height:20px;font-variant-numeric:tabular-nums}
+[data-pin-page] .pin-story .copy :is(th,td) {border:none;border-bottom:1px solid var(--line);min-width:84px;padding:10px 14px;vertical-align:middle;overflow-wrap:anywhere}
+[data-pin-page] .pin-story .copy thead th {background:var(--field);color:var(--muted);font-size:13px;font-weight:600}
+[data-pin-page] .pin-story .copy tbody th {min-width:110px;color:var(--ink);font-weight:500}
+[data-pin-page] .pin-story .copy tbody:last-child tr:last-child>* {border-bottom:0}
+[data-pin-page] .pin-story .copy tr>:last-child:not(:first-child){text-align:end}
+[data-pin-page] .pin-story .copy tbody tr:hover {background:var(--field)}
+[data-pin-page] .story-table sup {margin-inline-start:3px}
 [data-pin-page] .pin-story .card-actions {display:flex; flex-wrap:wrap; justify-content:space-between}
 [data-pin-page] .pin-story .card-counts {margin-inline-start:auto}
 [data-pin-page] .story-price-label {color:var(--subtle); font-weight:400}

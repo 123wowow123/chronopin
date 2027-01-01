@@ -59,7 +59,7 @@ pub(super) fn messages(icon: &str) -> String {
 <div class="chat-preview-head"><h2>Chats</h2><a class="inbox-heading" href="/messages" aria-label="See all in Messages" title="See all in Messages"><svg class="nav-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M14 3h7v7M21 3l-8 8M10 21H3v-7m0 7 8-8"/></svg></a></div>
 <div class="chat-preview-tools"><label><svg class="nav-icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><input type="search" aria-label="Search people" placeholder="Search people" autocomplete="off" maxlength="80"></label>
 <div role="tablist" aria-label="Chats">
-<button type="button" role="tab" id="chats-user" data-chat-filter="user" aria-selected="true" aria-controls="chat-preview-results">User</button>
+<button type="button" role="tab" id="chats-user" data-chat-filter="user" aria-selected="true" aria-controls="chat-preview-results">People</button>
 <button type="button" role="tab" id="chats-marketplace" data-chat-filter="marketplace" aria-selected="false" tabindex="-1" aria-controls="chat-preview-results">Marketplace</button>
 <button type="button" role="tab" id="chats-unread" data-chat-filter="unread" aria-selected="false" tabindex="-1" aria-controls="chat-preview-results">Unread</button>
 </div></div>
@@ -72,10 +72,24 @@ pub(super) async fn preview(State(app): State<App>, h: HeaderMap) -> Result<Resp
     if viewer <= 0 {
         return Err(StatusCode::UNAUTHORIZED);
     }
-    let result = crate::notifications::entries(&app, viewer, zone(&h).name(), None, 30, 0).await?;
-    let html = list(
-        items(&result, "notifications"),
+    let tz = zone(&h);
+    let day = Utc::now().with_timezone(&tz).date_naive() - chrono::Days::new(1);
+    let (result, filings) = tokio::join!(
+        crate::notifications::entries(&app, viewer, tz.name(), None, 30, 0),
+        special::trades::day_filings(&app, viewer, day)
+    );
+    let result = result?;
+    let data = items(&result, "notifications");
+    let summary = match filings {
+        Ok(rows) if !rows.is_empty() || data.iter().any(|n| n["type"] == "trade") => {
+            trade_summary(&rows, day, true)
+        }
+        _ => String::new(),
+    };
+    let html = list_inner(
+        data,
         result["unreadCount"].as_i64().unwrap_or_default(),
+        Some(&summary),
     );
     Ok((
         [("cache-control", "private, no-store")],
@@ -84,12 +98,62 @@ pub(super) async fn preview(State(app): State<App>, h: HeaderMap) -> Result<Resp
         .into_response())
 }
 
-pub(super) async fn guest_trades(State(app): State<App>) -> Result<Response> {
-    let rows = crate::extra::recent_trades(&app, 1).await?;
-    let mut html = String::new();
-    let rows = rows.iter().collect::<Vec<_>>();
-    trades(&mut html, &rows, true);
-    Ok(locale::render(html).into_response())
+pub(super) async fn guest_trades(State(app): State<App>, h: HeaderMap) -> Result<Response> {
+    let day = Utc::now().with_timezone(&zone(&h)).date_naive() - chrono::Days::new(1);
+    let rows = special::trades::day_filings(&app, 0, day).await?;
+    Ok((
+        [("cache-control", "private, no-store")],
+        locale::render(trade_summary(&rows, day, false)),
+    )
+        .into_response())
+}
+
+fn trade_summary(rows: &[Value], day: NaiveDate, watched: bool) -> String {
+    let href = if watched {
+        "/notifications/trades"
+    } else {
+        "/trades"
+    };
+    let mut out = format!(
+        r#"<div class="notice-trades"><div class="notice-trade-title"><strong>{}</strong><a href="{href}">See more</a></div>
+        <a class="notice-yesterday" href="{href}?day={day}#trades-{day}"><time data-day datetime="{day}">{}</time><span class="notice-totals">"#,
+        label("Notable trades"),
+        label("Yesterday")
+    );
+    for (side, name) in special::trades::totals(rows)
+        .into_iter()
+        .zip(["Buys", "Sells"])
+    {
+        // Bonds and other unlisted assets can lack a ticker. Show the published
+        // name in that case, never a made-up symbol.
+        let class = if side.assets.is_empty() {
+            ""
+        } else {
+            r#" class="with-assets""#
+        };
+        let names = side
+            .tickers
+            .into_iter()
+            .chain(side.assets)
+            .collect::<Vec<_>>();
+        let mut summary = names
+            .iter()
+            .take(12)
+            .map(|s| esc(s))
+            .collect::<Vec<_>>()
+            .join(" · ");
+        if names.len() > 12 {
+            let _ = write!(summary, " +{}", names.len() - 12);
+        }
+        let _ = write!(
+            out,
+            r#"<span class="notice-{name}"><b>{}</b> {}<small{class}>{summary}</small></span>"#,
+            side.count,
+            label(name)
+        );
+    }
+    out.push_str("</span></a></div>");
+    out
 }
 
 fn label(key: &str) -> String {
@@ -129,6 +193,12 @@ fn pin_query(rows: &[&Value]) -> String {
 }
 
 pub(super) fn list(data: &[Value], unread: i64) -> String {
+    list_inner(data, unread, None)
+}
+
+// The bell replaces the notification history's expandable filings with one
+// day of watch-list results. Non-trade notifications retain their ordering.
+fn list_inner(data: &[Value], unread: i64, summary: Option<&str>) -> String {
     let mut out = format!(r#"<div class="notices" data-unread="{unread}">"#);
     if unread > 0 {
         let _ = write!(
@@ -137,7 +207,10 @@ pub(super) fn list(data: &[Value], unread: i64) -> String {
             label("Mark all as read")
         );
     }
-    if data.is_empty() {
+    if let Some(html) = summary {
+        out.push_str(html);
+    }
+    if data.is_empty() && summary.is_none_or(str::is_empty) {
         let _ = write!(
             out,
             r#"<p class="notice-empty">{}</p>"#,
@@ -147,6 +220,9 @@ pub(super) fn list(data: &[Value], unread: i64) -> String {
     // The first entry in the server's newest-first order sets the section order.
     let mut sections: Vec<(&str, Vec<&Value>)> = Vec::new();
     for n in data {
+        if summary.is_some() && n["type"] == "trade" {
+            continue;
+        }
         let heading = section(field(n, "type"));
         if let Some((_, rows)) = sections.iter_mut().find(|(title, _)| *title == heading) {
             rows.push(n)
@@ -178,11 +254,11 @@ pub(super) fn list(data: &[Value], unread: i64) -> String {
                         .copied()
                         .filter(|v| field(v, "type") == "trade")
                         .collect::<Vec<_>>();
-                    trades(&mut out, &filings, false);
+                    trades(&mut out, &filings);
                     rendered_trades = true;
                 }
             } else {
-                row(&mut out, n, false);
+                row(&mut out, n);
             }
         }
         out.push_str("</div></section>");
@@ -191,15 +267,11 @@ pub(super) fn list(data: &[Value], unread: i64) -> String {
     out
 }
 
-fn trades(out: &mut String, filings: &[&Value], guest: bool) {
+fn trades(out: &mut String, filings: &[&Value]) {
     if filings.is_empty() {
         return;
     }
-    let href = if guest {
-        "/trades"
-    } else {
-        "/notifications/trades"
-    };
+    let href = "/notifications/trades";
     let _ = write!(
         out,
         r#"<div class="notice-trades"><div class="notice-trade-title"><strong>{}</strong><a href="{href}">See more</a></div>"#,
@@ -247,7 +319,7 @@ fn trades(out: &mut String, filings: &[&Value], guest: bool) {
         }
         out.push_str("</span></summary>");
         for n in items {
-            row(out, n, guest);
+            row(out, n);
         }
         out.push_str("</details>");
     }
@@ -335,7 +407,7 @@ fn alert_message(n: &Value) -> Option<String> {
     ))
 }
 
-fn row(out: &mut String, n: &Value, guest: bool) {
+fn row(out: &mut String, n: &Value) {
     let kind = field(n, "type");
     let actor = &n["actor"];
     let user = field(actor, "userName");
@@ -523,7 +595,7 @@ fn row(out: &mut String, n: &Value, guest: bool) {
     }
     let reason = match kind {
         "company" | "companyUpdate" | "pin" if !subject.is_empty() => "You follow {actor}",
-        "trade" if !guest => "You watch {actor}’s trades",
+        "trade" => "You watch {actor}’s trades",
         "comment" | "reference" => "Your pin",
         "reply" => "Your comment",
         "thread" => "A thread you watch",
@@ -599,6 +671,32 @@ fn trade_detail(out: &mut String, n: &Value) {
         }
         out.push_str("</details>");
     }
+}
+
+#[test]
+fn bell_links_to_one_complete_local_day_and_keeps_history_separate() {
+    let day = NaiveDate::from_ymd_opt(2026, 12, 30).unwrap();
+    let filings = [
+        json!({"lines":[
+            {"kind":"purchase","ticker":"AAA"},{"kind":"purchase","ticker":"AAA"},
+            {"kind":"partial","asset":"<Bond>"},{"kind":"sale","ticker":"BBB"}
+        ]}),
+        json!({"lines":[{"kind":"purchase","ticker":"AAA"}]}),
+    ];
+    let summary = trade_summary(&filings, day, true);
+    let notes = [
+        json!({"type":"trade","tradeFiledDate":"2026-12-22","tradeBuyTickers":["OLD"]}),
+        json!({"type":"pin","pinId":17,"pinTitle":"News"}),
+    ];
+    let html = list_inner(&notes, 1, Some(&summary));
+    assert!(html.contains("/notifications/trades?day=2026-12-30#trades-2026-12-30"));
+    assert!(html.contains("<b>2</b> Buys<small>AAA</small>"));
+    assert!(html.contains("<b>2</b> Sells<small class=\"with-assets\">BBB · &lt;Bond&gt;</small>"));
+    assert!(!html.contains("OLD") && !html.contains("notice-day") && html.contains("News"));
+    assert!(list(&notes, 1).contains("OLD"));
+    let quiet = trade_summary(&[], day, false);
+    assert!(quiet.contains(r#"href="/trades?day=2026-12-30#trades-2026-12-30""#));
+    assert_eq!(quiet.matches("<b>0</b>").count(), 2);
 }
 
 #[test]

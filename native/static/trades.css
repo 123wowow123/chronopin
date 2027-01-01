@@ -122,6 +122,8 @@
   @keyframes trade-read {50% {opacity:.5}}
 }
 .trade-day {margin-top:16px}
+.trade-page [id^=trades-] {scroll-margin-top:72px}
+.trade-page [id^=trades-]:target {border-color:var(--link);box-shadow:0 0 0 2px color-mix(in srgb,var(--link) 14%,transparent)}
 .trade-day>div,.trade-day li,.trade-person,.trade-chips,.trade-week li>div {display:flex;align-items:baseline;gap:12px}
 .trade-day>div {padding:10px 16px;flex-wrap:wrap;background:color-mix(in srgb,var(--raised) 40%,transparent);font-size:12px;row-gap:4px}
 .trade-day h2 {text-transform:capitalize;font-size:16px;font-weight:600;margin-inline-end:auto}

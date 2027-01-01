@@ -177,12 +177,13 @@ pub(super) fn timeline_panels(status: &str, form: &str, active: bool) -> String 
 <dialog class="panel-cloud" aria-labelledby="cloud-title">
 <div class="cloud-heading">{hash}<h2 id="cloud-title">{tags}</h2><span data-cloud-count></span>
 <input type="search" aria-label="{filter}" placeholder="{filter}">
-<a data-cloud-clear href="/" aria-label="{reset_label}" title="{reset_label}" hidden>{reset}</a>
-<form method="dialog"><button aria-label="{close_label}">{close}</button></form></div>
 <nav><button data-kind="tags">{tags}</button><button data-kind="country">{countries}</button><button data-kind="city">{city}</button>
 <button data-group-tags aria-pressed="false">{categories}</button></nav>
-<div data-cloud-saved hidden></div><div class="cloud-terms" data-cloud-special hidden></div>
-<div class="cloud-scroll"><p role="status"></p><div class="cloud-terms" data-cloud-main></div></div>
+<a data-cloud-clear href="/" aria-label="{reset_label}" title="{reset_label}" hidden>{reset}</a>
+<form method="dialog"><button aria-label="{close_label}">{close}</button></form></div>
+<div class="cloud-scroll">
+<div class="cloud-terms" data-cloud-special hidden></div><div data-cloud-saved hidden></div>
+<p role="status"></p><div class="cloud-terms" data-cloud-main></div></div>
 <div class="cloud-caption" aria-live="polite"></div>
 </dialog>"#
     )
@@ -1232,7 +1233,7 @@ fn map_filters(p: &Params, now: DateTime<Utc>, viewer: i32) -> String {
     let version = asset_version();
     let list_icon = panel_icon("M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01");
     format!(
-        r#"<h1 class="sr">Map</h1><link rel="stylesheet" href="/assets/leaflet.css"><script src="/assets/leaflet.js" defer></script><script src="/assets/map-tools.js" defer></script><script src="/assets/map.js?v={version}" defer></script>
+        r#"<h1 class="sr">Map</h1><link rel="stylesheet" href="/assets/leaflet.css"><script src="/assets/leaflet.js" defer></script><script src="/assets/map-tools.js?v={version}" defer></script><script src="/assets/map.js?v={version}" defer></script>
 <div class="map-screen" data-fullscreen>
 <div id="map" class="pins-map" aria-label="Map of pins" data-media="{}"></div>
 {back}<aside class="timeline-side map-side">{controls}</aside>

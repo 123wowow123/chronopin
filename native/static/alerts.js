@@ -78,10 +78,10 @@
         const link=document.createElement('a');link.href=pagePath('/premium');link.textContent=t('Premium');host.append(link);
       }else if(symbol){
         const label=document.createElement('label');
-        label.textContent=t('Alert me')+' ± '+(kind==='stock'?'%':t('points'))+' ';
+        label.textContent=t('Alert me')+' ± ';
         const amount=document.createElement('input');
         Object.assign(amount,{type:'number',min:'1',max:'100',step:'.01',value:entries[0]?.threshold||'5',required:true});
-        label.append(amount);host.append(label);
+        label.append(amount,kind==='stock'?'%':' '+t('points'));host.append(label);
         button(host,'Save',async()=>{
           if(!amount.reportValidity())throw Error();
           await request(endpoint,'POST',{kind,[kind==='market'?'market':'symbol']:symbol,pinId,threshold:amount.valueAsNumber});

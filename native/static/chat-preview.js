@@ -52,6 +52,13 @@
       if (Math.abs(n)<next) return '· '+ago.format(n,unit);
     }
   }
+  function emptyState(message) {
+    const box=el('div','chat-placeholder');
+    const mark=el('span','chat-placeholder-icon');
+    mark.append(summary.querySelector('svg').cloneNode(true));
+    box.append(mark,el('p','',t(message)));
+    return box;
+  }
   function row(user,chat) {
     const li=el('li'), link=el('a','chat-preview-row');
     link.href=pagePath('/messages?with='+user.id);
@@ -173,9 +180,9 @@
         retry.onclick=()=>{if (failed) load();if (searchFailed) search()};
         fragment.append(el('p','',t('Chats unavailable.')),retry);
       } else if (!selected.length&&!found.length) {
-        const message=searching || conversations===null?t('Loading…'):q?'No one found':
-          filter==='unread'?'No unread chats':filter==='marketplace'?'No chats about listings yet':'No chats yet. Search for someone to start one.';
-        fragment.append(el('p','',t(message)));
+        if (searching || conversations===null) fragment.append(el('p','',t('Loading…')));
+        else fragment.append(emptyState(q?'No one found':filter==='unread'?'No unread chats':
+          filter==='marketplace'?'No chats about listings yet':'No chats yet. Search for someone to start one.'));
       }
       const focused=list.contains(document.activeElement)?document.activeElement.dataset.peer:null;
       list.replaceChildren(fragment);
@@ -288,9 +295,14 @@
       document.addEventListener(type,queue);
     }
     window.addEventListener('online',queue);
-    return {start,highlight,reset};
+    function focusSearch() {
+      select(tabs[0]);
+      input.focus();
+      input.select();
+    }
+    return {start,highlight,reset,focusSearch};
   }
-  window.cpChatUI={face,el,t,share,mount,valid,panel,presenceLifetime};
+  window.cpChatUI={face,el,t,share,mount,valid,panel,presenceLifetime,emptyState};
   const preview=mount(menu,{active:()=>menu.open});
   menu.addEventListener('toggle',()=>{
     summary.setAttribute('aria-expanded',menu.open);

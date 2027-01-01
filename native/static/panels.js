@@ -278,30 +278,17 @@ window.cpFilterTerm = (field, name, reserved) => {
   }
   const watch = form.elements.f;
   const predictions = form.elements.predicted;
-  if (watch && predictions && watch.checked) {
+  if (watch && predictions && !watch.disabled) {
     const row = control(cpLabel('Predicted'));
     row.className = 'panel-switch';
     row.setAttribute('role','switch');
-    row.setAttribute('aria-checked',String(!predictions.checked));
-    predictions.parentElement.hidden = true;
+    row.setAttribute('aria-checked',String(predictions.disabled));
     form.prepend(row);
     row.addEventListener('click', () => {
-      predictions.checked = !predictions.checked;
-      row.setAttribute('aria-checked',String(!predictions.checked));
+      predictions.disabled = !predictions.disabled;
+      row.setAttribute('aria-checked',String(predictions.disabled));
       applyFilter('predicted');
     });
-  }
-  // Keep secondary links and explicit date entry available without adding a
-  // second action row to the original slider panel.
-  if (!filteringMap) {
-    const options = form.querySelector('.panel-options');
-    const details = document.createElement('details');
-    details.className = 'panel-more';
-    const summary = document.createElement('summary');
-    summary.textContent = cpLabel('More options');
-    options.before(details);
-    details.append(summary,options);
-    details.open = !!(form.elements.around?.value || form.elements.hasFavorite?.checked);
   }
   // A GET navigation replaces the form. Keep the active slider reachable
   // for another keyboard step, including when it lives in the phone drawer.
@@ -397,7 +384,7 @@ window.cpFilterTerm = (field, name, reserved) => {
       city.textContent = place;
       row.querySelector('.range-heading').after(city);
     }
-    form.querySelector('.panel-more').before(row);
+    form.append(row);
     restoreControl();
   }
   controls.addEventListener('toggle',function loadPlace() {
@@ -427,16 +414,14 @@ window.cpFilterTerm = (field, name, reserved) => {
   const canonical = s => s.toLowerCase().replace(/["'“”‘’]/g,'').replace(/^category:/,'tag:');
   const tagToken = s => /^(-?tag|category|confidence|place|power|mw|energy|cost):|^(posted:>=yesterday|updated:>=today)$/i.test(s);
   const tagName = word => word.slice(word.indexOf(':')+1).replace(/["'“”‘’]/g,'');
-  const watching = () => filteringMap
-    ? !!watch && !watch.disabled
-    : form.elements.hasFavorite?.checked || watch?.checked;
+  const watching = () => !!form.elements.hasFavorite?.value || (!!watch && !watch.disabled);
   function destination(words) {
     const values = new URLSearchParams();
     const keep = words.filter((w,i) => w !== 'OR' || (i && i+1 < words.length && words[i-1] !== 'OR'));
     if (keep.length) values.set('q',keep.join(' '));
     if (select?.value) values.set('created_within',select.value);
     if (watching()) values.set('f','watch');
-    if (form.elements.predicted?.checked) values.set('predicted','0');
+    if (predictions && !predictions.disabled) values.set('predicted','0');
     if (filteringMap) {
       for (const [date,side] of [['from','past'],['to','future']]) {
         if (form.elements[date].hasAttribute('data-absolute')) values.set(date,form.elements[date].value);
@@ -495,6 +480,8 @@ window.cpFilterTerm = (field, name, reserved) => {
     const same = word => canonical(word).replace(/^-/,'') === canonical(term);
     const before = queryWords();
     const current = before.find(same);
+    // Keep numeric presets in search suggestions unless they are active.
+    if (!current && /^(mw|energy|cost):/.test(term)) return null;
     const after = before.filter(word=>!same(word));
     if (!current) after.push(term);
     else if (kind === 'tags' && !special && !current.startsWith('-')) after.push(window.cpFilterTerm('-tag',item.name));
@@ -509,6 +496,11 @@ window.cpFilterTerm = (field, name, reserved) => {
     const note = item.name + (item.country && item.name !== item.country ? ', ' + item.country : '') + ' · ' + total + ' ' + cpLabel('Pins');
     link.addEventListener('mouseenter', () => caption.textContent = note);
     link.addEventListener('focus', () => caption.textContent = note);
+    function restoreCaption() {
+      caption.textContent = kind === 'tags' ? defaultCaption : cpLabel('Filter by place');
+    }
+    link.addEventListener('mouseleave',restoreCaption);
+    link.addEventListener('blur',restoreCaption);
     link.title = note;
     link.append(document.createTextNode(item.name + ' '));
     const number = document.createElement('small');
@@ -660,6 +652,7 @@ window.cpFilterTerm = (field, name, reserved) => {
       for (const item of rows) {
         if (!item.name || !item.count) continue;
         const link = cloudLink(item,kind);
+        if (!link) continue;
         if (item.kind === 'reserved') reserved.append(link);
         else fragment.append(link);
       }
@@ -699,6 +692,11 @@ window.cpFilterTerm = (field, name, reserved) => {
   if (dates) base.searchParams.delete('offset');
   base.hash = '';
   today.href = base;
+  const feed = document.getElementById('timeline');
+  function reveal(item) {
+    if (feed?.revealItem) feed.revealItem(item);
+    else item.scrollIntoView({block:'start'});
+  }
   today.addEventListener('click', event => {
     // A past-only search ends before today, and a future-only one starts
     // after it. Return to the nearest edge of those results.
@@ -706,39 +704,56 @@ window.cpFilterTerm = (field, name, reserved) => {
       dates?.querySelector('.day.future') || dates?.querySelector('.day:last-of-type');
     if (!day || event.ctrlKey || event.metaKey || event.shiftKey) return;
     event.preventDefault();
-    day.scrollIntoView({block:'start'});
+    reveal(day);
   });
 
   const week = bar.querySelector('[data-week-ahead]');
   if (!week || filteringSearch) return;
   let pins = [];
   const visited = new Set();
-  const ahead = () => pins.filter(pin => {
-    const card = document.getElementById('pin-' + pin.id);
-    const item = card?.hidden ? card.closest('[data-day]') : card;
-    return !visited.has(pin.id) && (!item || item.getBoundingClientRect().bottom > 56);
-  });
+  const clock = new Intl.DateTimeFormat('sv-SE',{timeZone:zone,year:'numeric',month:'2-digit',day:'2-digit'});
+  const slot = pin => document.getElementById('pin-' + pin.id);
+  function ahead() {
+    let topDay;
+    return pins.filter(pin => {
+      if (visited.has(pin.id)) return false;
+      const card = slot(pin);
+      if (card && !card.hidden) return card.getBoundingClientRect().bottom > 56;
+      // A yet-unloaded or folded card is not ahead once its day is past.
+      topDay ??= Array.from(feed.querySelectorAll('.day[data-day]'))
+        .find(day => day.getBoundingClientRect().bottom > 56)?.dataset.day || '';
+      return pin.day >= topDay;
+    });
+  }
   function countWeek() {
     week.hidden = !pins.length;
     const seen = pins.length - ahead().length;
     const count = (seen ? seen + '/' : '') + pins.length;
     week.lastElementChild.textContent = count;
-    week.setAttribute('aria-label',week.firstElementChild.textContent + ' · ' + week.dataset.watchedLabel + ' ' + count);
+    week.title = week.firstElementChild.textContent + ' · ' + week.dataset.watchedLabel + ' ' + count;
+    week.setAttribute('aria-label',week.title);
   }
   async function loadWeek() {
     const res = await fetch('/api/pins/week-ahead?tz=' + encodeURIComponent(zone));
     if (!res.ok) return;
-    pins = (await res.json()).pins;
+    pins = (await res.json()).pins.map(pin => ({
+      id:pin.id,day:pin.allDay ? pin.utcStartDateTime.slice(0,10) : clock.format(new Date(pin.utcStartDateTime))
+    })).sort((a,b) => a.day.localeCompare(b.day));
     countWeek();
   }
   week.addEventListener('click', () => {
-    const next = ahead()[0];
-    if (!next) visited.clear();
-    const pin = next || pins[0];
-    if (!pin) return;
+    let next = ahead();
+    if (!next.length) { visited.clear(); next = pins; }
+    if (!next.length) return;
+    // Read in visual rather than database order across the staggered columns.
+    const visible = next.filter(pin => pin.day===next[0].day && slot(pin)?.getClientRects().length);
+    const pin = visible.sort((a,b) => {
+      const left=slot(a).getBoundingClientRect(), right=slot(b).getBoundingClientRect();
+      return left.top-right.top || left.left-right.left;
+    })[0] || next[0];
     visited.add(pin.id);
-    const card = document.getElementById('pin-' + pin.id);
-    if (card && !card.hidden) card.scrollIntoView({block:'start'});
+    const card = slot(pin);
+    if (card && (!card.hidden || feed.revealItem)) reveal(card);
     else {
       const target = new URL(base);
       target.searchParams.set('pin',pin.id);
@@ -746,13 +761,26 @@ window.cpFilterTerm = (field, name, reserved) => {
     }
     countWeek();
   });
-  let frame = 0;
-  addEventListener('scroll', () => {
-    if (!frame && pins.length) frame = requestAnimationFrame(() => { frame = 0; countWeek(); });
-  }, {passive:true});
+  let frame = 0, lastY = scrollY;
+  function recountLater() {
+    if (frame || !pins.length) return;
+    frame = requestAnimationFrame(() => {
+      frame = 0;
+      if (scrollY < lastY) {
+        for (const pin of pins) {
+          if (visited.has(pin.id) && slot(pin)?.getBoundingClientRect().top >= innerHeight) visited.delete(pin.id);
+        }
+      }
+      lastY = scrollY;
+      countWeek();
+    });
+  }
+  addEventListener('scroll',recountLater,{passive:true});
+  addEventListener('resize',recountLater);
+  document.addEventListener('cp-results',recountLater);
   new MutationObserver(changes => {
     if (changes.some(c=>c.target.matches('[data-toggle$="/favorite"]'))) loadWeek().catch(()=>{});
-  }).observe(document.getElementById('timeline'),{subtree:true,attributes:true,attributeFilter:['aria-pressed']});
+  }).observe(feed,{subtree:true,attributes:true,attributeFilter:['aria-pressed']});
   let recount;
   document.addEventListener('cp-pin-change',() => {
     clearTimeout(recount);
