@@ -1,4 +1,5 @@
 // Shared by the live regional slots and the offline relevance audit.
+use super::ad_identity::{brand, same, words};
 use regex::Regex;
 use serde_json::Value;
 use std::{
@@ -6,9 +7,6 @@ use std::{
     sync::LazyLock,
 };
 use tokio_postgres::{Error, Transaction};
-#[path = "identity.rs"]
-mod identity;
-use identity::{brand, same, words};
 const POOL: &str = r#"WITH candidates AS (
  SELECT 'ad:'||a.id AS key,a.kind::text,a.program::text,a.url::text,NULL::text AS title,NULL::int AS "pinId",NULL::float8 AS price,NULL::text AS "imageUrl",NULL::text AS brand,NULL::float8 AS rating,NULL::text AS urgency,a.categories[1]::text AS category,a.weight::float8 AS weight,a.categories::text[] AS topics,NULL::text AS company,a."rewardUsd"::float8 AS reward,NULL::int AS reviews,a.store::text AS store,(($1::int IS NOT NULL) AND (a."targetAgeFrom" IS NOT NULL OR a."targetAgeTo" IS NOT NULL) AND $1 BETWEEN coalesce(a."targetAgeFrom",0) AND coalesce(a."targetAgeTo",200)) AS targeted
  FROM "Ad" a WHERE active AND weight>0 AND ($2::text IS NOT NULL OR store=$4::text OR (store='US' AND a.url~*'^https?://(www\.|m\.)?ebay\.com/')) AND ($1::int IS NULL OR $1>=a."minAge")

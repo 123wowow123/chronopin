@@ -1,8 +1,6 @@
 use super::*;
-use crate::sources::{
-    shared::{apply as apply_wiki, wiki_key},
-    sync_tx,
-};
+use crate::source_wiki::{apply as apply_wiki, wiki_key};
+use crate::sources::sync_tx;
 fn entry(rows: &[&V], url: &str) -> Option<V> {
     let first = rows.first()?;
     let mut body = vec![];

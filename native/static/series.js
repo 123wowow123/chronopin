@@ -115,6 +115,7 @@
   dialog.setAttribute('aria-label','Compare models');
   expand.type='button';expand.textContent='Expand chart';
   expand.setAttribute('aria-haspopup','dialog');
+  expand.setAttribute('aria-label','Expand chart');
   expand.setAttribute('aria-expanded','false');
   load.after(expand);
   const anchor=document.createComment('model chart');
@@ -124,6 +125,7 @@
     if(dialog.open){collapse();return;}
     dialog.append(box);
     expand.textContent='Close chart';
+    expand.setAttribute('aria-label','Close chart');
     expand.setAttribute('aria-expanded','true');
     dialog.showModal();
     expand.focus({preventScroll:true});
@@ -134,6 +136,7 @@
     dialog.close();
     anchor.after(box);
     expand.textContent='Expand chart';
+    expand.setAttribute('aria-label','Expand chart');
     expand.setAttribute('aria-expanded','false');
     expand.focus({preventScroll:true});
   };
@@ -153,7 +156,7 @@
     return (x,d=0)=>Math.exp(at(x)+d*sd);
   }
   const modes=[
-    ['elo','Performance vs cost (Arena Elo)','model-chart'],
+    ['elo','Arena Elo','model-chart'],
     ['params','Parameters (billions)',''],['compute','Training compute (FLOP)',''],['days','Training days',''],
     ['eci','Epoch capabilities index','eci-chart'],
     ['params','IKP parameter estimates (billions)','param-chart'],

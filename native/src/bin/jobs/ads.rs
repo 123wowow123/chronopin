@@ -3,8 +3,7 @@ use regex::Regex;
 use std::{collections::HashSet, sync::LazyLock};
 #[path = "../../pages/ads/copy.rs"]
 mod copy;
-#[path = "../../pages/ads/identity.rs"]
-mod identity;
+use crate::ad_identity as identity;
 #[path = "ads/listing.rs"]
 mod listing;
 #[path = "ads/manage.rs"]

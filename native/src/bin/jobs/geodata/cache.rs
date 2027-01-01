@@ -1,9 +1,9 @@
 //! Database-independent, immutable cache of reviewed agency source downloads.
-use super::super::media::activity_photos::remote;
 use super::{
     catalog::{Source, sources},
     *,
 };
+use crate::remote_media as remote;
 use serde::Deserialize;
 use sha2::{Digest, Sha256};
 use std::{

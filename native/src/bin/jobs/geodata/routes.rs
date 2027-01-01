@@ -53,15 +53,12 @@ fn chain(mut ways: Vec<Vec<Point>>) -> Vec<Vec<Point>> {
     let mut lines = vec![];
     ways.reverse();
     while let Some(mut path) = ways.pop() {
-        loop {
-            let Some(index) = ways.iter().rposition(|way| {
-                path.first() == way.first()
-                    || path.last() == way.first()
-                    || path.first() == way.last()
-                    || path.last() == way.last()
-            }) else {
-                break;
-            };
+        while let Some(index) = ways.iter().rposition(|way| {
+            path.first() == way.first()
+                || path.last() == way.first()
+                || path.first() == way.last()
+                || path.last() == way.last()
+        }) {
             let mut other = ways.remove(index);
             if path.last() != other.first() && path.last() != other.last() {
                 path.reverse()

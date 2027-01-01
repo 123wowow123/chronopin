@@ -13,8 +13,7 @@ mod photos;
 mod reviews;
 #[path = "hospitality/travel.rs"]
 mod travel;
-#[path = "../../author/rubric_values.rs"]
-mod values;
+use crate::rubric_values as values;
 
 fn read(p: impl AsRef<Path>) -> Result<Value> {
     Ok(serde_json::from_reader(fs::File::open(p)?)?)

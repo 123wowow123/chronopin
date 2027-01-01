@@ -104,7 +104,7 @@ fn market_cap(v: &Value) -> Option<i64> {
         .filter(|&n| n > 0)
 }
 fn claim_value<'a>(entity: &'a Value, key: &str) -> Option<&'a Value> {
-    let claims = entity["claims"][key]
+    let mut claims = entity["claims"][key]
         .as_array()?
         .iter()
         .filter(|v| v["rank"] != "deprecated" && !v["mainsnak"]["datavalue"]["value"].is_null());
@@ -112,7 +112,7 @@ fn claim_value<'a>(entity: &'a Value, key: &str) -> Option<&'a Value> {
         .clone()
         .find(|c| c["rank"] == "preferred")
         .or_else(|| claims.clone().rfind(|c| c["qualifiers"]["P582"].is_null()))
-        .or_else(|| claims.last())?;
+        .or_else(|| claims.next_back())?;
     Some(&hit["mainsnak"]["datavalue"]["value"])
 }
 fn claim<'a>(entity: &'a Value, key: &str) -> Option<&'a str> {

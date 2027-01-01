@@ -1,9 +1,9 @@
 use super::{Client, Result, parse};
+use crate::model_releases::Version;
+pub(super) use crate::model_releases::releases;
 use std::collections::HashMap;
-#[path = "releases.rs"]
-mod parser;
-use parser::Version;
-pub(super) use parser::releases;
+
+type ReleaseHistory = HashMap<(i32, String), Vec<(i64, Version, i32)>>;
 
 pub(super) async fn run(db: &mut Client, args: &[String]) -> Result<()> {
     let apply = parse(args, &["apply"], &[])?.contains_key("apply");
@@ -12,7 +12,7 @@ pub(super) async fn run(db: &mut Client, args: &[String]) -> Result<()> {
         .isolation_level(tokio_postgres::IsolationLevel::Serializable)
         .start()
         .await?;
-    let mut previous: HashMap<(i32, String), Vec<(i64, Version, i32)>> = HashMap::new();
+    let mut previous = ReleaseHistory::new();
     let mut first = HashMap::new();
     let mut changed = 0;
     let skip = tx

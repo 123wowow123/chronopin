@@ -34,6 +34,8 @@ const LIVE: &str = r#"SELECT a.id,a.title::text,a.body::text,a.url::text,a."imag
  FROM "SponsoredAd" a WHERE a.status='active' AND NOT a."needsRefund" AND a."impressionsServed"<a."impressionsBought"
  AND NOT ('u:'||a.id=ANY($1::text[])) AND (a."dailyLimit" IS NULL OR a."dailyLimit">coalesce((SELECT sum(i.count) FROM "AdImpression" i WHERE i."adKey"='u:'||a.id AND i.day=(now() AT TIME ZONE 'UTC')::date),0))
  ORDER BY EXISTS(SELECT FROM "AdUniqueViewer" v WHERE v."adKey"='u:'||a.id AND v."viewerKey"=$2),random() LIMIT $3 FOR UPDATE OF a SKIP LOCKED"#;
+#[path = "identity.rs"]
+mod ad_identity;
 #[path = "context.rs"]
 mod context;
 #[path = "display.rs"]

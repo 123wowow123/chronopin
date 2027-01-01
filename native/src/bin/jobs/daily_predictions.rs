@@ -116,17 +116,27 @@ const LINKS: &str = r#"WITH selected AS (
 fn increment(totals: &mut Value, k: &str) {
     totals[k] = json!(totals[k].as_u64().unwrap_or(0) + 1);
 }
-async fn one(
-    db: &Client,
+struct PinMarket<'a> {
     pin: i32,
     predicted: bool,
-    url: &str,
-    source: &str,
+    url: &'a str,
+    source: &'a str,
+}
+
+async fn one(
+    db: &Client,
+    market: PinMarket<'_>,
     historical: bool,
     apply: bool,
     cache: Option<&Value>,
     totals: &mut Value,
 ) -> Result<()> {
+    let PinMarket {
+        pin,
+        predicted,
+        url,
+        source,
+    } = market;
     let existing = db
         .query_opt(
             r#"SELECT status FROM "PredictionRecord" WHERE "pinId"=$1 AND "marketUrl"=$2"#,
@@ -228,10 +238,12 @@ pub(super) async fn call(
             }
             if let Err(e) = one(
                 db,
-                pin,
-                row.get(2),
-                &url,
-                source,
+                PinMarket {
+                    pin,
+                    predicted: row.get(2),
+                    url: &url,
+                    source,
+                },
                 historical,
                 apply,
                 cache,

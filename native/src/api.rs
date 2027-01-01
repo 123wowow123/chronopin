@@ -305,6 +305,11 @@ async fn popular(State(app): State<App>) -> Result<Response> {
         .into_response())
 }
 
+pub(crate) async fn read_resource(app: &App, id: i32, kind: &str) -> Result<Response> {
+    let (_, sql) = RESOURCES.iter().find(|(k, _)| *k == kind).ok_or(MISSING)?;
+    pin_data(app, id, kind, sql).await
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -337,8 +342,4 @@ mod tests {
         );
         assert!(instant("invalid").is_err());
     }
-}
-pub(crate) async fn read_resource(app: &App, id: i32, kind: &str) -> Result<Response> {
-    let (_, sql) = RESOURCES.iter().find(|(k, _)| *k == kind).ok_or(MISSING)?;
-    pin_data(app, id, kind, sql).await
 }

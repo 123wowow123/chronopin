@@ -287,75 +287,7 @@ async fn read(
     tx.commit().await.map_err(db_error)?;
     Ok(([("cache-control", "private, no-store")], Json(body)).into_response())
 }
-#[cfg(test)]
-mod tests {
-    use super::*;
-    #[tokio::test]
-    async fn anonymous_requests_are_denied() {
-        let state = App {
-            pool: crate::Pool::builder(crate::Manager::new(
-                tokio_postgres::Config::new(),
-                tokio_postgres::NoTls,
-            ))
-            .build()
-            .unwrap()
-            .into(),
-            origin: "http://localhost".into(),
-            secret: Some("isolated-unit-test".into()),
-            redis: None,
-        };
-        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
-        let addr = listener.local_addr().unwrap();
-        let server = tokio::spawn(async move {
-            axum::serve(listener, routes().with_state(state))
-                .await
-                .unwrap()
-        });
-        let client = reqwest::Client::builder()
-            .no_proxy()
-            .redirect(reqwest::redirect::Policy::none())
-            .build()
-            .unwrap();
-        for pattern in PATHS {
-            let path = pattern.replace("{id}", "1");
-            let url = format!("http://{addr}/api/admin/{path}");
-            let response = client.get(url).send().await.unwrap();
-            assert_eq!(response.status(), S::UNAUTHORIZED, "{pattern}");
-        }
-        server.abort();
-    }
-    #[test]
-    fn scope_and_input_validation() {
-        let _ = routes();
-        assert!(
-            ROLE.contains("role='admin'") && ROLE.contains("AND \"utcDeletedDateTime\" IS NULL")
-        );
-        assert!(REGIONS.windows(2).all(|w| w[0] < w[1]));
-        assert_eq!(pagination(&Params::new()).unwrap(), (100, 0));
-        assert_eq!(
-            pagination(&Params::from([("limit".into(), "1001".into())])),
-            Err(S::BAD_REQUEST)
-        );
-        assert_eq!(
-            source_key("https://www.example.org/a/?q=b"),
-            "example.org/a?q=b"
-        );
-        assert_eq!(
-            tags(json!({"us":"abc-20","ZZ":"abc","fr":"bad tag"})),
-            json!({"US":"abc-20"})
-        );
-    }
-    #[test]
-    fn missing_locales_only() {
-        let tip = json!({"tip":"abc","have":{"fr":"a9993e364706816aba3e25717850c26c9cd0d89d"}});
-        assert_eq!(
-            pending(tip.clone(), &["fr", "de"]).unwrap()["locales"],
-            json!(["de"])
-        );
-        assert!(pending(tip, &["fr"]).is_none());
-        assert!(locales(&Params::from([("locale".into(), "en".into())])).is_err());
-    }
-}
+
 const LANGS: &[&str] = &[
     "es", "fr", "de", "ja", "zh", "ko", "hi", "ar", "th", "it", "ru", "pt", "ms", "vi", "id",
 ];
@@ -1652,3 +1584,73 @@ const REGIONS: &[&str] = &[
     "zhengzhou",
     "zurich",
 ];
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[tokio::test]
+    async fn anonymous_requests_are_denied() {
+        let state = App {
+            pool: crate::Pool::builder(crate::Manager::new(
+                tokio_postgres::Config::new(),
+                tokio_postgres::NoTls,
+            ))
+            .build()
+            .unwrap()
+            .into(),
+            origin: "http://localhost".into(),
+            secret: Some("isolated-unit-test".into()),
+            redis: None,
+        };
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let addr = listener.local_addr().unwrap();
+        let server = tokio::spawn(async move {
+            axum::serve(listener, routes().with_state(state))
+                .await
+                .unwrap()
+        });
+        let client = reqwest::Client::builder()
+            .no_proxy()
+            .redirect(reqwest::redirect::Policy::none())
+            .build()
+            .unwrap();
+        for pattern in PATHS {
+            let path = pattern.replace("{id}", "1");
+            let url = format!("http://{addr}/api/admin/{path}");
+            let response = client.get(url).send().await.unwrap();
+            assert_eq!(response.status(), S::UNAUTHORIZED, "{pattern}");
+        }
+        server.abort();
+    }
+    #[test]
+    fn scope_and_input_validation() {
+        let _ = routes();
+        assert!(
+            ROLE.contains("role='admin'") && ROLE.contains("AND \"utcDeletedDateTime\" IS NULL")
+        );
+        assert!(REGIONS.windows(2).all(|w| w[0] < w[1]));
+        assert_eq!(pagination(&Params::new()).unwrap(), (100, 0));
+        assert_eq!(
+            pagination(&Params::from([("limit".into(), "1001".into())])),
+            Err(S::BAD_REQUEST)
+        );
+        assert_eq!(
+            source_key("https://www.example.org/a/?q=b"),
+            "example.org/a?q=b"
+        );
+        assert_eq!(
+            tags(json!({"us":"abc-20","ZZ":"abc","fr":"bad tag"})),
+            json!({"US":"abc-20"})
+        );
+    }
+    #[test]
+    fn missing_locales_only() {
+        let tip = json!({"tip":"abc","have":{"fr":"a9993e364706816aba3e25717850c26c9cd0d89d"}});
+        assert_eq!(
+            pending(tip.clone(), &["fr", "de"]).unwrap()["locales"],
+            json!(["de"])
+        );
+        assert!(pending(tip, &["fr"]).is_none());
+        assert!(locales(&Params::from([("locale".into(), "en".into())])).is_err());
+    }
+}

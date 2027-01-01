@@ -13,9 +13,7 @@ fn write_error(e: tokio_postgres::Error) -> S {
 #[allow(dead_code)]
 #[path = "../../../author/collections.rs"]
 mod collections;
-#[allow(dead_code)]
-#[path = "../../../author/rubric_values.rs"]
-mod rubrics;
+use crate::rubric_values as rubrics;
 pub(crate) fn check(kind: &str, v: &V, old: &V) -> super::Result<V> {
     collections::record(kind, v, old).map_err(|e| format!("Invalid {kind} record ({e})").into())
 }

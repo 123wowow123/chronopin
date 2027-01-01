@@ -1,10 +1,9 @@
 use super::*;
+use crate::remote_media as remote;
 use chrono::{Datelike, NaiveDate, Utc};
 use regex::Regex;
 use std::{collections::BTreeSet, sync::LazyLock};
 use url::Url;
-#[path = "../../media/remote.rs"]
-mod remote;
 include!("research/trend_patterns.rs");
 #[allow(dead_code)] // The CLI verifies series availability. HTTP also consumes release metadata.
 mod provider {
@@ -156,7 +155,7 @@ fn feed(xml: &str, geo: &str) -> Vec<Value> {
  score+=i32::from(EVENT_HINTS.is_match(&title))-i32::from(NOISE.is_match(&title));
  news.push(json!({"title":title,"url":field(block,"ht:news_item_url"),"source":field(block,"ht:news_item_source")}));
  }
- if NOISE_TERMS.is_match(&term){score=-99}
+ if NOISE_TERMS.is_match(&term){score = -99}
  Some(json!({"term":term,"traffic":traffic,"geo":geo,"news":news,"picture":field(s,"ht:picture"),"score":score}))
  }).collect()
 }
@@ -490,40 +489,6 @@ pub(super) async fn run(db: &mut Client, _root: &Path, cmd: &str, args: &[String
     println!("{}", serde_json::to_string_pretty(&data)?);
     Ok(())
 }
-#[cfg(test)]
-mod tests {
-    use super::*;
-    #[test]
-    fn scoring() {
-        let rows = feed(
-            "<item><title>A &amp; B</title><ht:approx_traffic>12,000+</ht:approx_traffic><ht:news_item><ht:news_item_title>Season 2 launches in April</ht:news_item_title></ht:news_item></item>",
-            "US",
-        );
-        assert_eq!(rows[0]["score"], 1);
-        assert_eq!(rows[0]["traffic"], 12000);
-        assert_eq!(rows[0]["term"], "A & B");
-    }
-    #[test]
-    fn staged() {
-        let items = retirements(
-            r#"<h3 id="2026-02-02-name">Ends</h3><table><tr><td>May 3, 2026</td><td>Model-X | Alias</td></tr><tr><td>June 4, 2026</td><td>Model-Y</td></tr></table><h2>Unrelated</h2>"#,
-        );
-        assert_eq!(items[0]["utcStartDateTime"], "2026-06-04T00:00:00Z");
-    }
-    #[test]
-    fn costs() {
-        let points = json!([{"pinId":1,"year":2026,"price":1,"elo":50},{"pinId":2,"year":2026,"price":2,"elo":49},{"pinId":3,"year":2025,"price":2,"elo":49}]);
-        assert_eq!(front(points.as_array().unwrap()), BTreeSet::from([1, 3]));
-    }
-    #[test]
-    fn settled() {
-        let rows = json!([{"event_ticker":"KXWTI-26DEC31","close_time":"2026-12-31T17:00:00Z","expiration_value":"60","status":"finalized"}]);
-        assert_eq!(
-            oil(rows.as_array().unwrap())[0]["dateConfidence"],
-            "confirmed"
-        );
-    }
-}
 
 pub(super) async fn daily(db: &Client, tool: &str, v: &Value) -> Result<Value> {
     let mut f = Flags::new();
@@ -581,4 +546,39 @@ pub(crate) async fn chart(db: &Client, f: &Flags) -> Result<Value> {
             .await?
     };
     Ok(data)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn scoring() {
+        let rows = feed(
+            "<item><title>A &amp; B</title><ht:approx_traffic>12,000+</ht:approx_traffic><ht:news_item><ht:news_item_title>Season 2 launches in April</ht:news_item_title></ht:news_item></item>",
+            "US",
+        );
+        assert_eq!(rows[0]["score"], 1);
+        assert_eq!(rows[0]["traffic"], 12000);
+        assert_eq!(rows[0]["term"], "A & B");
+    }
+    #[test]
+    fn staged() {
+        let items = retirements(
+            r#"<h3 id="2026-02-02-name">Ends</h3><table><tr><td>May 3, 2026</td><td>Model-X | Alias</td></tr><tr><td>June 4, 2026</td><td>Model-Y</td></tr></table><h2>Unrelated</h2>"#,
+        );
+        assert_eq!(items[0]["utcStartDateTime"], "2026-06-04T00:00:00Z");
+    }
+    #[test]
+    fn costs() {
+        let points = json!([{"pinId":1,"year":2026,"price":1,"elo":50},{"pinId":2,"year":2026,"price":2,"elo":49},{"pinId":3,"year":2025,"price":2,"elo":49}]);
+        assert_eq!(front(points.as_array().unwrap()), BTreeSet::from([1, 3]));
+    }
+    #[test]
+    fn settled() {
+        let rows = json!([{"event_ticker":"KXWTI-26DEC31","close_time":"2026-12-31T17:00:00Z","expiration_value":"60","status":"finalized"}]);
+        assert_eq!(
+            oil(rows.as_array().unwrap())[0]["dateConfidence"],
+            "confirmed"
+        );
+    }
 }

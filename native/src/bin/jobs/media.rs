@@ -561,67 +561,6 @@ pub(super) async fn run(db: &Client, cmd: &str, args: &[String]) -> Result<()> {
     Ok(())
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-    #[test]
-    fn safe_names() {
-        for bad in [
-            "",
-            "../file",
-            "file/../image",
-            "dir//test",
-            "http://remote",
-            "/home",
-            "a?b",
-            "a%2Fb",
-        ] {
-            assert!(!valid(bad))
-        }
-        let scopes = vec!["root".into(), "restaurant-dishes/".into()];
-        assert!(scoped("restaurant-dishes/ベジ.JPG", &scopes));
-        assert!(scoped("a.webp", &scopes));
-        assert!(!scoped("s/a.jpg", &scopes));
-        assert_eq!(target("a.WEBP", 240), "r/v1/240/a.WEBP");
-        assert_eq!(target("a.png", 1280), "r/v1/1280/a.png.webp");
-    }
-    #[test]
-    fn renditions() {
-        let img = DynamicImage::new_rgba8(320, 100);
-        assert_eq!(white(&img).get_pixel(1, 1).0, [255; 3]);
-        assert_eq!(
-            decode(webp(&img, 640).unwrap()).unwrap().dimensions(),
-            (320, 100)
-        );
-        assert_eq!(
-            decode(webp(&img, 240).unwrap()).unwrap().dimensions(),
-            (240, 75)
-        );
-        assert_eq!(
-            decode(thumb(img, false).unwrap()).unwrap().dimensions(),
-            (160, 108)
-        );
-        assert!(decode(vec![0, 1, 2, 3]).is_err());
-    }
-    #[test]
-    fn portrait_label() {
-        let mut img = image::RgbImage::new(160, 320);
-        for row in 60..100 {
-            for x in 20..140 {
-                img.put_pixel(x, row, image::Rgb([200, 0, 20]));
-            }
-        }
-        let img = DynamicImage::ImageRgb8(img);
-        let (start, h) = label(&img).unwrap();
-        assert!(start < 60 && start + h > 100 && h < 80);
-        assert!(label(&DynamicImage::new_rgb8(160, 320)).is_none());
-        assert_eq!(
-            decode(thumb(img, true).unwrap()).unwrap().dimensions(),
-            (960, 600)
-        );
-    }
-}
-
 pub(super) async fn push(db: &Client, args: &[String]) -> Result<()> {
     development()?;
     let f = parse(args, &["apply"], &["dir", "to", "azure"])?;
@@ -702,4 +641,65 @@ pub(super) async fn push(db: &Client, args: &[String]) -> Result<()> {
         rows.len()
     );
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn safe_names() {
+        for bad in [
+            "",
+            "../file",
+            "file/../image",
+            "dir//test",
+            "http://remote",
+            "/home",
+            "a?b",
+            "a%2Fb",
+        ] {
+            assert!(!valid(bad))
+        }
+        let scopes = vec!["root".into(), "restaurant-dishes/".into()];
+        assert!(scoped("restaurant-dishes/ベジ.JPG", &scopes));
+        assert!(scoped("a.webp", &scopes));
+        assert!(!scoped("s/a.jpg", &scopes));
+        assert_eq!(target("a.WEBP", 240), "r/v1/240/a.WEBP");
+        assert_eq!(target("a.png", 1280), "r/v1/1280/a.png.webp");
+    }
+    #[test]
+    fn renditions() {
+        let img = DynamicImage::new_rgba8(320, 100);
+        assert_eq!(white(&img).get_pixel(1, 1).0, [255; 3]);
+        assert_eq!(
+            decode(webp(&img, 640).unwrap()).unwrap().dimensions(),
+            (320, 100)
+        );
+        assert_eq!(
+            decode(webp(&img, 240).unwrap()).unwrap().dimensions(),
+            (240, 75)
+        );
+        assert_eq!(
+            decode(thumb(img, false).unwrap()).unwrap().dimensions(),
+            (160, 108)
+        );
+        assert!(decode(vec![0, 1, 2, 3]).is_err());
+    }
+    #[test]
+    fn portrait_label() {
+        let mut img = image::RgbImage::new(160, 320);
+        for row in 60..100 {
+            for x in 20..140 {
+                img.put_pixel(x, row, image::Rgb([200, 0, 20]));
+            }
+        }
+        let img = DynamicImage::ImageRgb8(img);
+        let (start, h) = label(&img).unwrap();
+        assert!(start < 60 && start + h > 100 && h < 80);
+        assert!(label(&DynamicImage::new_rgb8(160, 320)).is_none());
+        assert_eq!(
+            decode(thumb(img, true).unwrap()).unwrap().dimensions(),
+            (960, 600)
+        );
+    }
 }

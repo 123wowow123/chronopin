@@ -1,9 +1,8 @@
 use super::*;
+use crate::remote_media as remote;
 use scraper::{Html, Selector};
 use sha2::{Digest, Sha256};
 use url::Url;
-#[path = "../../media/remote.rs"]
-pub(crate) mod remote;
 fn text<'a>(v: &'a Value, key: &str) -> Result<&'a str> {
     v[key]
         .as_str()

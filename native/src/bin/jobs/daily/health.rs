@@ -1,5 +1,5 @@
 use super::*;
-use crate::{imports::photos::remote, media};
+use crate::{media, remote_media as remote};
 use scraper::{Html, Selector};
 use std::time::Duration;
 fn page_text(html: &str, start: usize) -> Value {
