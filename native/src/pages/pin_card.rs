@@ -904,6 +904,87 @@ fn restaurant_region(p: &Value) -> Option<&'static str> {
     })
 }
 
+fn story_clock(out: &mut String, p: &Value, mut start: DateTime<Utc>, data: &Value) {
+    let project = ["Proposed", "In Progress", "Completed", "Withdrawn"]
+        .iter()
+        .any(|status| tagged(p, status));
+    let mut all_day = p["allDay"] == true;
+    let mut end = timestamp(p, "utcEndDateTime").filter(|_| project);
+    let table = items(&data["performance"][0], "tables")
+        .iter()
+        .find(|t| t["display"] == "timeline" && items(t, "columns").len() == 4)
+        .unwrap_or(&Value::Null);
+    let mark = |date: &str, name: &str| {
+        let day = analytics::milestone_day(date)?;
+        Some((day, json!([day.to_string(), name, date])))
+    };
+    let mut marks = items(table, "rows")
+        .iter()
+        .filter_map(|row| mark(row[0].as_str()?, row[1].as_str()?))
+        .collect::<Vec<_>>();
+    let mut stage = "";
+    let mut finish = "Completion";
+    if marks.len() >= 2 {
+        // Launch pins can have earlier history. Timeline dates include the last
+        // milestone, unlike an all-day pin's exclusive end.
+        marks.sort_by_key(|m| m.0);
+        let first = marks[0].0.and_time(chrono::NaiveTime::MIN).and_utc();
+        if first < start {
+            start = first;
+            all_day = true;
+        }
+        end = marks
+            .last()
+            .map(|m| m.0.and_time(chrono::NaiveTime::MIN).and_utc());
+        stage = table["stages"][0].as_str().unwrap_or("");
+        if !project {
+            finish = if items(p, "categories")
+                .iter()
+                .any(|c| c == "Computing" || c == "Semiconductors")
+            {
+                "Commercialization"
+            } else {
+                "Final milestone"
+            };
+        }
+    } else {
+        marks.clear();
+        if let Some(until) = end {
+            if all_day {
+                end = until.checked_sub_days(chrono::Days::new(1));
+            }
+            marks.extend(
+                items(&data["factory"][0]["profile"], "milestones")
+                    .iter()
+                    .filter_map(|m| mark(field(m, "date"), field(m, "label"))),
+            );
+        }
+    }
+    let _ = write!(
+        out,
+        r#"<div class="story-clock" hidden data-pin-start="{}" data-pin-since="{}" data-all-day="{all_day}""#,
+        start.to_rfc3339(),
+        esc(field(p, "utcCreatedDateTime"))
+    );
+    if let Some(until) = end.filter(|date| *date > start) {
+        let marks = Value::Array(marks.into_iter().map(|m| m.1).collect());
+        let _ = write!(
+            out,
+            r#" data-pin-end="{}" data-finish="{}" data-stage="{}" data-marks="{}""#,
+            until.to_rfc3339(),
+            label(finish),
+            esc(stage),
+            esc(&marks.to_string())
+        );
+    }
+    let _ = write!(
+        out,
+        r#"><b>{}</b><progress aria-label="{}" max="1"></progress><time></time></div>"#,
+        label("Starts in"),
+        label("Elapsed")
+    );
+}
+
 pub(super) fn story_with_signals(
     p: &Value,
     tz: Tz,
@@ -1013,13 +1094,7 @@ pub(super) fn story_with_signals(
             label("Cancelled: no countdown")
         );
     } else if let Some(start) = timestamp(p, "utcStartDateTime") {
-        let _ = write!(
-            out,
-            r#"<div class="story-clock" hidden data-pin-start="{}" data-pin-since="{}" data-all-day="{}"><b>Starts in</b><progress aria-label="Elapsed" max="1"></progress><time></time></div>"#,
-            start.to_rfc3339(),
-            esc(field(p, "utcCreatedDateTime")),
-            p["allDay"] == true
-        );
+        story_clock(&mut out, p, start, &signals["analytics"]);
     }
     if has_place(p) {
         ratings(&mut out, p, true);
@@ -1779,6 +1854,40 @@ mod tests {
         let html = story(&p, chrono_tz::UTC);
         assert!(html.contains("--media-ratio:0.500000000;--uncapped-ratio:1.000000000"));
         assert!(html.find("card-company").unwrap() > html.find("card-media").unwrap());
+    }
+
+    #[test]
+    fn duration_meter_uses_inclusive_project_dates_and_skips_ordinary_events() {
+        let mut pin = json!({"id":1, "title":"Example", "allDay":true,
+            "utcStartDateTime":"2026-03-01T00:00:00Z","utcEndDateTime":"2036-01-01T00:00:00Z"});
+        assert!(!story(&pin, chrono_tz::UTC).contains("data-pin-end"));
+        pin["tags"] = json!([{"name":"In Progress"}]);
+        let data = json!({"analytics":{"factory":[{"profile":{"milestones":[
+            {"date":"Q2 2027","label":"First <power>"},{"date":"TBD","label":"Later"}
+        ]}}]}});
+        let html = story_with_signals(&pin, chrono_tz::UTC, &data, "", false);
+        assert!(html.contains(r#"data-pin-end="2035-12-31T00:00:00+00:00""#));
+        assert!(html.contains("2027-04-01") && html.contains("First &lt;power&gt;"));
+        pin["utcEndDateTime"] = json!("2026-03-02T00:00:00Z");
+        assert!(!story(&pin, chrono_tz::UTC).contains("data-pin-end"));
+        pin["allDay"] = json!(false);
+        assert!(
+            story(&pin, chrono_tz::UTC).contains(r#"data-pin-end="2026-03-02T00:00:00+00:00""#)
+        );
+    }
+
+    #[test]
+    fn timeline_meter_uses_first_and_last_placeable_milestones() {
+        let pin = json!({"id":1, "title":"Chip", "categories":["Computing"],
+            "utcStartDateTime":"2026-03-01T00:00:00Z"});
+        let data = json!({"analytics":{"performance":[{"tables":[{
+            "display":"timeline","columns":["Date","Milestone","Status","Source"],"stages":["Launch"],
+            "rows":[["2028","Available"],["H2 2027","Unknown"],["March 2025","Announced"]]
+        }]}]}});
+        let html = story_with_signals(&pin, chrono_tz::UTC, &data, "", false);
+        assert!(html.contains(r#"data-pin-start="2025-03-01T00:00:00+00:00""#));
+        assert!(html.contains(r#"data-pin-end="2028-12-31T00:00:00+00:00""#));
+        assert!(html.contains(r#"data-finish="Commercialization" data-stage="Launch""#));
     }
 
     #[test]

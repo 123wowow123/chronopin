@@ -14,14 +14,89 @@
       target.parentElement?.classList.toggle('truncated', height > 601);
     }
   });
-  function updateClock(clock) {
-    const date = new Date(clock.dataset.pinStart);
-    if (clock.dataset.allDay === 'true') {
-      const year = date.getUTCFullYear(), month = date.getUTCMonth(), day = date.getUTCDate();
-      date.setFullYear(year, month, day);
-      date.setHours(0, 0, 0, 0);
+  function projectTrack(clock, elapsed, target, end, lang) {
+    const dates = new Intl.DateTimeFormat(lang, {year:'numeric', month:'2-digit', day:'2-digit'});
+    const finish = document.createElement('time');
+    finish.dateTime = clock.dataset.pinEnd;
+    finish.textContent = clock.dataset.finish + ' ' + dates.format(end);
+    const track = document.createElement('span');
+    track.className = 'clock-track';
+    elapsed.after(track, finish);
+    const marks = JSON.parse(clock.dataset.marks).map(([day, name, date]) =>
+      ({at:Date.parse(day), name, date})).sort((a,b) => a.at - b.at);
+    // Structural work like "roof complete" is still construction.
+    function phase(name) {
+      if (/clearing|foundation|structur|roof|top(s|ped)? out|groundbreaking|breaks? ground|under construction/i.test(name)) return 1;
+      if (/commercial|operational|full(y)? (campus|operation|capacity)|in service|completion|complete\b|delivered/i.test(name)) return 3;
+      if (/commission|first power|energi[sz]|online|goes? live|\blive\b|first (compute|cluster|unit|production)|trial|test/i.test(name)) return 2;
+      if (/announce|approv|acquire|permit|joint venture|tax abatement|agreement/i.test(name)) return 0;
     }
+    const first = n => marks.find(m => phase(m.name) === n)?.at;
+    const segments = [{from:target, tone:1}];
+    const announced = first(0);
+    if (announced < target) segments.unshift({from:announced, tone:0});
+    for (const tone of [2, 3]) {
+      const from = first(tone);
+      if (from > segments.at(-1).from && from < end) segments.push({from, tone});
+    }
+    function point(kind, tip) {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = kind;
+      button.setAttribute('aria-label', tip);
+      button.setAttribute('aria-expanded', 'false');
+      const close = () => button.setAttribute('aria-expanded', 'false');
+      button.addEventListener('click', () => {
+        const open = button.getAttribute('aria-expanded') !== 'true';
+        button.focus({preventScroll:true});
+        button.setAttribute('aria-expanded', String(open));
+      });
+      button.addEventListener('blur', close);
+      button.addEventListener('keydown', e => { if (e.key === 'Escape') close(); });
+      track.append(button);
+      return button;
+    }
+    segments.forEach((segment, i) => {
+      const {from, tone} = segment;
+      const to = segments[i+1]?.from ?? end;
+      const button = point('clock-segment', dates.format(from) + ' – ' + dates.format(to));
+      button.dataset.segment = tone;
+      button.style.flexGrow = (to - from) / 1000;
+      Object.assign(segment, {button, to});
+    });
+    const origin = segments[0].from;
+    for (const mark of marks) {
+      const at = 100 * (mark.at - origin) / (end - origin);
+      if (at <= 1 || at >= 99) continue;
+      mark.button = point('clock-mark', mark.name + ': ' + mark.date);
+      mark.button.style.insetInlineStart = at + '%';
+    }
+    const fraction = (now, from, to) => Math.max(0, Math.min(1, (now - from) / (to - from)));
+    return now => {
+      elapsed.value = fraction(now, target, end);
+      for (const {from, to, button} of segments) {
+        button.style.setProperty('--filled', 100 * fraction(now, from, to) + '%');
+      }
+      const latest = marks.findLast(m => m.at <= now)?.at;
+      for (const {at, button} of marks) {
+        button?.classList.toggle('reached', at <= now);
+        button?.classList.toggle('latest', at === latest);
+      }
+    };
+  }
+
+  function updateClock(clock) {
+    function localStart(value) {
+      const date = new Date(value);
+      if (clock.dataset.allDay === 'true') {
+        date.setFullYear(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate());
+        date.setHours(0, 0, 0, 0);
+      }
+      return date;
+    }
+    const date = localStart(clock.dataset.pinStart);
     const target = date.getTime(), since = Date.parse(clock.dataset.pinSince);
+    const end = localStart(clock.dataset.pinEnd).getTime();
     if (!Number.isFinite(target)) return;
     const elapsed = clock.querySelector('progress'), label = clock.querySelector('time');
     const lang = document.documentElement.lang || 'en';
@@ -40,7 +115,8 @@
       return {rest, span:(years ? years + 'y ' : '') + (years || days ? days + 'd' : '')};
     }
     label.dateTime = clock.dataset.pinStart;
-    if (Number.isFinite(since) && since < target) {
+    const project = end > target ? projectTrack(clock, elapsed, target, end, lang) : null;
+    if (!project && Number.isFinite(since) && since < target) {
       elapsed.title = new Date(since).toLocaleDateString(lang) + ' – ' + date.toLocaleDateString(lang);
     }
     function tick() {
@@ -48,18 +124,19 @@
       clock.hidden = false;
       clock.classList.toggle('started', diff <= 0);
       if (diff <= 0) {
-        elapsed.value = 1;
+        if (!project) elapsed.value = 1;
         const [unit, scale] = [['year',31557600],['month',2629800],['day',86400],['hour',3600],['minute',60],['second',1]]
           .find(([,size]) => -diff >= size) || ['second',1];
         const ago = relative.format(Math.ceil(diff / scale), unit);
         const {span} = splitSpan(target, now);
-        label.textContent = lang === 'en' ? 'Started ' + (span ? span + ' ago' : ago) : ago;
+        label.textContent = lang === 'en' ? (clock.dataset.stage || 'Started') + ' ' + (span ? span + ' ago' : ago) : ago;
       } else {
-        elapsed.value = since < target ? Math.max(0, (now-since) / (target-since)) : 0;
+        if (!project) elapsed.value = since < target ? Math.max(0, (now-since) / (target-since)) : 0;
         const {rest, span} = splitSpan(now, target);
         const parts = [Math.floor(rest / 3600) % 24, Math.floor(rest / 60) % 60, rest % 60];
         label.textContent = (span ? span + ' ' : '') + parts.map(n => String(n).padStart(2,'0')).join(':');
       }
+      project?.(now);
       if (!document.hidden) timer = setTimeout(tick, diff < -3600 ? 60000 : 1000);
     }
     let timer;

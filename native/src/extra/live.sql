@@ -15,6 +15,7 @@ WITH changes AS (
  SELECT "pinId",'view',3 FROM "PinView" WHERE "utcCreatedDateTime">=$1 AND "utcCreatedDateTime"<$2
 )
 SELECT DISTINCT ON (id) id,action,
- CASE WHEN action='view' THEN coalesce((SELECT "viewCount"::int FROM "PinBaseCache" WHERE id=changes.id),
+ -- PinBaseCache repeats the same count for each medium and merchant.
+ CASE WHEN action='view' THEN coalesce((SELECT "viewCount" FROM "PinBaseCache" WHERE id=changes.id LIMIT 1),
  (SELECT count(*)::int FROM "PinView" WHERE "pinId"=changes.id)) END AS "viewCount"
  FROM changes ORDER BY id,priority

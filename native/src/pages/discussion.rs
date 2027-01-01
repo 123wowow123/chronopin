@@ -30,7 +30,7 @@ static SQL: LazyLock<String> = LazyLock::new(|| {
           'analytics',{analytics},
           'reviewable',EXISTS(SELECT FROM "PinTag" WHERE "pinId"=$1 AND kind='category'
             AND name IN ('Food','Travel','Retail','Electronics','Automotive','Music','Audio','Fashion','Gaming','Tabletop')),
-          'thread',{thread},
+          'thread',CASE WHEN NOT EXISTS(SELECT FROM "CompanyHub" WHERE "pinId"=$1) THEN {thread} END,
           'duplicates',{duplicates},
           'translatedTitles',(SELECT jsonb_object_agg(locale::text,title) FROM "PinTranslation" WHERE "pinId"=$1 AND btrim(title)<>''),
           'siteShape',EXISTS(SELECT FROM "PinSiteShape" WHERE "pinId"=$1),

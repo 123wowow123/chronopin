@@ -77,12 +77,15 @@ fn range(out: &mut String, title: &str, claims: &[Claim<'_>], urls: &[&str]) {
     let mut min = choice.day;
     let mut max = choice.day;
     let mut tooltip = String::new();
+    let mut days = String::new();
     for (i, claim) in claims.iter().enumerate() {
         min = min.min(claim.day);
         max = max.max(claim.day);
         if i > 0 {
             tooltip.push('\n');
+            days.push(' ');
         }
+        let _ = write!(days, "{}", claim.day);
         let name = if claim.source {
             label("the source")
         } else {
@@ -99,7 +102,7 @@ fn range(out: &mut String, title: &str, claims: &[Claim<'_>], urls: &[&str]) {
     }
     let _ = write!(
         out,
-        r#"<div><dt>{}</dt><dd title="{tooltip}"><time datetime="{}">{}</time>"#,
+        r#"<div><dt>{}</dt><dd title="{tooltip}" data-claim-days="{days}"><time datetime="{}">{}</time>"#,
         label(title),
         choice.day,
         display(choice.day)
@@ -142,7 +145,8 @@ fn range(out: &mut String, title: &str, claims: &[Claim<'_>], urls: &[&str]) {
     if min != max {
         let _ = write!(
             out,
-            " · {}",
+            r#" · <span data-day-range="{min} {max}" data-day-label="{}">{}</span>"#,
+            label("possible {range}"),
             label("possible {range}").replace("{range}", &span(min, max))
         );
     }
@@ -385,6 +389,8 @@ mod tests {
             "<dt>Groundbreaking</dt>",
             "<dt>Completion</dt>",
             "possible Sep 9 – 14, 2026",
+            r#"data-day-range="2026-09-09 2026-09-14""#,
+            r#"data-claim-days=""#,
             "60% CONFIDENCE",
             "40% CONFIDENCE",
             r##"href="#ref-3">gear-patrol.co.uk</a>"##,

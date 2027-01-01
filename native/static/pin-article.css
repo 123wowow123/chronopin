@@ -35,8 +35,19 @@
 [data-pin-page] .pin-story .card-media .card-address {max-width:calc(100% - 24px); white-space:normal; overflow-wrap:anywhere}
 [data-pin-page] .pin-story .card-media .card-company {max-width:calc(100% - 24px)}
 [data-pin-page] .pin-story .card-company a:hover {color:inherit; text-decoration:none}
-[data-pin-page] .pin-story .card-date {white-space:normal}
-[data-pin-page] .pin-story .card-date > a:first-child {overflow:visible}
+/* Give up the word after the percentage before shortening the date.
+   Keep the numbers and the impact indicator on the same line. */
+[data-pin-page] .pin-story .card-date {flex-wrap:nowrap; white-space:nowrap; min-width:0}
+[data-pin-page] .pin-story .card-date > a:first-child {overflow:hidden; text-overflow:ellipsis}
+[data-pin-page] .pin-story .card-date .card-badge:has(> span) {
+  flex-shrink:10000; min-width:5em; font-variant-numeric:tabular-nums
+}
+[data-pin-page] .pin-story .card-date > span.card-badge:not(.impact) {
+  display:block; flex-shrink:1; min-width:0; overflow:hidden; text-overflow:ellipsis
+}
+[data-pin-page] .pin-story .card-date > a.card-badge:not(:has(> span), .impact) {
+  display:block; max-width:32%; overflow:hidden; text-overflow:ellipsis
+}
 [data-pin-page] .pin-story .card-date time {font-variant-numeric:tabular-nums}
 [data-pin-page] .pin-story .card-reason {line-height:1.625}
 [data-pin-page] .pin-story .card-reason sup {position:relative; top:-.5em; margin-inline-start:1px; font-size:75%; font-style:normal; line-height:0; vertical-align:baseline}
@@ -56,6 +67,25 @@
 [data-pin-page] .story-clock.cancelled {--clock:var(--color-danger-soft,#fca5a5); background:#ef44441a; border-color:#ef44444d}
 [data-pin-page] .story-clock progress {min-width:36px; transition:height .15s}
 [data-pin-page] .story-clock progress:hover {height:10px}
+[data-pin-page] .story-clock[data-pin-end] {flex-wrap:nowrap; position:relative}
+[data-pin-page] .story-clock[data-pin-end] progress {position:absolute; width:1px; min-width:0; height:1px; clip-path:inset(50%)}
+[data-pin-page] .story-clock[data-pin-end]:not(.started) .clock-track + time {display:none}
+[data-pin-page] .story-clock[data-pin-end].started time:last-child {order:-1}
+[data-pin-page] .clock-track {position:relative; display:flex; flex:1; align-items:center; gap:2px; min-width:24px; height:16px}
+[data-pin-page] .clock-track button {display:grid; place-items:center; position:relative; border:0; padding:0; height:16px; background:none; cursor:pointer}
+[data-pin-page] .clock-track button:is(:hover,:focus-visible,[aria-expanded=true])::after {content:attr(aria-label); position:absolute; bottom:100%; z-index:5; margin-bottom:4px; padding:4px 8px; width:max-content; max-width:min(16rem,55vw); color:var(--ink); border:1px solid var(--line); border-radius:6px; background:var(--panel); box-shadow:0 4px 15px #0002; pointer-events:none; font:inherit}
+[data-pin-page] .clock-segment {flex-basis:0; min-width:6px; --phase:#2563eb}
+[data-pin-page] .clock-segment[data-segment="0"] {--phase:#94a3b8}
+[data-pin-page] .clock-segment[data-segment="2"] {--phase:#8b5cf6}
+[data-pin-page] .clock-segment[data-segment="3"] {--phase:#10b981}
+[data-pin-page] .clock-segment::before {content:''; width:100%; height:6px; border-radius:999px; background:linear-gradient(to right,var(--phase) var(--filled),color-mix(in oklab,var(--phase) 20%,transparent) var(--filled))}
+[data-pin-page] .clock-segment:dir(rtl)::before {scale:-1 1}
+[data-pin-page] .clock-segment:is(:hover,:focus-visible,[aria-expanded=true])::before {height:10px; box-shadow:0 3px 6px #0002}
+[data-pin-page] .clock-segment:active::before {transform:scale(.97,.75); filter:brightness(.9)}
+[data-pin-page] .clock-track .clock-mark {position:absolute; width:16px; margin-inline-start:-8px}
+[data-pin-page] .clock-mark::before {content:''; box-sizing:border-box; width:10px; height:10px; border:2px solid var(--panel); border-radius:50%; background:var(--subtle)}
+[data-pin-page] .clock-mark.reached::before {background:var(--past)}
+[data-pin-page] .clock-mark.latest::before {width:16px; height:16px; border-color:white; box-shadow:0 0 0 2px color-mix(in oklab,var(--past) 50%,transparent),0 3px 6px #0002}
 [data-pin-page] .pin-story h1 {display:flex; align-items:flex-start; gap:8px; color:var(--ink)}
 [data-pin-page] .pin-story h1 a {min-width:0; overflow-wrap:anywhere; transition:color .15s}
 [data-pin-page] .pin-story h1 .story-source {display:flex; align-items:center; height:1lh; flex:none; color:var(--subtle)}
