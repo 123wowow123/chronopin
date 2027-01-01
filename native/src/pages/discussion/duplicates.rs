@@ -188,7 +188,7 @@ pub(super) fn render(out: &mut String, data: &Value, pin: i32, tz: Tz) {
         if !suggested.is_empty() {
             let _ = write!(
                 out,
-                "<details><summary>{} ({})</summary><p>{}</p><ul>",
+                r#"<details><summary class="duplicate-suggestions"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 2 4 5v6c0 5 3 8 8 11 5-3 8-6 8-11V5Z"/></svg>{}<span>{}</span></summary><p>{}</p><ul>"#,
                 text("possible"),
                 suggested.len(),
                 text("privateNote")
@@ -242,6 +242,7 @@ mod tests {
         assert!(out.contains("Unlink") && out.contains("83%") && out.contains("&lt;script&gt;"));
         assert_eq!(out.matches("data-decision=").count(), 4);
         assert_eq!(out.matches("<details>").count(), 2);
+        assert!(out.contains(r#"class="duplicate-suggestions""#));
         assert!(!out.contains("<details open"));
     }
 }

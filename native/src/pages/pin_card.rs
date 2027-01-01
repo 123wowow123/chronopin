@@ -1238,6 +1238,46 @@ pub(super) fn address(p: &Value) -> String {
     format!(r#"<div class="story-address">{location}{map}</div>"#)
 }
 
+pub(super) fn flight_caption(path: &Value) -> String {
+    if !path.is_object() {
+        return String::new();
+    }
+    let heading = if path["estimated"] == true {
+        "Estimated flight path"
+    } else {
+        "Flight path"
+    };
+    let mut out = format!(r#"<p class="flight-caption"><span>{heading}"#);
+    let name = field(path, "label").trim();
+    if !name.is_empty() {
+        let _ = write!(out, " · {}", esc(name));
+    }
+    out.push_str("</span>");
+    let url = field(path, "sourceUrl");
+    if safe_url(url) {
+        let _ = write!(
+            out,
+            r#"<a href="{}" target="_blank" rel="noopener noreferrer">Full simulation</a>"#,
+            esc(url)
+        );
+    }
+    out.push_str("</p>");
+    out
+}
+
+#[test]
+fn flight_caption_requires_a_track_and_only_links_web_sources() {
+    assert!(flight_caption(&Value::Null).is_empty());
+    let html = flight_caption(&json!({
+        "estimated":true,"label":"<test>","sourceUrl":"javascript:alert(1)"
+    }));
+    assert!(html.contains("Estimated flight path · &lt;test&gt;"));
+    assert!(!html.contains("href"));
+    assert!(
+        flight_caption(&json!({"sourceUrl":"https://example.org"})).contains("Full simulation")
+    );
+}
+
 pub(super) fn tags(p: &Value, names: &std::collections::HashSet<String>) -> String {
     let mut chips = String::new();
     let mut seen = std::collections::HashSet::new();
@@ -1255,6 +1295,22 @@ pub(super) fn tags(p: &Value, names: &std::collections::HashSet<String>) -> Stri
             esc(name)
         );
     };
+    // Site tags lead, followed by derived filters, categories and ordinary topics.
+    for name in [
+        "Proposed",
+        "In Progress",
+        "Completed",
+        "Withdrawn",
+        "Rumor",
+        "Seasonal",
+    ] {
+        if tagged(p, name) {
+            add(name, "site-tag");
+        }
+    }
+    if tagged(p, "Thread") {
+        add("Thread", "reserved");
+    }
     if predicted(p) {
         add("Predicted", "reserved");
     }

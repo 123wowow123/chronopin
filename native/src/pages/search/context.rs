@@ -2,11 +2,12 @@ use super::*;
 mod executives;
 mod sentiment;
 
-// One account and one company can each have a profile beside the search.
+// One account, one person and one company can each have a profile beside the search.
 // Ambiguous searches still return all matches without choosing a profile.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(super) enum Subject {
     User,
+    Person,
     Company,
     Ticker,
 }
@@ -15,7 +16,7 @@ pub(super) fn subjects(query: &str) -> Vec<(Subject, String)> {
     if query.len() > 2048 {
         return vec![];
     }
-    let (mut users, mut companies) = (vec![], vec![]);
+    let (mut users, mut people, mut companies) = (vec![], vec![], vec![]);
     for part in terms(query) {
         let (key, value) = if let Some(user) = part.strip_prefix('@') {
             ("user", user)
@@ -35,6 +36,7 @@ pub(super) fn subjects(query: &str) -> Vec<(Subject, String)> {
                 Subject::User,
                 value.trim().trim_start_matches('@'),
             ),
+            "person" => (&mut people, Subject::Person, value.trim()),
             "company" => (&mut companies, Subject::Company, value.trim()),
             "ticker" => (&mut companies, Subject::Ticker, value.trim()),
             _ => continue,
@@ -43,7 +45,7 @@ pub(super) fn subjects(query: &str) -> Vec<(Subject, String)> {
             bucket.push((kind, name.to_owned()));
         }
     }
-    [users, companies]
+    [users, people, companies]
         .into_iter()
         .filter(|v| v.len() == 1)
         .flatten()
@@ -66,6 +68,12 @@ SELECT CASE WHEN EXISTS(SELECT FROM "UserBlock" WHERE "blockerId"=$1 AND "blocke
 WHERE u."userName" IN ($2::text::citext, ('@'||$2)::citext) AND u."utcDeletedDateTime" IS NULL
 AND NOT EXISTS(SELECT FROM "UserBlock" WHERE "blockerId"=u.id AND "blockedId"=$1)"#;
 
+const SEARCH_PERSON: &str = r#"
+SELECT row_to_json(p) FROM (
+    SELECT id,name,slug,office,party,"photoUrl",description FROM "Person"
+    WHERE lower(name)=lower($1::text) OR slug=lower($1::text) LIMIT 1
+) p"#;
+
 const SEARCH_COMPANY: &str = r#"
 WITH matches AS MATERIALIZED (
     SELECT id,name,description,"logoUrl","wikiUrl","tickerSymbol","parentCompanyId" FROM "Company"
@@ -82,8 +90,7 @@ SELECT jsonb_build_object(
 WHERE (SELECT count(*) FROM matches)=1
 AND NOT EXISTS(SELECT FROM "CompanyBlock" WHERE "userId"=$1 AND "companyId"=c.id)"#;
 
-pub(super) async fn search_context(app: &App, query: &str, viewer: i32) -> String {
-    let people = subjects(query);
+async fn profiles(app: &App, people: Vec<(Subject, String)>, viewer: i32) -> String {
     if people.is_empty() {
         return String::new();
     }
@@ -94,6 +101,7 @@ pub(super) async fn search_context(app: &App, query: &str, viewer: i32) -> Strin
         let Ok(db) = app.db().await else { return };
         for (kind, name) in people {
             let row = match kind {
+                Subject::Person => db.query_opt(SEARCH_PERSON, &[&name]).await,
                 Subject::User => db.query_opt(SEARCH_USER, &[&viewer, &name]).await,
                 _ => {
                     db.query_opt(
@@ -109,24 +117,64 @@ pub(super) async fn search_context(app: &App, query: &str, viewer: i32) -> Strin
                 profiles.push((kind, data));
             }
         }
-        // The company always follows the user. Keep the primary profile
-        // even if this optional query fails or exhausts the time budget.
-        if let Some((kind, data)) = profiles.last_mut()
-            && *kind != Subject::User
-            && let Ok(company) = i32::try_from(id(data))
-            && let Ok(row) = db
-                .query_one(include_str!("context/insights.sql"), &[&company, &viewer])
-                .await
-            && let Ok(value) = row.try_get::<_, Value>(0)
-        {
-            data["insights"] = value;
+        // Preserve primary profiles if the optional chart query times out.
+        for (kind, data) in &mut profiles {
+            if *kind != Subject::User
+                && let Ok(subject) = i32::try_from(id(data))
+                && let Ok(row) = db
+                    .query_one(
+                        include_str!("context/insights.sql"),
+                        &[&subject, &viewer, &(*kind == Subject::Person)],
+                    )
+                    .await
+                && let Ok(value) = row.try_get::<_, Value>(0)
+            {
+                data["insights"] = value;
+            }
         }
     };
     let _ = tokio::time::timeout(std::time::Duration::from_millis(200), lookup).await;
-    let html: String = profiles
+    profiles
         .iter()
         .map(|(kind, data)| subject_card(data, *kind, viewer))
-        .collect();
+        .collect()
+}
+
+pub(super) async fn search_context(app: &App, query: &str, viewer: i32) -> String {
+    if query.len() > 2048 {
+        return String::new();
+    }
+    let mut tags = Vec::new();
+    let mut text = Vec::new();
+    let mut named = false;
+    for term in terms(query) {
+        if let Some((key, value)) = term.split_once(':') {
+            match key.to_ascii_lowercase().as_str() {
+                "tag" | "category" if !value.trim().is_empty() => {
+                    tags.push(value.trim().to_lowercase())
+                }
+                "person" | "user" | "company" | "ticker" => named = true,
+                _ => {}
+            }
+        } else if term.starts_with(['@', '$']) {
+            named = true;
+        } else {
+            text.push(term);
+        }
+    }
+    let (mut html, charts) = tokio::join!(
+        profiles(app, subjects(query), viewer),
+        tokio::time::timeout(
+            std::time::Duration::from_millis(200),
+            forecasts::sidebar::search(app, &tags)
+        )
+    );
+    if !named {
+        special::elections::sidebar(&mut html, &text.join(" "));
+    }
+    if let Ok(Ok(charts)) = charts {
+        html.push_str(&charts);
+    }
     if html.is_empty() {
         html
     } else {
@@ -140,6 +188,41 @@ pub(super) fn subject_card(data: &Value, kind: Subject, viewer: i32) -> String {
     let n = id(data);
     if n <= 0 || name.is_empty() {
         return String::new();
+    }
+    if kind == Subject::Person {
+        let slug = field(data, "slug");
+        if slug.is_empty() {
+            return String::new();
+        }
+        let mut html = format!(
+            r#"<section class="company-panel search-person" data-subject="people"><a href="/person/{}">"#,
+            component(slug)
+        );
+        if let Some(photo) = people::portrait(data) {
+            let _ = write!(
+                html,
+                r#"<img width="40" height="40" src="{}" loading="lazy" referrerpolicy="no-referrer" alt="">"#,
+                esc(&photo)
+            );
+        }
+        let _ = write!(html, r#"<span><strong>{label}</strong>"#);
+        let line = ["office", "party"]
+            .map(|key| field(data, key).trim())
+            .into_iter()
+            .filter(|s| !s.is_empty())
+            .collect::<Vec<_>>()
+            .join(" · ");
+        if !line.is_empty() {
+            let _ = write!(html, "<small>{}</small>", esc(&line));
+        }
+        html.push_str(r#"</span><span aria-hidden="true">↗</span></a>"#);
+        let description = field(data, "description").trim();
+        if !description.is_empty() {
+            let _ = write!(html, "<p>{}</p>", esc(description));
+        }
+        sentiment::Scores::new(&data["insights"]).chart(&mut html);
+        html.push_str("</section>");
+        return html;
     }
     let user = kind == Subject::User;
     let own = user && n == i64::from(viewer);
@@ -332,4 +415,22 @@ mod user_menu_tests {
             assert!(!subject_card(&row, Subject::User, viewer).contains("user-menu"));
         }
     }
+}
+
+#[test]
+fn named_person_shows_profile_but_never_company_controls() {
+    assert_eq!(
+        subjects(r#"person:"Jane Doe" tag:AI"#),
+        [(Subject::Person, "Jane Doe".into())]
+    );
+    assert!(subjects("person:A person:B").is_empty());
+    let row = json!({"id":19,"name":"<Jane>","slug":"jane-doe","office":"Governor","party":"Independent","photoUrl":"javascript:bad","description":"<script>", "insights":{"pins":[{"id":45,"score":0.3,"at":1730000000}]}});
+    let html = subject_card(&row, Subject::Person, 18);
+    assert!(html.contains("/person/jane-doe"));
+    assert!(html.contains("Governor · Independent"));
+    assert!(html.contains("&lt;Jane&gt;"));
+    assert!(
+        !html.contains("javascript:") && !html.contains("<script>") && !html.contains("Follow")
+    );
+    assert!(html.contains("company-sentiment"));
 }

@@ -129,7 +129,7 @@ pub(super) fn render(p: &Value, titles: &Value) -> String {
     let text = |key: &'static str| esc(locale::label(lang, key));
     let _ = write!(
         html,
-        r#"<section class="pin-names" aria-labelledby="alternate-names-heading"><h2 id="alternate-names-heading">{} <small>{}</small></h2><div><ul>"#,
+        r#"<section class="pin-names" aria-labelledby="alternate-names-heading"><h2 id="alternate-names-heading"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><ellipse cx="12" cy="12" rx="4" ry="10"/><path d="M2 12h20"/></svg>{}<small>{}</small></h2><div><ul>"#,
         text("Alternate names"),
         names.len()
     );
@@ -144,7 +144,7 @@ pub(super) fn render(p: &Value, titles: &Value) -> String {
         }
         let _ = write!(
             html,
-            r#"<li><a dir="auto" href="{}">{}</a><small>{language}</small></li>"#,
+            r#"<li><a dir="auto" href="{0}" title="{1}">{1}</a><small>{language}</small></li>"#,
             pin_card::search_url("tag", name),
             esc(name)
         );
@@ -176,6 +176,16 @@ mod tests {
         ));
         assert_eq!(work("Apple's latest iPhone beats last year's model"), None);
         assert_eq!(work("‘The Last Star’ opens"), Some("The Last Star"));
+    }
+
+    #[test]
+    fn site_tags_lead_and_keep_their_own_style() {
+        let pin = json!({"tags":[{"name":"Anime"},{"name":"Predicted"},{"name":"Completed"},{"name":"Thread"}]});
+        let html = render(&pin, &Value::Null);
+        assert!(html.contains(r#"class="site-tag""#));
+        assert!(html.find(">Completed<").unwrap() < html.find(">Thread<").unwrap());
+        assert!(html.find(">Thread<").unwrap() < html.find(">Predicted<").unwrap());
+        assert_eq!(html.matches(">Completed<").count(), 1);
     }
 
     #[test]

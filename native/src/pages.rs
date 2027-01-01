@@ -213,6 +213,7 @@ pub fn routes() -> Router<App> {
                         include_str!("../static/people.css"),
                         include_str!("../static/map.css"),
                         include_str!("../static/pin-detail.css"),
+                        include_str!("../static/pin-rubrics.css"),
                         include_str!("../static/pin-insights.css"),
                         include_str!("../static/pin-reviews.css"),
                         include_str!("../static/pin-discussion.css"),
@@ -311,6 +312,8 @@ pub fn routes() -> Router<App> {
                         include_str!("../static/pin-reviews.js"),
                         "\n;",
                         include_str!("../static/pin-duplicates.js"),
+                        "\n;",
+                        include_str!("../static/pin-rubrics.js"),
                         "\n;",
                         include_str!("../static/pin-discussion.js"),
                         "\n;",
@@ -929,6 +932,7 @@ async fn pin(
     {
         let title = esc(field(&p, "title"));
         let map_label = esc(locale::label(locale::current().unwrap_or("en"), "Map"));
+        let flight = pin_card::flight_caption(&p["flightPath"]);
         let location = if p["latitude"].is_number() && p["longitude"].is_number() {
             format!(
                 r#"<a class="pin-distance" href="/map?pin={n}" data-place-pin="{n}" data-lat="{}" data-lon="{}" referrerpolicy="no-referrer" hidden></a><div class="pin-weather" hidden></div>"#,
@@ -942,7 +946,7 @@ async fn pin(
 <div class="pin-map-frame" role="group" aria-label="{map_label} · {title}">
 <div class="map-viewport"></div>
 <div data-map-tools></div>
-</div>{location}<script defer src="/assets/map-tools.js"></script></section>"#,
+</div>{flight}{location}<script defer src="/assets/map-tools.js"></script></section>"#,
             signals["siteShape"] == true,
             p["latitude"],
             p["longitude"],

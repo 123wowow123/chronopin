@@ -40,13 +40,24 @@
 .pin-map .pin-distance:not([hidden]) { display:inline-flex; align-items:center; gap:6px; color:var(--muted); margin-top:8px; font-size:12px }
 .pin-distance::before { content:""; width:12px; height:12px; border:1px solid; border-radius:50%; background:radial-gradient(currentColor 2px,transparent 3px) }
 .pin-map .pin-distance:hover { color:var(--ink) }
+.pin-map .flight-caption {
+  margin:8px 0 0; display:flex; flex-wrap:wrap; gap:4px 12px; overflow-wrap:anywhere;
+  color:var(--muted); font:400 12px/16px var(--font-sans);
+}
 .pin-weather:not([hidden]) {
-  display:flex; align-items:center; flex-wrap:wrap; gap:4px 12px; font-size:14px; color:var(--ink);
+  display:flex; align-items:center; flex-wrap:wrap; gap:4px 16px; font:400 14px/20px var(--font-sans); color:var(--ink);
   margin-top:8px; background:var(--panel); border:1px solid var(--line); border-inline-start:4px solid #fbbf24; padding:8px 12px; border-radius:8px;
 }
 .pin-weather[data-kind=typical] { border-inline-start-color:var(--subtle) }
 .pin-weather svg { width:20px; height:20px; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; color:var(--warning,#ca8a04) }
 .pin-weather strong { text-transform:uppercase; letter-spacing:.05em; font-size:12px; color:var(--warning,#b45309) }
-.pin-weather span { white-space:nowrap }
-.pin-weather span:first-of-type { margin-inline-start:auto; font-weight:600 }
-.pin-map-frame .leaflet-marker-icon.stop { display:grid; place-items:center; text-align:center }
+.pin-weather > div { display:flex; flex-wrap:wrap; align-items:baseline; gap:0 8px }
+.pin-weather > div:last-child { margin-inline-start:auto; align-items:center; column-gap:12px }
+.pin-weather span { display:inline-flex; gap:4px; align-items:center; white-space:nowrap }
+.pin-weather span:first-child { color:var(--subtle) }
+.pin-weather b { color:var(--ink); font-weight:600 }
+.pin-weather span svg { width:14px; height:14px; color:inherit }
+.pin-map-frame .leaflet-marker-icon.stop {
+  display:grid; place-items:center; text-align:center; background:#2563eb; font:600 12px system-ui;
+}
+.pin-map-frame .leaflet-marker-icon.stop.current { background:#e11d48 }

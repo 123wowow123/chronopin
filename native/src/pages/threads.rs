@@ -125,9 +125,30 @@ pub(super) fn render(signals: &Value, current: i32, tz: Tz, origin: &str) -> Str
     };
     let mut out = format!(
         r#"<section class="insight thread" aria-labelledby="thread-heading"><div class="thread-head"><div><h2 id="thread-heading">Thread</h2><span class="thread-watch"><button type="button" aria-pressed="{watching}" data-toggle="/api/pins/{current}/thread-watch" title="{watch_label}">{watch_label}</button><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></span>{}</div>
-        <a href="/respond/{current}">Respond to this Pin</a></div><ol tabindex="0" aria-label="Thread pins">"#,
+        <a href="/respond/{current}">Respond to this Pin</a></div>"#,
         calendar::menu(origin, &format!("/thread/{current}")),
     );
+    if signals["manageThread"] == true
+        && let Some(pin) = pins.iter().find(|item| item["id"] == current)
+    {
+        let _ = write!(
+            out,
+            r#"<div class="thread-editor" data-manage-thread="{current}" hidden>"#
+        );
+        if pin["parentId"].is_number() {
+            let (next, label) = if pin["subthread"] == true {
+                (false, "Put back on the main thread")
+            } else {
+                (true, "Make this a subthread")
+            };
+            let _ = write!(
+                out,
+                r#"<button type="button" data-subthread="{next}">{label}</button><p>Subthreads are indented under the pin they answer and have their own numbering.</p>"#
+            );
+        }
+        out.push_str(r#"<p role="alert" hidden></p></div>"#);
+    }
+    out.push_str(r#"<ol tabindex="0" aria-label="Thread pins">"#);
     let mut previous = None;
     for (p, level, number) in reading_order(pins) {
         let Ok(n) = i32::try_from(id(p)) else {
@@ -157,7 +178,7 @@ pub(super) fn render(signals: &Value, current: i32, tz: Tz, origin: &str) -> Str
             .unwrap_or_default();
         let _ = write!(
             out,
-            r#"<li data-thread-row{coords} style="padding-inline-start:{}px">"#,
+            r#"<li data-thread-row="{number}"{coords} style="padding-inline-start:{}px">"#,
             level * 16
         );
         for i in 0..level {
@@ -273,6 +294,25 @@ fn branches_restart_but_a_single_main_reply_keeps_counting() {
         assert!(html.contains(expected), "{expected}");
     }
     assert!(!html.contains("<Bob>"));
+}
+
+#[test]
+fn branch_markers_match_the_list_and_only_editors_get_controls() {
+    let mut signals = json!({"thread":[
+        {"id":1,"title":"Start"},
+        {"id":2,"title":"Reply","parentId":1,"latitude":12,"longitude":20},
+        {"id":3,"title":"Branch","parentId":2,"subthread":true,"latitude":22,"longitude":21}
+    ]});
+    let render_pin =
+        |signals: &Value, pin| render(signals, pin, chrono_tz::UTC, "https://example.org");
+    let guest = render_pin(&signals, 3);
+    assert!(guest.contains(r#"data-thread-row="2" data-stop="2""#));
+    assert!(guest.contains(r#"data-thread-row="1" data-stop="3""#));
+    assert!(!guest.contains("data-manage-thread"));
+    signals["manageThread"] = json!(true);
+    assert!(render_pin(&signals, 3).contains(r#"data-subthread="false""#));
+    assert!(render_pin(&signals, 2).contains(r#"data-subthread="true""#));
+    assert!(!render_pin(&signals, 1).contains("data-subthread"));
 }
 
 #[test]

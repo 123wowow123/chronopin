@@ -140,6 +140,38 @@ impl Filter {
                             if k == "-tag" { "NOT" } else { "" }
                         )
                     }
+                    "taste" | "carperf" | "dining" | "hotel" => {
+                        let (kind, table) = match k {
+                            "carperf" => ("car-performance", "PinCarPerf"),
+                            "dining" => (k, "PinDining"),
+                            "hotel" => (k, "PinHotel"),
+                            _ => (k, "PinTaste"),
+                        };
+                        // Interpolate only the canonical column from the renderer's whitelist.
+                        let test = if v.eq_ignore_ascii_case("any") {
+                            String::new()
+                        } else if let Some(axis) = analytics::axes(kind)
+                            .iter()
+                            .find(|axis| axis.eq_ignore_ascii_case(v))
+                        {
+                            format!(r#" AND f."{axis}" >= 3"#)
+                        } else {
+                            return Err(BAD);
+                        };
+                        format!(r#"EXISTS(SELECT 1 FROM "{table}" f WHERE f."pinId"=p.id{test})"#)
+                    }
+                    "rubric" => {
+                        let year = v
+                            .parse::<i32>()
+                            .ok()
+                            .filter(|n| (2020..=2100).contains(n))
+                            .ok_or(BAD)?;
+                        let param = self.bind(year);
+                        let tests = ["PinCarPerf","PinGasCarPerf","PinGamePerf","PinAircraftPerf","PinLlmPerf","PinVideoPerf"].map(|table|
+                            format!(r#"EXISTS(SELECT 1 FROM "{table}" f WHERE f."pinId"=p.id AND f."rubricYear"={param}::int)"#)
+                        );
+                        format!("({})", tests.join(" OR "))
+                    }
                     "pin" => {
                         let ids = v
                             .split(',')
@@ -154,10 +186,12 @@ impl Filter {
                     "company" => {
                         format!(r#"lower(c.name::text)=lower({})"#, self.bind(v.to_owned()))
                     }
-                    "person" => format!(
-                        r#"EXISTS(SELECT 1 FROM "PinPerson" l JOIN "Person" pe ON pe.id=l."personId" WHERE l."pinId"=p.id AND lower(pe.name)=lower({}))"#,
-                        self.bind(v.to_owned())
-                    ),
+                    "person" => {
+                        let name = self.bind(v.to_owned());
+                        format!(
+                            r#"EXISTS(SELECT 1 FROM "PinPerson" l JOIN "Person" pe ON pe.id=l."personId" WHERE l."pinId"=p.id AND (lower(pe.name)=lower({name}) OR pe.slug=lower({name})))"#
+                        )
+                    }
                     "ticker" => {
                         let a = self.bind(v.to_owned());
                         format!(
@@ -258,6 +292,7 @@ impl Filter {
                 if matches!(
                     k,
                     "company"
+                        | "rubric"
                         | "person"
                         | "user"
                         | "ticker"
@@ -1421,6 +1456,22 @@ mod tests {
             terms("company:\"Electronic Arts\" tag:Games OR @A"),
             ["company:Electronic Arts", "tag:Games", "OR", "@A"]
         );
+    }
+    #[test]
+    fn rubric_links_target_only_supported_score_fields() {
+        let mut filter = Filter::default();
+        let sql = filter
+            .predicate(
+                "taste:any hotel:rooms carperf:kidsfriendly rubric:2026",
+                chrono_tz::UTC,
+            )
+            .unwrap();
+        assert!(sql.contains(r#"f."kidsFriendly" >= 3"#));
+        assert!(
+            sql.contains("PinTaste") && sql.contains("PinHotel") && sql.contains("PinVideoPerf")
+        );
+        assert!(filter.text.is_empty() && filter.params.len() == 1);
+        assert!(filter.predicate("carperf:fake", chrono_tz::UTC).is_err());
     }
     #[test]
     fn bound_input() {

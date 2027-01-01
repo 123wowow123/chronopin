@@ -1,9 +1,13 @@
 use super::*;
 
+mod components;
 mod factory;
 pub(super) use factory::placement as milestone_day;
+mod product;
 mod profiles;
 mod reviews;
+mod rubrics;
+use rubrics::{performance, radar};
 
 // Keep the projections in sync with the public read endpoints. Primary-key
 // probes share the existing pin discussion statement and round trip.
@@ -27,15 +31,16 @@ pub(super) fn projection() -> String {
     ) m) END"#;
     let players = r#"EXISTS(SELECT 1 FROM "PinSteamApp" WHERE "pinId"=$1)"#;
     let industries = forecasts::sidebar::PROJECTION;
+    let prices = components::PROJECTION;
     format!(
-        "jsonb_build_object({fields},'comparison',{comparison},'steamPlayers',{players},'industries',{industries})"
+        "jsonb_build_object({fields},'comparison',{comparison},'steamPlayers',{players},'industries',{industries},'componentPrices',{prices})"
     )
 }
 fn heading(k: &str) -> &str {
     match k {
         "taste" => "Taste profile",
         "car-performance" => "Car performance rubric",
-        "gas-car-performance" => "Gas car rubric",
+        "gas-car-performance" => "Car performance rubric",
         "aircraft-performance" => "Aircraft rubric",
         "game-performance" => "Game rubric",
         "llm-performance" => "Language model rubric",
@@ -67,7 +72,7 @@ fn label(k: &str) -> String {
     let name = match k {
         "scale" => "Production scale",
         "technical" => "Technical capability",
-        "efficiency" => "Efficiency",
+        "efficiency" => "Resource efficiency",
         "supplyChain" => "Supply-chain contribution",
         "workforce" => "Workforce development",
         "abv" => "Alcohol by volume",
@@ -120,76 +125,12 @@ fn scalar(v: &Value) -> String {
         _ => String::new(),
     }
 }
-fn depth_value(v: &Value, depth: u8) -> String {
-    if depth > 6 {
-        return String::new();
-    }
-    match v {
-        Value::Array(a) => a
-            .iter()
-            .take(100)
-            .map(|v| depth_value(v, depth + 1))
-            .collect::<Vec<_>>()
-            .join(" · "),
-        Value::Object(_) => facts(v, depth + 1),
-        Value::String(s) if safe_url(s) => link(s, "Source"),
-        _ => scalar(v),
-    }
-}
-fn facts(v: &Value, depth: u8) -> String {
-    let Some(row) = v.as_object() else {
-        return String::new();
-    };
-    let mut out = String::new();
-    for (k, value) in row {
-        if value.is_null()
-            || matches!(
-                k.as_str(),
-                "id" | "source"
-                    | "sourceUrl"
-                    | "checkedAt"
-                    | "thumbName"
-                    | "thumbOriginalUrl"
-                    | "pictureUrl"
-                    | "picturePageUrl"
-                    | "reviews"
-                    | "workPinId"
-                    | "competitorPinId"
-                    | "hardwarePinId"
-                    | "imageUrl"
-            )
-        {
-            continue;
-        }
-        let ref_id = match k.as_str() {
-            "workTitle" => "workPinId",
-            "hardwareTitle" => "hardwarePinId",
-            "competitorTitle" => "competitorPinId",
-            _ => "",
-        };
-        let text = if let Some(n) = v[ref_id].as_i64() {
-            format!(r#"<a href="/pin/{n}">{}</a>"#, scalar(value))
-        } else if matches!(k.as_str(), "probability" | "marketProbability") && value.is_number() {
-            format!(r#"<meter min="0" max="100" value="{value}"></meter> {value}%"#)
-        } else {
-            depth_value(value, depth)
-        };
-        if !text.is_empty() {
-            let _ = write!(out, "<dt>{}</dt><dd>{text}</dd>", esc(&label(k)));
-        }
-    }
-    if !out.is_empty() {
-        out = format!("<dl>{out}</dl>");
-    }
-    source(&mut out, v);
-    out
-}
 fn source(out: &mut String, v: &Value) {
     if safe_url(field(v, "sourceUrl")) {
         let _ = write!(out, "<p>{}</p>", link(field(v, "sourceUrl"), "Source"));
     }
 }
-fn axes(k: &str) -> &'static [&'static str] {
+pub(super) fn axes(k: &str) -> &'static [&'static str] {
     match k {
         "factory" => &[
             "scale",
@@ -265,81 +206,6 @@ fn axes(k: &str) -> &'static [&'static str] {
         _ => &[],
     }
 }
-fn radar(out: &mut String, k: &str, v: &Value) {
-    let axes = axes(k);
-    let coords = |i: usize, r: f64| {
-        let angle = std::f64::consts::TAU * (i as f64) / (axes.len() as f64);
-        (110. + r * angle.sin(), 110. - r * angle.cos())
-    };
-    let mut svg = String::from(r#"<svg viewBox="0 0 220 220" aria-hidden="true">"#);
-    for level in 1..=5 {
-        let points = (0..axes.len())
-            .map(|i| {
-                let (x, y) = coords(i, 17. * level as f64);
-                format!("{x:.1},{y:.1}")
-            })
-            .collect::<Vec<_>>()
-            .join(" ");
-        let _ = write!(
-            svg,
-            r#"<polygon points="{points}" fill="none" stroke="currentColor" opacity=".3"/>"#
-        );
-    }
-    let mut values = String::new();
-    let mut points = Vec::new();
-    for (i, name) in axes.iter().enumerate() {
-        let number = i + 1;
-        let (tx, ty) = coords(i, 101.);
-        let (x, y) = coords(i, 85.);
-        let _ = write!(
-            svg,
-            r#"<path d="M110 110L{x:.1} {y:.1}" stroke="currentColor" opacity=".3"/><text x="{tx:.1}" y="{ty:.1}" dy=".33em" fill="currentColor" text-anchor="middle" font-size="12">{number}</text>"#
-        );
-        let title = label(name);
-        let text = if let Some(n) = v[*name].as_f64() {
-            let (x, y) = coords(i, n * 17.);
-            let _ = write!(
-                svg,
-                r#"<circle cx="{x:.1}" cy="{y:.1}" r="3" fill="var(--link)"><title>{title} · {n}/5</title></circle>"#
-            );
-            points.push(format!("{x:.1},{y:.1}"));
-            format!("{n}/5")
-        } else {
-            "n/a".to_owned()
-        };
-        let _ = write!(
-            values,
-            r#"<li><span class="axis">{title}</span> <b>{text}</b></li>"#
-        );
-    }
-    // A missing score is not a zero. Avoid drawing a continuous area then.
-    if points.len() == axes.len() {
-        let _ = write!(
-            svg,
-            r#"<polygon points="{}" stroke="var(--link)" stroke-width="2" fill="var(--link)" fill-opacity=".24"/>"#,
-            points.join(" ")
-        );
-    }
-    let _ = write!(
-        out,
-        r#"<div class="radar">{svg}</svg><ol>{values}</ol></div>"#
-    );
-    if let Some(year) = v["rubricYear"].as_i64() {
-        let _ = write!(out, "<p>{year} standards</p>");
-    }
-    if let Some(abv) = v["abv"].as_f64() {
-        let _ = write!(
-            out,
-            "<p>{} · {abv}%</p>",
-            link(field(v, "abvSourceUrl"), "Alcohol by volume")
-        );
-    }
-    if let Some(basis) = v["basis"].as_str() {
-        let _ = write!(out, "<p>{}</p>", esc(basis));
-    }
-    source(out, v);
-    reviews::render(out, k, v);
-}
 fn bar(out: &mut String, name: &str, n: f64, max: f64, suffix: &str) {
     let width = (100. * n / max).clamp(0., 100.);
     let _ = write!(
@@ -353,80 +219,6 @@ fn bar(out: &mut String, name: &str, n: f64, max: f64, suffix: &str) {
         },
         esc(suffix)
     );
-}
-fn performance(out: &mut String, v: &Value) {
-    for c in items(v, "charts") {
-        let _ = write!(out, "<h3>{}</h3>", esc(field(c, "title")));
-        let rows = items(c, "bars");
-        let max = rows
-            .iter()
-            .filter_map(|r| r["value"].as_f64())
-            .fold(0.0, f64::max)
-            .max(f64::EPSILON);
-        for r in rows {
-            if let Some(n) = r["value"].as_f64() {
-                bar(out, field(r, "label"), n, max, field(c, "unit"));
-            }
-        }
-        let _ = write!(out, "<p>{}</p>", esc(field(c, "note")));
-        source(out, c);
-    }
-    for table in items(v, "tables") {
-        let _ = write!(
-            out,
-            r#"<h3>{}</h3><div class="chart-table"><table><thead><tr>"#,
-            esc(field(table, "title"))
-        );
-        for h in items(table, "columns") {
-            let _ = write!(out, "<th>{}</th>", scalar(h));
-        }
-        out.push_str("</tr></thead><tbody>");
-        for row in items(table, "rows").iter().filter_map(Value::as_array) {
-            out.push_str("<tr>");
-            for cell in row {
-                let _ = write!(out, "<td>{}</td>", depth_value(cell, 1));
-            }
-            out.push_str("</tr>");
-        }
-        let _ = write!(
-            out,
-            "</tbody></table></div><p>{}</p>",
-            esc(field(table, "note"))
-        );
-        source(out, table);
-    }
-}
-fn sales(out: &mut String, rows: &[Value]) {
-    let mut groups = BTreeMap::new();
-    for r in rows {
-        groups
-            .entry((field(r, "metric"), field(r, "currency"), field(r, "scope")))
-            .or_insert_with(Vec::new)
-            .push(r);
-    }
-    for ((metric, currency, scope), entries) in groups {
-        let _ = write!(out, "<h3>{} {}</h3>", esc(&label(metric)), esc(scope));
-        let max = entries
-            .iter()
-            .filter_map(|r| r["value"].as_f64())
-            .fold(0., f64::max)
-            .max(f64::EPSILON);
-        for r in entries {
-            if let Some(n) = r["value"].as_f64() {
-                bar(
-                    out,
-                    r["period"].as_str().unwrap_or(field(r, "asOf")),
-                    n,
-                    max,
-                    currency,
-                );
-                if let Some(quote) = r["quote"].as_str() {
-                    let _ = write!(out, "<p>{}</p>", esc(quote));
-                }
-                source(out, r);
-            }
-        }
-    }
 }
 fn stock_panel(out: &mut String, pin: &Value, auth: bool) -> bool {
     let mut groups = [String::new(), String::new(), String::new()];
@@ -551,17 +343,20 @@ pub(super) fn render(pin: &Value, signals: &Value) -> String {
             .any(|v| matches!(field(v, "name"), "AI" | "AI Models" | "Video Generation"))
         || !items(data, "llm-performance").is_empty()
         || !items(data, "video-performance").is_empty();
+    for row in items(data, "game-info") {
+        product::game_info(&mut out, row);
+    }
+    components::render(&mut out, pin, data);
+    product::sales(&mut out, items(data, "sales"));
     if compare {
         let _ = write!(
             out,
-            r#"<details class="model-other"><summary>Other comparisons</summary><section class="insight model-plot" data-model-pin="{}" data-models="{}"><h2>Compare models</h2><div class="editor-actions"><select aria-label="Metric"></select><select aria-label="Release year"></select><label><input type="checkbox" checked> Log scale</label><button type="button" hidden>Retry</button></div><div data-graph></div><output aria-live="polite"></output></section></details>"#,
+            r#"<div data-model-pin="{}" data-models="{}"></div>"#,
             id(pin),
             esc(&json!(items(data, "comparison")).to_string())
         );
     }
     for k in [
-        "game-info",
-        "sales",
         "taste",
         "performance",
         "car-performance",
@@ -578,52 +373,18 @@ pub(super) fn render(pin: &Value, signals: &Value) -> String {
         if k == "performance" && profiles::election(pin) {
             continue;
         }
-        if k == "factory" {
+        if k == "llm-performance" {
             out.push_str(&service_status::mount(pin));
+        }
+        if k == "factory" {
             for row in items(data, k) {
                 factory::render(&mut out, &row["profile"]);
             }
             forecasts::sidebar::render(&mut out, pin, items(data, "industries"));
             continue;
         }
-        let rows = items(data, k);
-        if rows.is_empty() {
-            continue;
-        }
-        let mut content = String::new();
-        if k == "sales" {
-            sales(&mut content, rows);
-        } else {
-            for row in rows {
-                if !axes(k).is_empty() {
-                    radar(&mut content, k, row);
-                } else if k == "performance" {
-                    performance(&mut content, row);
-                } else if k == "critic-reviews" {
-                    reviews::render(&mut content, k, row);
-                    if !field(row, "basis").is_empty() {
-                        let _ = write!(
-                            content,
-                            r#"<p class="pi-caption">{}</p>"#,
-                            esc(field(row, "basis"))
-                        );
-                    }
-                    source(&mut content, row);
-                } else {
-                    let detail = facts(row, 0);
-                    if !detail.is_empty() {
-                        let _ = write!(content, r#"<div class="fact">{detail}</div>"#);
-                    }
-                    reviews::render(&mut content, k, row);
-                }
-            }
-        }
-        if !content.is_empty() {
-            let _ = write!(
-                out,
-                r#"<section class="insight pin-insight"><h2>{}</h2>{content}</section>"#,
-                heading(k)
-            );
+        for row in items(data, k) {
+            rubrics::panel(&mut out, k, row, pin);
         }
     }
     if earnings || compare || !items(pin, "stocks").is_empty() || !items(pin, "series").is_empty() {
@@ -794,7 +555,7 @@ fn scoped_market_controls() {
 fn models_are_scoped() {
     let data = json!({"analytics":{"comparison":[{"pinId":3,"name":"<bad>","params":3}]}});
     let html = render(&json!({"id":3}), &data);
-    assert!(html.contains("Other comparisons") && !html.contains("Load chart"));
+    assert!(!html.contains("<details") && !html.contains("Load chart"));
     assert!(
         html.contains("data-model-pin=") && html.contains("&lt;bad&gt;") && !html.contains("<bad>")
     );

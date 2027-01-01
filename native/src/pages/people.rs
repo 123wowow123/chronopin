@@ -82,7 +82,7 @@ fn scores(p: &Value) -> Vec<[Option<f64>; 8]> {
     }
 }
 
-fn portrait(p: &Value) -> Option<String> {
+pub(super) fn portrait(p: &Value) -> Option<String> {
     let raw = field(p, "photoUrl");
     if !raw.starts_with("https://") || !safe_url(raw) {
         return None;

@@ -27,6 +27,9 @@ window.fetch=async(url,options)=>{
       {name:'Alpha',key:'alpha',pinId:123,price:2,elo:1347,year:2025},
       {name:'Beta',key:'beta',pinId:124,price:0.4,elo:1320,year:2026,frontier:true}
     ]});
+  if(url==='/api/pins/123/eci-chart')return Response.json({pinned:'a',points:[
+    {key:'a',name:'Alpha',date:'2025-01-01',eci:140,open:true}
+  ]});
   if(url==='/api/pins/123/param-chart')return Response.json({pinned:'b',points:[
     {key:'a',name:'A',date:'2025-01-01',params:2},
     {key:'b',name:'B',date:'2025-01-02',params:8,low:4,high:10},

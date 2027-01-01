@@ -68,7 +68,86 @@
       // Remeasure after resizing without pulling a reader back to the current pin.
       new ResizeObserver(measure).observe(list);
       document.fonts?.ready.then(measure);
+      // Show progress without taking width from the thread or rewrapping rows.
+      const thumb=document.createElement('span');
+      thumb.className='thread-scroll';
+      thumb.setAttribute('aria-hidden','true');
+      list.after(thumb);
+      let fade;
+      list.addEventListener('scroll',()=>{
+        const {scrollTop,scrollHeight,clientHeight}=list;
+        if(scrollHeight<=clientHeight)return;
+        const size=Math.max(24,clientHeight*clientHeight/scrollHeight);
+        thumb.style.height=size+'px';
+        thumb.style.top=(list.offsetTop+scrollTop*(clientHeight-size)/(scrollHeight-clientHeight))+'px';
+        thumb.classList.add('scrolling');
+        clearTimeout(fade);
+        fade=setTimeout(()=>thumb.classList.remove('scrolling'),800);
+      },{passive:true});
     }
+  }
+  // Only the author and admins receive this element. Both updates are
+  // reauthorized on the server, and are made only on an explicit click.
+  const editor=page.querySelector('[data-manage-thread]');
+  if(editor){
+    const pin=editor.dataset.manageThread, base='/api/pins/'+pin+'/';
+    const alert=editor.querySelector('[role=alert]');
+    const toggle=editor.querySelector('[data-subthread]');
+    async function save(endpoint,body){
+      if(editor.hasAttribute('aria-busy'))return;
+      editor.setAttribute('aria-busy','true');
+      alert.hidden=true;
+      for(const button of editor.querySelectorAll('button'))button.disabled=true;
+      try{
+        const response=await fetch(base+endpoint,{method:'PUT',mode:'same-origin',redirect:'error',
+          headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+        if(!response.ok)throw new Error();
+        location.reload();
+      }catch{
+        editor.removeAttribute('aria-busy');
+        for(const button of editor.querySelectorAll('button'))button.disabled=false;
+        alert.textContent='Could not change the thread. Please try again.';
+        alert.hidden=false;
+      }
+    }
+    if(toggle){
+      toggle.onclick=()=>save('subthread',{subthread:toggle.dataset.subthread==='true'});
+      editor.hidden=false;
+    }
+    async function suggest(){
+      const response=await fetch(base+'thread-suggestion',{mode:'same-origin',cache:'no-store'});
+      if(!response.ok)return;
+      const {parent,current}=await response.json();
+      if(!parent||!Number.isInteger(parent.id)||editor.hasAttribute('aria-busy'))return;
+      const key='thread-suggestion:'+pin+':'+parent.id;
+      try{if(localStorage.getItem(key)==='1')return;}catch{}
+      function link(item){
+        const a=document.createElement('a');
+        const path='/pin/'+item.id;
+        a.href=typeof pagePath==='function'?pagePath(path):path;
+        a.textContent=item.title;
+        return a;
+      }
+      const box=document.createElement('div'), intro=document.createElement('p');
+      if(current)intro.append('This pin responds to ',link(current),'. ');
+      else intro.append('This pin stands on its own. ');
+      intro.append('In this thread it would follow ',link(parent),'.');
+      const move=document.createElement('button'),keep=document.createElement('button');
+      move.type=keep.type='button';
+      move.textContent='Move it there';
+      keep.textContent='Keep it here';
+      move.onclick=()=>save('thread-suggestion',{parentId:parent.id});
+      keep.onclick=()=>{
+        try{localStorage.setItem(key,'1');}catch{}
+        box.remove();
+        alert.hidden=true;
+        editor.hidden=!toggle;
+      };
+      box.append(intro,move,keep);
+      editor.prepend(box);
+      editor.hidden=false;
+    }
+    suggest().catch(()=>{}); // Suggestions are optional when the lookup is unavailable.
   }
   const more=page.querySelector('[data-reference-more]');
   if(more){

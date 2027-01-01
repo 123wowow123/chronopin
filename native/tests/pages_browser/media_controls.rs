@@ -284,19 +284,18 @@ fn video_breakpoints() -> Result<()> {
 fn video_model_cost_uses_per_second_price() -> Result<()> {
     let mut c = fixture()?;
     c.resize(390, 844)?;
-    c.eval(r#"(()=>{
+    c.eval(
+        r#"(()=>{
       document.body.innerHTML=`
-        <details class="model-other"><summary>Other comparisons</summary>
-        <section class="model-plot" data-model-pin="24" data-models="[]">
-        <select></select><select></select><input type="checkbox" checked><button hidden>Retry</button>
-        <div data-graph></div><output></output></section></details>`;
+        <div data-model-pin="24" data-models="[]"></div>`;
       window.fetch=async path=>path.endsWith('/model-chart')?Response.json({
         kind:'video',pinned:'video',pinnedYear:2026,years:[2026],publishedOn:'2026-12-28',
         points:[{name:'Video',key:'video',pinId:24,elo:1300,price:0.34,year:2026}]
       }):new Response(null,{status:503});
-    })()"#)?;
+    })()"#,
+    )?;
     c.eval(include_str!("../../static/series.js"))?;
-    c.wait("q('.model-cost output')?.textContent.includes('$0.34/s') && q('.model-cost [data-pinned]')?.getClientRects().length && !q('.model-other').open")?;
+    c.wait("q('.model-cost output')?.textContent.includes('$0.34/s') && q('.model-cost [data-pinned]')?.getClientRects().length && !q('.model-other')")?;
     assert!(c.errors.is_empty(), "{:?}", c.errors);
     Ok(())
 }
@@ -309,10 +308,7 @@ fn chart_controls() -> Result<()> {
       document.body.innerHTML=`
         <section data-earnings="24" hidden></section>
         <section class="insight" data-series="24"><button>Load</button><span role="status"></span></section>
-        <details class="model-other"><summary>Other comparisons</summary>
-        <section class="model-plot" data-model-pin="24" data-models="[]">
-        <select></select><select></select><input type="checkbox" checked><button hidden>Retry</button>
-        <div data-graph></div><output></output></section></details>`;
+        <div data-model-pin="24" data-models="[]"></div>`;
       window.fetch=async(path)=>{
         if (path.endsWith('/earnings-trends'))return Response.json({trends:{symbol:'AAA',eps:[
           {label:'Jan',end:'2025-01',actual:2,estimate:1.9},{label:'Feb',end:'2025-02',estimate:1}],
@@ -344,15 +340,12 @@ fn chart_controls() -> Result<()> {
     key(&mut c, "ArrowRight", 39)?;
     c.wait("q('[data-series] output').textContent.includes('90')")?;
     c.wait("q('.model-cost output')?.textContent.includes('Not rated yet') && !q('.model-cost [data-pinned]') && !!q('.model-cost [data-point]')")?;
-    c.eval("q('.model-other').open=true")?;
-    c.eval("const m=q('.model-plot select');m.value=[...m.options].find(o=>o.text.includes('Epoch')).value;m.onchange()")?;
-    c.wait("q('.model-plot output').textContent.includes('unavailable') && !q('.model-plot button').hidden")?;
-    c.eval("m.value=[...m.options].find(o=>o.text.includes('80%')).value;m.onchange()")?;
-    c.wait("chartButton('2025+').ariaPressed==='true' && document.querySelectorAll('[data-graph] circle').length===1")?;
+    c.wait("q('[data-chart=eci-chart] button')?.textContent.includes('Retry') && q('[data-chart=time-horizon] [data-point]')?.getClientRects().length")?;
+    c.wait("chartButton('2025+').ariaPressed==='true' && document.querySelectorAll('[data-graph] [data-point]').length===1")?;
     c.eval("chartButton('2025+').click();chartButton('Thread names').click()")?;
     c.wait("q('[data-thread-label]')?.textContent==='First'")?;
     c.eval("chartButton('50%').click();tap('.model-plot input');tap('.model-plot [aria-haspopup=dialog]')")?;
-    c.wait("!!q('dialog[open]') && !q('.model-plot input').checked && chartButton('50%').ariaPressed==='true' && document.querySelectorAll('[data-graph] circle').length===1")?;
+    c.wait("!!q('dialog[open]') && !q('.model-plot input').checked && chartButton('50%').ariaPressed==='true' && document.querySelectorAll('[data-graph] [data-point]').length===1")?;
     key(&mut c, "Escape", 27)?;
     c.wait("!q('dialog[open]') && !q('.model-plot input').checked")?;
     assert!(c.errors.is_empty(), "{:?}", c.errors);

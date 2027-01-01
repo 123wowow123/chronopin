@@ -47,7 +47,7 @@ impl Text {
     }
 }
 
-fn chamber(out: &mut String, data: &Value, key: &str, t: &Text) {
+fn chamber(out: &mut String, data: &Value, key: &str, t: &Text, compact: bool) {
     let c = &data[key];
     let d = count(c, "democrats");
     let r = count(c, "republicans");
@@ -85,6 +85,10 @@ fn chamber(out: &mut String, data: &Value, key: &str, t: &Text) {
         t.t("democrats"),
         t.t("republicans")
     );
+    if compact {
+        out.push_str("</article>");
+        return;
+    }
     if senate {
         let flips = items(c, "races")
             .iter()
@@ -242,6 +246,67 @@ fn house(out: &mut String, house: &Value, t: &Text) {
     out.push_str("</div>");
 }
 
+pub(in crate::pages) fn sidebar(out: &mut String, text: &str) {
+    let mut election = false;
+    let mut years = Vec::new();
+    for word in text.split(|c: char| !c.is_alphanumeric() && c != '_') {
+        if word.eq_ignore_ascii_case("election") || word.eq_ignore_ascii_case("elections") {
+            election = true;
+        } else if word.len() == 4
+            && let Ok(year @ 1900..=2099) = word.parse::<u64>()
+        {
+            years.push(year);
+        }
+    }
+    if !election {
+        return;
+    }
+    let Some(data) = items(&ELECTIONS, "years")
+        .iter()
+        .filter(|v| years.is_empty() || years.contains(&count(v, "year")))
+        .max_by_key(|v| count(v, "year"))
+    else {
+        return;
+    };
+    let t = Text(
+        LABELS
+            .get(locale::current().unwrap_or("en"))
+            .unwrap_or(&LABELS["en"]),
+    );
+    let year = count(data, "year");
+    let title = t.t("title").replace("{year}", &year.to_string());
+    let _ = write!(
+        out,
+        r#"<section class="company-panel" data-election-panel><h2><a href="/election/{year}">{title}</a></h2>"#
+    );
+    for key in ["senate", "house"] {
+        chamber(out, data, key, &t, true);
+    }
+    let _ = write!(
+        out,
+        r#"<small>{}</small><div><a href="/election/{year}">{}</a>"#,
+        t.t("source")
+            .replace("{time}", &esc(field(&data["updated"], "house"))),
+        t.t("fullResults").replace("{year}", &year.to_string())
+    );
+    if let Some(id) = data["pins"]["hub"].as_i64() {
+        let _ = write!(out, r#"<a href="/pin/{id}">{}</a>"#, t.t("thread"));
+    }
+    out.push_str("</div></section>");
+}
+
+#[test]
+fn search_panel_respects_election_terms_and_named_year() {
+    let mut html = String::new();
+    sidebar(&mut html, "reelection");
+    sidebar(&mut html, "election 2099");
+    assert!(html.is_empty());
+    sidebar(&mut html, "US Elections (2026)");
+    assert!(html.contains("/election/2026"));
+    assert_eq!(html.matches("seat-bar").count(), 2);
+    assert!(html.contains("/pin/"));
+}
+
 pub(super) async fn page(Path(year): Path<i32>) -> Result<Html<String>> {
     let data = items(&ELECTIONS, "years")
         .iter()
@@ -271,8 +336,8 @@ pub(super) async fn page(Path(year): Path<i32>) -> Result<Html<String>> {
             .replace("{site}", "Chronopin")
             .replace("{year}", &year.to_string())
     );
-    chamber(&mut out, data, "senate", &t);
-    chamber(&mut out, data, "house", &t);
+    chamber(&mut out, data, "senate", &t, false);
+    chamber(&mut out, data, "house", &t, false);
     out.push_str("</section>");
     senate(&mut out, items(&data["senate"], "races"), &t);
     house(&mut out, &data["house"], &t);

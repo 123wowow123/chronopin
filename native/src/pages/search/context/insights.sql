@@ -1,9 +1,9 @@
--- Optional sidebar data for one public company. Never project comment
+-- Optional sidebar data for one public company or person ($3). Never project comment
 -- text, account details or the raw provider payloads.
 WITH RECURSIVE parents AS (
     SELECT p.id, p.name, p."logoUrl" AS logo, p."parentCompanyId", ARRAY[c.id, p.id] AS path
     FROM "Company" c JOIN "Company" p ON p.id = c."parentCompanyId"
-    WHERE c.id = $1 AND p.id <> c.id
+    WHERE NOT $3::boolean AND c.id = $1 AND p.id <> c.id
       AND NOT EXISTS (SELECT FROM "CompanyBlock" WHERE "userId"=$2 AND "companyId"=p.id)
     UNION ALL
     SELECT p.id, p.name, p."logoUrl", p."parentCompanyId", a.path || p.id
@@ -12,17 +12,19 @@ WITH RECURSIVE parents AS (
       AND NOT EXISTS (SELECT FROM "CompanyBlock" WHERE "userId"=$2 AND "companyId"=p.id)
 ), visible AS MATERIALIZED (
     SELECT p.id, p.title, p."utcStartDateTime" AS event_time
-    FROM "Pin" p WHERE p."companyId"=$1 AND p."utcDeletedDateTime" IS NULL
+    FROM "Pin" p WHERE p."utcDeletedDateTime" IS NULL
+      AND (CASE WHEN $3 THEN EXISTS(SELECT FROM "PinPerson" l WHERE l."pinId"=p.id AND l."personId"=$1)
+                ELSE p."companyId"=$1 END)
       AND NOT EXISTS (SELECT FROM "UserBlock" WHERE ("blockerId","blockedId") IN (($2,p."userId"),(p."userId",$2)))
 ), pins AS (
     SELECT p.id, left(p.title,180) AS title, extract(epoch FROM p.event_time)::bigint AS at,
            s.sentiment AS score, s.product, image."thumbName", image."originalUrl", pic."pictureUrl"
     FROM visible p JOIN "PinSentiment" s ON s."pinId"=p.id
-    LEFT JOIN "ProductPicture" pic ON pic."companyId"=$1 AND pic.product=s.product
+    LEFT JOIN "ProductPicture" pic ON NOT $3 AND pic."companyId"=$1 AND pic.product=s.product
     LEFT JOIN LATERAL (
         SELECT m."thumbName", CASE WHEN m.type IN ('1','image') THEN m."originalUrl" END AS "originalUrl"
         FROM "PinMedium" pm JOIN "Medium" m ON m.id=pm."mediumId"
-        WHERE pm."pinId"=p.id AND pm."utcDeletedDateTime" IS NULL AND s.product IS NOT NULL
+        WHERE NOT $3 AND pm."pinId"=p.id AND pm."utcDeletedDateTime" IS NULL AND s.product IS NOT NULL
         ORDER BY m.type='1' DESC,pm.weight DESC,pm.id LIMIT 1
     ) image ON true
     WHERE s.sentiment IS NOT NULL
@@ -38,7 +40,7 @@ WITH RECURSIVE parents AS (
     SELECT "name","title","salary","totalCompensation","bonus","stockAwards","optionAwards",
         "incentivePay","pensionChange","otherCompensation","currency","fiscalYear","sourceUrl",
         "estimated","estimateNote","payHistory"
-    FROM "CompanyExecutive" WHERE "companyId"=$1 ORDER BY "rank",id LIMIT 32
+    FROM "CompanyExecutive" WHERE NOT $3 AND "companyId"=$1 ORDER BY "rank",id LIMIT 32
 )
 SELECT jsonb_build_object(
     'parents',(SELECT jsonb_agg(jsonb_build_object('name',name,'logo',logo) ORDER BY cardinality(path)) FROM parents),

@@ -493,10 +493,10 @@ body:has(#map-filter) [data-site-footer] {display:none}
 .company-sentiment figcaption span::before {content:""; width:12px; height:2px; border-radius:2px; background:var(--tone)}
 .search-context :is(.news,.comments) {--tone:var(--color-tone-news)}
 .search-context .comments {--tone:var(--color-tone-comments)}
-.search-context svg {display:block; width:100%; height:auto; direction:ltr}
-.search-context svg > path {stroke:var(--line); fill:none}
-.search-context svg polyline {fill:none; stroke:var(--tone); stroke-width:2; stroke-linejoin:round; stroke-linecap:round}
-.search-context svg circle {fill:var(--tone); fill-opacity:.45}
+.search-context :is(.company-sentiment,.company-stock) svg {display:block; width:100%; height:auto; direction:ltr}
+.company-sentiment svg > path {stroke:var(--line); fill:none}
+.company-sentiment svg polyline {fill:none; stroke:var(--tone); stroke-width:2; stroke-linejoin:round; stroke-linecap:round}
+.company-sentiment svg circle {fill:var(--tone); fill-opacity:.45}
 .company-sentiment svg a:is(:hover,:focus-visible) circle {fill-opacity:1; r:5px; stroke:var(--panel)}
 .company-sentiment small {display:flex; justify-content:space-between; color:var(--subtle); font-size:10px; direction:ltr}
 .company-product {margin-inline:-8px; font-variant-numeric:tabular-nums}

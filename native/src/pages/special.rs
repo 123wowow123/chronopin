@@ -2,7 +2,7 @@ use super::*;
 use crate::db_error;
 use std::sync::LazyLock;
 
-mod elections;
+pub(super) mod elections;
 pub(super) mod plans;
 pub(super) mod trades;
 mod weekly;
