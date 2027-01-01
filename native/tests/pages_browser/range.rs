@@ -8,7 +8,7 @@ const REFRESH_HEADING: &str = "[data-range=created_within] .range-heading > butt
 const DISTANCE: &str = "[data-range=within] input[type=range]";
 const PAST: &str = "[data-range=past] input[type=range]";
 const FUTURE: &str = "[data-range=future] input[type=range]";
-const WATCH: &str = ".nav-account-body [data-watched]";
+const WATCH: &str = ".timeline-controls [data-watched]";
 
 fn visit(c: &mut Chrome, path: &str) -> Result<()> {
     let url = format!("{}{path}", c.base);
@@ -607,16 +607,16 @@ async fn sliders_and_switches() -> Result<()> {
     )?;
     c.resize(1440, 844)?;
     visit(&mut c, "search?q=pin%3A994001&sort=relevance&past=1w")?;
-    gesture(&mut c, ".nav-account", false, false)?;
+    filters(&mut c, false)?;
     focus(&mut c, WATCH)?;
     key(&mut c, " ", 32)?;
-    c.wait("document.readyState==='complete' && !!document.querySelector('.panel-switch[aria-checked=true]')")?;
-    filters(&mut c, false)?;
-    focus(&mut c, ".panel-switch")?;
+    c.wait("document.readyState==='complete' && !!document.querySelector('form .panel-switch[aria-checked=true]')")?;
+    applied(&mut c, WATCH, &[("f", "watch")])?;
+    focus(&mut c, "form .panel-switch")?;
     key(&mut c, " ", 32)?;
     applied(
         &mut c,
-        ".panel-switch[aria-checked=false]",
+        "form .panel-switch[aria-checked=false]",
         &[
             ("q", "pin:994001"),
             ("sort", "relevance"),
@@ -624,9 +624,36 @@ async fn sliders_and_switches() -> Result<()> {
             ("predicted", "0"),
         ],
     )?;
-    gesture(&mut c, ".nav-account", false, false)?;
     gesture(&mut c, WATCH, false, false)?;
-    c.wait("document.readyState==='complete' && !new URLSearchParams(location.search).has('f') && !new URLSearchParams(location.search).has('predicted') && new URLSearchParams(location.search).get('past')==='1w' && !!document.querySelector('.nav-account-body [data-watched][aria-checked=false]')")?;
+    c.wait("document.readyState==='complete' && !new URLSearchParams(location.search).has('f') && !new URLSearchParams(location.search).has('predicted') && new URLSearchParams(location.search).get('past')==='1w' && !!document.querySelector('.timeline-controls [data-watched][aria-checked=false]')")?;
+    c.resize(390, 844)?;
+    c.call(
+        "Emulation.setTouchEmulationEnabled",
+        json!({"enabled":true,"maxTouchPoints":1}),
+    )?;
+    for path in [
+        "?created_within=1d",
+        "search?q=pin%3A994001&created_within=1d",
+        "map?created_within=1d",
+    ] {
+        println!("Phone watch filter: {path}");
+        visit(&mut c, path)?;
+        filters(&mut c, true)?;
+        c.wait("document.querySelectorAll('[data-watched]').length===1 && document.querySelector('#site-menu .timeline-controls [data-watched]').getBoundingClientRect().height>=44")?;
+        for enabled in [true, false] {
+            gesture(&mut c, WATCH, true, false)?;
+            c.wait(&format!(r#"document.readyState==='complete' &&
+                !!document.querySelector('#site-menu[open] .timeline-controls[open] [data-watched][aria-checked="{enabled}"]') &&
+                !document.querySelector('#site-menu').getAnimations().length &&
+                new URLSearchParams(location.search).get('created_within')==='1d' &&
+                new URLSearchParams(location.search).has('f')==={enabled}"#))?;
+            if path.starts_with("map") {
+                c.wait("location.pathname==='/map' && !!document.querySelector('#map-filter[data-live]')")?;
+            } else if path.starts_with("search") {
+                c.wait("new URLSearchParams(location.search).get('q')==='pin:994001'")?;
+            }
+        }
+    }
     assert!(c.errors.is_empty(), "{:?}", c.errors);
     Ok(())
 }

@@ -163,7 +163,7 @@ async fn account(
         out.push_str(&super::account::tabs("/profile"));
         let _ = write!(
             out,
-            r#"<h1 class="sr">{title}</h1><p class="profile-intro">How you appear on your pins and comments.</p>"#
+            r#"<h1 class="profile-heading">{title}</h1><p class="profile-intro">How you appear on your pins and comments.</p>"#
         );
     } else {
         let _ = write!(out, "<h1>{title}</h1>");
@@ -333,7 +333,7 @@ async fn search_alerts(
     let rows=db.query(r#"SELECT id,query::text,label::text,"notifyBell","notifyDigest" FROM "SearchAlert" WHERE "userId"=$1 AND "utcDeletedDateTime" IS NULL ORDER BY id DESC"#,&[&viewer]).await.map_err(db_error)?;
     let nav = super::account::tabs("/profile/search-alerts");
     let mut out = format!(
-        r#"<section class="profile-page">{nav}<h1 class="sr">Search alerts</h1><p class="profile-intro">Get a notification when a new pin matches a saved search.</p>{SCRIPT}<div class="profile-grid">"#
+        r#"<section class="profile-page">{nav}<h1 class="profile-heading">Search alerts</h1><p class="profile-intro">Get a notification when a new pin matches a saved search.</p>{SCRIPT}<div class="profile-grid">"#
     );
     let mut form = |search: &str, label: &str, bell: bool, digest: bool, key: Option<i32>| {
         let (action, method, label_text) = match key {

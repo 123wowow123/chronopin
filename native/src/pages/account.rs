@@ -27,20 +27,6 @@ pub(super) async fn defaults(app: &App, id: i32, p: &mut Params) -> Result<bool>
 
 pub(super) const BACK_TO_MENU: &str = r#"<button type="button" data-open-menu aria-haspopup="dialog" aria-controls="site-menu" aria-expanded="false" aria-label="Menu"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7"/></svg></button>"#;
 
-pub(super) fn tab_row(label: &str, links: &str) -> String {
-    format!(
-        r#"<nav class="profile-tabs" aria-label="{label}">
-    {BACK_TO_MENU}
-    <div dir="ltr" class="tab-strip">
-      <div class="tab-scroll">{links}</div>
-      <span hidden data-tab-step="-1"><button type="button" aria-label="Previous" tabindex="-1"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></button></span>
-      <span hidden data-tab-step="1"><button type="button" aria-label="Next" tabindex="-1"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button></span>
-    </div></nav>"#
-    )
-}
-
-// The tabs are the page heading. Following and saved searches are deeper
-// notification views, kept directly addressable on their existing routes.
 pub(super) fn tabs(path: &str) -> String {
     let current = match path {
         "/profile/following" | "/profile/search-alerts" => "/profile/notifications",
@@ -63,7 +49,9 @@ pub(super) fn tabs(path: &str) -> String {
         };
         let _ = write!(links, r#"<a href="{url}"{selected}>{label}</a>"#);
     }
-    let mut out = tab_row("My profile", &links);
+    let mut out = format!(
+        r#"<nav class="profile-tabs" aria-label="My profile">{BACK_TO_MENU}<div class="profile-sections">{links}</div></nav>"#
+    );
     if current == "/profile/notifications" {
         out.push_str(r#"<nav class="profile-links" aria-label="Notifications">"#);
         for (url, label) in [
@@ -95,6 +83,8 @@ pub(super) async fn settings(
     }
     let (title, body) = if uri.path() == "/profile/password" {
         ("Change password", password(id))
+    } else if uri.path() == "/profile/notifications" {
+        ("Notifications", notification_controls().to_owned())
     } else {
         let db = app.db().await?;
         let row=db.query_opt(r#"SELECT row_to_json(p) FROM (
@@ -105,11 +95,6 @@ pub(super) async fn settings(
           WHERE u.id=$1 AND u."utcDeletedDateTime" IS NULL) p"#,&[&id]).await.map_err(db_error)?.ok_or(MISSING)?;
         ("Preferences", preferences(id, &row.get::<_, Value>(0)))
     };
-    let (title, alerts) = if uri.path() == "/profile/notifications" {
-        ("Notifications", notification_controls())
-    } else {
-        (title, "")
-    };
     let intro = match uri.path() {
         "/profile/password" => "Enter your current password, then choose a new one.",
         "/profile/notifications" => "",
@@ -117,7 +102,7 @@ pub(super) async fn settings(
     };
     let nav = tabs(uri.path());
     let html = format!(
-        r#"<section class="profile-page">{nav}<h1 class="sr">{title}</h1><p class="profile-intro">{intro}</p><noscript>Enable JavaScript to save changes.</noscript>{alerts}{body}</section>"#
+        r#"<section class="profile-page">{nav}<h1 class="profile-heading">{title}</h1><p class="profile-intro">{intro}</p><noscript>Enable JavaScript to save changes.</noscript>{body}</section>"#
     );
     Ok((
         [(header::CACHE_CONTROL, "private, no-store")],
@@ -131,7 +116,7 @@ pub(super) fn notification_controls() -> &'static str {
     <div class="profile-grid"><div class="profile-panel"><h2>Your tickers</h2><ul data-ticker-list></ul>
     <form data-ticker-form method="post"><label>Add my ticker<input name="tickers" required maxlength="240" placeholder="MSFT, AAPL" autocomplete="off"></label>
     <button disabled>Add</button><span role="status"></span></form>
-    </div><div class="profile-panel"><h2>Price and odds alerts</h2><p>Use Alert me on a stock or prediction market to track changes.</p><div data-move-list=""></div></div></div><h2>Preferences</h2></div>
+    </div><div class="profile-panel"><h2>Price and odds alerts</h2><p>Use Alert me on a stock or prediction market to track changes.</p><div data-move-list=""></div></div></div><p class="profile-intro">Manage event reminders and weekly emails in <a href="/profile/preferences">Preferences</a>.</p></div>
     <script defer src="/assets/alerts.js"></script>"#
 }
 
@@ -212,7 +197,7 @@ fn preferences(id: i32, p: &Value) -> String {
         ""
     };
     format!(
-        r#"<div class="profile-grid"><form method="post" action="/api/users/{id}/preferences" data-settings="preferences" class="profile-panel">
+        r#"<div class="profile-grid"><form method="post" action="/api/users/{id}/preferences" data-settings="preferences" class="profile-panel"><h2>Display and timeline</h2>
         <label>Theme<select name="themePreference">{theme}</select></label>
         <label>Pin language<select name="localePreference">{locale}</select></label>
         <label>Show pins refreshed within<input name="defaultFilterSpanPreference" value="{span}" placeholder="All dates" maxlength="20" aria-describedby="span-help"></label>

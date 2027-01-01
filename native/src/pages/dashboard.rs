@@ -310,59 +310,72 @@ pub(super) fn pager(p: &Params, path: &str, offset: i64, size: i64, total: i64) 
 }
 
 pub(super) fn navigation(path: &str) -> String {
-    let group = if path == "restaurants" {
-        "settings"
-    } else {
-        path.split('/').next().unwrap_or(path)
-    };
+    let sections: &[(&str, &[(&str, &str)])] = &[
+        (
+            "Analytics",
+            &[
+                ("views", "Pin views"),
+                ("landing", "Landing pages"),
+                ("clicks", "Shop clicks"),
+                ("bots", "Crawler visits"),
+            ],
+        ),
+        (
+            "Community",
+            &[
+                ("users", "Users"),
+                ("comments", "Moderation"),
+                ("listings", "Listings"),
+                ("digest", "Weekly digest"),
+            ],
+        ),
+        (
+            "Content",
+            &[
+                ("pins", "Pin confidence"),
+                ("search", "Search quality"),
+                ("restaurants", "Restaurants"),
+                ("settings/translations", "Translations"),
+            ],
+        ),
+        (
+            "Advertising",
+            &[("ads", "Ad placements"), ("sponsored", "Campaigns")],
+        ),
+        (
+            "System",
+            &[
+                ("jobs", "Job history"),
+                ("jobs/lint", "Lint findings"),
+                ("settings", "Site settings"),
+            ],
+        ),
+    ];
     let mut links = String::new();
-    for (route, label) in [
-        ("views", "Views"),
-        ("clicks", "Clicks"),
-        ("ads", "Ads"),
-        ("sponsored", "Sponsored"),
-        ("bots", "Bots"),
-        ("landing", "Landing"),
-        ("search", "Search"),
-        ("users", "Users"),
-        ("digest", "Digest"),
-        ("pins", "Pins"),
-        ("comments", "Comments"),
-        ("listings", "Listings"),
-        ("jobs", "Jobs"),
-        ("settings", "Settings"),
-    ] {
-        if matches!(route, "jobs" | "settings") {
-            links.push_str(r#"<span aria-hidden="true"></span>"#);
+    let mut current = "";
+    for &(group, routes) in sections {
+        let _ = write!(
+            links,
+            r#"<div class="admin-group"><strong>{group}</strong>"#
+        );
+        for &(route, label) in routes {
+            let selected = if route == path {
+                current = label;
+                r#" aria-current="page""#
+            } else {
+                ""
+            };
+            let _ = write!(links, r#"<a href="/admin/{route}"{selected}>{label}</a>"#);
         }
-        let current = if route == group {
-            r#" aria-current="page""#
-        } else {
-            ""
-        };
-        let _ = write!(links, r#"<a href="/admin/{route}"{current}>{label}</a>"#);
+        links.push_str("</div>");
     }
-    let mut out = account::tab_row("Administration", &links);
-    let children: &[(&str, &str)] = match group {
-        "jobs" => &[("jobs", "Daily jobs"), ("jobs/lint", "Lint")],
-        "settings" => &[
-            ("settings", "Settings"),
-            ("settings/translations", "Translations"),
-            ("restaurants", "Restaurants"),
-        ],
-        _ => return out,
-    };
-    let _ = write!(out, r#"<nav class="admin-children" aria-label="{group}">"#);
-    for &(route, label) in children {
-        let current = if route == path {
-            r#" aria-current="page""#
-        } else {
-            ""
-        };
-        let _ = write!(out, r#"<a href="/admin/{route}"{current}>{label}</a>"#);
-    }
-    out.push_str("</nav>");
-    out
+    format!(
+        r#"<nav class="admin-nav" aria-label="Administration">
+        <div class="admin-nav-head">{}<b>Administration</b>
+        <button type="button" hidden aria-controls="admin-sections" aria-expanded="false">Admin <span>{current}</span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button></div>
+        <div id="admin-sections">{links}</div></nav>"#,
+        account::BACK_TO_MENU
+    )
 }
 
 async fn page(
@@ -410,14 +423,18 @@ async fn page(
     };
     let mut out = String::from(r#"<section class="workspace admin-workspace">"#);
     out.push_str(&navigation(report.path));
-    let _ = write!(out, r#"<h1 class="sr">{}</h1>"#, report.title);
+    let _ = write!(
+        out,
+        r#"<div class="admin-content"><h1>{}</h1>"#,
+        report.title
+    );
     if matches!(report.path, "users" | "comments") {
         out.push_str(r#"<link rel="stylesheet" href="/assets/admin-review.css"><script defer src="/assets/admin-review.js"></script>"#);
     }
     if report.path == "users" {
         users::report(&mut out, &tx, report, &q, viewer).await?;
         tx.commit().await.map_err(db_error)?;
-        out.push_str("</section>");
+        out.push_str("</div></section>");
         return Ok((
             [(header::CACHE_CONTROL, "private, no-store")],
             doc(report.title, "", &out),
@@ -434,7 +451,7 @@ async fn page(
         tx.commit().await.map_err(db_error)?;
         let _ = write!(
             out,
-            r#"<a href="?days={period}&amp;records=1">Browse and filter records</a></section>"#
+            r#"<a href="?days={period}&amp;records=1">Browse and filter records</a></div></section>"#
         );
         return Ok((
             [(header::CACHE_CONTROL, "private, no-store")],
@@ -481,6 +498,11 @@ async fn page(
     }
     if report.path == "sponsored" {
         out.push_str(&ads::controls(true));
+        let open = if records { " open" } else { "" };
+        let _ = write!(
+            out,
+            r#"<details{open}><summary>Search all campaign records</summary>"#
+        );
     }
     if report.path == "settings/translations" {
         out.push_str(&translations::controls());
@@ -520,16 +542,27 @@ async fn page(
     }
     let _ = write!(
         out,
-        r#"<button>Apply</button><a href="{}">Reset</a></form><p>{total} records</p>"#,
+        r#"<button>Apply</button><a href="{}">Reset</a></form>"#,
         esc(uri.path())
     );
+    if total > 0 {
+        let _ = write!(
+            out,
+            "<p>{}–{} of {total} records</p>",
+            offset + 1,
+            offset + values.len() as i64
+        );
+    }
     if report.path == "comments" {
         moderation::render(&mut out, &values);
     } else {
         out.push_str(&table(&values));
     }
     out.push_str(&pager(&q, uri.path(), offset, 50, total));
-    out.push_str("</section>");
+    if report.path == "sponsored" {
+        out.push_str("</details>");
+    }
+    out.push_str("</div></section>");
     Ok((
         [(header::CACHE_CONTROL, "private, no-store")],
         doc(report.title, "", &out),
@@ -541,15 +574,15 @@ async fn page(
 mod tests {
     use super::*;
     #[test]
-    fn navigation_includes_every_report_and_marks_parent_tabs() {
+    fn navigation_links_to_every_report_and_marks_only_the_current_one() {
         for report in REPORTS {
             let html = navigation(report.path);
             assert!(html.contains(&format!(
                 r#"href="/admin/{}" aria-current="page""#,
                 report.path
             )));
-            let group = report.path.split('/').next().unwrap();
-            assert!(html.contains(&format!(r#"href="/admin/{group}" aria-current="page""#)));
+            assert_eq!(html.matches(r#"aria-current="page""#).count(), 1);
+            assert_eq!(html.matches(r#"href="/admin/"#).count(), REPORTS.len() + 1);
         }
         assert!(navigation("settings").contains(r#"href="/admin/restaurants""#));
     }

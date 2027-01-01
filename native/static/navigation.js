@@ -25,38 +25,32 @@
     if (link) prepareExternalLink(link);
   }, true);
 
-  for (const strip of document.querySelectorAll('.profile-tabs .tab-strip')) {
-    const row = strip.querySelector('.tab-scroll');
-    const before = strip.querySelector('[data-tab-step="-1"]');
-    const after = strip.querySelector('[data-tab-step="1"]');
-    const measure = () => {
-      before.hidden = row.scrollLeft <= 1;
-      after.hidden = row.scrollLeft + row.clientWidth >= row.scrollWidth - 1;
-    };
-    // Keep the selected link clear of the arrows without scrolling the document.
-    const reveal = link => {
-      if (!link) return;
-      const left = link.offsetLeft, right = left + link.offsetWidth;
-      const inset = Math.min(48, Math.max(0, (row.clientWidth - link.offsetWidth) / 2));
-      if (left < row.scrollLeft + inset) row.scrollLeft = left - inset;
-      else if (right > row.scrollLeft + row.clientWidth - inset) row.scrollLeft = right - row.clientWidth + inset;
-      measure();
-    };
-    const align = () => {
-      reveal(row.querySelector(':focus') || row.querySelector('[aria-current="page"]'));
-      measure();
-    };
-    for (const step of [before, after]) {
-      step.querySelector('button').addEventListener('click', () => row.scrollBy({
-        left: Number(step.dataset.tabStep) * row.clientWidth * .7,
-        behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth'
-      }));
+  const adminToggle = document.querySelector('.admin-nav [aria-controls="admin-sections"]');
+  if (adminToggle) {
+    const nav = adminToggle.closest('nav');
+    const list = nav.querySelector('#admin-sections');
+    const compact = matchMedia('(width < 64rem)');
+    function expand(open) {
+      adminToggle.setAttribute('aria-expanded',String(open));
+      list.hidden = compact.matches && !open;
     }
-    row.addEventListener('scroll', measure, {passive:true});
-    row.addEventListener('focusin', event => reveal(event.target));
-    new ResizeObserver(align).observe(row);
-    document.fonts.ready.then(align);
-    align();
+    function placeNav() {
+      adminToggle.hidden = !compact.matches;
+      expand(false);
+      if (!compact.matches) {
+        const current = list.querySelector('[aria-current]');
+        if (current) nav.scrollTop += Math.max(0,current.getBoundingClientRect().bottom-nav.getBoundingClientRect().bottom+12);
+      }
+    }
+    adminToggle.addEventListener('click', () => expand(list.hidden));
+    nav.addEventListener('keydown', event => {
+      if (event.key === 'Escape' && compact.matches && !list.hidden) {
+        expand(false);
+        adminToggle.focus();
+      }
+    });
+    compact.addEventListener('change',placeNav);
+    placeNav();
   }
   const menu = document.getElementById('site-menu');
   const input = document.getElementById('site-search');
@@ -92,7 +86,7 @@
       link.href = localPath(toMap ? '/map' : searching ? '/search' : '/', values);
     }
     for (const watch of document.querySelectorAll('[data-watched]')) {
-      const values = scope([...shared, 'sort']);
+      const values = scope([...shared, 'sort', 'show', 'near', 'within']);
       if (watched) {
         values.delete('f');
         values.delete('predicted');
@@ -103,7 +97,7 @@
     }
   }
   refreshScope();
-  for (const link of document.querySelectorAll('a.nav-row:not([data-watched]),.nav-profile')) {
+  for (const link of document.querySelectorAll('a.nav-row,.nav-profile')) {
     const current = link.pathname === location.pathname || location.pathname.startsWith(link.pathname + '/');
     if (current && (!link.search || link.search === location.search)) link.setAttribute('aria-current', 'page');
   }

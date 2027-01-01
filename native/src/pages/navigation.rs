@@ -76,9 +76,6 @@ fn views() -> String {
 const DOWN: &str = "m6 9 6 6 6-6";
 const SHIELD: &str = "M12 3 4 6v6c0 4.5 3.4 8.2 8 9 4.6-.8 8-4.5 8-9V6z";
 const EXIT: &str = "M9 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h3M14 7l5 5-5 5M19 12H9";
-const EYE: &str =
-    "M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12zM15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0";
-
 fn topics() -> String {
     rows(&[
         (
@@ -156,14 +153,6 @@ fn profile() -> String {
     )
 }
 
-fn watched() -> String {
-    format!(
-        r#"<a class="nav-row" href="/search?f=watch" data-member data-watched role="switch" aria-checked="false">{}{}<span aria-hidden="true"></span></a>"#,
-        icon(EYE),
-        text("Watched pins only", "Watched pins")
-    )
-}
-
 fn logout() -> String {
     format!(
         r#"<a class="nav-row" href="/logout">{}{}</a>"#,
@@ -177,7 +166,6 @@ fn account() -> String {
         r#"<details class="nav-member" data-member><summary class="nav-account">
 <span class="nav-avatar" aria-hidden="true">{user}</span><span data-username>{name}</span>{down}</summary>
 <div class="nav-account-body">{profile}
-<div class="nav-group">{watched}</div>
 <div class="nav-group">{listings}{topics}</div>
 <div class="nav-group">{curated}</div>
 <div class="nav-group" data-admin hidden>{admin}</div>
@@ -186,7 +174,6 @@ fn account() -> String {
         name = text("Account", "Account"),
         down = icon(DOWN),
         profile = profile(),
-        watched = watched(),
         listings = rows(&[("/listings", "Your listings", TAG)]),
         topics = topics(),
         curated = curated(false),
@@ -208,10 +195,9 @@ fn drawer(languages: &str, action: &str, member: bool) -> String {
         ("/predictions", "Predictions", TREND),
         ("/search-guide", "Search guide", SEARCH),
     ]);
-    let (profile, watched, personal, admin, preferences, logout) = if member {
+    let (profile, personal, admin, preferences, logout) = if member {
         (
             profile(),
-            watched(),
             format!(
                 r#"<div class="nav-group" data-member><h2>You</h2>
 <a class="nav-row" href="/notifications" data-drawer-inbox><span class="nav-bell">{bell}<span data-unread-badge aria-hidden="true" hidden></span></span>{name}<span data-weather-peek>{sun}</span></a>{links}</div>"#,
@@ -247,7 +233,6 @@ fn drawer(languages: &str, action: &str, member: bool) -> String {
         );
         (
             String::new(),
-            String::new(),
             weather,
             String::new(),
             String::new(),
@@ -259,7 +244,7 @@ fn drawer(languages: &str, action: &str, member: bool) -> String {
 <div class="nav-drawer-head"><button type="button" class="nav-menu-trigger" aria-label="{close}" data-close-menu autofocus><img width="28" height="28" alt="" src="/assets/logo.svg">{menu}</button><a class="brand" href="/">Chronopin</a></div>
 {profile}<div class="nav-drawer-action">{action}</div>
 <nav aria-label="Main">
-<div class="nav-group nav-browse"><h2>Browse</h2>{views}{watched}</div>
+<div class="nav-group nav-browse"><h2>Browse</h2>{views}</div>
 <div data-drawer-panels></div>
 {personal}
 <div class="nav-group nav-topics">{topics}</div>
@@ -392,7 +377,7 @@ mod tests {
         let html = header("", "", &super::super::notices::bell(true));
         assert_eq!(html.matches(r#"id="inbox""#).count(), 1);
         assert_eq!(html.matches(r#"href="/create?type=listing""#).count(), 2);
-        assert_eq!(html.matches("data-watched").count(), 2);
+        assert!(!html.contains("data-watched"));
         assert_eq!(html.matches("data-admin hidden").count(), 2);
         assert_eq!(html.matches("class=\"nav-profile\"").count(), 2);
         assert!(!html.contains("data-guest-trades"));
@@ -400,7 +385,6 @@ mod tests {
         for url in [
             "/profile",
             "/profile/preferences",
-            "/search?f=watch",
             "/messages",
             "/notifications",
             "/logout",

@@ -293,7 +293,8 @@ fn desktop(c: &mut Chrome, role: &str) -> Result<()> {
         escape(c, BELL)?;
         pointer(c, ACCOUNT, true)?;
         visible(c, ".nav-account-body")?;
-        c.wait(r#"document.querySelector('.nav-account-body [data-watched]').ariaChecked==='false' &&
+        c.wait(r#"!document.querySelector('.nav-account-body [data-watched]') &&
+            document.querySelector('.timeline-controls [data-watched]').ariaChecked==='false' &&
             document.querySelector('[data-navbar] .nav-create').getAttribute('href')==='/create?type=listing'"#)?;
         let admins = c.eval(
             "document.querySelector('.nav-account-body [data-admin]').getClientRects().length>0",
@@ -354,6 +355,12 @@ fn drawer(c: &mut Chrome, role: &str) -> Result<()> {
     )?;
     pointer(c, "#site-menu .timeline-controls > summary", false)?;
     c.wait("document.querySelector('#site-menu .timeline-controls').open")?;
+    if role == "guest" {
+        c.wait("!document.querySelector('[data-watched]')")?;
+    } else {
+        visible(c, "#site-menu .timeline-controls [data-watched]")?;
+        c.wait("document.querySelectorAll('[data-watched]').length===1")?;
+    }
     pointer(c, "#site-menu .timeline-controls > summary", false)?;
     if role == "guest" {
         pointer(c, ".nav-drawer-weather > summary", true)?;

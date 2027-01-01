@@ -55,7 +55,7 @@
       const dest=new URL(sample?'https://example.com':url);
       if(dest.protocol==='https:'&&!dest.username&&!dest.password&&dest.hostname.includes('.'))link=dest;
     }catch{ /* Keep partial destinations inert. */ }
-    preview.querySelector('[data-preview-caption]').textContent=sample?'Example. Start typing and this becomes your ad.':'Your ad';
+    preview.querySelector('[data-preview-caption]').textContent=sample?'Example ad':'Live preview';
     for(const tile of preview.querySelectorAll('a')){
       if(link)tile.href=link.href;
       else tile.removeAttribute('href');
@@ -72,9 +72,21 @@
       tile.querySelector('small').textContent=link?'Visit site ↗ · '+link.hostname:'Visit site ↗';
     }
   }
-  function edit(ad){
+  const newAd=el('ad-new');
+  function closeEditor(){
+    current=null;
+    form.hidden=true;
+    newAd.hidden=false;
+    newAd.focus({preventScroll:true});
+  }
+  el('ad-cancel').onclick=closeEditor;
+  function edit(ad,focus=true){
     uploadedImage=null;
     current=ad;form.reset();form.hidden=false;
+    newAd.hidden=true;
+    if(!admin)fields.impressions.value=10000;
+    form.querySelector('h2').textContent=ad?'Edit campaign':'New campaign';
+    if(!admin)submit.textContent=ad?'Save changes':'Save draft';
     for(const key of ['title','url','body'])fields.namedItem(key).value=ad?.[key]||'';
     fields.autoTranslate.checked=ad?.autoTranslate??true;
     syncEditor();
@@ -91,10 +103,14 @@
       fields.package.onchange();
       showPreview();
     }
-    fields.namedItem('title').focus();
+    if(focus)fields.namedItem('title').focus();
   }
-  el('ad-new').onclick=()=>edit(null);
+  newAd.onclick=()=>edit(null);
   if(!admin){
+    const formats=preview.querySelectorAll('.preview-options button');
+    for(const option of formats)option.onclick=()=>{
+      for(const button of formats)button.setAttribute('aria-pressed',String(button===option));
+    };
     for(const tile of preview.querySelectorAll('a')){
       const img=create('img',tile);
       img.alt='';
@@ -109,7 +125,7 @@
     fields.package.onchange=()=>fields.impressions.parentElement.hidden=fields.package.value!=='custom';
     const plan=new URLSearchParams(location.search).get('plan');
     if(['1000','5000','monthly','custom'].includes(plan)){
-      edit(null);
+      edit(null,false);
       fields.package.value=plan;
       fields.package.onchange();
     }
@@ -133,7 +149,7 @@
       if(toggle)toggle.disabled=true;
       try{
         await request(edited?'/'+edited.id:'',edited?'PATCH':'POST',v);
-        if(current===edited)form.hidden=true;
+        if(current===edited)closeEditor();
         await load();
       }finally{if(toggle)toggle.disabled=false;}
     });
@@ -153,13 +169,23 @@
   function card(ad){
     const box=create('section',list),path='/'+ad.id,editable=admin||ad.status==='draft';
     const act=async(method,body)=>{await request(path,method,body);await load();};
-    create('h2',box,ad.title+' · '+ad.status);
+    const heading=create('header',box);
+    create('h3',heading,ad.title);
+    const badge=create('span',heading,ad.status.replaceAll('_',' '));
+    badge.dataset.campaignStatus=ad.status;
     if(admin)create('p',box,'Owner '+(ad.ownerName||ad.userId)+' · campaign '+ad.id);
     create('p',box,ad.body);
     if(/^https:\/\//i.test(ad.url)){
       const a=create('a',box,ad.url);a.href=ad.url;a.target='_blank';a.rel='noreferrer sponsored';
     }
-    create('p',box,ad.impressionsServed+' of '+ad.impressionsBought+' views · $'+(ad.priceCents/100).toFixed(2)+(ad.plan==='monthly'?' monthly':''));
+    const delivered=ad.impressionsServed.toLocaleString()+' of '+ad.impressionsBought.toLocaleString()+' views';
+    create('p',box,delivered+' · $'+(ad.priceCents/100).toFixed(2)+(ad.plan==='monthly'?' monthly':''));
+    if(ad.impressionsBought>0){
+      const meter=create('progress',box);
+      meter.max=ad.impressionsBought;
+      meter.value=ad.impressionsServed;
+      meter.setAttribute('aria-label',delivered);
+    }
     if(ad.rejectionReason)create('p',box,'Feedback · '+ad.rejectionReason);
     if(ad.stats)metrics(box,ad.stats);
     if(ad.needsRefund){
@@ -257,9 +283,23 @@
     if(requestId!==version)return;
     if(switching.size||revision!==before)return load();
     list.replaceChildren();
-    if(!ads.length)create('p',list,'No matching campaigns.');
+    if(!ads.length){
+      create('p',list,admin?'No matching campaigns.':'No campaigns yet. Saved drafts and live ads will appear here.');
+      if(!admin && list.getAttribute('aria-busy')==='true' && form.hidden)edit(null,false);
+    }
+    list.setAttribute('aria-busy','false');
     ads.forEach(card);
   }
   if(filter)filter.onsubmit=e=>{e.preventDefault();run(filter.querySelector('button'),load);};
-  load().catch(e=>status.textContent=e.message);
+  async function loadCampaigns(){
+    try{await load();}
+    catch(e){
+      list.setAttribute('aria-busy','false');
+      status.textContent=e.message;
+      const retry=create('button',status,'Retry');
+      retry.type='button';
+      retry.onclick=()=>{status.textContent='';loadCampaigns();};
+    }
+  }
+  loadCampaigns();
 })();

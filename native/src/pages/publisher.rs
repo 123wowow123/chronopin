@@ -293,20 +293,19 @@ async fn ads(
         let target = signin::link("/login", &uri.to_string());
         return Ok(Redirect::temporary(&target).into_response());
     }
-    let db = app.db().await?;
-    let records=db.query(r#"SELECT row_to_json(a) FROM (SELECT id,title,status,plan,"priceCents"/100.0 AS price_usd,"impressionsBought" AS purchased,
-        "impressionsServed" AS served,"dailyLimit" AS daily_limit,"rejectionReason" AS feedback FROM "SponsoredAd" WHERE "userId"=$1 ORDER BY id DESC) a"#,&[&user]).await.map_err(db_error)?;
-    let table = dashboard::table(
-        &records
-            .into_iter()
-            .map(|r| r.get::<_, Value>(0))
-            .collect::<Vec<_>>(),
-    );
     let controls = ads::controls(false);
     let nav = account::tabs("/profile/ads");
-    Ok(doc("My ads", "", &format!(r#"<section class="profile-page profile-ads">{nav}<h1 class="sr">My ads</h1>
-        <h2>Advertise on Chronopin</h2><p class="profile-intro"><a href="/advertise">Advertising options</a></p>
-        {controls}<details class="profile-panel"><summary>Campaign overview</summary>{table}</details></section>"#)).into_response())
+    let html = format!(
+        r#"<section class="profile-page profile-ads">{nav}
+        <h1 class="profile-heading">My ads</h1>
+        <p class="profile-intro">Create a campaign and track its views and clicks. <a href="/advertise">See plans and pricing</a></p>
+        {controls}<noscript>Enable JavaScript to create and manage your campaigns.</noscript></section>"#
+    );
+    Ok((
+        [(header::CACHE_CONTROL, "private, no-store")],
+        doc("My ads", "", &html),
+    )
+        .into_response())
 }
 
 fn sign(d: NaiveDate) -> &'static str {

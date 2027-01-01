@@ -506,17 +506,17 @@ fn watched(c: &mut Chrome) -> Result<()> {
     load(
         c,
         "search?q=pin%3A994001&sort=relevance&f=watch",
-        ".panel-switch",
+        "form .panel-switch",
     )?;
     open_filters(c, false)?;
-    c.wait("document.querySelector('.panel-switch[role=switch]').ariaChecked==='true'")?;
-    painted_click(c, ".panel-switch", true)?;
+    c.wait("document.querySelector('form .panel-switch[role=switch]').ariaChecked==='true'")?;
+    painted_click(c, "form .panel-switch", true)?;
     c.wait(
         r#"(()=>{
         const p=new URLSearchParams(location.search);
         return document.readyState==='complete' && p.get('predicted')==='0' &&
             p.get('q')==='pin:994001' && p.get('f')==='watch' && p.get('sort')==='relevance' &&
-            !!document.querySelector('.timeline-controls[open] .panel-switch[aria-checked=false]');
+            !!document.querySelector('.timeline-controls[open] form .panel-switch[aria-checked=false]');
     })()"#,
     )?;
     close_filters(c, false)

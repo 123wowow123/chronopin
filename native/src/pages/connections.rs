@@ -172,7 +172,7 @@ pub(super) async fn page(
     };
     let nav = account::tabs(uri.path());
     let mut out = format!(
-        r#"<section class="profile-page">{nav}<h1 class="sr">{title}</h1><p class="profile-intro">{intro}</p><div class="profile-grid">"#
+        r#"<section class="profile-page">{nav}<h1 class="profile-heading">{title}</h1><p class="profile-intro">{intro}</p><div class="profile-grid">"#
     );
     if !blocked {
         let result = list(&app, viewer, &params).await?;
