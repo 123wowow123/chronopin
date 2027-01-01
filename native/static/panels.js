@@ -298,10 +298,21 @@ window.cpFilterTerm = (field, name, reserved) => {
   // A GET navigation replaces the form. Keep the active slider reachable
   // for another keyboard step, including when it lives in the phone drawer.
   const memory = 'chronopin-reopen-filters';
+  const watchedFilter = controls.querySelector('[data-watched]');
+  function rememberFilter(path, control) {
+    try {
+      sessionStorage.setItem(memory,JSON.stringify({path,time:Date.now(),control}));
+    } catch {}
+  }
+  watchedFilter?.addEventListener('click', event => {
+    if (form.hasAttribute('data-live') || event.defaultPrevented || event.button ||
+        event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    rememberFilter(watchedFilter.pathname,'watch');
+  });
   let restore = '';
   function restoreControl() {
     if (!restore) return;
-    const target = restore === 'predicted' ? form.querySelector('.panel-switch') :
+    const target = restore === 'watch' ? watchedFilter : restore === 'predicted' ? form.querySelector('.panel-switch') :
       form.querySelector('[data-range="' + CSS.escape(restore) + '"] input[type=range]');
     if (!target || target.disabled) return;
     restore = '';
@@ -330,11 +341,9 @@ window.cpFilterTerm = (field, name, reserved) => {
     }
   } catch {}
   form.addEventListener('submit', () => {
-    try {
-      if (!form.hasAttribute('data-live') && controls.open && (lastControl || wide.matches)) {
-        sessionStorage.setItem(memory,JSON.stringify({path:location.pathname,time:Date.now(),control:lastControl}));
-      }
-    } catch {}
+    if (!form.hasAttribute('data-live') && controls.open && (lastControl || wide.matches)) {
+      rememberFilter(location.pathname,lastControl);
+    }
   });
 
   // Do not ask for geolocation. As on the classic timeline, offer distance
@@ -459,6 +468,7 @@ window.cpFilterTerm = (field, name, reserved) => {
     }
     const statusLabel = controls.querySelector('summary [data-active]');
     const narrowed = activeWords.map(tagName);
+    if (filteringSearch && watching() && watchedFilter) narrowed.push(watchedFilter.textContent);
     if (!events?.disabled && (form.elements.past?.value || form.elements.future?.value)) {
       const past = form.elements.past?.value || '', future = form.elements.future?.value || '';
       narrowed.push(past === future ? '±' + label(past) : '−' + label(past) + ' +' + label(future));

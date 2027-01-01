@@ -67,6 +67,9 @@ async fn responsive_pages() -> Result<()> {
         ("/pin-not-found?lang=ar&page".into(), 0),
     ]);
     let expected = pages.len();
+    let workspace = |path: &str| path.starts_with("/profile") || path.starts_with("/admin/");
+    let expected_cases =
+        expected * 2 + pages.iter().filter(|(path, _)| workspace(path)).count() * 2;
     for (path, role) in pages {
         let widget = path.starts_with("/embed/pin/");
         let missing = path.starts_with("/pin-not-found");
@@ -109,6 +112,7 @@ async fn responsive_pages() -> Result<()> {
                 "/forecasts/pages" => ".forecast-desk .desk-detail",
                 "/companies" | "/tags" => ".directory [data-directory-results]",
                 "/profile"
+                | "/profile/ads"
                 | "/profile/following"
                 | "/profile/blocked"
                 | "/profile/preferences"
@@ -153,7 +157,12 @@ async fn responsive_pages() -> Result<()> {
                     ));
                 }
             }
-            for width in [1440, 390] {
+            let widths: &[i32] = if workspace(&path) {
+                &[1440, 820, 390, 320]
+            } else {
+                &[1440, 390]
+            };
+            for &width in widths {
                 c.resize(width, 844)?;
                 if c.eval(&format!(
                     "!!document.querySelector('{component}')?.getClientRects().length"
@@ -174,11 +183,22 @@ async fn responsive_pages() -> Result<()> {
                 })()"#)?;
                 if path.starts_with("/admin/") {
                     let tabs = c.eval(r#"(() => {
-                      const nav = document.querySelector('.admin-workspace .profile-tabs');
+                      const nav = document.querySelector('.admin-nav');
+                      const button = nav.querySelector('[aria-controls=admin-sections]');
+                      const compact = innerWidth<1024;
+                      if (compact) {
+                        if (!button.getClientRects().length || button.ariaExpanded!=='false') return false;
+                        button.click();
+                      }
                       const active = nav?.querySelectorAll('a[aria-current="page"]');
-                      if(active?.length!==1 || nav.querySelectorAll('a[href*="/admin/"]').length < 14)return false;
-                      const r=active[0].getBoundingClientRect();
-                      return r.left>=0 && r.right<=innerWidth && r.height>=32;
+                      const links=nav.querySelectorAll('a[href*="/admin/"]');
+                      const usable=links.length===17 && active?.length===1 &&
+                        active[0].pathname===location.pathname && [...links].every(link=>{
+                          const r=link.getBoundingClientRect();
+                          return r.left>=0 && r.right<=innerWidth && r.height>=(compact?44:32);
+                        });
+                      if(compact)button.click();
+                      return usable;
                     })()"#)?;
                     if tabs != true {
                         errors.push(format!("{path} {width}px admin navigation"));
@@ -187,6 +207,39 @@ async fn responsive_pages() -> Result<()> {
                         c.wait("document.querySelectorAll('.site-settings [data-setting] fieldset:enabled').length===11")?;
                         assert_eq!(c.eval("document.querySelectorAll('.site-settings [data-setting=multilingual] [role=switch]').length")?,15);
                     }
+                }
+                if path.starts_with("/profile") {
+                    let usable = c.eval(r#"(()=>{
+                      const links=[...document.querySelectorAll('.profile-sections a')];
+                      return links.length===6 && links.filter(a=>a.ariaCurrent==='page').length===1 &&
+                        links.every(a=>{ const r=a.getBoundingClientRect();
+                          return r.left>=0 && r.right<=innerWidth && r.height>=40 && r.height<=48 && a.scrollWidth<=a.clientWidth+1; });
+                    })()"#)?;
+                    if usable != true {
+                        errors.push(format!("{path} {width}px profile navigation"));
+                    }
+                    if path == "/profile/ads" {
+                        c.wait("!!document.querySelector('#creative:not([hidden])') && document.querySelector('#preview-row img').naturalWidth>0")?;
+                        if width < 1024 {
+                            c.eval(
+                                "document.querySelector('[aria-controls=preview-guide]').click()",
+                            )?;
+                            c.wait("!document.querySelector('#preview-row').offsetHeight && !!document.querySelector('#preview-guide').offsetHeight")?;
+                            c.eval(
+                                "document.querySelector('[aria-controls=preview-row]').click()",
+                            )?;
+                            c.wait("!!document.querySelector('#preview-row').offsetHeight && !document.querySelector('#preview-guide').offsetHeight")?;
+                        }
+                    }
+                    if path == "/profile/notifications" {
+                        c.wait("!!document.querySelector('[data-alert-settings]') && !document.querySelector('[data-settings=preferences]')")?;
+                    }
+                }
+                if workspace(&path) {
+                    super::chat::screenshot(
+                        &mut c,
+                        &format!("{}-{width}", path.replace('/', "-")),
+                    )?;
                 }
                 if path == "/create" {
                     assert_eq!(c.eval("!!document.querySelector('[data-quick-pin]') && !document.querySelector('[data-manual]')")?,true);
@@ -278,6 +331,6 @@ async fn responsive_pages() -> Result<()> {
     }
     println!("Checked {count} routes in {cases} viewports");
     assert!(errors.is_empty(), "{}", errors.join("\n"));
-    assert_eq!((count, cases), (expected, expected * 2));
+    assert_eq!((count, cases), (expected, expected_cases));
     Ok(())
 }

@@ -9,36 +9,47 @@
 .profile-page :is(.profile-intro,[role=status]):empty { display:none }
 .profile-page :is(form,div,nav,label) { min-width:0 }
 .profile-page [hidden] { display:none }
-:is(.profile-page,.admin-workspace) .profile-tabs {
-  flex-wrap:nowrap; gap:4px; margin:0 0 24px; border-bottom:1px solid var(--line);
+.profile-page .profile-tabs {
+  display:flex; flex-wrap:nowrap; align-items:center; gap:8px; margin:0 0 24px;
 }
-.tab-strip { position:relative; display:flex; min-width:0; margin-bottom:-1px }
-.tab-scroll {
-  display:flex; min-width:0; gap:6px; overflow-x:auto; overscroll-behavior-inline:contain; scrollbar-width:none;
+.profile-sections {
+  min-width:0; flex:1; display:grid; grid-template-columns:repeat(6,minmax(0,1fr));
+  padding:4px; gap:4px; border-radius:14px; background:var(--panel); border:1px solid var(--line);
 }
-.tab-scroll::-webkit-scrollbar { display:none }
-.tab-scroll > span { flex:none; width:1px; margin-block:12px; background:var(--line) }
-.profile-tabs a {
-  flex:none; padding:12px 8px; white-space:nowrap; color:var(--subtle); border-bottom:2px solid transparent;
-  font:600 20px/28px var(--font-sans); letter-spacing:-.025em;
+.profile-sections a,.profile-links a {
+  display:flex; align-items:center; justify-content:center; text-align:center; padding:8px 4px;
+  min-height:42px; border-radius:10px; color:var(--muted); font-weight:600; overflow-wrap:anywhere;
 }
-.profile-tabs .tab-scroll a[aria-current] { color:var(--ink); border-color:var(--accent); text-decoration:none }
-.profile-tabs a:hover { text-decoration:none; color:var(--ink) }
-.profile-tabs a:focus-visible { outline-offset:-3px }
-.profile-tabs [data-tab-step]:not([hidden]) {
-  position:absolute; inset-block:0 2px; display:flex; align-items:center; pointer-events:none;
+.profile-sections a:hover,.profile-links a:hover {background:var(--raised);color:var(--ink);text-decoration:none}
+.profile-sections a[aria-current] {background:var(--accent);color:white}
+.profile-links {margin:-10px 0 20px; gap:4px; border-bottom:1px solid var(--line); padding-bottom:8px}
+.profile-links a {font-size:13px; min-height:38px; padding-inline:12px}
+.profile-links a[aria-current] {color:var(--link);background:color-mix(in oklab,var(--accent) 10%,transparent)}
+.profile-page h1.profile-heading,.admin-content > h1 {
+  font:650 clamp(22px,2vw,28px)/1.25 var(--font-display); letter-spacing:-.025em;
+  margin:0 0 18px; color:var(--ink);
 }
-.profile-tabs [data-tab-step="-1"] { left:0; padding-right:24px; background:linear-gradient(to right,var(--page) 60%,transparent) }
-.profile-tabs [data-tab-step="1"] { right:0; padding-left:24px; background:linear-gradient(to left,var(--page) 60%,transparent) }
-nav.profile-tabs button, nav.profile-tabs [data-tab-step] button {
-  display:flex; flex:none; padding:6px; background:none; border-radius:50%; color:var(--muted); pointer-events:auto;
+.profile-page h1.profile-heading:has(+.profile-intro:not(:empty)) {margin-bottom:6px}
+.profile-page .profile-tabs [data-open-menu],.admin-nav .admin-nav-head [data-open-menu] {
+  display:grid; place-items:center; flex:none; width:40px; height:44px; padding:0;
+  border-radius:10px; background:transparent; color:var(--muted);
 }
-nav.profile-tabs button:hover { background:var(--raised); color:var(--ink) }
-nav.profile-tabs button:active { scale:.9 }
-.profile-tabs [data-open-menu] { margin-inline-start:-6px }
-[dir=rtl] .profile-tabs [data-open-menu] svg { transform:scaleX(-1) }
-.profile-links { margin:-4px 0 24px; gap:12px 20px }
-.profile-links [aria-current] { color:var(--ink); font-weight:600 }
+:is(.profile-tabs,.admin-nav) [data-open-menu]:hover {background:var(--raised)}
+[dir=rtl] :is(.profile-tabs,.admin-nav) [data-open-menu] svg {transform:scaleX(-1)}
+@media(48rem <= width < 64rem) {
+  .profile-sections {grid-template-columns:repeat(6,auto)}
+}
+@media(width < 48rem) {
+  .profile-page {padding:16px 12px 40px}
+  .profile-page .profile-tabs {gap:4px;margin:0 0 20px -6px}
+  .profile-sections {grid-template-columns:repeat(3,minmax(0,1fr));gap:2px}
+  .profile-sections a {font-size:clamp(12px,3.3vw,14px);padding:6px 1px;min-height:44px;line-height:1.25}
+  .profile-links {display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+  .profile-links a {padding-inline:4px;min-height:44px}
+}
+@media(width < 23rem) {
+  .profile-page .profile-tabs {flex-direction:column;align-items:stretch;margin-inline:0}
+}
 .profile-grid,.profile-stack,.profile-pair,.profile-password {
   display:grid; grid-template-columns:minmax(0,1fr); align-items:start; gap:16px;
 }
@@ -57,10 +68,10 @@ nav.profile-tabs button:active { scale:.9 }
 .profile-page :is(input:not([type=checkbox],[type=file]),select,textarea):focus { outline:2px solid var(--link); outline-offset:-2px }
 .profile-page input[type=checkbox] { width:16px; height:16px; margin:0 6px 0 0; accent-color:var(--accent); vertical-align:middle }
 .profile-page small { font-size:14px; color:var(--subtle); margin-top:-10px }
-.profile-page button:not([data-open-menu],[data-relation],[data-tab-step] button) {
+.profile-page button:not([data-open-menu],[data-relation]) {
   justify-self:start; border-radius:8px; background:var(--accent); color:white; padding:8px 16px; font-weight:600;
 }
-.profile-page button:not([data-open-menu],[data-relation],[data-tab-step] button):enabled:hover { background:var(--color-accent-hover); text-decoration:none }
+.profile-page button:not([data-open-menu],[data-relation]):enabled:hover { background:var(--color-accent-hover); text-decoration:none }
 .profile-page button:disabled { opacity:.55; cursor:wait }
 .profile-page [role=status]:not(:empty) { color:var(--muted) }
 .profile-picture { display:grid; grid-template-columns:80px minmax(0,1fr); align-items:center; gap:16px }
@@ -87,28 +98,56 @@ nav.profile-tabs button:active { scale:.9 }
 .profile-page .relation { gap:8px }
 .profile-page .relation button { font-size:13px }
 .profile-page .relation > [role=status]:empty { display:none }
-.profile-page [data-alert-settings] > h2 { margin-top:28px }
+.profile-page [data-alert-settings] > .profile-intro { margin-top:16px }
 .profile-page [data-alert-settings] form button { margin:0; min-height:40px }
 .profile-page [data-alert-settings] [data-push]:not([hidden]) { margin-bottom:16px }
-.profile-ads > h2 { font:600 24px/32px var(--font-display); letter-spacing:-.025em }
-.profile-ads :is(#creative,#ad-list,details) { margin-top:16px }
-.profile-ads #ad-list { display:grid; gap:16px }
-.profile-ads summary { cursor:pointer; font-weight:600; color:var(--ink) }
+#campaigns {min-width:0}
+#campaigns button {margin:0;min-height:40px}
+#campaigns :is(#creative,#ad-list,#ad-list section,.filters,label,input,textarea,select) {min-width:0;max-width:100%}
+#campaigns #creative:not([hidden]) {padding:20px;border:1px solid var(--line);border-radius:14px;background:var(--panel);gap:16px}
+#campaigns #creative h2,#campaigns #campaign-heading {font:600 18px/26px var(--font-display);color:var(--ink);margin:0}
+#campaigns #campaign-heading {margin:28px 0 12px}
+#campaigns #creative label:has([role=switch]),#campaigns .filters label:has([role=switch]) {
+  display:flex;gap:10px;align-items:center;min-height:42px;flex-direction:row;justify-content:flex-start;
+}
+#campaigns .ad-form-actions,#campaigns section header {display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+#campaigns #ad-cancel,#campaigns #ad-list button {background:var(--field);border:1px solid var(--line);color:var(--link);padding:7px 12px}
+#campaigns :is(#ad-cancel,#ad-list button):enabled:hover {background:var(--raised);text-decoration:none}
+#campaigns #ad-message:not(:empty) {margin-top:12px;padding:12px;background:var(--raised);border-radius:10px}
+#campaigns #ad-list {display:grid;gap:16px}
+#campaigns #ad-list > :is(p,section) {padding:20px; border-radius:14px; border:1px solid var(--line); background:var(--panel)}
+#campaigns #ad-list section {display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
+#campaigns #ad-list :is(p,h3,.filters) {margin:0}
+#campaigns section header {justify-content:space-between}
+#campaigns section h3 {font:600 17px/24px var(--font-display);color:var(--ink)}
+#campaigns section [data-campaign-status] {padding:3px 10px;font-size:12px;font-weight:600;border-radius:20px;text-transform:capitalize;background:var(--raised);color:var(--muted)}
+#campaigns section [data-campaign-status=active] {color:var(--color-success);background:color-mix(in oklab,currentColor 10%,transparent)}
+#campaigns section progress {width:100%;height:8px;accent-color:var(--accent)}
+#campaigns section .filters {border-top:1px solid var(--line);padding-top:14px;gap:10px;align-items:end}
+#campaigns .filters input[type=file] {width:100%;max-width:18rem}
+#campaigns section .filters input[type=number] {width:8rem}
+#campaigns summary {cursor:pointer;font-weight:600;color:var(--ink)}
+@media (width < 40rem) {
+  #campaigns #creative:not([hidden]),#campaigns #ad-list > :is(p,section) {padding:16px}
+  #campaigns button {min-height:44px}
+  #campaigns .filters label:has([type=file]) {flex-basis:100%}
+}
 @media (min-width:40rem) {
   .profile-page { padding-block:40px }
-  .profile-tabs a { padding-inline:16px }
-  .tab-scroll { gap:12px }
   .profile-pair { grid-template-columns:repeat(2,minmax(0,1fr)) }
 }
 @media (min-width:64rem) {
-  .profile-page { max-width:64rem }
-  nav.profile-tabs [data-open-menu] { display:none }
+  .profile-page { max-width:68rem }
+  .profile-page .profile-tabs [data-open-menu],.admin-nav .admin-nav-head [data-open-menu] { display:none }
   .profile-grid { grid-template-columns:repeat(2,minmax(0,1fr)) }
-  .profile-password { grid-template-columns:repeat(3,minmax(0,1fr)) }
+  .profile-page form[data-settings=password] {max-width:34rem}
 }
 @media (max-width:63.999rem) {
   .profile-stack { display:contents }
-  .profile-page .profile-shortcuts { order:1 }
+  .profile-stack .plan-controls {order:1}
+  .profile-page .profile-shortcuts {order:2}
+  .profile-shortcuts a {display:flex;align-items:center;min-height:44px}
+  .profile-page .profile-panel button:not([data-relation]) {min-height:44px}
 }
 @media (max-width:24rem) {
   .profile-page .profile-panel,.profile-page [data-request=profile] { padding:16px }
@@ -225,12 +264,12 @@ nav.profile-tabs button:active { scale:.9 }
 .ad-editor:not(:has(#creative[hidden])) { display:grid; grid-template-columns:minmax(0,1fr); align-items:start; gap:16px; margin-block:16px }
 .ad-editor #creative:not([hidden]) { min-width:0; max-width:none; margin:0 }
 #ad-preview { display:grid; grid-template-columns:minmax(0,1fr); gap:6px; font:400 12px/1.45 var(--font-sans); color:var(--subtle) }
-#ad-preview > strong { font-weight:500; color:var(--muted) }
+#ad-preview > strong {font-size:14px; font-weight:600; color:var(--ink)}
 #ad-preview > a { display:flex; overflow:hidden; background:var(--panel); border:1px solid var(--line); border-radius:12px; text-decoration:none; color:var(--muted); margin-bottom:6px }
 #ad-preview > a[href]:hover { background:var(--raised) }
 #ad-preview > a > span { min-width:0; display:grid; gap:2px }
 #ad-preview b { color:var(--ink); font-size:14px; font-weight:600 }
-#ad-preview small { color:var(--link); font-size:12px }
+#ad-preview small { margin:0; color:var(--link); font-size:12px }
 #ad-preview img { object-fit:cover; flex:none }
 #ad-preview .ad-preview-row { padding:10px; gap:12px; align-items:center }
 #ad-preview .ad-preview-row img { width:80px; height:56px; border-radius:6px }
@@ -240,6 +279,15 @@ nav.profile-tabs button:active { scale:.9 }
 #ad-preview .ad-preview-guide > span { padding:12px 16px; gap:6px }
 #ad-preview em { text-transform:uppercase; font:600 10px/1.5 var(--font-sans); letter-spacing:.08em }
 #ad-preview .ad-preview-guide b { font:600 20px/1.25 Georgia,serif }
+#ad-preview .preview-options {display:none}
+@media(width < 64rem) {
+  #ad-preview .preview-options {display:flex;gap:4px;padding:3px;background:var(--raised);border-radius:10px}
+  #campaigns #ad-preview button {flex:1;padding:6px;font-size:13px;background:transparent;color:var(--muted)}
+  #campaigns #ad-preview button[aria-pressed=true] {color:var(--link);background:var(--panel);box-shadow:0 1px 3px #0001}
+  #ad-preview .preview-label,
+  #ad-preview:has([aria-controls=preview-row][aria-pressed=true]) #preview-guide,
+  #ad-preview:has([aria-controls=preview-guide][aria-pressed=true]) #preview-row {display:none}
+}
 @media (min-width:64rem) {
   .ad-editor:not(:has(#creative[hidden])) { grid-template-columns:minmax(0,1fr) 20rem; gap:24px }
   .ad-editor #creative { grid-column:1; grid-row:1 }

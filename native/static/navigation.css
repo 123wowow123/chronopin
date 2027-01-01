@@ -118,8 +118,6 @@
 .nav-account-body .nav-row,.nav-weather-links .nav-row {font-size:14px; line-height:20px; font-weight:400; gap:10px; border-radius:8px}
 .nav-account-body .nav-row .nav-icon,.nav-weather-links .nav-row .nav-icon {width:16px; height:16px; color:var(--color-subtle)}
 .nav-account-body .nav-row[aria-current] {background:var(--color-raised); font-weight:600}
-.nav-account-body [data-watched] span {width:32px}
-.nav-account-body [data-watched] span::before {width:16px; height:16px}
 .nav-profile {
   display:flex; align-items:center; gap:10px; padding:10px 12px; color:var(--color-ink);
 }
@@ -218,7 +216,6 @@ html:has(#site-menu[open]) {overflow:hidden}
 .nav-row[hidden], .nav-group[hidden], .nav-account[hidden], .nav-messages[hidden] {display:none}
 .nav-row[aria-current=page],.nav-row[aria-current=page]:hover {color:var(--color-accent)}
 .nav-row .nav-icon {width:24px; height:24px}
-.nav-row[data-watched][aria-checked=true] .nav-icon {color:var(--color-link)}
 .nav-curated {padding-bottom:4px}
 .nav-topics {padding-top:10px}
 .nav-more > summary {list-style:none}
@@ -228,13 +225,6 @@ html:has(#site-menu[open]) {overflow:hidden}
 #site-menu .nav-profile b {font-size:18px; line-height:1.25; font-weight:700}
 #site-menu .nav-profile small {font-size:14px; line-height:20px}
 #site-menu .nav-profile > svg {width:16px; height:16px; margin-inline-end:4px}
-[data-watched] span {
-  margin-inline-start:auto; flex:none; width:40px; padding:2px;
-  border-radius:999px; background:var(--color-raised-2);
-}
-[data-watched] span::before {content:""; display:block; width:20px; height:20px; border-radius:50%; background:#fff}
-[data-watched][aria-checked=true] span {background:var(--color-accent)}
-[data-watched][aria-checked=true] span::before {margin-inline-start:auto}
 .nav-preferences {display:flex; flex-wrap:wrap; align-items:center; gap:12px 20px; padding:14px 20px; font-size:14px}
 .nav-preferences select {margin-inline-start:8px; padding:6px; color:var(--color-ink); background:var(--color-field); border-radius:8px}
 .nav-preferences button {display:inline-flex; gap:8px; align-items:center; padding:6px 10px; border-radius:8px; color:var(--color-muted)}
@@ -310,8 +300,7 @@ body:has(#map-filter) [data-site-footer] {display:none}
 :is(.nav-row,.nav-action,.nav-preferences button):is(:disabled,[aria-disabled=true]) {opacity:.6; cursor:not-allowed}
 :is(.nav-row,.nav-profile,.nav-forecast,.nav-horoscope,.nav-drawer-weather > summary):focus-visible {outline-offset:-2px}
 @media (prefers-reduced-motion:reduce) {
-  :is([data-navbar],#site-menu) :is(a,button,summary,form,svg,.nav-avatar,[data-watched] span),
-  :is([data-navbar],#site-menu) [data-watched] span::before {transition:none}
+  :is([data-navbar],#site-menu) :is(a,button,summary,form,svg,.nav-avatar) {transition:none}
 }
 
 /* A filter term reads as a pill until its raw query is being edited. */

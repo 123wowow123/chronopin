@@ -142,7 +142,7 @@
     apply(new URL(a.href));
   }
   // Keep modified clicks and the non-script links working as ordinary GETs.
-  for(const node of [form,layers,cloud])node?.addEventListener('click',follow);
+  for(const node of [form,layers,cloud,document.querySelector('[data-watched]')])node?.addEventListener('click',follow);
   window.addEventListener('popstate',()=>{
     const query=new URLSearchParams(location.search);
     syncFilters(query);

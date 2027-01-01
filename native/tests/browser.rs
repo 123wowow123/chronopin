@@ -227,7 +227,8 @@ impl Chrome {
                     let url = r["url"].as_str().unwrap_or_default();
                     let allowed = url.starts_with(&self.base)
                         && r["method"] == "GET"
-                        && !matches!(p["resourceType"].as_str(), Some("Image" | "Media"))
+                        && (!matches!(p["resourceType"].as_str(), Some("Image" | "Media"))
+                            || url.strip_prefix(&self.base) == Some("ads/example-bagels.png"))
                         || self.fixture_media(url, r["method"].as_str().unwrap_or_default());
                     if allowed {
                         self.send("Fetch.continueRequest", json!({"requestId":p["requestId"]}))?;

@@ -1397,7 +1397,7 @@ async fn account_and_watch_cycle() {
     for (page, field) in [
         ("preferences", "themePreference"),
         ("password", "oldPassword"),
-        ("notifications", "weeklyDigest"),
+        ("notifications", "data-alert-settings"),
     ] {
         let res = request(Method::GET, &format!("/profile/{page}"))
             .send()
@@ -1405,7 +1405,14 @@ async fn account_and_watch_cycle() {
             .unwrap();
         assert_eq!(res.status(), 200);
         assert_eq!(res.headers()["cache-control"], "private, no-store");
-        assert!(res.text().await.unwrap().contains(field));
+        let html = res.text().await.unwrap();
+        assert!(html.contains(field), "{page} should contain {field}");
+        if page == "preferences" {
+            assert!(html.contains(r#"name="weeklyDigest" checked"#));
+        } else if page == "notifications" {
+            assert!(html.contains(r#"href="/profile/preferences">Preferences</a>"#));
+            assert!(!html.contains(r#"name="weeklyDigest""#));
+        }
     }
     let reads = [
         ("amazon-tags", 200),

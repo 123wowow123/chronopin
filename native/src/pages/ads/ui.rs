@@ -8,7 +8,7 @@ pub(crate) fn controls(admin: bool) -> String {
     } else {
         (
             "",
-            r#"<label>Package<select name="package"><option value="1000">1,000 views · $5</option><option value="5000">5,000 views · $10</option><option value="monthly">15,000 views · $20 monthly</option><option value="custom">Custom · $1.75 per thousand</option></select></label><label hidden>Custom views<input name="impressions" type="number" min="10000" max="1000000" step="1000" value="10000"></label><p>Save a draft first. Payment and review are separate steps.</p>"#,
+            r#"<label>Package<select name="package"><option value="1000">1,000 views · $5</option><option value="5000">5,000 views · $10</option><option value="monthly">15,000 views · $20 monthly</option><option value="custom">Custom · $1.75 per thousand</option></select></label><label hidden>Custom views<input name="impressions" type="number" min="10000" max="1000000" step="1000" value="10000"></label><p>Save your draft to add a picture. You can review it before checkout.</p>"#,
             "Save draft",
         )
     };
@@ -25,10 +25,13 @@ pub(crate) fn controls(admin: bool) -> String {
             format!(
                 r#"<div class="ad-editor"><aside id="ad-preview" aria-label="Preview of your ad" aria-live="polite" data-images="{base}adimg/">
             <strong data-preview-caption></strong>
-            <div>In lists on the timeline, pin pages, side panel, menu and map</div>
-            <a class="ad-preview-row" target="_blank" rel="noopener noreferrer"></a>
-            <div>In restaurant, product and car guides</div>
-            <a class="ad-preview-guide" target="_blank" rel="noopener noreferrer"></a>
+            <div class="preview-options" role="group" aria-label="Preview format">
+            <button type="button" aria-pressed="true" aria-controls="preview-row">Timeline &amp; map</button>
+            <button type="button" aria-pressed="false" aria-controls="preview-guide">Guides</button></div>
+            <div class="preview-label">Timeline, pins and map</div>
+            <a id="preview-row" class="ad-preview-row" target="_blank" rel="noopener noreferrer"></a>
+            <div class="preview-label">Restaurant, product and car guides</div>
+            <a id="preview-guide" class="ad-preview-guide" target="_blank" rel="noopener noreferrer"></a>
         </aside>"#
             ),
             "</div>",
@@ -37,10 +40,10 @@ pub(crate) fn controls(admin: bool) -> String {
     format!(
         r#"<div id="campaigns" data-admin="{admin}">{filter}<button type="button" id="ad-new">New campaign</button>
  {open}<form id="creative" hidden><h2>Campaign details</h2><label>Headline<input name="title" required maxlength="60"></label>
- <label>Description<textarea name="body" maxlength="140"></textarea></label>
- <label>Destination<input name="url" type="url" required placeholder="https://"></label>
- {detail}<label><input type="checkbox" role="switch" name="autoTranslate" checked> Enable translations</label><button disabled>{button}</button></form>{close}
- <p role="status" id="ad-message"></p><div id="ad-list"></div>
+ <label>Description<textarea name="body" rows="3" maxlength="140"></textarea></label>
+ <label>Destination URL<input name="url" type="url" required placeholder="https://"></label>
+ {detail}<label><input type="checkbox" role="switch" name="autoTranslate" checked> Enable translations</label><div class="ad-form-actions"><button disabled>{button}</button><button type="button" id="ad-cancel">Cancel</button></div></form>{close}
+ <p role="status" id="ad-message"></p><h2 id="campaign-heading">Campaigns</h2><div id="ad-list" aria-labelledby="campaign-heading" aria-busy="true"></div>
  </div><script defer src="/assets/advertiser.js"></script>"#
     )
 }

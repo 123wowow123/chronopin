@@ -225,7 +225,7 @@ pub(super) async fn page(State(app): State<App>, h: HeaderMap) -> Result<Respons
     let mut body = String::from(r#"<section class="workspace admin-workspace">"#);
     body.push_str(&dashboard::navigation("restaurants"));
     body.push_str(
-        r#"<h1 class="sr">Restaurant guides</h1>
+        r#"<div class="admin-content"><h1>Restaurant guides</h1>
  <form class="filters" id="catalog"><label>Records<select name="kind"><option value="content">Content</option><option value="specials">Special venues</option></select></label>
  <label>Region<input name="region" list="regions" placeholder="All regions"></label><button>Find</button><button type="button" id="new-record">New record</button></form>
  <div id="records" class="scrolltable"></div>
@@ -245,7 +245,9 @@ pub(super) async fn page(State(app): State<App>, h: HeaderMap) -> Result<Respons
             esc(name)
         );
     }
-    body.push_str(r#"</datalist></section><script defer src="/assets/restaurants.js"></script>"#);
+    body.push_str(
+        r#"</datalist></div></section><script defer src="/assets/restaurants.js"></script>"#,
+    );
     Ok(doc("Restaurant guides", "", &body).into_response())
 }
 

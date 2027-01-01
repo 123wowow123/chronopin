@@ -149,17 +149,26 @@ pub(super) fn timeline_panels(status: &str, form: &str, active: bool) -> String 
     let target = panel_icon(
         "M4 12a8 8 0 1 0 16 0 8 8 0 1 0-16 0M10 12a2 2 0 1 0 4 0 2 2 0 1 0-4 0M12 2v3M12 19v3M2 12h3M19 12h3",
     );
-    let week = if signin::has_credentials() {
+    let (watched_filter, week) = if signin::has_credentials() {
         let title = label("Week");
         let watched = label("Watched pins");
         let eye = panel_icon(
             "M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12zM9 12a3 3 0 1 0 6 0 3 3 0 1 0-6 0",
         );
-        format!(
+        let filter_label = if locale::current().is_none_or(|lang| lang == "en") {
+            "Watched pins only"
+        } else {
+            &watched
+        };
+        let switch = format!(
+            r#"<div><a class="panel-switch" href="/search?f=watch" data-member data-watched role="switch" aria-checked="false">{eye}{filter_label}</a></div>"#
+        );
+        let button = format!(
             r#"<button type="button" data-week-ahead data-watched-label="{watched}" hidden><span>{title}</span>{eye}<span></span></button>"#
-        )
+        );
+        (switch, button)
     } else {
-        String::new()
+        (String::new(), String::new())
     };
     format!(
         r#"<details class="timeline-controls" id="timeline-controls">
@@ -167,7 +176,7 @@ pub(super) fn timeline_panels(status: &str, form: &str, active: bool) -> String 
 <div class="panel-body" data-distance="{distance}">
 <a href="/tags" data-cloud="tags"><b>{tags}</b> <span>{all}</span>{chevron}</a>
 <a href="/map" data-cloud="country"><b>{countries}</b> <span>{all}</span>{chevron}</a>
-{form}
+{watched_filter}{form}
 </div></details>
 <div data-today-bar>
 <a href="/tags" data-cloud="tags">{hash}<span>{tags} {all}</span></a>
