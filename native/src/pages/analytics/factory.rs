@@ -178,7 +178,7 @@ pub(super) fn render(out: &mut String, profile: &Value) {
     if metrics.len() >= 3 {
         let _ = write!(
             out,
-            r#"<section class="insight pin-insight" data-buildout><h2>Factory buildout</h2>{subtitle}<ol class="pi-stages" aria-label="Project stage">"#
+            r#"<section class="pin-insight factory-profile" data-buildout><h2>Factory buildout</h2><div class="insight">{subtitle}<ol class="pi-stages" aria-label="Project stage">"#
         );
         for (key, title) in STAGES {
             let current = if status == *key {
@@ -188,14 +188,14 @@ pub(super) fn render(out: &mut String, profile: &Value) {
             };
             let _ = write!(out, "<li{current}>{title}</li>");
         }
-        out.push_str(r#"</ol><dl class="pi-metrics">"#);
+        out.push_str(r#"</ol><p class="stage-note">Only the reported stage is highlighted. Figures and dates retain their planned or demonstrated status.</p><dl class="pi-metrics">"#);
         for (title, row) in metrics {
             metric(out, title, row);
         }
         out.push_str("</dl>");
         capacity::render(out, items(profile, "capacityPoints"));
         timeline(out, items(profile, "milestones"));
-        out.push_str("</section>");
+        out.push_str("</div></section>");
     }
     let mut scores = json!({});
     let mut count = 0;
@@ -213,7 +213,7 @@ pub(super) fn render(out: &mut String, profile: &Value) {
     }
     let _ = write!(
         out,
-        r#"<section class="insight pin-insight"><h2>Factory capability</h2>{subtitle}"#
+        r#"<section class="pin-insight factory-profile"><h2>Factory capability</h2><div class="insight">{subtitle}"#
     );
     radar(out, "factory", &scores);
     out.push_str("<details><summary>Evidence and research gaps</summary>");
@@ -233,7 +233,7 @@ pub(super) fn render(out: &mut String, profile: &Value) {
             evidence(out, src);
         }
     }
-    out.push_str("</details></section>");
+    out.push_str("</details></div></section>");
 }
 
 #[test]
@@ -247,7 +247,9 @@ fn sourced_buildout_uses_distinct_fields_and_keeps_uncertain_dates() {
     profile["milestones"] = json!([{"label":"1"},{"label":"2"},{"date":"Fall 2027","basis":"demonstrated"},{},{},{},{}]);
     render(&mut page, &profile);
     assert!(
-        page.contains("Under construction")
+        page.contains(r#"<h2>Factory buildout</h2><div class="insight">"#)
+            && page.contains("Only the reported stage")
+            && page.contains("Under construction")
             && page.contains("Fall 2027")
             && page.contains("Show 2 earlier")
             && page.contains("Show 1 more")
