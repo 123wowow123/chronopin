@@ -114,7 +114,7 @@ fn metadata(out: &mut String, pin: &Value) {
 
 pub(super) fn render(signals: &Value, current: i32, tz: Tz, origin: &str) -> String {
     let pins = items(signals, "thread");
-    if pins.len() < 2 {
+    if pins.is_empty() {
         return String::new();
     }
     let watching = pins.iter().any(|n| n["watching"] == true);
@@ -198,6 +198,18 @@ pub(super) fn render(signals: &Value, current: i32, tz: Tz, origin: &str) -> Str
     out.push_str("</ol></section>");
     out
 }
+#[test]
+fn a_pin_without_replies_still_offers_the_first_response() {
+    let single = json!({"thread":[{"id":12,"title":"First post"}]});
+    let html = render(&single, 12, chrono_tz::UTC, "https://example.org");
+    assert_eq!(html.matches("data-thread-row").count(), 1);
+    assert!(html.contains(r#"href="/respond/12""#));
+    assert!(html.contains("/api/pins/12/thread-watch"));
+    assert!(html.contains("/api/calendar/thread/12.ics"));
+    assert!(html.contains(r#"aria-current="page""#));
+    assert!(render(&json!({"thread":[]}), 12, chrono_tz::UTC, "https://example.org").is_empty());
+}
+
 #[test]
 fn show_only_located_stops() {
     let signals = json!({"thread":[{"id":12,"latitude":10,"longitude":30,"title":"<one>"},{"id":13,"title":"two","watching":true}]});
