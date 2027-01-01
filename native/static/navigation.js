@@ -1,5 +1,30 @@
 // Runs after the shared locale and theme helpers in timeline.js.
 (() => {
+  // Use native link navigation so keyboard and modifier clicks still work.
+  const siteHosts = new Set([location.hostname, 'chronopin.com', 'www.chronopin.com']);
+  function prepareExternalLink(link) {
+    if (link.hasAttribute('download') || link.isContentEditable) return;
+    const href = link.getAttribute('href');
+    if (!/^(https?:)?\/\//i.test(href.trim())) return;
+    let url;
+    try { url = new URL(href, document.baseURI); } catch { return; }
+    if (siteHosts.has(url.hostname) && !url.username && !url.password) {
+      if (link.getAttribute('target') === '_blank') link.removeAttribute('target');
+      return;
+    }
+    link.setAttribute('target', '_blank');
+    for (const token of [...link.relList]) {
+      if (token.toLowerCase() === 'opener') link.relList.remove(token);
+    }
+    link.relList.add('noopener', 'noreferrer');
+  }
+  document.querySelectorAll('a[href^="http" i], a[href^="//"]').forEach(prepareExternalLink);
+  // Charts, messages and more results can add links after initial render.
+  document.addEventListener('click', event => {
+    const link = event.target.closest?.('a[href]');
+    if (link) prepareExternalLink(link);
+  }, true);
+
   for (const strip of document.querySelectorAll('.profile-tabs .tab-strip')) {
     const row = strip.querySelector('.tab-scroll');
     const before = strip.querySelector('[data-tab-step="-1"]');

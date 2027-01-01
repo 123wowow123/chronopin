@@ -135,3 +135,73 @@ fn translation_switches() -> Result<()> {
     }
     Ok(())
 }
+
+#[test]
+#[ignore = "requires Chrome"]
+fn pin_ads_fit_the_shorter_column() -> Result<()> {
+    let mut c = Chrome::launch(0)?;
+    c.resize(1440, 900)?;
+    c.eval(&format!(
+        "document.head.appendChild(document.createElement('style')).textContent={}",
+        json!(concat!(
+            include_str!("../../static/chronopin.css"),
+            include_str!("../../static/cards.css"),
+            include_str!("../../static/forecasts.css"),
+            include_str!("../../static/pin-insights.css"),
+            include_str!("../../static/pin-detail.css")
+        ))
+    ))?;
+    c.eval(r#"(()=>{
+      window.EventSource=undefined;
+      Object.defineProperty(document,'cookie',{value:'',writable:true,configurable:true});
+      document.body.innerHTML=`<div class="detail" data-pin-page><div data-pin-grid>
+        <article style="height:360px"></article>
+        <aside data-pin-side><div style="height:610px"></div>
+          <div class="forecast-desk" data-pin-forecasts><div class="desk-grid">
+            <div style="height:370px">A</div><div style="height:370px">B</div><div style="height:370px">C</div>
+          </div></div>
+          <div data-placement="pin-strip" data-pin="42"></div><div class="discussion" style="height:500px"></div>
+        </aside>
+        <div data-pin-main-end><div style="height:120px"></div></div>
+        <div data-placement="pin-bottom" data-pin="42"></div>
+      </div></div><section class="related">More like this</section>`;
+      window.mainColumn=document.querySelector('[data-pin-main-end]');
+      window.railColumn=document.querySelector('[data-pin-side]');
+      window.adRequests=[];
+      window.fetch=async url=>{
+        if(!url.startsWith('/api/ads?'))return Response.json({});
+        const q=new URLSearchParams(url.split('?')[1]),slot=q.get('slot');
+        const n=Number(q.get('n'))||(slot==='pin-strip'?2:10);
+        adRequests.push([slot,n]);
+        return Response.json({ads:Array.from({length:n},(_,i)=>({
+          key:slot+i,title:'Placement '+i,url:'https://example.invalid/'
+        }))});
+      };
+    })()"#)?;
+    c.eval(concat!(
+        include_str!("../../static/timeline.js"),
+        "\n;",
+        include_str!("../../static/pin-detail.js")
+    ))?;
+    c.wait("mainColumn.querySelectorAll('[data-placement=pin-strip] .ad-tile').length===2")?;
+    c.wait("mainColumn.querySelector('.pin-fill').textContent.trim()==='AB'")?;
+    c.eval("window.scrollTo(0,document.body.scrollHeight)")?;
+    c.wait("Math.abs(mainColumn.getBoundingClientRect().bottom-railColumn.getBoundingClientRect().bottom)<150")?;
+    c.resize(390, 844)?;
+    c.wait("railColumn.querySelector('.desk-grid').textContent.replaceAll(/\\s/g,'')==='ABC' && !!railColumn.querySelector('[data-placement=pin-strip]')")?;
+    c.eval("window.scrollTo(0,document.body.scrollHeight)")?;
+    c.wait("railColumn.querySelectorAll('[data-placement=pin-side] .ad-tile').length===2")?;
+    c.resize(1440, 900)?;
+    c.wait("mainColumn.querySelectorAll('[data-placement=pin-strip] .ad-tile').length===2")?;
+    // A late panel can make the sidebar much taller. Reuse the discussion
+    // and the existing ads rather than issuing additional billable requests.
+    c.eval("railColumn.firstElementChild.style.height='2100px'")?;
+    c.wait("!!mainColumn.querySelector('.discussion') && !!railColumn.querySelector('[data-placement=pin-side]')")?;
+    c.resize(390, 844)?;
+    c.wait("!!railColumn.querySelector('.discussion') && !mainColumn.querySelector('.ad-tile')")?;
+    assert_eq!(
+        c.eval("adRequests")?,
+        json!([["pin-strip", 2], ["pin-side", 2]])
+    );
+    Ok(())
+}

@@ -253,10 +253,10 @@
   }
 
   function request(group) {
-    if (!group.length) return;
+    if (!group.length) return Promise.resolve();
     const targets = new Map(group.map(card => [card.dataset.slug, card]));
     const slugs = Array.from(targets.keys());
-    fetch('/api/industry-forecasts?slugs=' + encodeURIComponent(slugs.join(',')))
+    return fetch('/api/industry-forecasts?slugs=' + encodeURIComponent(slugs.join(',')))
       .then(response => response.ok ? response.json() : [])
       .then(data => {
         for (const panel of data) {
@@ -276,14 +276,20 @@
   }
   if (sidebar) {
     const visible = cards.filter(card => !card.closest('.pin-more-forecasts'));
+    desk.setAttribute('aria-busy','true');
+    const load = () => request(visible).finally(() => {
+      desk.removeAttribute('aria-busy');
+      desk.dispatchEvent(new Event('forecasts-ready'));
+    });
     if ('IntersectionObserver' in window) {
       const observer = new IntersectionObserver(entries => {
         if (!entries.some(entry => entry.isIntersecting)) return;
         observer.disconnect();
-        request(visible);
+        load();
       }, {rootMargin:'320px'});
-      observer.observe(desk);
-    } else request(visible);
+      // Pin pages can distribute the cards across both columns.
+      for (const card of visible) observer.observe(card);
+    } else load();
     const more = desk.querySelector('.pin-more-forecasts');
     more?.addEventListener('toggle', function opened() {
       if (!more.open) return;

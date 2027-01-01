@@ -333,18 +333,33 @@ fn cloud(c: &mut Chrome, mobile: bool) -> Result<()> {
           getComputedStyle(link).backgroundColor!=='rgba(0, 0, 0, 0)';
     })()"#,
     )?;
-    click(c, "[data-group-tags]")?;
+    for _ in 0..2 {
+        click(c, ".panel-cloud nav [data-kind=categories]")?;
+        c.wait(r#"document.querySelectorAll('.panel-cloud nav [aria-pressed=true]').length===1 &&
+            document.querySelector('.panel-cloud nav [data-kind=categories]').ariaPressed==='true' &&
+            document.querySelector('[data-cloud-main] a[data-name="Page Guide"]').hidden"#)?;
+    }
+    click(c, ".panel-cloud nav [data-kind=tags]")?;
     c.wait(
-        r#"document.querySelector('[data-group-tags]').ariaPressed==='true' &&
-        document.querySelector('[data-cloud-main] a[data-name="Page Guide"]').hidden"#,
+        r#"document.querySelectorAll('.panel-cloud nav [aria-pressed=true]').length===1 &&
+        !document.querySelector('[data-cloud-main] a[data-name="Page Guide"]').hidden"#,
     )?;
-    click(c, "[data-group-tags]")?;
     click(c, ".cloud-heading input")?;
     c.call(
         "Input.insertText",
         json!({"text":"no-tag-with-this-name-994001"}),
     )?;
     c.wait("document.querySelector('[data-cloud-count]').textContent==='0' && !!document.querySelector('.cloud-scroll [role=status]').textContent")?;
+    c.wait(r#"Array.from(document.querySelectorAll('.panel-cloud nav button'))
+        .filter(b=>b.getClientRects().length).map(b=>b.dataset.kind).join(',')==='tags,categories'"#)?;
+    click(c, ".panel-cloud form[method=dialog] button")?;
+    c.wait("!document.querySelector('.panel-cloud').open")?;
+    painted_click(c, ".timeline-controls [data-cloud=country]", true)?;
+    c.wait(
+        r#"document.querySelector('.panel-cloud nav [data-kind=country]').ariaPressed==='true' &&
+        Array.from(document.querySelectorAll('.panel-cloud nav button'))
+        .filter(b=>b.getClientRects().length).map(b=>b.dataset.kind).join(',')==='country,city'"#,
+    )?;
     click(c, ".panel-cloud nav [data-kind=city]")?;
     c.wait("document.querySelector('.panel-cloud nav [data-kind=city]').ariaPressed==='true' && !!document.querySelector('.cloud-world > svg path[d]')")?;
     key(c, "Escape", 27)?;

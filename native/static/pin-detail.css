@@ -1,3 +1,24 @@
+/* Measure the natural height of each column, including late-loading charts. */
+[data-pin-grid] .pin-fill { grid-template-columns:minmax(0,1fr) }
+[data-pin-grid] .pin-fill:empty { display:none }
+[data-pin-grid] > :is([data-pin-main-end],[data-pin-side]) { align-self:start }
+[data-pin-grid] :is([data-placement=pin-strip],[data-placement=pin-side]):not(:empty) { margin-block:16px 0 }
+[data-pin-grid] [data-placement=pin-side][hidden] { display:none }
+[data-pin-grid] .ad-tile {
+  position:relative; display:flex; flex-direction:column; align-items:start; gap:4px;
+  min-width:0; min-height:136px; padding:14px; font:500 14px/20px var(--font-sans);
+}
+[data-pin-grid] .ad-tile:has(img) { padding-inline-start:92px }
+[data-pin-grid] .ad-tile img { position:absolute; inset-inline-start:14px; top:14px; object-fit:contain; border-radius:8px }
+[data-pin-grid] .ad-tile :is(strong,span) { -webkit-line-clamp:2 }
+[data-pin-grid] .ad-tile :is(strong,small) { margin-bottom:0 }
+[data-pin-grid] .ad-tile :is(span,b,em) { margin:0; line-height:18px }
+[data-pin-grid] .ad-tile span { color:var(--muted) }
+[data-pin-grid] .ad-tile em { color:var(--link); text-decoration:none; margin-top:auto }
+[data-pin-grid] .ad-tile:is(:hover,:focus-visible) { border-color:var(--link); text-decoration:none }
+@media (max-width:1023px) {
+  [data-pin-grid] [data-placement=pin-side] > .ad-tile:nth-of-type(n+3) { display:none }
+}
 /* Pin details use separate sections under the article and the map. */
 [data-pin-page] [data-placement="pin-bottom"] { grid-column:1/-1; min-width:0 }
 [data-pin-page] [data-placement="pin-bottom"]:empty { display:none }

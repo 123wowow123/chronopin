@@ -244,7 +244,10 @@ fn cell(key: &str, value: &Value) -> String {
     if key == "source"
         && let Some(url) = value.as_str().filter(|s| safe_url(s))
     {
-        return format!(r#"<a href="{}" rel="noreferrer">Source</a>"#, esc(url));
+        return format!(
+            r#"<a href="{}" target="_blank" rel="noopener noreferrer">Source</a>"#,
+            esc(url)
+        );
     }
     if key == "pin"
         && let Some(n) = value.as_i64()

@@ -257,7 +257,7 @@ fn chart(out: &mut String, name: &str, history: &[Value]) {
     }
     out.push_str("</ol><div>");
     if series.keys().any(|x| x.len() == 7) {
-        out.push_str(r#"<a href="https://www.techspot.com/article/3167-gpu-pricing-q3-2026/">TechSpot Q3</a><a href="https://www.techspot.com/article/3192-gpu-pricing-q4-2026/">TechSpot Q4</a>"#);
+        out.push_str(r#"<a target="_blank" rel="noopener noreferrer" href="https://www.techspot.com/article/3167-gpu-pricing-q3-2026/">TechSpot Q3</a><a target="_blank" rel="noopener noreferrer" href="https://www.techspot.com/article/3192-gpu-pricing-q4-2026/">TechSpot Q4</a>"#);
     }
     if first.is_some() || !gpu {
         let url = if first.is_some() && !path.is_empty() {
@@ -265,7 +265,10 @@ fn chart(out: &mut String, name: &str, history: &[Value]) {
         } else {
             "price-trends".to_owned()
         };
-        let _ = write!(out, r#"<a href="https://{host}/{url}">{host}</a>"#);
+        let _ = write!(
+            out,
+            r#"<a target="_blank" rel="noopener noreferrer" href="https://{host}/{url}">{host}</a>"#
+        );
     }
     out.push_str("</div></div>");
 }

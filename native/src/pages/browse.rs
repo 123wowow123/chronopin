@@ -177,8 +177,8 @@ pub(super) fn timeline_panels(status: &str, form: &str, active: bool) -> String 
 <dialog class="panel-cloud" aria-labelledby="cloud-title">
 <div class="cloud-heading">{hash}<h2 id="cloud-title">{tags}</h2><span data-cloud-count></span>
 <input type="search" aria-label="{filter}" placeholder="{filter}">
-<nav><button data-kind="tags">{tags}</button><button data-kind="country">{countries}</button><button data-kind="city">{city}</button>
-<button data-group-tags aria-pressed="false">{categories}</button></nav>
+<nav><button data-kind="tags">{tags}</button><button data-kind="categories">{categories}</button>
+<button data-kind="country">{countries}</button><button data-kind="city">{city}</button></nav>
 <a data-cloud-clear href="/" aria-label="{reset_label}" title="{reset_label}" hidden>{reset}</a>
 <form method="dialog"><button aria-label="{close_label}">{close}</button></form></div>
 <div class="cloud-scroll">

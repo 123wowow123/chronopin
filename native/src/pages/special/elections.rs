@@ -353,7 +353,7 @@ pub(super) async fn page(Path(year): Path<i32>) -> Result<Html<String>> {
         if safe_url(url) {
             let _ = write!(
                 out,
-                r#"<a href="{}" rel="noopener">{}</a> "#,
+                r#"<a href="{}" target="_blank" rel="noopener noreferrer">{}</a> "#,
                 esc(url),
                 t.t(name)
             );

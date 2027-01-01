@@ -144,7 +144,7 @@ pub(super) fn render(out: &mut String, path: &str, data: &Value) {
         let located = countries.iter().filter_map(|r| r[1].as_u64()).sum::<u64>();
         let _ = write!(
             out,
-            r#"<p class="place-note">Country known for {} of {} events. Locations describe the network. Cities require at least three visitors. IP geolocation by <a href="https://db-ip.com/" rel="noreferrer">DB-IP</a>.</p>"#,
+            r#"<p class="place-note">Country known for {} of {} events. Locations describe the network. Cities require at least three visitors. IP geolocation by <a href="https://db-ip.com/" target="_blank" rel="noopener noreferrer">DB-IP</a>.</p>"#,
             number(located),
             number(total)
         );

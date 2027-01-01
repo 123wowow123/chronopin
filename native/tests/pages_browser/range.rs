@@ -4,6 +4,7 @@ use super::*;
 
 const FILTER: &str = ".timeline-controls > summary";
 const POSTED: &str = "[data-range=created_within] input[type=range]";
+const REFRESH_HEADING: &str = "[data-range=created_within] .range-heading > button:first-child";
 const DISTANCE: &str = "[data-range=within] input[type=range]";
 const PAST: &str = "[data-range=past] input[type=range]";
 const FUTURE: &str = "[data-range=future] input[type=range]";
@@ -319,6 +320,8 @@ async fn map_filters_update_without_navigation() -> Result<()> {
             )?,
             true
         );
+        gesture(&mut c, REFRESH_HEADING, mobile, false)?;
+        applied(&mut c, POSTED, &[("created_within", "1d")])?;
         focus(&mut c, PAST)?;
         key(&mut c, "ArrowLeft", 37)?;
         applied(&mut c, PAST, &[("past", "2y")])?;
@@ -413,6 +416,20 @@ async fn sliders_and_switches() -> Result<()> {
     filters(&mut c, false)?;
     c.wait(&format!("!!document.querySelector({DISTANCE:?})"))?;
     assert_eq!(c.eval("!!document.querySelector('[data-edit-range]')===document.body.hasAttribute('data-slider-typing')")?,true);
+    gesture(&mut c, REFRESH_HEADING, false, false)?;
+    applied(
+        &mut c,
+        POSTED,
+        &[("created_within", "1d"), ("within", "12mi")],
+    )?;
+    c.wait("document.querySelector('[data-range=created_within] output').textContent==='1 day'")?;
+    gesture(
+        &mut c,
+        "[data-range=created_within] .range-heading > button:nth-child(2)",
+        false,
+        false,
+    )?;
+    c.wait("!new URLSearchParams(location.search).get('created_within') && document.querySelector('[data-range=created_within] select')?.value===''")?;
     gesture(&mut c, POSTED, false, true)?;
     applied(
         &mut c,
@@ -556,6 +573,18 @@ async fn sliders_and_switches() -> Result<()> {
     applied(&mut c, FUTURE, &[("future", "36h")])?;
     key(&mut c, "ArrowRight", 39)?;
     applied(&mut c, FUTURE, &[("future", "1w")])?;
+
+    c.wait("document.querySelector('#site-menu').open && !document.querySelector('#site-menu').getAnimations().length")?;
+    gesture(&mut c, REFRESH_HEADING, true, false)?;
+    applied(
+        &mut c,
+        POSTED,
+        &[
+            ("created_within", "1d"),
+            ("future", "1w"),
+            ("q", "pin:994001"),
+        ],
+    )?;
 
     println!("Member: watched and predicted switches");
     let password = env::var("CHRONOPIN_FIXTURE_PASSWORD")?;

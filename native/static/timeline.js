@@ -1366,6 +1366,7 @@ if ('IntersectionObserver' in window) {
     if(!host.querySelector('[data-placement=pin-bottom]'))add(host,'pin-bottom',strip.dataset.pin);
     host.classList.add('ad-detail');
     if(!column)side.className='ad-rail';
+    else side.hidden=true; // Wait for pin-detail.js to measure the available space.
   }
   const map=document.querySelector('.map-screen #map');
   const filters=document.getElementById('map-filter');
