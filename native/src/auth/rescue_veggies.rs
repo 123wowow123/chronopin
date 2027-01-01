@@ -1,4 +1,5 @@
-// Anonymous, write-only. No gallery, account association, or public media URLs.
+// Anonymous submission. All review and photo access requires an administrator.
+mod review;
 use super::*;
 use axum::{body::Bytes, extract::DefaultBodyLimit};
 use image::{ImageFormat, ImageReader, codecs::jpeg::JpegEncoder};
@@ -26,7 +27,7 @@ const PESTS: [&str; 16] = [
 static DECODERS: tokio::sync::Semaphore = tokio::sync::Semaphore::const_new(2);
 
 pub(super) fn routes() -> Router<App> {
-    Router::new().route(
+    review::routes().route(
         "/api/rescue-veggies/matches",
         post(receive).layer(DefaultBodyLimit::max(MAX)),
     )
@@ -179,7 +180,11 @@ async fn match_inbox_round_trip() {
     };
     let db = app.db().await.unwrap();
     let schema = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../scripts/db/schema");
-    for name in ["0288_shared_auth_windows.sql", "0289_rescue_veggies.sql"] {
+    for name in [
+        "0288_shared_auth_windows.sql",
+        "0289_rescue_veggies.sql",
+        "0290_match_review.sql",
+    ] {
         let sql = std::fs::read_to_string(schema.join(name)).unwrap();
         db.batch_execute(&sql).await.unwrap();
     }
@@ -240,5 +245,6 @@ async fn match_inbox_round_trip() {
         .unwrap();
     assert_eq!(row.get::<_, String>(0), "no");
     assert!(row.get::<_, Vec<u8>>(1).ends_with(&[255, 217]));
+    review::exercise(&client, &target, &db).await;
     server.abort();
 }
