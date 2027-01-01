@@ -4,16 +4,27 @@
   const form=find('[data-request=pin]'),body=find('.rich-body');
   const click=(i,y,x)=>maps[i].fire('click',{latlng:L.latLng(y,x)});
   try{
-    const metric=find('[aria-label="Metric"]');
+    for(let i=0;i<20&&!find('.model-cost [data-model-label]');i++)await wait();
+    const cost=find('.model-cost');
+    check(cost?.getClientRects().length&&!cost.querySelector('select,input[type=checkbox]'),'standalone cost chart');
+    const tab=y=>[...cost.querySelectorAll('[role=tab]')].find(b=>b.textContent.includes(y));
+    const pinned=()=>cost.querySelector('[data-pinned]')&&cost.querySelector('[data-model-label]')?.textContent.includes('Alpha');
+    const points=()=>cost.querySelectorAll('[data-point]').length;
+    check(tab('2026')?.ariaSelected==='true'&&points()===2&&pinned(),'latest year preserves earlier pinned model');
+    check(['1347 Elo','$2/M'].every(t=>cost.querySelector('output').textContent.includes(t)),'pinned model rating and price');
+    tab('2025').click();
+    check(tab('2025')?.ariaSelected==='true'&&points()===1&&pinned(),'release year avoids duplicate pinned model');
+    const other=find('.model-other');
+    if(other)other.open=true;
+    const metric=find('.model-plot [aria-label="Metric"]');
+    check(![...metric.options].some(o=>o.text.includes('Arena Elo')),'cost chart is separate from other metrics');
     const chooseChart=async label=>{
       metric.value=[...metric.options].find(o=>o.text.includes(label)).value;
       await metric.onchange();
     };
-    for(let i=0;i<20&&!find('[data-model-label]');i++)await wait();
-    check(find('[data-model-label]')?.textContent==='Alpha'&&find('.model-plot output').textContent.includes('1347 Elo'),'automatic quality comparison');
     await chooseChart('Parameters (billions)');
     check(document.querySelectorAll('[data-graph] circle').length===2&&find('.model-plot output').textContent.includes('Sample'),'stored comparison');
-    const years=find('[aria-label="Release year"]');
+    const years=find('.model-plot [aria-label="Release year"]');
     years.value='2026';years.onchange();
     check(document.querySelectorAll('[data-graph] circle').length===1&&find('.model-plot output a')?.getAttribute('href')==='/pin/124','filter comparison');
     await chooseChart('IKP');
@@ -21,7 +32,7 @@
     const expand=find('.model-plot [aria-haspopup=dialog]');
     expand.click();
     check(find('dialog[open] [data-trend=params]')&&expand.getAttribute('aria-expanded')==='true','open comparison');
-    const models=find('[aria-label="Model"]');
+    const models=find('.model-plot [aria-label="Model"]');
     models.value='0';models.onchange();
     expand.click();await wait();
     check(!find('dialog[open]')&&models.isConnected&&models.value==='0'&&expand.getAttribute('aria-expanded')==='false','close and retain selection');

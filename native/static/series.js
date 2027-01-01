@@ -104,6 +104,222 @@
 })();
 
 (()=>{
+  // The cost comparison has its own year tabs. The pin stays in view when
+  // comparing it with an earlier or later generation of models.
+  function modelCost(section, data, pin) {
+    const points=data.points.filter(p=>Number.isFinite(p.elo)&&Number.isFinite(p.price)&&p.price>0);
+    if(!points.length)return;
+    const pinned=points.find(p=>p.key!=null&&p.key===data.pinned);
+    const also=points.filter(p=>p!==pinned&&data.also?.includes(p.key));
+    const years=data.years?.length?data.years:[...new Set(points.map(p=>p.year))].sort((a,b)=>b-a);
+    const video=data.kind==='video', missing=!!(data.unscored||data.performanceUnpublished);
+    const price=n=>'$'+(n>=10?Math.round(n):n>=1?Number(n.toFixed(2)):n.toFixed(2));
+    const unit=video?'/s':'/M';
+    let year=years[0], selected=null, hover=null;
+    section.className='model-cost';
+    section.innerHTML=`<h2>Cost vs. quality <span></span></h2>
+      <div class="cost-surface">
+        <div class="cost-tools">
+          <div role="tablist" aria-label="Release year"></div>
+          <button type="button" aria-label="Names" title="Names" aria-pressed="false"></button>
+          <button type="button" aria-expanded="false" aria-label="Expand chart" title="Expand chart">
+            <svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M2 6V2h4m4 0h4v4m0 4v4h-4m-4 0H2v-4"/></svg>
+          </button>
+        </div>
+        <p role="status" hidden>Performance has not been published for this model yet.</p>
+        <svg class="cost-field" viewBox="0 0 640 380" role="img"></svg>
+        <output></output>
+        <p>Higher is better, further left is cheaper. Grey line shows the best score each price buys.
+          <a href="https://arena.ai/leaderboard${video?'/text-to-video':''}" target="_blank" rel="noopener noreferrer">LMArena scores</a> ·
+          ${video?'Published API prices':'<a href="https://openrouter.ai/models" target="_blank" rel="noopener noreferrer">OpenRouter prices</a>'}
+        </p>
+      </div>`;
+    const q=s=>section.querySelector(s);
+    const tabs=q('[role=tablist]'), names=q('[aria-pressed]'), expand=q('[aria-expanded]');
+    const svg=q('.cost-field'), caption=q('output');
+    if(data.publishedOn)q('h2 span').textContent='Arena scores of '+data.publishedOn;
+    q('[role=status]').hidden=!missing;
+    const dialog=document.createElement('dialog');
+    dialog.className='comparison-dialog cost-dialog';
+    dialog.setAttribute('aria-label','Cost vs. quality');
+    const home=document.createComment('cost comparison');
+    section.before(home);
+    document.body.append(dialog);
+    function expanded(open) {
+      expand.setAttribute('aria-expanded',String(open));
+      const label=open?'Close expanded chart':'Expand chart';
+      expand.setAttribute('aria-label',label);
+      expand.title=label;
+      expand.querySelector('path').setAttribute('d',open?'M3 3l10 10M13 3L3 13':'M2 6V2h4m4 0h4v4m0 4v4h-4m-4 0H2v-4');
+      if(open){
+        dialog.append(section);
+        dialog.showModal();
+      }else{
+        dialog.close();
+        home.after(section);
+      }
+      expand.focus({preventScroll:true});
+    }
+    expand.onclick=()=>expanded(!dialog.open);
+    dialog.oncancel=e=>{e.preventDefault();expanded(false)};
+    dialog.onclick=e=>{if(e.target===dialog)expanded(false)};
+    for(const y of years){
+      const button=document.createElement('button');
+      button.type='button';
+      button.setAttribute('role','tab');
+      button.textContent=y;
+      if(y===(pinned||data.unpriced)?.year)button.className='cost-release';
+      button.onclick=()=>{year=y;selected=hover=null;draw()};
+      tabs.append(button);
+    }
+    tabs.onkeydown=e=>{
+      const i=years.indexOf(year),n=years.length;
+      const target={ArrowLeft:(i+n-1)%n,ArrowRight:(i+1)%n,Home:0,End:n-1}[e.key];
+      if(target==null)return;
+      e.preventDefault();
+      tabs.children[target].focus();
+      tabs.children[target].click();
+    };
+    names.onclick=()=>{
+      names.setAttribute('aria-pressed',String(names.getAttribute('aria-pressed')!=='true'));
+      draw();
+    };
+    function shape(tag,attrs,text,parent=svg){
+      const node=document.createElementNS(svg.namespaceURI,tag);
+      for(const [k,v] of Object.entries(attrs))node.setAttribute(k,v);
+      if(text!=null)node.textContent=text;
+      parent.append(node);
+      return node;
+    }
+    function draw(){
+      Array.from(tabs.children).forEach((b,i)=>{
+        b.tabIndex=years[i]===year?0:-1;
+        b.setAttribute('aria-selected',String(years[i]===year));
+      });
+      const field=points.filter(p=>p.year===year&&p!==pinned&&!also.includes(p));
+      names.hidden=!field.some(p=>p.thread);
+      const shown=[...field,...also];
+      if(pinned)shown.push(pinned);
+      const prices=shown.map(p=>p.price), scores=shown.map(p=>p.elo);
+      if(data.unscored?.price>0)prices.push(data.unscored.price);
+      if(Number.isFinite(data.unpriced?.elo))scores.push(data.unpriced.elo);
+      if(!prices.length)prices.push(...points.map(p=>p.price));
+      if(!scores.length)scores.push(...points.map(p=>p.elo));
+      const left=Math.log10(Math.min(...prices))-.15, right=Math.log10(Math.max(...prices))+.15;
+      const low=Math.min(...scores),high=Math.max(...scores),pad=Math.max(8,(high-low)/12);
+      const step=high-low+2*pad>240?50:20;
+      const floor=Math.floor((low-pad)/step)*step,ceil=Math.ceil((high+pad)/step)*step;
+      const x=v=>48+(Math.log10(v)-left)*576/(right-left), y=v=>336-(v-floor)*320/(ceil-floor);
+      const cx=p=>x(p.price), cy=p=>y(p.elo);
+      const frontier=shown.filter(p=>p.frontier&&p.year===year).sort((a,b)=>a.price-b.price);
+      const top=new Set(frontier.slice().sort((a,b)=>b.elo-a.elo).slice(0,2));
+      svg.replaceChildren();
+      svg.setAttribute('aria-label',year+' · '+shown.length+' models · Arena Elo vs. '+(video?'price per second':'price per million tokens'));
+      const text=(x,y,t,anchor='middle')=>shape('text',{x,y,'text-anchor':anchor},t);
+      for(let i=0;i<32&&floor+i*step<=ceil;i++){
+        const score=floor+i*step,at=y(score);
+        shape('line',{x1:48,x2:624,y1:at,y2:at,stroke:'var(--line)'});
+        text(40,at+4,score,'end');
+      }
+      for(let e=Math.floor(left);e<=Math.ceil(right);e++){
+        for(const m of [1,2,5]){
+          const n=m*10**e, at=x(n);
+          if(at<48||at>624)continue;
+          shape('line',{x1:at,x2:at,y1:16,y2:336,stroke:'var(--line)','stroke-dasharray':'2 4'});
+          text(at,352,price(n));
+        }
+      }
+      text(336,374,video?'$ per second of video (720p standard tier, log scale)':'$ per million tokens (5:1 input:output, log scale)');
+      text(0,0,video?'Arena Elo (text-to-video)':'Arena Elo (text)').setAttribute('transform','translate(12 176) rotate(-90)');
+      if(frontier.length)shape('path',{d:frontier.map((p,i)=>i?'H'+cx(p)+'V'+cy(p):'M'+cx(p)+' '+cy(p)).join(' '),
+        'data-frontier':'',stroke:'var(--subtle)','stroke-width':1.5,fill:'none','stroke-linejoin':'round'});
+      if(data.unpriced){
+        const p=data.unpriced,at=y(p.elo);
+        shape('line',{x1:48,x2:624,y1:at,y2:at,stroke:'var(--link)','stroke-width':2,'stroke-dasharray':'6 4'});
+        text(54,at-8,p.name+' · '+p.elo+' Elo','start');
+      }
+      const isThread=p=>p.thread&&!missing;
+      const color=p=>p===pinned||also.includes(p)?'var(--link)':isThread(p)?'#ef4444':p.frontier?'var(--muted)':'var(--subtle)';
+      const labels=new Map();
+      for(const p of shown){
+        const main=p===pinned,own=main||also.includes(p);
+        const pos={cx:cx(p),cy:cy(p)};
+        if(own)shape('circle',{...pos,r:main?15:13,fill:'var(--link)','fill-opacity':.2,stroke:'var(--link)','stroke-width':1.5});
+        const dot=shape('circle',{...pos,r:own?(main?7:6):isThread(p)?5.5:p.frontier?4.5:3.5,
+          fill:color(p),opacity:own?(main?1:.55):isThread(p)||p.frontier?1:.6,stroke:'var(--panel)','stroke-width':own?2:1,
+          'data-point':'',tabindex:'0',role:'button','aria-label':p.name+' · '+p.elo+' Elo · '+price(p.price)+unit});
+        if(main)dot.setAttribute('data-pinned','');
+        dot.onfocus=()=>inspect(p);
+        dot.onblur=()=>inspect(null);
+        dot.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();selected=p;inspect(null)}};
+        if(!own&&!top.has(p)&&!(isThread(p)&&names.getAttribute('aria-pressed')==='true'))continue;
+        const at=cx(p),edge=at>422?'end':at<163?'start':'middle';
+        const label=text(at,Math.max(13,cy(p)+(own?(main?-22:26):4)),p.name,edge);
+        label.setAttribute('class',own?'cost-own':isThread(p)?'cost-thread':'cost-best');
+        if(main)label.setAttribute('data-model-label','');
+        labels.set(p,label);
+      }
+      // Put the pinned name first, then fit the other labels on free rows
+      // above or below their points. Close prices often share the same x.
+      const occupied=[];
+      for(const [p,label] of [...labels].reverse()){
+        const bounds=label.getBBox();
+        const width=Math.min(562,bounds.width);
+        const at=Math.max(48,Math.min(bounds.x,624-width));
+        const base=Number(label.getAttribute('y'));
+        const offset=[0,-18,-36,-54,18,36,54].find(d=>{
+          const y=base+d;
+          return y>=14 && y<=333 && !occupied.some(r=>r.left<at+width+5 && r.right>at-5 && Math.abs(r.y-y)<17);
+        });
+        if(offset===undefined){label.remove();continue}
+        label.setAttribute('text-anchor','start');
+        label.setAttribute('x',at);
+        label.setAttribute('y',base+offset);
+        occupied.push({left:at,right:at+width,y:base+offset});
+      }
+      const marks=shape('g',{'pointer-events':'none'});
+      function inspect(p){
+        hover=p;
+        marks.replaceChildren();
+        labels.forEach((node,q)=>node.style.visibility=q===hover||q===selected?'hidden':'');
+        for(const q of new Set([selected,hover])){
+          if(!q)continue;
+          const at=cx(q);
+          shape('circle',{cx:at,cy:cy(q),r:q===pinned?19:9,fill:'var(--ink)','fill-opacity':.1,stroke:'var(--ink)','stroke-width':2},null,marks);
+          shape('text',{x:at,y:Math.max(13,cy(q)-(q===pinned?26:14)),'text-anchor':at>422?'end':at<163?'start':'middle',class:'cost-own'},q.name,marks);
+        }
+        const q=hover||selected||pinned;
+        caption.replaceChildren();
+        if(q){
+          const name=document.createElement(q.pinId&&q.pinId!==pin?'a':'span');
+          if(name.tagName==='A'){
+            const path='/pin/'+Number(q.pinId);
+            name.href=typeof pagePath==='function'?pagePath(path):path;
+          }
+          name.textContent=q.name;
+          name.style.setProperty('--dot',color(q));
+          caption.append(name,' '+q.elo+' Elo · '+price(q.price)+unit+' · '+q.year);
+        }else if(data.unpriced)caption.textContent=data.unpriced.name+' · '+data.unpriced.elo+' Elo · '+data.unpriced.year+' · No current public price is available.';
+        else if(data.unscored)caption.textContent=data.unscored.name+' · '+price(data.unscored.price)+unit+' · Not rated yet';
+        else if(!missing)caption.textContent='No current public price is available.';
+      }
+      function pick(e){
+        const pos=new DOMPoint(e.clientX,e.clientY).matrixTransform(svg.getScreenCTM().inverse());
+        let nearest=null,dist=22;
+        for(const p of shown){
+          const d=Math.hypot(cx(p)-pos.x,cy(p)-pos.y);
+          if(d<dist){nearest=p;dist=d}
+        }
+        return nearest;
+      }
+      svg.onpointerdown=svg.onpointermove=e=>{const p=pick(e);if(p!==hover)inspect(p)};
+      svg.onpointerleave=e=>{if(e.pointerType!=='touch')inspect(null)};
+      svg.onclick=e=>{selected=pick(e);inspect(null)};
+      inspect(null);
+    }
+    draw();
+  }
+
   const box=document.querySelector('[data-model-pin]');
   if(!box)return;
   const pin=Number(box.dataset.modelPin),saved=JSON.parse(box.dataset.models);
@@ -156,7 +372,6 @@
     return (x,d=0)=>Math.exp(at(x)+d*sd);
   }
   const modes=[
-    ['elo','Arena Elo','model-chart'],
     ['params','Parameters (billions)',''],['compute','Training compute (FLOP)',''],['days','Training days',''],
     ['eci','Epoch capabilities index','eci-chart'],
     ['params','IKP parameter estimates (billions)','param-chart'],
@@ -208,37 +423,22 @@
   }));
   function draw(reset=false){
     const [key,name,api]=modes[metric.value];
-    const data=cache.get(api),cost=key==='elo';
+    const data=cache.get(api);
     const previous=reset?null:plot.querySelector('select')?.selectedOptions[0]?.text;
     plot.replaceChildren();info.textContent='';
-    const heading=box.querySelector('h2');
-    if(heading)heading.textContent=cost?'Performance vs cost':'Compare models';
     year.hidden=!data;load.hidden=true;
     log.disabled=!data;
     names.hidden=recent.hidden=true;
     for(const b of readings)b.hidden=true;
     if(!data)return;
-    const unit=data.kind==='video'?'USD per second':'USD per million tokens';
-    const price=value=>'$'+Number(value.toPrecision(3))+(data.kind==='video'?' / second':' / 1M tokens');
-    if(cost){
-      const item=data.unscored||data.unpriced;
-      const note=data.unscored?item.name+' · '+price(item.price)+' · Not rated yet':
-        data.unpriced?item.name+' · '+item.elo+' Elo · Price unavailable':
-        data.performanceUnpublished?'No published rating for this model.':'';
-      if(note){
-        const status=document.createElement('p');
-        status.textContent=note;
-        plot.append(status);
-      }
-    }
     const all=data.points.map(p=>{
       const v=p[key];
-      const x=cost?p.price:Date.parse(p.date);
+      const x=Date.parse(p.date);
       const y=v?.minutes??v;
       const bounds=v?.minutes?v:p;
-      const interval=!cost?[bounds.low,bounds.high].filter(n=>Number.isFinite(n)&&(!log.checked||n>0)):[];
-      return {p,x,y,interval,frontier:p.frontier,yr:cost?p.year:p.date?.slice(0,4),own:p.pinId===pin||p.key!=null&&(p.key===data.pinned||data.also?.includes(p.key))};
-    }).filter(q=>Number.isFinite(q.x)&&Number.isFinite(q.y)&&(!log.checked||(cost?q.x:q.y)>0));
+      const interval=[bounds.low,bounds.high].filter(n=>Number.isFinite(n)&&(!log.checked||n>0));
+      return {p,x,y,interval,frontier:p.frontier,yr:p.date?.slice(0,4),own:p.pinId===pin||p.key!=null&&(p.key===data.pinned||data.also?.includes(p.key))};
+    }).filter(q=>Number.isFinite(q.x)&&Number.isFinite(q.y)&&(!log.checked||q.y>0));
     const horizon=api==='time-horizon',params=api==='param-chart';
     if(horizon){
       let best=0;
@@ -260,10 +460,9 @@
       recent.setAttribute('aria-pressed',canNarrow);
       year.replaceChildren(new Option('All years',''));
       for(const y of Array.from(new Set(all.map(q=>String(q.yr)).filter(y=>/^\d{4}$/.test(y)))).sort().reverse())year.add(new Option(y,y));
-      if(cost && year.options.length>1)year.selectedIndex=1;
     }
     const narrow=canNarrow && recent.getAttribute('aria-pressed')==='true';
-    const rows=all.filter(q=>year.value ? (String(q.yr)===year.value || (cost&&q.own)) : (!narrow || q.yr>='2025')).sort((a,b)=>Number(!!a.own)-Number(!!b.own)||a.x-b.x);
+    const rows=all.filter(q=>year.value ? (String(q.yr)===year.value) : (!narrow || q.yr>='2025')).sort((a,b)=>Number(!!a.own)-Number(!!b.own)||a.x-b.x);
     names.hidden=!rows.some(q=>q.p.thread&&!q.own);
     if(!rows.length){info.textContent='No comparable data.';return;}
     const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
@@ -287,30 +486,18 @@
         for(const q of rows)vals.push(...q.interval.map(f));
         for(const q of samples)vals.push(f(q.low),f(q.high));
       }
-      const partial=key==='x'?data.unscored?.price:data.unpriced?.elo;
-      if(cost&&Number.isFinite(f(partial)))vals.push(f(partial));
       const min=Math.min(...vals),max=Math.max(...vals);
       for(let i=0;i<=4;i++){
         if(min===max&&i!==2)continue;
         const at=start+i*(end-start)/4,val=min+i*(max-min)/4;
         if(key==='y')add('line',{x1:85,x2:552,y1:at,y2:at,stroke:'currentColor',opacity:.15});
-        add('text',{x:key==='x'?at:78,y:key==='x'?281:at+4,'text-anchor':key==='x'?'middle':'end',fill:'currentColor','font-size':cost?17:13},format(logged?10**val:val));
+        add('text',{x:key==='x'?at:78,y:key==='x'?281:at+4,'text-anchor':key==='x'?'middle':'end',fill:'currentColor','font-size':13},format(logged?10**val:val));
       }
       return n=>max===min?(start+end)/2:start+(end-start)*(f(n)-min)/(max-min);
     }
-    const x=axis('x',85,552,log.checked&&cost,v=>cost?'$'+Number(v.toPrecision(2)):new Date(v).toISOString().slice(0,7));
-    const y=axis('y',260,cost?38:18,log.checked&&!cost,cost?Math.round:fmt);
-    if(cost){
-      add('text',{x:85,y:19,fill:'currentColor','font-size':17,'font-weight':600},'Arena Elo');
-    }
-    add('text',{x:315,y:306,'text-anchor':'middle',fill:'currentColor','font-size':cost?17:13},cost?unit:'Release date');
-    if(cost&&data.unscored?.price>0){
-      const at=x(data.unscored.price);
-      add('line',{x1:at,x2:at,y1:38,y2:260,stroke:'var(--link)','stroke-dasharray':'6 4'});
-    }else if(cost&&Number.isFinite(data.unpriced?.elo)){
-      const at=y(data.unpriced.elo);
-      add('line',{x1:85,x2:552,y1:at,y2:at,stroke:'var(--link)','stroke-dasharray':'6 4'});
-    }
+    const x=axis('x',85,552,false,v=>new Date(v).toISOString().slice(0,7));
+    const y=axis('y',260,18,log.checked,fmt);
+    add('text',{x:315,y:306,'text-anchor':'middle',fill:'currentColor','font-size':13},'Release date');
     if(samples.length){
       const line=field=>samples.map(q=>x(q.time)+','+y(q[field]));
       if(params)add('polygon',{'data-spread':'',points:line('low').concat(line('high').reverse()).join(' '),fill:'var(--link)',opacity:.14});
@@ -322,10 +509,9 @@
     const picker=document.createElement('select');picker.setAttribute('aria-label','Model');
     let active;
     function show(i){
-      const {p,y,yr}=rows[i],range=p[key]?.minutes?p[key]:p;
+      const {p,y}=rows[i],range=p[key]?.minutes?p[key]:p;
       const bounds=Number.isFinite(range.low)&&Number.isFinite(range.high)?fmt(range.low)+'–'+fmt(range.high):'';
-      info.textContent=(cost?[p.name,fmt(y)+' Elo',price(p.price),yr]:
-        [p.name,p.organization,p.date,fmt(y),bounds,p.basis]).concat(rows[i].frontier?'Frontier':'').filter(Boolean).join(' · ');
+      info.textContent=[p.name,p.organization,p.date,fmt(y),bounds,p.basis].concat(rows[i].frontier?'Frontier':'').filter(Boolean).join(' · ');
       if(p.pinId&&p.pinId!==pin&&Number.isInteger(p.pinId)){
         const a=document.createElement('a');a.href=pagePath('/pin/'+p.pinId);a.textContent='View pin';info.append(' · ',a);
       }
@@ -344,14 +530,6 @@
       picker.add(new Option(p.name+(own?' ★':''),i));
     });
     const primary=rows.find(q=>q.p.key!=null&&q.p.key===data.pinned)||rows.find(q=>q.own);
-    if(cost&&primary){
-      const cx=x(primary.x),cy=y(primary.y);
-      primary.circle.setAttribute('data-pinned','');
-      add('circle',{cx,cy,r:14,stroke:'var(--link)','stroke-width':2,fill:'var(--link)','fill-opacity':.12,'pointer-events':'none'});
-      const label=add('text',{x:cx,y:cy<68?cy+33:cy-21,'text-anchor':cx>390?'end':cx<210?'start':'middle',
-        'data-model-label':'',fill:'var(--link)','font-size':17,'font-weight':700,'pointer-events':'none'},primary.p.name);
-      if(primary.p.name.length>28)label.textContent=primary.p.name.slice(0,27)+'…';
-    }
     picker.onchange=()=>show(Number(picker.value));
     plot.append(svg);
     if(samples.length){
@@ -361,16 +539,23 @@
     }
     plot.append(picker);
     const prior=Array.from(picker.options).findIndex(o=>o.text===previous);
-    if(prior<0&&cost&&!primary){
-      picker.prepend(new Option('Choose a model to compare',''));
-      picker.value='';
-      picker.options[0].disabled=true;
-    }else show(prior>=0?prior:Math.max(0,rows.indexOf(primary)));
+    show(prior>=0?prior:Math.max(0,rows.indexOf(primary)));
   }
   load.onclick=metric.onchange=loadMetric;
   log.onchange=()=>draw();
   year.onchange=()=>{recent.setAttribute('aria-pressed','false');draw();};
-  loadMetric();
+  const other=box.closest('.model-other');
+  const cost=document.createElement('section');
+  cost.hidden=true;
+  (other||box).before(cost);
+  fetch('/api/pins/'+pin+'/model-chart',{mode:'same-origin'}).then(r=>r.ok&&r.status!==204?r.json():null).then(data=>{
+    if(!data?.points?.length)return;
+    cost.hidden=false;
+    modelCost(cost,data,pin);
+    cost.hidden=!cost.hasChildNodes();
+  }).catch(()=>cost.remove());
+  if(other&&!other.open)other.addEventListener('toggle',()=>{if(other.open&&!pending)loadMetric()},{once:true});
+  else loadMetric();
 })();
 
 // The pin is cacheable. Resolve current earnings separately, as for prices.

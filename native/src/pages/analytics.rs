@@ -554,7 +554,7 @@ pub(super) fn render(pin: &Value, signals: &Value) -> String {
     if compare {
         let _ = write!(
             out,
-            r#"<section class="insight model-plot" data-model-pin="{}" data-models="{}"><h2>Performance vs cost</h2><div class="editor-actions"><select aria-label="Metric"></select><select aria-label="Release year"></select><label><input type="checkbox" checked> Log scale</label><button type="button" hidden>Retry</button></div><div data-graph></div><output aria-live="polite"></output></section>"#,
+            r#"<details class="model-other"><summary>Other comparisons</summary><section class="insight model-plot" data-model-pin="{}" data-models="{}"><h2>Compare models</h2><div class="editor-actions"><select aria-label="Metric"></select><select aria-label="Release year"></select><label><input type="checkbox" checked> Log scale</label><button type="button" hidden>Retry</button></div><div data-graph></div><output aria-live="polite"></output></section></details>"#,
             id(pin),
             esc(&json!(items(data, "comparison")).to_string())
         );
@@ -794,7 +794,7 @@ fn scoped_market_controls() {
 fn models_are_scoped() {
     let data = json!({"analytics":{"comparison":[{"pinId":3,"name":"<bad>","params":3}]}});
     let html = render(&json!({"id":3}), &data);
-    assert!(html.contains("Performance vs cost") && !html.contains("Load chart"));
+    assert!(html.contains("Other comparisons") && !html.contains("Load chart"));
     assert!(
         html.contains("data-model-pin=") && html.contains("&lt;bad&gt;") && !html.contains("<bad>")
     );
