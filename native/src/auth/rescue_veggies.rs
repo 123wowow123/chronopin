@@ -61,6 +61,28 @@ fn fields(h: &HeaderMap) -> Result<(&str, &str, &str)> {
     Ok((id, pest, feedback))
 }
 
+fn photo_box(h: &HeaderMap) -> Result<Option<Vec<i32>>> {
+    let mut values = h.get_all("x-match-box").iter();
+    let Some(raw) = values.next() else {
+        return Ok(None);
+    };
+    if values.next().is_some() || raw.as_bytes().len() > 25 {
+        return Err(INVALID);
+    }
+    let coords = raw
+        .to_str()
+        .map_err(|_| INVALID)?
+        .split(',')
+        .map(|s| s.parse::<i32>().map_err(|_| INVALID))
+        .collect::<Result<Vec<_>>>()?;
+    match coords.as_slice() {
+        &[l, t, r, b] if 0 <= l && l < r && r <= 10000 && 0 <= t && t < b && b <= 10000 => {
+            Ok(Some(coords))
+        }
+        _ => Err(INVALID),
+    }
+}
+
 fn sanitize(body: &[u8]) -> Result<Vec<u8>> {
     if body.len() > MAX {
         return Err(StatusCode::PAYLOAD_TOO_LARGE);
@@ -95,6 +117,7 @@ async fn receive(
         return Err(StatusCode::FORBIDDEN);
     }
     let (id, pest, feedback) = fields(&h)?;
+    let mark = photo_box(&h)?;
     let ip = crate::client_ip::canonical(peer.ip(), &h);
     throttle::claim(&app, "rv-photo", &ip.to_string(), 15, 3600).await?;
     let permit = DECODERS
@@ -109,11 +132,11 @@ async fn receive(
     throttle::claim(&app, "rv-photo-total", "all", 500, 86400).await?;
     let db = app.db().await?;
     let result = db.query_opt(r#"
-        INSERT INTO "RescueVeggiesMatch" AS saved (receipt,pest,feedback,jpeg)
-        VALUES ($1::text::uuid,$2,$3,$4)
+        INSERT INTO "RescueVeggiesMatch" AS saved (receipt,pest,feedback,jpeg,box)
+        VALUES ($1::text::uuid,$2,$3,$4,$5)
         ON CONFLICT (receipt) DO UPDATE SET receipt=excluded.receipt
-          WHERE saved.pest=excluded.pest AND saved.feedback=excluded.feedback AND saved.jpeg=excluded.jpeg
-        RETURNING receipt::text"#, &[&id,&pest,&feedback,&jpg]).await.map_err(db_error)?;
+          WHERE saved.pest=excluded.pest AND saved.feedback=excluded.feedback AND saved.jpeg=excluded.jpeg AND saved.box IS NOT DISTINCT FROM excluded.box
+        RETURNING receipt::text"#, &[&id,&pest,&feedback,&jpg,&mark]).await.map_err(db_error)?;
     let receipt: String = result.ok_or(StatusCode::CONFLICT)?.get(0);
     Ok((
         StatusCode::CREATED,
@@ -141,6 +164,29 @@ mod tests {
         assert_eq!(fields(&h).unwrap().1, "");
         h.insert("x-match-pest", "unknown".parse().unwrap());
         assert!(fields(&h).is_err());
+    }
+
+    #[test]
+    fn optional_box() {
+        let mut h = HeaderMap::new();
+        assert_eq!(photo_box(&h).unwrap(), None);
+        for bad in [
+            "",
+            "-1,0,1,1",
+            "1,0,1,1",
+            "1,2,3,1",
+            "0,0,1,10001",
+            "0,0,1",
+            "0,0,1,1,1",
+            "x,0,2,2",
+        ] {
+            h.insert("x-match-box", bad.parse().unwrap());
+            assert!(photo_box(&h).is_err());
+        }
+        h.insert("x-match-box", "0,0,10000,10000".parse().unwrap());
+        assert_eq!(photo_box(&h).unwrap(), Some(vec![0, 0, 10000, 10000]));
+        h.append("x-match-box", "0,0,1,1".parse().unwrap());
+        assert!(photo_box(&h).is_err());
     }
 
     #[test]
@@ -191,6 +237,7 @@ async fn match_inbox_round_trip() {
         "0288_shared_auth_windows.sql",
         "0289_rescue_veggies.sql",
         "0290_match_review.sql",
+        "0291_match_box.sql",
     ] {
         let sql = std::fs::read_to_string(schema.join(name)).unwrap();
         db.batch_execute(&sql).await.unwrap();
@@ -222,6 +269,7 @@ async fn match_inbox_round_trip() {
             .header("content-type", "image/jpeg")
             .header("x-match-id", "a6293e86-7e42-4aa4-8459-455ae4ea89ed")
             .header("x-match-pest", "hornworm")
+            .header("x-match-box", "100,200,7500,9800")
             .header("x-match-feedback", feedback)
             .body(body)
             .send()
