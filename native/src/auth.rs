@@ -25,6 +25,7 @@ mod account;
 pub(crate) use account::batch;
 mod digest;
 mod oauth;
+mod rescue_veggies;
 mod throttle;
 pub(crate) fn providers() -> Vec<&'static str> {
     oauth::enabled()
@@ -33,6 +34,7 @@ pub(crate) mod birth;
 pub fn routes() -> Router<App> {
     Router::new()
         .merge(account::routes())
+        .merge(rescue_veggies::routes())
         .merge(oauth::routes())
         .merge(digest::routes())
         .route("/auth/local", post(login))
