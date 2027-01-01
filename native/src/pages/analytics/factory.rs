@@ -215,8 +215,27 @@ pub(super) fn render(out: &mut String, profile: &Value) {
         out,
         r#"<section class="pin-insight factory-profile"><h2>Factory capability</h2><div class="insight">{subtitle}"#
     );
+    if let Some(year) = profile["rubricYear"].as_i64() {
+        let _ = write!(out, r#"<div class="pi-caption">{year} criteria</div>"#);
+    }
     radar(out, "factory", &scores);
-    out.push_str("<details><summary>Evidence and research gaps</summary>");
+    out.push_str(r#"<p class="rubric-note">Editorial scores out of 5 within the stated sector. A planned capability may still be unproven. Missing evidence is shown as n/a.</p><dl class="rubric-scores">"#);
+    for &axis in axes("factory") {
+        let basis = match field(&profile["axes"][axis], "basis") {
+            "planned" => "Planned",
+            "demonstrated" => "Demonstrated",
+            _ => "Unknown",
+        };
+        let score = scores[axis]
+            .as_f64()
+            .map_or_else(|| "n/a".to_owned(), |v| format!("{v}/5"));
+        let _ = write!(
+            out,
+            "<div><dt>{}</dt><dd>{score} · {basis}</dd></div>",
+            esc(&label(axis))
+        );
+    }
+    out.push_str("</dl><details><summary>Evidence and research gaps</summary>");
     for &axis in axes("factory") {
         let row = &profile["axes"][axis];
         let _ = write!(out, "<h3>{}</h3>", esc(&label(axis)));
@@ -263,4 +282,5 @@ fn sourced_buildout_uses_distinct_fields_and_keeps_uncertain_dates() {
     profile["axes"]["workforce"] = json!({"score":4});
     render(&mut page, &profile);
     assert!(page.contains("Factory capability"));
+    assert!(page.contains("4/5 · Unknown") && page.contains("n/a · Unknown"));
 }

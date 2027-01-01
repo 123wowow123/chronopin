@@ -157,8 +157,10 @@ window.cpMaps=(()=>{
     if(path?.points?.length>1||shape.value)draw(map,tools,point,path,shape.value,recenter,signal);
   }
   function stops(map,tools,id,marker,keepView=false){
+    // The list restarts numbering at branches. Use the same number on the
+    // marker and in the full-map link, including gaps from unlocated pins.
     const rows=Array.from(document.querySelectorAll('.thread li'));
-    const pins=rows.map((li,i)=>({li,i})).filter(({li})=>li.hasAttribute('data-stop'));
+    const pins=rows.map((li,i)=>({li,n:Number(li.dataset.threadRow)||i+1})).filter(({li})=>li.hasAttribute('data-stop'));
     const detail=tools.classList.contains('pin-map-frame');
     if(!pins.length)return;
     const distinct=new Set(pins.map(({li})=>[Number(li.dataset.lat).toFixed(4),Number(li.dataset.lon).toFixed(4)].join(',')));
@@ -166,7 +168,7 @@ window.cpMaps=(()=>{
     const current=pins.some(({li})=>Number(li.dataset.stop)===id);
     if(detail&&current){
       const link=document.querySelector('[data-to-map]');
-      const q='pin:'+pins.map(({li,i})=>li.dataset.stop+'='+(i+1)).join(',');
+      const q='pin:'+pins.map(({li,n})=>li.dataset.stop+'='+n).join(',');
       const returnTo=location.pathname.slice(pagePrefix.length);
       if(link)link.href=pagePath('/map?'+new URLSearchParams({q,at:id,fit:'results',past:'all',future:'all',returnTo}));
     }
@@ -176,12 +178,15 @@ window.cpMaps=(()=>{
     const bounds=L.latLngBounds(points);
     const length=points.reduce((d,p,i)=>d+(i?map.distance(points[i-1],p):0),0);
     if(length>0&&length<=map.distance(bounds.getSouthWest(),bounds.getNorthEast())*2.5){
-      L.polyline(points,{color:'#2563eb',weight:2,dashArray:'4 6'}).addTo(layer);
+      L.polyline(points,{color:'#2563eb',weight:2,opacity:.6,dashArray:'4 6',interactive:false}).addTo(layer);
     }
-    for(const [index,{li,i}] of pins.entries()){
-      const link=li.querySelector('a').cloneNode(true);
-      const icon=L.divIcon({className:'stop'+(Number(li.dataset.stop)===id?' current':''),html:String(i+1),iconSize:[26,26]});
-      L.marker(points[index],{icon,title:link.textContent}).bindPopup(link).addTo(layer);
+    for(const [index,{li,n}] of pins.entries()){
+      const source=li.querySelector('a');
+      const link=el('a',source.querySelector('[dir=auto]')?.textContent || source.textContent);
+      link.href=source.href;
+      const selected=Number(li.dataset.stop)===id;
+      const icon=L.divIcon({className:'stop'+(selected?' current':''),html:String(n),iconSize:[26,26]});
+      L.marker(points[index],{icon,title:link.textContent,zIndexOffset:selected?1000:0}).bindPopup(link).addTo(layer);
     }
     let previous;
     const toggle=button(tools,'Thread',()=>{

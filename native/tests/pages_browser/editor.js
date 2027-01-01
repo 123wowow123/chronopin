@@ -14,35 +14,28 @@
     check(['1347 Elo','$2/M'].every(t=>cost.querySelector('output').textContent.includes(t)),'pinned model rating and price');
     tab('2025').click();
     check(tab('2025')?.ariaSelected==='true'&&points()===1&&pinned(),'release year avoids duplicate pinned model');
-    const other=find('.model-other');
-    if(other)other.open=true;
-    const metric=find('.model-plot [aria-label="Metric"]');
-    check(![...metric.options].some(o=>o.text.includes('Arena Elo')),'cost chart is separate from other metrics');
-    const chooseChart=async label=>{
-      metric.value=[...metric.options].find(o=>o.text.includes(label)).value;
-      await metric.onchange();
-    };
-    await chooseChart('Parameters (billions)');
-    check(document.querySelectorAll('[data-graph] circle').length===2&&find('.model-plot output').textContent.includes('Sample'),'stored comparison');
-    const years=find('.model-plot [aria-label="Release year"]');
+    const training=find('[data-chart=training]'),params=find('[data-chart=param-chart]'),horizon=find('[data-chart=time-horizon]');
+    for(const chart of [training,params,horizon,find('[data-chart=eci-chart]')]){
+      check(chart?.querySelector('[data-point]')?.getClientRects().length&&!chart.closest('details'),'standalone visible comparison');
+    }
+    check(training.querySelectorAll('[data-point]').length===2&&training.querySelector('output').textContent.includes('Sample'),'stored comparison');
+    const years=training.querySelector('[aria-label="Release year"]');
     years.value='2026';years.onchange();
-    check(document.querySelectorAll('[data-graph] circle').length===1&&find('.model-plot output a')?.getAttribute('href')==='/pin/124','filter comparison');
-    await chooseChart('IKP');
+    check(training.querySelectorAll('[data-point]').length===1&&training.querySelector('output a')?.getAttribute('href')==='/pin/124','filter comparison');
     check(find('[data-trend=params]')&&find('[data-spread]').points.length===98&&find('[data-interval]'),'parameter fit and intervals');
-    const expand=find('.model-plot [aria-haspopup=dialog]');
+    const expand=params.querySelector('[aria-haspopup=dialog]');
     expand.click();
     check(find('dialog[open] [data-trend=params]')&&expand.getAttribute('aria-expanded')==='true','open comparison');
-    const models=find('.model-plot [aria-label="Model"]');
+    const models=params.querySelector('[aria-label="Model"]');
     models.value='0';models.onchange();
     expand.click();await wait();
     check(!find('dialog[open]')&&models.isConnected&&models.value==='0'&&expand.getAttribute('aria-expanded')==='false','close and retain selection');
-    await chooseChart('80%');
     const midpoint=()=>find('[data-trend=p80]').points.getItem(24).y;
     check(Math.abs(midpoint()-139)<0.01,'log trend excludes non-records');
-    find('.model-plot input').click();
+    horizon.querySelector('input').click();
     check(Math.abs(midpoint()-(260-242/3))<0.01,'linear trend is exponential');
-    await chooseChart('50%');
-    check(!find('[data-trend]')&&document.querySelectorAll('[data-graph] circle').length===2,'insufficient records');
+    [...horizon.querySelectorAll('button')].find(b=>b.textContent==='50%').click();
+    check(!horizon.querySelector('[data-trend]')&&horizon.querySelectorAll('[data-point]').length===2,'insufficient records');
     check(body?.textContent==='First','initial rich content');
     body.focus();
     const data=new DataTransfer();

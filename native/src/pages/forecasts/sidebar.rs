@@ -106,27 +106,59 @@ fn ranked<'a>(pin: &Value, candidates: &'a [Value]) -> Vec<&'a Value> {
     panels.into_iter().map(|(_, row)| row).collect()
 }
 
-pub(in crate::pages) fn render(out: &mut String, pin: &Value, candidates: &[Value]) {
-    const LIMIT: usize = 3;
-    if candidates.is_empty() {
-        return;
+// Searches match any positive tag, including secondary tags. Pin pages
+// intentionally use a narrower subject match and initially show three cards.
+pub(in crate::pages) async fn search(app: &App, tags: &[String]) -> Result<String> {
+    if tags.is_empty() {
+        return Ok(String::new());
     }
-    let panels = ranked(pin, candidates);
+    let db = app.db().await?;
+    let rows = db.query(r#"
+        SELECT row_to_json(panel) FROM (
+            SELECT slug,industry,title,tags,prefix,suffix,sources,note,"checkedAt",
+                   jsonb_array_length(earlier)>0 AS "hasEarlier",
+                   jsonb_array_length(live)*40 + (
+                       SELECT coalesce(sum(jsonb_array_length(line->'points')),0)
+                       FROM jsonb_array_elements(snapshot || earlier || jsonb_build_array(projection)) line
+                       WHERE jsonb_typeof(line->'points')='array'
+                   ) AS points
+            FROM "IndustryForecast"
+            WHERE EXISTS (SELECT FROM unnest(tags) tag WHERE lower(tag)=ANY($1::text[]))
+            ORDER BY id
+        ) panel"#, &[&tags]).await.map_err(crate::db_error)?;
+    let rows: Vec<Value> = rows.iter().map(|row| row.get(0)).collect();
+    let mut panels = rows.iter().collect::<Vec<_>>();
+    panels.sort_by_key(|row| {
+        let points = row["points"].as_u64().unwrap_or_default();
+        (points <= 1 && row["hasEarlier"] != true, Reverse(points))
+    });
+    let mut out = String::new();
+    cards(&mut out, &panels, panels.len());
+    Ok(out)
+}
+
+pub(in crate::pages) fn render(out: &mut String, pin: &Value, candidates: &[Value]) {
+    if !candidates.is_empty() {
+        cards(out, &ranked(pin, candidates), 3);
+    }
+}
+
+fn cards(out: &mut String, panels: &[&Value], limit: usize) {
     if panels.is_empty() {
         return;
     }
     out.push_str(r#"<div class="forecast-desk" data-pin-forecasts><div class="desk-grid">"#);
-    for row in panels.iter().take(LIMIT) {
+    for row in panels.iter().take(limit) {
         card(out, row, false, false);
     }
     out.push_str("</div>");
-    if panels.len() > LIMIT {
+    if panels.len() > limit {
         let _ = write!(
             out,
             r#"<details class="pin-more-forecasts"><summary><span>Show more ({})</span><span>Show less</span></summary><div class="desk-grid">"#,
-            panels.len() - LIMIT
+            panels.len() - limit
         );
-        for row in &panels[LIMIT..] {
+        for row in &panels[limit..] {
             card(out, row, false, false);
         }
         out.push_str("</div></details>");

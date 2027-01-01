@@ -690,6 +690,10 @@ pub(super) struct Dates {
     recent: Vec<i32>,
 }
 impl Dates {
+    pub(super) fn contains(&self, pin: i32) -> bool {
+        self.recent.contains(&pin) || self.upcoming.contains(&pin)
+    }
+
     pub(super) async fn load(app: &App, kind: &str, key: &str, viewer: i32) -> Result<Self> {
         let predicate = match kind {
             "company" => r#"p."companyId"=(SELECT id FROM "Company" WHERE name=$1::text::citext)"#,

@@ -371,6 +371,12 @@ pub(super) async fn load(
     let admin = row.get::<_, bool>(3);
     let mut html = String::from(r#"<div class="discussion">"#);
     let mut signals = data(4);
+    let can_manage = viewer > 0
+        && (admin
+            || items(&signals, "thread")
+                .iter()
+                .any(|item| item["id"] == pin && item["userId"] == viewer));
+    signals["manageThread"] = Value::Bool(can_manage);
     signals["restaurant"] = data(5);
     signals["venue"] = data(6);
     let (names, has_items) = menus::dishes(&signals["restaurant"]["menu"], &signals["venue"]);

@@ -12,13 +12,43 @@ pub(crate) fn controls(admin: bool) -> String {
             "Save draft",
         )
     };
+    let (open, close) = if admin {
+        (String::new(), "")
+    } else {
+        let base = std::env::var("NEXT_PUBLIC_THUMB_URL_PREFIX")
+            .ok()
+            .filter(|prefix| {
+                prefix.starts_with("https://") && !prefix.contains(['"', '<', '>', '&'])
+            })
+            .unwrap_or_else(|| "https://img.chronopin.com/thumb/".into());
+        (
+            format!(
+                r#"<div class="ad-editor"><aside id="ad-preview" aria-label="Preview of your ad" aria-live="polite" data-images="{base}adimg/">
+            <strong data-preview-caption></strong>
+            <div>In lists on the timeline, pin pages, side panel, menu and map</div>
+            <a class="ad-preview-row" target="_blank" rel="noopener noreferrer"></a>
+            <div>In restaurant, product and car guides</div>
+            <a class="ad-preview-guide" target="_blank" rel="noopener noreferrer"></a>
+        </aside>"#
+            ),
+            "</div>",
+        )
+    };
     format!(
         r#"<div id="campaigns" data-admin="{admin}">{filter}<button type="button" id="ad-new">New campaign</button>
- <form id="creative" hidden><h2>Campaign details</h2><label>Headline<input name="title" required maxlength="60"></label>
+ {open}<form id="creative" hidden><h2>Campaign details</h2><label>Headline<input name="title" required maxlength="60"></label>
  <label>Description<textarea name="body" maxlength="140"></textarea></label>
  <label>Destination<input name="url" type="url" required placeholder="https://"></label>
- {detail}<label><input type="checkbox" role="switch" name="autoTranslate" checked> Enable translations</label><button disabled>{button}</button></form>
+ {detail}<label><input type="checkbox" role="switch" name="autoTranslate" checked> Enable translations</label><button disabled>{button}</button></form>{close}
  <p role="status" id="ad-message"></p><div id="ad-list"></div>
  </div><script defer src="/assets/advertiser.js"></script>"#
     )
+}
+
+#[test]
+fn ad_preview_is_only_in_the_advertiser_editor() {
+    let html = controls(false);
+    assert!(html.contains("ad-preview-row") && html.contains("ad-preview-guide"));
+    assert!(!html.contains("data-placement"));
+    assert!(!controls(true).contains("ad-preview"));
 }

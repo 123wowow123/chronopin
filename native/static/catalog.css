@@ -361,7 +361,11 @@ body:has(.music-dock:not([hidden])) {padding-bottom:calc(138px + env(safe-area-i
 .product-info :is(dl,dd) {margin:0}
 .product-info dt {font-size:12px; color:var(--subtle); text-transform:uppercase; padding-top:10px}
 .product-info dd {font-size:14px; padding-bottom:10px}
-.product-info dd + dt {border-top:1px solid var(--line)}
+.product-info dl>div {display:grid;grid-template-columns:minmax(0,1fr);align-items:start;overflow-wrap:anywhere}
+.product-info dl>div+div {border-top:1px solid var(--line)}
+.product-info dl>div:has(.product-fact-photo){grid-template-columns:min(34%,112px) minmax(0,1fr);column-gap:12px}
+.product-fact-photo {grid-row:1/3;position:relative;align-self:stretch;margin-block:10px;min-height:64px;border-radius:6px;overflow:hidden}
+.product-fact-photo img {position:absolute;width:100%;height:100%;object-fit:cover}
 .product-tiles {display:grid; gap:20px; grid-template-columns:minmax(0,1fr)}
 .product-tiles article {padding:0; border-radius:16px; display:flex; flex-direction:column}
 .product-tiles article:hover {box-shadow:0 8px 18px #0002}

@@ -546,20 +546,52 @@ async fn rates(video: bool) -> Result<V> {
         .map_err(db_error)?;
     serde_json::from_slice(&raw).map_err(db_error)
 }
-type Cache = tokio::sync::Mutex<Option<(Instant, Result<Arc<Universe>>)>>;
-async fn universe(video: bool) -> Result<Arc<Universe>> {
-    static CACHE: [Cache; 2] = [const { tokio::sync::Mutex::const_new(None) }; 2];
-    let mut lock = CACHE[usize::from(video)].lock().await;
-    if let Some((expiry, data)) = &*lock
-        && *expiry > Instant::now()
-    {
-        return data.clone();
+// Cost and parameter charts share one provider refresh. Keep the last good
+// snapshot for up to one additional hour when a provider is unavailable.
+const FRESH: Duration = Duration::from_secs(3600);
+const RETRY: Duration = Duration::from_secs(15);
+
+#[derive(Default)]
+struct ChartCache {
+    good: Option<(Instant, Arc<Universe>)>,
+    retry_at: Option<Instant>,
+}
+
+impl ChartCache {
+    fn cached(&self, now: Instant) -> Option<Result<Arc<Universe>>> {
+        let waiting = self.retry_at.is_some_and(|until| now < until);
+        if let Some((loaded, data)) = &self.good {
+            let age = now.saturating_duration_since(*loaded);
+            if age < FRESH || (waiting && age < FRESH * 2) {
+                return Some(Ok(data.clone()));
+            }
+        }
+        waiting.then_some(Err(DOWN))
     }
-    let result = tokio::try_join!(rankings(video), rates(video))
-        .map(|(rows, prices)| Arc::new(combine(&rows, &prices, video)));
-    let ttl = if result.is_ok() { 3600 } else { 300 };
-    *lock = Some((Instant::now() + Duration::from_secs(ttl), result.clone()));
-    result
+}
+
+async fn universe(video: bool) -> Result<Arc<Universe>> {
+    static CACHE: LazyLock<[tokio::sync::Mutex<ChartCache>; 2]> = LazyLock::new(Default::default);
+    let mut cache = CACHE[usize::from(video)].lock().await;
+    if let Some(result) = cache.cached(Instant::now()) {
+        return result;
+    }
+    for attempt in 0..2 {
+        if let Ok((rows, prices)) = tokio::try_join!(rankings(video), rates(video)) {
+            let data = Arc::new(combine(&rows, &prices, video));
+            if !data.points.is_empty() {
+                cache.good = Some((Instant::now(), data.clone()));
+                cache.retry_at = None;
+                return Ok(data);
+            }
+        }
+        if attempt == 0 {
+            tokio::time::sleep(Duration::from_millis(350)).await;
+        }
+    }
+    let now = Instant::now();
+    cache.retry_at = Some(now + RETRY);
+    cache.cached(now).unwrap_or(Err(DOWN))
 }
 fn chart(ctx: &Context, data: &Universe) -> Option<V> {
     if ctx.video && data.points.is_empty() {
@@ -753,6 +785,24 @@ async fn parameters(State(app): State<App>, Path(id): Path<i32>) -> Result<Respo
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn comparison_refresh_does_not_extend_stale_data() {
+        let now = Instant::now();
+        let mut cache = ChartCache {
+            good: Some((now, Arc::new(Universe::default()))),
+            retry_at: None,
+        };
+        assert!(matches!(cache.cached(now), Some(Ok(_))));
+        assert!(cache.cached(now + FRESH).is_none());
+        cache.retry_at = Some(now + FRESH + RETRY);
+        assert!(matches!(cache.cached(now + FRESH), Some(Ok(_))));
+        assert!(cache.cached(now + FRESH + RETRY).is_none());
+        cache.retry_at = Some(now + FRESH * 2 + RETRY);
+        assert!(matches!(cache.cached(now + FRESH * 2), Some(Err(_))));
+        cache.good = None;
+        assert!(matches!(cache.cached(now + FRESH * 2), Some(Err(_))));
+        assert!(cache.cached(now + FRESH * 2 + RETRY).is_none());
+    }
     #[test]
     fn keys_and_sizes() {
         assert_eq!(

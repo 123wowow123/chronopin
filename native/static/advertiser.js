@@ -39,7 +39,41 @@
     b.onclick=()=>run(b,action);
     return b;
   }
+  // The preview shares no identifiers with delivered ads or their tracking.
+  const preview=el('ad-preview');
+  let uploadedImage;
+  function showPreview(){
+    const title=fields.namedItem('title').value.trim(), body=fields.body.value.trim(), url=fields.url.value.trim();
+    const sample=!title&&!body&&(!url||url==='https://')&&!current?.imageName&&!uploadedImage;
+    const image=sample?'/ads/example-bagels.png':uploadedImage||(
+      preview.dataset.images&&/^adimg\/[\w.-]+$/.test(current?.imageName||'')?
+        preview.dataset.images+current.imageName.slice(6):'');
+    const headline=sample?'Sample Bagel Shop':title||'Your headline';
+    const description=sample?'Fresh bagels baked every morning, a block from the park.':body;
+    let link;
+    try{
+      const dest=new URL(sample?'https://example.com':url);
+      if(dest.protocol==='https:'&&!dest.username&&!dest.password&&dest.hostname.includes('.'))link=dest;
+    }catch{ /* Keep partial destinations inert. */ }
+    preview.querySelector('[data-preview-caption]').textContent=sample?'Example. Start typing and this becomes your ad.':'Your ad';
+    for(const tile of preview.querySelectorAll('a')){
+      if(link)tile.href=link.href;
+      else tile.removeAttribute('href');
+      const thumb=tile.querySelector('img');
+      if(image&&thumb.getAttribute('src')!==image){
+        thumb.hidden=false;
+        thumb.src=image;
+      }else if(!image){
+        thumb.hidden=true;
+        thumb.removeAttribute('src');
+      }
+      tile.querySelector('b').textContent=headline;
+      tile.querySelector('[data-description]').textContent=description;
+      tile.querySelector('small').textContent=link?'Visit site ↗ · '+link.hostname:'Visit site ↗';
+    }
+  }
   function edit(ad){
+    uploadedImage=null;
     current=ad;form.reset();form.hidden=false;
     for(const key of ['title','url','body'])fields.namedItem(key).value=ad?.[key]||'';
     fields.autoTranslate.checked=ad?.autoTranslate??true;
@@ -55,11 +89,23 @@
       fields.package.value=ad?.plan==='monthly'?'monthly':[1000,5000].includes(n)?String(n):'custom';
       if(n>=10000)fields.impressions.value=n;
       fields.package.onchange();
+      showPreview();
     }
     fields.namedItem('title').focus();
   }
   el('ad-new').onclick=()=>edit(null);
   if(!admin){
+    for(const tile of preview.querySelectorAll('a')){
+      const img=create('img',tile);
+      img.alt='';
+      img.onerror=()=>{img.hidden=true;};
+      const copy=create('span',tile);
+      if(tile.classList.contains('ad-preview-guide'))create('em',copy,'Sponsored');
+      create('b',copy);
+      create('span',copy).dataset.description='';
+      create('small',copy);
+    }
+    form.addEventListener('input',showPreview);
     fields.package.onchange=()=>fields.impressions.parentElement.hidden=fields.package.value!=='custom';
     const plan=new URLSearchParams(location.search).get('plan');
     if(['1000','5000','monthly','custom'].includes(plan)){
@@ -139,7 +185,12 @@
         const pic=file.files[0];
         if(!pic||pic.size>5*1024*1024)throw Error('Choose an image up to 5 MB.');
         const data=new FormData();data.append('picture',pic);
-        await request(path+'/image','PUT',data);await load();
+        const uploaded=await request(path+'/image','PUT',data);
+        if(preview&&current?.id===ad.id&&uploaded?.imageUrl){
+          uploadedImage=uploaded.imageUrl;
+          showPreview();
+        }
+        await load();
       });
       control(bar,'Delete',async()=>{if(confirm('Delete this campaign?'))await act('DELETE');});
     }

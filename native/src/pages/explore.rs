@@ -172,6 +172,12 @@ static RESORTS: LazyLock<HashMap<String, Value>> = LazyLock::new(|| {
         .collect()
 });
 
+pub(super) fn nightly_rate(pin: &Value) -> String {
+    let mut hotel = json!({"id":id(pin), "sourceUrl":field(pin,"sourceUrl"), "price":pin["price"], "priceCurrency":pin["priceCurrency"]});
+    enrich(&mut hotel);
+    field(&hotel, "rate").to_owned()
+}
+
 fn enrich(pin: &mut Value) {
     let addition = RESORTS
         .get(field(pin, "sourceUrl"))

@@ -225,20 +225,35 @@
     if (badge.classList.contains('pin-weather')) {
       const heading = document.createElement('strong');
       heading.textContent = label;
+      const description = document.createElement('div');
+      description.append(heading);
+      if (condition || years) description.append(condition || years);
+      const readings = document.createElement('div');
       const temperatures = document.createElement('span');
-      temperatures.textContent = high + low + (imperial ? 'F' : 'C');
-      badge.replaceChildren(svg,heading);
-      if (condition || years) badge.append(condition || years);
-      badge.append(temperatures);
+      temperatures.title = high + low + (imperial ? 'F' : 'C');
+      const maximum = document.createElement('b');
+      maximum.textContent = high;
+      temperatures.append(maximum);
+      if (low) temperatures.append(' ' + degrees(data.temperatureMin));
+      readings.append(temperatures);
+      badge.dataset.kind = kind;
+      badge.replaceChildren(svg,description,readings);
       const precip = Number.isFinite(data.precipitationProbability)
         ? data.precipitationProbability + '%' : data.precipitationSum > 0
         ? imperial ? (data.precipitationSum/25.4).toFixed(2)+' in' : data.precipitationSum.toFixed(1)+' mm' : '';
       function measurement(value) {
         const item = document.createElement('span');
         item.textContent = value;
-        badge.append(item);
+        readings.append(item);
+        return item;
       }
-      if (precip) measurement((english ? 'Precip. ' : '') + precip);
+      if (precip) {
+        const item = measurement(precip);
+        const umbrella = svg.cloneNode(true);
+        umbrella.querySelector('path').setAttribute('d','M2 12a10 10 0 1 1 20 0ZM12 12v7a2 2 0 0 0 4 0M12 2V1');
+        item.prepend(umbrella);
+        if (english) item.title = 'Precipitation ' + precip;
+      }
       if (Number.isFinite(data.windSpeedMax)) {
         measurement((english ? 'Wind ' : '') + Math.round(imperial ? data.windSpeedMax/1.609344 : data.windSpeedMax) + (imperial ? ' mph' : ' km/h'));
       }

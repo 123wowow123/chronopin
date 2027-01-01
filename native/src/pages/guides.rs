@@ -147,7 +147,12 @@ pub(super) fn product_tile(out: &mut String, pin: &Value, tz: Tz) {
     out.push_str("</a></article>");
 }
 
-fn product_header(row: &Value, products: &[Value], base: &str) -> String {
+fn product_header(
+    row: &Value,
+    products: &[Value],
+    base: &str,
+    pictures: &BTreeMap<i32, String>,
+) -> String {
     let company = esc(field(row, "company"));
     let title = esc(field(row, "name"));
     let mut out = format!(r#"<nav aria-label="Breadcrumb"><a href="{base}">{company}</a>"#);
@@ -218,13 +223,23 @@ fn product_header(row: &Value, products: &[Value], base: &str) -> String {
             for fact in facts {
                 let label = esc(field(fact, "label"));
                 let value = esc(field(fact, "value"));
+                out.push_str("<div>");
+                if let Some(pin) = fact["pinId"].as_i64().and_then(|n| i32::try_from(n).ok())
+                    && let Some(src) = pictures.get(&pin)
+                {
+                    let _ = write!(
+                        out,
+                        r#"<a class="product-fact-photo" href="/pin/{pin}" tabindex="-1" aria-hidden="true"><img loading="lazy" alt="" src="{}"></a>"#,
+                        esc(src)
+                    );
+                }
                 let _ = write!(out, "<dt>{label}</dt><dd>");
                 if let Some(pin) = fact["pinId"].as_i64().filter(|n| *n > 0) {
                     let _ = write!(out, r#"<a href="/pin/{pin}">{value}</a>"#);
                 } else {
                     out.push_str(&value);
                 }
-                out.push_str("</dd>");
+                out.push_str("</dd></div>");
             }
             out.push_str("</dl></aside>");
         }
@@ -276,8 +291,33 @@ async fn product(
     let base = format!("/company/{}", component(&slug));
     let path = format!("{base}/{}", component(&product));
     let mut out = String::from(r#"<div class="results topic-page product-topic">"#);
-    out.push_str(&product_header(row, &products, &base));
     let dates = browse::Dates::load(&app, "product", &id(row).to_string(), viewer).await?;
+    // Restrict photos to the product milestones visible to this viewer.
+    let cited = items(row, "facts")
+        .iter()
+        .filter_map(|fact| i32::try_from(fact["pinId"].as_i64()?).ok())
+        .filter(|n| dates.contains(*n))
+        .collect::<Vec<_>>();
+    let mut pictures = BTreeMap::new();
+    if !cited.is_empty() {
+        let db = app.db().await?;
+        let media=db.query(r#"SELECT DISTINCT ON (pm."pinId") pm."pinId",json_build_object('thumbName',m."thumbName",'originalUrl',m."originalUrl")
+             FROM "PinMedium" pm JOIN "Medium" m ON m.id=pm."mediumId"
+             WHERE pm."pinId"=ANY($1) AND pm."utcDeletedDateTime" IS NULL AND m.type='1'
+             ORDER BY pm."pinId",pm.weight DESC,pm.id"#,&[&cited]).await.map_err(db_error)?;
+        for medium in media {
+            let image: Value = medium.get(1);
+            if let Some(src) = image_url(&image).or_else(|| {
+                image["originalUrl"]
+                    .as_str()
+                    .filter(|v| v.starts_with("https://") && safe_url(v))
+                    .map(str::to_owned)
+            }) {
+                pictures.insert(medium.get(0), src);
+            }
+        }
+    }
+    out.push_str(&product_header(row, &products, &base, &pictures));
     let (_, sections) = dates
         .page(&app, viewer, zone(&headers), &p, &path, true)
         .await?;
@@ -289,7 +329,13 @@ async fn product(
 #[test]
 fn product_breadcrumbs_include_ancestors_and_tiles_keep_public_pin_links() {
     let row = json!({"id":7,"parentId":6,"name":"Phone","company":"A & B","overview":"Released [pin:9] and shipped [pin:9].","facts":[{"label":"Price","value":"<100","pinId":9}]});
-    let html = product_header(&row, &[json!({"id":6,"name":"Mobile"})], "/company/a-b");
+    let html = product_header(
+        &row,
+        &[json!({"id":6,"name":"Mobile"})],
+        "/company/a-b",
+        &BTreeMap::from([(9, "/image.png".into())]),
+    );
+    assert!(html.contains("product-fact-photo") && html.contains("/image.png"));
     assert!(
         html.contains("/company/a-b/mobile")
             && html.contains("A &amp; B")

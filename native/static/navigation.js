@@ -319,28 +319,6 @@
         }
         window.cpCardOrigin?.(user.locationLatitude, user.locationLongitude, 'account');
         for (const field of document.querySelectorAll('[data-username]')) field.textContent = user.userName;
-        // Fit the account handle once its typeface is ready. Keep this width
-        // stable through menu interactions and subsequent text updates.
-        const handle = document.querySelector('.nav-account [data-username]');
-        if (handle) document.fonts.ready.then(() => {
-          const bar = handle.closest('[data-navbar]');
-          function fit() {
-            if (!handle.isConnected || !handle.offsetWidth) return;
-            const range = document.createRange();
-            range.selectNodeContents(handle);
-            handle.style.width = Math.min(160, Math.ceil(range.getBoundingClientRect().width)) + 'px';
-          }
-          if (bar?.matches(':hover,:focus-within')) {
-            const resize = () => {
-              if (bar.matches(':hover,:focus-within')) return;
-              bar.removeEventListener('pointerleave',resize);
-              bar.removeEventListener('focusout',resize);
-              fit();
-            };
-            bar.addEventListener('pointerleave',resize);
-            bar.addEventListener('focusout',resize);
-          } else fit();
-        });
         const name = user.userName || '';
         const words = name.match(/[A-Z]?[a-z\d]+|[A-Z]+(?![a-z])|\d+/g) || [];
         const initials = ((words[0]?.[0] || Array.from(name.replace(/^@/,''))[0] || '@') +

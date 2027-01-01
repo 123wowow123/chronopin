@@ -138,7 +138,14 @@ fn defer_forecast(c: &mut Chrome) -> Result<()> {
             if (!location.search.startsWith('?menus=guest-') && location.search!=='?menus=reader-dark') return;
             const fetch=window.fetch;
             window.fetch=(url,opts)=>{
-                if(new URL(url,location.href).pathname!=='/api/weather')return fetch(url,opts);
+                const path=new URL(url,location.href).pathname;
+                if(path==='/api/users/me' && location.search==='?menus=reader-dark'){
+                    return fetch(url,opts).then(response=>{
+                        window.bellRight=document.querySelector('#inbox > summary').getBoundingClientRect().right;
+                        return response;
+                    });
+                }
+                if(path!=='/api/weather')return fetch(url,opts);
                 return new Promise(resolve=>window.finishWeather=()=>resolve(new Response(
                     '{"current":{"weatherCode":0,"isDay":true,"temperature":18},"place":"Fixture Bay"}')));
             };
@@ -437,6 +444,10 @@ async fn interaction_states() -> Result<()> {
             c.eval("document.fonts.ready.then(()=>true)")?;
             if role == "reader" && theme == "dark" {
                 notification_preview(&mut c)?;
+                c.wait("document.querySelector('.nav-account [data-username]').textContent!=='Account'&&Number.isFinite(window.bellRight)")?;
+                // The weather reading can grow to the left. The edge beside the
+                // account control must stay put as profile data replaces Account.
+                assert_eq!(c.eval("document.querySelector('#inbox > summary').getBoundingClientRect().right===window.bellRight")?,true);
             }
             desktop(&mut c, role)?;
             c.resize(1100, 844)?;

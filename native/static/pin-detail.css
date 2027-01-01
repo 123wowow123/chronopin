@@ -15,8 +15,16 @@
 [data-pin-side] .pin-tags ul { display:flex; flex-wrap:wrap; flex:1; min-width:0; gap:6px; list-style:none; padding:0; margin:0 }
 [data-pin-side] .pin-tags li { max-width:100% }
 [data-pin-side] .pin-tags a { display:block; border-radius:999px; color:var(--muted); padding:4px 10px; overflow-wrap:anywhere }
-[data-pin-side] .pin-tags .reserved { color:var(--color-tags); background:color-mix(in srgb,var(--color-tags) 10%,transparent); border:1px dashed color-mix(in srgb,var(--color-tags) 50%,transparent) }
-[data-pin-side] .pin-tags a:hover { border-color:currentColor; text-decoration:none }
+[data-pin-side] .pin-tags .site-tag { --tag:var(--color-construction) }
+[data-pin-side] .pin-tags :is(.site-tag,.reserved) {
+  color:var(--tag,var(--color-tags)); background:color-mix(in srgb,currentColor 10%,transparent);
+  border:1px dashed color-mix(in srgb,currentColor 50%,transparent);
+}
+[data-pin-side] .pin-tags :is(.site-tag,.reserved):is(:hover,:focus-visible) {
+  color:var(--tag,var(--color-tags)); background:color-mix(in srgb,currentColor 20%,transparent); border-color:currentColor;
+}
+[data-pin-side] .pin-tags a:is(:hover,:focus-visible) { text-decoration:none }
+[data-pin-side] :is([data-placement=pin-strip],[data-placement=pin-side]):not(:empty) { margin:24px 0 0 }
 [data-pin-side] .insight dl { grid-template-columns:minmax(0,28%) minmax(0,1fr); font-size:14px }
 [data-pin-side] .insight :is(dd,dt) { min-width:0; overflow-wrap:anywhere }
 [data-pin-side] .insight dl dl { display:block; margin:0 }
@@ -33,7 +41,7 @@
 [data-pin-side] .thread .thread-head, [data-pin-side] .thread-head > div {
   display:flex; align-items:center; min-width:0; gap:8px;
 }
-[data-pin-side] .thread .thread-head { justify-content:space-between; gap:0; font:400 14px/20px var(--font-sans) }
+[data-pin-side] .thread .thread-head { justify-content:space-between; flex-wrap:wrap; gap:6px; font:400 14px/20px var(--font-sans) }
 [data-pin-side] .thread .thread-head h2 { margin:0; font:600 16px/24px var(--font-display) }
 [data-pin-side] .thread .thread-head > a { color:var(--link); font-weight:400 }
 [data-pin-side] .thread .thread-head > a:hover { text-decoration:underline }
@@ -52,6 +60,17 @@
 }
 [data-pin-side] .thread-watch button:is(:hover,:focus-visible) + svg { color:var(--ink) }
 [data-pin-side] .thread-watch button[aria-pressed=true] + svg { color:var(--link) }
+[data-pin-side] .thread-editor, [data-pin-side] .thread-editor > div { margin-top:12px; font:400 14px/20px var(--font-sans) }
+[data-pin-side] .thread-editor > div { background:var(--raised); padding:12px; border:1px solid var(--line); border-radius:8px; margin-bottom:12px }
+[data-pin-side] .thread-editor a { color:var(--link) }
+[data-pin-side] .thread-editor a:hover { text-decoration:underline }
+[data-pin-side] .thread-editor p { margin:0 0 8px }
+[data-pin-side] .thread-editor > p { margin:4px 0 0; font:400 12px/16px var(--font-sans); color:var(--subtle) }
+[data-pin-side] .thread-editor > [role=alert] { color:var(--color-danger) }
+[data-pin-side] .thread-editor button { margin-inline-end:8px; font:600 12px/16px var(--font-sans); color:var(--ink); padding:6px 10px }
+[data-pin-side] .thread-editor button + button { background:none; border-color:transparent }
+[data-pin-side] .thread-editor button:not(:disabled):is(:hover,:focus-visible) { background:var(--panel); border-color:var(--subtle); text-decoration:none }
+[data-pin-side] .thread-editor button:disabled { opacity:.6 }
 [data-pin-side] .thread ol {
   padding:0; margin:12px 0 0; list-style:none; overflow-y:auto; overscroll-behavior:contain;
   max-height:none; scrollbar-width:none;
@@ -82,10 +101,17 @@
 [data-pin-side] .thread .thread-meta svg { width:12px; height:12px; fill:none; stroke:var(--subtle); stroke-width:2; stroke-linejoin:round }
 [data-pin-side] .thread .thread-rating svg { stroke:#f59e0b }
 [data-pin-side] .thread ol::-webkit-scrollbar { display:none }
+[data-pin-side] .thread:has(.thread-scroll) { position:relative }
+[data-pin-side] .thread-scroll {
+  position:absolute; inset-inline-end:22px; pointer-events:none; width:4px; border-radius:2px;
+  background:var(--raised-2); opacity:0; transition:opacity .2s;
+}
+[data-pin-side] .thread-scroll.scrolling { opacity:.9 }
 @media (width < 40rem) {
   [data-pin-page] [data-pin-side] .thread { padding-inline:12px }
   [data-pin-side] .thread .calendar-subscribe > summary { padding:6px 8px }
   [data-pin-side] .thread .thread-head > div { flex:none }
+  [data-pin-side] .thread-scroll { inset-inline-end:14px }
 }
 [data-pin-page] .story-sources, [data-pin-page] .pin-correction {
   padding:12px 16px; font-size:14px; line-height:1.5; border-radius:16px;
@@ -124,15 +150,32 @@
   .pin-correction form textarea { font-size:16px }
 }
 
-[data-pin-side] .pin-names { margin-block:16px; font-size:12px }
-[data-pin-side] .pin-names h2 { display:flex; align-items:center; justify-content:space-between; font-size:11px; letter-spacing:.05em; color:var(--subtle); margin:0 0 8px; text-transform:uppercase }
-.pin-names div { padding:6px 12px; border:1px solid var(--line); background:var(--surface); border-radius:12px }
+[data-pin-side] .pin-names { margin-block:16px; font:500 12px/16px var(--font-sans) }
+[data-pin-side] .pin-names h2 {
+  display:flex; align-items:center; gap:6px; font:600 11px/16px var(--font-sans);
+  letter-spacing:.05em; color:var(--subtle); margin:0 0 8px; text-transform:uppercase;
+}
+.pin-names h2 svg { width:14px; height:14px; stroke:var(--muted); stroke-width:2; fill:none }
+.pin-names h2 small { margin-inline-start:auto; padding-inline:8px; border-radius:999px; font-variant-numeric:tabular-nums; color:var(--subtle) }
+.pin-names div { padding:12px; border:1px solid var(--line); background:var(--panel); border-radius:12px }
 .pin-names ul { padding:0; margin:0; list-style:none }
 .pin-names li { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:6px 0 }
-.pin-names :is(li+li, summary) { border-top:1px solid var(--line) }
-.pin-names a { color:var(--ink); overflow-wrap:anywhere; font-weight:500 }
-.pin-names small { flex:none; background:var(--field); color:var(--muted); padding:2px 6px; font-size:10px; border-radius:4px }
-.pin-names summary { list-style:none; text-align:center; color:var(--muted); cursor:pointer; padding:8px 0 }
+.pin-names li:first-child { padding-top:0 }
+.pin-names li:last-child { padding-bottom:0 }
+.pin-names :is(li+li, summary) { border-top:1px solid color-mix(in srgb,var(--line) 60%,transparent) }
+.pin-names a { color:var(--ink); min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis }
+.pin-names small {
+  flex:none; background:var(--field); color:var(--muted); padding:2px 6px; font:500 10px/15px var(--font-sans);
+  border-radius:4px; box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--line) 50%,transparent);
+}
+.pin-names summary {
+  display:flex; align-items:center; justify-content:center; gap:6px; margin-top:10px;
+  list-style:none; color:var(--muted); cursor:pointer; padding-top:8px;
+}
 .pin-names summary::-webkit-details-marker { display:none }
-.pin-names :is(summary,a):is(:hover,:focus-visible) { color:var(--link) }
+.pin-names summary::after { content:""; border:solid currentColor; border-width:0 1.5px 1.5px 0; width:6px; height:6px; rotate:45deg; margin-top:-3px }
+.pin-names details[open] summary::after { rotate:225deg; margin-top:3px }
+.pin-names details[open] ul { margin-top:8px }
+.pin-names summary:is(:hover,:focus-visible) { color:var(--ink) }
+.pin-names a:is(:hover,:focus-visible) { color:var(--link); text-decoration:none }
 .pin-names details:not([open]) span:last-child, .pin-names details[open] span:first-child { display:none }
