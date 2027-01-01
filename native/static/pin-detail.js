@@ -2,6 +2,37 @@
 (() => {
   const page=document.querySelector('[data-pin-page]');
   if(!page)return;
+  // These are already calendar days in the viewer's zone. Applying that
+  // offset a second time would shift dates for visitors west of Greenwich.
+  const ranges=page.querySelector('.date-ranges');
+  const lang=document.documentElement.lang;
+  if (ranges && lang && lang!=='en') {
+    const locale=({th:'th-u-ca-gregory',pt:'pt-BR',zh:'zh-CN'})[lang] || lang;
+    const options={year:'numeric',month:'short',day:'numeric',timeZone:'UTC'};
+    const dates=new Intl.DateTimeFormat(locale,options);
+    const day=value=>{
+      const [year,month,date]=value.split(/-(?=\d{2}(?:-|$))/).map(Number);
+      const d=new Date(0);
+      d.setUTCFullYear(year,month-1,date);
+      return d;
+    };
+    const format=date=>date.getUTCFullYear()<=0
+      ? new Intl.DateTimeFormat(locale,{...options,era:'short'}).format(date)
+      : dates.format(date);
+    for (const el of ranges.querySelectorAll('time[datetime]')) {
+      el.textContent=format(day(el.dateTime));
+    }
+    for (const dd of ranges.querySelectorAll('[data-claim-days]')) {
+      const days=dd.dataset.claimDays.split(' ');
+      dd.title=dd.title.split('\n').map((line,i)=>days[i]
+        ? line.replace(/^.+?(?= \()/,()=>format(day(days[i]))) : line).join('\n');
+    }
+    for (const el of ranges.querySelectorAll('[data-day-range]')) {
+      const [from,to]=el.dataset.dayRange.split(' ').map(day);
+      const span=dates.formatRange(from,to).replace(/[\u2009\u202f]/g,' ');
+      el.textContent=el.dataset.dayLabel.replace('{range}',span);
+    }
+  }
   const list=page.querySelector('.thread ol');
   if (list) {
     const relative=new Intl.RelativeTimeFormat(document.documentElement.lang || 'en',{numeric:'always'});

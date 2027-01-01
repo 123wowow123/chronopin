@@ -3,7 +3,7 @@ use chrono::{Datelike, NaiveDate};
 
 // Keep the original precision in labels. A year-only target is a deadline,
 // whereas a month or quarter begins at its first day.
-fn placement(text: &str) -> Option<NaiveDate> {
+pub(in crate::pages) fn placement(text: &str) -> Option<NaiveDate> {
     let text = text.trim();
     let normalized = text.replace(',', ", ");
     let text = normalized.as_str();

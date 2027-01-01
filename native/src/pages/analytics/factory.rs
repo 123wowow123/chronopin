@@ -1,5 +1,6 @@
 use super::*;
 mod capacity;
+pub(in crate::pages) use capacity::placement;
 
 // Count distinct, published metrics. Old profiles used a display label instead of a key.
 const METRICS: &[(&str, &str)] = &[
