@@ -1,6 +1,7 @@
 use super::*;
 
 mod factory;
+pub(super) use factory::placement as milestone_day;
 mod profiles;
 mod reviews;
 

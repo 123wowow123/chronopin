@@ -1,9 +1,23 @@
 use super::*;
 
+fn context_source(out: &mut String, row: &Value, icon_only: bool) {
+    let url = field(row, "sourceUrl");
+    if !safe_url(url) {
+        return;
+    }
+    let label = esc(locale::label(locale::current().unwrap_or("en"), "Source"));
+    let text = if icon_only { "" } else { &label };
+    let _ = write!(
+        out,
+        r#"<a href="{}" target="_blank" rel="noopener nofollow noreferrer" aria-label="{label}">{text}<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4 10 14M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg></a>"#,
+        esc(url)
+    );
+}
+
 pub(in crate::pages) fn before_title(out: &mut String, data: &Value) {
     for row in items(data, "purpose") {
-        out.push_str(r#"<section class="insight pin-insight" data-purpose-panel><div class="pi-head"><h2>Problem it solves</h2>"#);
-        source(out, row);
+        out.push_str(r#"<section class="story-context" data-purpose-panel aria-label="Problem it solves"><div><h2>Problem it solves</h2>"#);
+        context_source(out, row, false);
         out.push_str("</div>");
         for (key, name) in [
             ("problem", ""),
@@ -12,9 +26,9 @@ pub(in crate::pages) fn before_title(out: &mut String, data: &Value) {
         ] {
             let text = field(row, key);
             if !text.is_empty() {
-                out.push_str("<p>");
+                let _ = write!(out, r#"<p class="{key}">"#);
                 if !name.is_empty() {
-                    let _ = write!(out, "<b>{name}</b> · ");
+                    let _ = write!(out, "<b>{name}: </b>");
                 }
                 let _ = write!(out, "{}</p>", esc(text));
             }
@@ -28,13 +42,14 @@ pub(in crate::pages) fn before_title(out: &mut String, data: &Value) {
         } else {
             "Pro tips"
         };
+        let label = esc(locale::label(locale::current().unwrap_or("en"), "Pro tips"));
         let _ = write!(
             out,
-            r#"<section class="insight pin-insight" data-pro-tip-panel><h2>{title}</h2><ul class="pi-list">"#
+            r#"<section class="story-context" data-pro-tip-panel aria-label="{label}"><h2><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3.5 13.9 9 19.5 11l-5.6 2L12 18.5 10.1 13 4.5 11l5.6-2z"/></svg>{title}</h2><ul>"#
         );
         for r in tips {
             let _ = write!(out, "<li><span>{}</span>", esc(field(r, "tip")));
-            source(out, r);
+            context_source(out, r, true);
             out.push_str("</li>");
         }
         out.push_str("</ul></section>");
@@ -437,4 +452,29 @@ fn article_panels_escape_sources_and_handle_zero_values() {
             && out.contains("&lt;bad&gt;")
     );
     assert!(!out.contains("javascript:"));
+}
+
+#[test]
+fn lead_panels_keep_tip_sources_compact_and_validate_urls() {
+    let data = json!({
+        "purpose":[{"problem":"Space","solution":"Reuse","beneficiaries":"Visitors","sourceUrl":"https://example.org/context"}],
+        "pro-tips":[{"tip":"Read <this>","sourceUrl":"https://example.org/tip?a=1&b=2"},{"tip":"Bring water","sourceUrl":"javascript:bad"}]
+    });
+    let mut html = String::new();
+    before_title(&mut html, &data);
+    assert!(html.contains("<b>How: </b>Reuse") && html.contains("<b>For: </b>Visitors"));
+    assert!(html.contains(">Source<svg") && html.contains("Read &lt;this&gt;"));
+    assert!(html.contains("</svg>Pro tips</h2>"));
+    assert!(html.contains(r#"href="https://example.org/tip?a=1&amp;b=2""#));
+    assert!(html.contains(r#"aria-label="Source"><svg"#));
+    assert_eq!(html.matches("<a ").count(), 2);
+    assert!(!html.contains("javascript:"));
+}
+
+#[test]
+fn one_tip_needs_no_placeholder_link() {
+    let mut html = String::new();
+    before_title(&mut html, &json!({"pro-tips":[{"tip":"Walk"}]}));
+    assert!(html.contains("</svg>Pro tip</h2>"));
+    assert!(html.contains("<li><span>Walk</span></li>"));
 }

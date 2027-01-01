@@ -108,7 +108,17 @@ async fn view(
     let ip = crate::client_ip::resolve(peer.ip(), &h).to_string();
     let db = app.db().await?;
     let added=db.execute(r#"INSERT INTO "PinView"("pinId",viewer,"userId",ip,locale) SELECT id,$2,$3,$4::text::inet,$5 FROM "Pin" WHERE id=$1 AND "utcDeletedDateTime" IS NULL ON CONFLICT DO NOTHING"#,&[&pin,&identity.key,&identity.user,&ip,&lang]).await.map_err(db_error)?;
-    let count:i32=db.query_one(r#"SELECT coalesce((SELECT "viewCount"::int FROM "PinBaseCache" WHERE id=$1),(SELECT count(*)::int FROM "PinView" WHERE "pinId"=$1))"#,&[&pin]).await.map_err(db_error)?.get(0);
+    // All media and merchant rows for a pin share its view count.
+    let count: i32 = db
+        .query_one(
+            r#"SELECT coalesce(
+                (SELECT "viewCount" FROM "PinBaseCache" WHERE id=$1 LIMIT 1),
+                (SELECT count(*)::int FROM "PinView" WHERE "pinId"=$1))"#,
+            &[&pin],
+        )
+        .await
+        .map_err(db_error)?
+        .get(0);
     drop(db);
     if added > 0 {
         if let Some(user) = identity.user {

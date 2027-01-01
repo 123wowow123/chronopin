@@ -42,6 +42,67 @@ fn fixture() -> Result<Chrome> {
 
 #[test]
 #[ignore = "requires Chrome"]
+fn localized_claim_dates_keep_the_calendar_day() -> Result<()> {
+    let mut c = fixture()?;
+    c.eval(r##"(()=>{
+      document.documentElement.lang='fr';
+      document.body.innerHTML=`<main data-pin-page><dl class="date-ranges">
+        <dd data-claim-days="2026-01-09 2026-01-11" title="Jan 9, 2026 (source)&#10;Jan 11, 2026 (example)">
+          <time datetime="2026-01-09">Jan 9, 2026</time>
+          <span data-day-range="2026-01-09 2026-01-11" data-day-label="possible {range}">Jan 9 – 11, 2026</span>
+        </dd></dl></main>`;
+    })()"##)?;
+    c.eval(include_str!("../../static/pin-detail.js"))?;
+    assert_eq!(
+        c.eval(r#"(()=>{
+          const date=new Intl.DateTimeFormat('fr',{month:'short',day:'numeric',year:'numeric',timeZone:'UTC'});
+          const start=new Date('2026-01-09T00:00:00Z'), end=new Date('2026-01-11T00:00:00Z');
+          return q('time').textContent===date.format(start) &&
+            q('dd').title.includes(date.format(end)+' (example)') &&
+            q('[data-day-range]').textContent.startsWith('possible 9') &&
+            q('[data-day-range]').textContent.includes('11');
+        })()"#)?,
+        true
+    );
+    Ok(())
+}
+
+#[test]
+#[ignore = "requires Chrome"]
+fn detail_date_preserves_scores_in_a_single_row() -> Result<()> {
+    let mut c = fixture()?;
+    c.eval(
+        r##"(()=>{
+      document.body.innerHTML = `<main data-pin-page><article class="pin-story">
+        <div class="card-date">
+          <a href="#"><time>01/06/2027 - 01/09/2027</time></a>
+          <a class="card-badge" href="#">Scheduled</a>
+          <a class="card-badge" href="#">92%<span> confidence</span></a>
+          <span class="card-badge impact">5</span>
+        </div></article></main>`;
+    })()"##,
+    )?;
+    for width in [320, 390, 720] {
+        c.resize(width, 844)?;
+        assert_eq!(
+            c.eval(
+                r#"(()=>{
+              const row=q('.card-date'), score=row.children[2], range=document.createRange();
+              range.selectNodeContents(score.firstChild);
+              return row.scrollWidth<=row.clientWidth && row.offsetHeight<=22 &&
+                range.getBoundingClientRect().right<=score.getBoundingClientRect().right &&
+                row.lastElementChild.offsetWidth>0;
+            })()"#
+            )?,
+            true,
+            "Date or score overflow at {width}px"
+        );
+    }
+    Ok(())
+}
+
+#[test]
+#[ignore = "requires Chrome"]
 fn playback() -> Result<()> {
     let mut c = fixture()?;
     c.resize(390, 844)?;
