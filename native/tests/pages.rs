@@ -1217,6 +1217,18 @@ async fn metrics_cycle(client: &Client, user: &str, db: &tokio_postgres::Client)
             .status(),
         400
     );
+    // A gallery produces several cache rows with the same pin-wide count.
+    db.batch_execute(
+        r#"INSERT INTO "Medium"(id,type,"originalUrl") VALUES
+            (994091,'1','https://example.invalid/first.jpg'),
+            (994092,'1','https://example.invalid/second.jpg') ON CONFLICT DO NOTHING;
+           INSERT INTO "PinMedium"(id,"pinId","mediumId") VALUES
+            (994091,994001,994091),(994092,994001,994092) ON CONFLICT DO NOTHING;"#,
+    )
+    .await
+    .unwrap();
+    let since: chrono::DateTime<chrono::Utc> =
+        db.query_one("SELECT now()", &[]).await.unwrap().get(0);
     let guest = submit("994001/view?lang=fr")
         .send()
         .await
@@ -1244,6 +1256,28 @@ async fn metrics_cycle(client: &Client, user: &str, db: &tokio_postgres::Client)
         .unwrap();
     assert!(first["viewCount"].as_i64().is_some_and(|n| n >= 1));
     assert_eq!(first, repeat);
+    let snapshot = db
+        .query_one(
+            r#"SELECT now(), (SELECT count(*)::int FROM "PinView" WHERE "pinId"=994001),
+                (SELECT count(*) FROM "PinBaseCache" WHERE id=994001)"#,
+            &[],
+        )
+        .await
+        .unwrap();
+    let until: chrono::DateTime<chrono::Utc> = snapshot.get(0);
+    let views: i32 = snapshot.get(1);
+    assert!(snapshot.get::<_, i64>(2) >= 2);
+    assert_eq!(first["viewCount"], views);
+    let changes = db
+        .query(include_str!("../src/extra/live.sql"), &[&since, &until])
+        .await
+        .unwrap();
+    let event = changes
+        .iter()
+        .find(|row| row.get::<_, i32>("id") == 994001)
+        .unwrap();
+    assert_eq!(event.get::<_, &str>("action"), "view");
+    assert_eq!(event.get::<_, i32>("viewCount"), views);
     for _ in 0..2 {
         submit("994001/view?lang=de")
             .bearer_auth(user)
