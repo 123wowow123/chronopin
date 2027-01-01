@@ -25,8 +25,8 @@ mod account;
 pub(crate) use account::batch;
 mod digest;
 mod oauth;
-mod throttle;
 mod rescue_veggies;
+mod throttle;
 pub(crate) fn providers() -> Vec<&'static str> {
     oauth::enabled()
 }
