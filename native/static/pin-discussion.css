@@ -1,5 +1,5 @@
 /* Match the pin rail's vertical rhythm even when intervening panels are absent. */
-[data-pin-side] .discussion > section { margin:24px 0 0; overflow-wrap:anywhere }
+[data-pin-page] .discussion > section { margin:24px 0 0; overflow-wrap:anywhere }
 #photos, #reviews { padding:12px 16px }
 #photos-heading { display:flex; align-items:center; margin:0; padding-top:4px; font:600 16px/24px var(--font-display) }
 #photos-heading::before {

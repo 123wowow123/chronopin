@@ -60,7 +60,7 @@
       try{
         const url=new URL(s.sourceUrl);
         if(['http:','https:'].includes(url.protocol)){
-          const a=add(plot,'a',s.source||t('Source'));a.href=url.href;a.rel='noreferrer nofollow';
+          const a=add(plot,'a',s.source||t('Source'));a.href=url.href;a.target='_blank';a.rel='noopener noreferrer nofollow';
         }
       }catch{}
     }

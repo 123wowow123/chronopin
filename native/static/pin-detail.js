@@ -2,6 +2,109 @@
 (() => {
   const page=document.querySelector('[data-pin-page]');
   if(!page)return;
+  // Use the natural column heights, not the stretched grid tracks. Wait for
+  // the deferred chart scripts to bind the original cards before moving any.
+  function balancePin() {
+    const grid=page.querySelector('[data-pin-grid]');
+    const main=grid?.querySelector('[data-pin-main-end]');
+    const rail=grid?.querySelector('[data-pin-side]');
+    const strip=rail?.querySelector('[data-placement="pin-strip"]');
+    const tail=rail?.querySelector('[data-placement="pin-side"]');
+    if(!main || !rail || !strip || !tail)return;
+    const wide=matchMedia('(min-width:1024px)');
+    const desk=rail.querySelector('[data-pin-forecasts]');
+    const charts=desk?.querySelector('.desk-grid');
+    const fill=document.createElement('div');
+    fill.className='pin-fill desk-grid';
+    if(charts)fill.dataset.pinForecasts='';
+    main.append(fill);
+    const stripOrigin=document.createComment('pin strip');
+    strip.before(stripOrigin);
+    const deskOrigin=document.createComment('pin forecasts');
+    desk?.before(deskOrigin);
+    const discussion=rail.querySelector(':scope > .discussion');
+    const bottom=el=>el.getBoundingClientRect().bottom;
+    function contentGap() {
+      let gap=bottom(rail)-bottom(main);
+      // Exclude both placements so inserting an ad cannot flip its own column.
+      for(const box of [strip,tail]) {
+        if(box.offsetHeight)gap+=(box.parentElement===main?1:-1)*(box.offsetHeight+16);
+      }
+      // Chart placement takes priority over the trailing discussion.
+      if(discussion?.parentElement===main)gap+=2*(discussion.offsetHeight+24);
+      return gap;
+    }
+    function fitCharts() {
+      if(!charts)return;
+      if(!wide.matches) {
+        if(desk.parentElement!==rail)deskOrigin.after(desk);
+        if(fill.childElementCount)charts.prepend(...fill.children);
+        return;
+      }
+      if([desk,fill].some(el=>el.matches(':focus-within,:has(dialog[open],details[open])')))return;
+      // Transfer leading cards one at a time. Keep Show more and the industry
+      // links with the last card. A small buffer absorbs text rewrapping.
+      const fromRail=contentGap()>0;
+      while(true) {
+        const allMoved=desk.parentElement===main;
+        if(fromRail && allMoved)break;
+        let item;
+        if(fromRail)item=charts.childElementCount>1?charts.firstElementChild:desk;
+        else item=allMoved?desk:fill.lastElementChild;
+        const gap=contentGap();
+        if(!item || (fromRail?gap:-gap)<=item.offsetHeight+80)break;
+        if(item===desk) {
+          if(fromRail)fill.after(desk);
+          else deskOrigin.after(desk);
+        } else if(fromRail)fill.append(item);
+        else charts.prepend(item);
+      }
+    }
+    function fit() {
+      fitCharts();
+      const gap=wide.matches?contentGap():0;
+      if(gap>0 && strip.parentElement!==main)fill.before(strip);
+      if(gap<=0 && strip.parentElement!==rail)stripOrigin.after(strip);
+      // Reserve one row until the strip loads. Request only what fits, since
+      // sponsored impressions are counted on delivery. Never reload an iframe.
+      const row=(strip.offsetHeight||160)+16;
+      let remaining=gap>0?gap-row:gap+row;
+      // Use a short discussion before requesting a long run of ads. Keep
+      // anchored comments and active editors in place while the reader types.
+      if(discussion && !desk?.hasAttribute('aria-busy') &&
+         !discussion.matches(':focus-within,:has(:target,dialog[open],details[open])')) {
+        // Leave room for the change in text wrapping between columns.
+        const buffer=discussion.parentElement===main?80:200;
+        const move=wide.matches && remaining>discussion.offsetHeight+buffer;
+        if(move && discussion.parentElement===rail) {
+          if(tail.parentElement===main)tail.before(discussion);
+          else main.append(discussion);
+        } else if(!move && discussion.parentElement===main) {
+          if(tail.parentElement===rail)tail.before(discussion);
+          else rail.append(discussion);
+        }
+      }
+      if(discussion?.parentElement===main)remaining-=2*(discussion.offsetHeight+24);
+      const shorter=wide.matches && remaining>0?main:rail;
+      if(tail.parentElement!==shorter && !tail.querySelector('.adsbygoogle'))shorter.append(tail);
+      if(!tail.childElementCount) {
+        const count=wide.matches?Math.min(8,Math.round((Math.abs(remaining)-32)/150)):2;
+        tail.hidden=count<1 || (wide.matches && desk?.hasAttribute('aria-busy')===true);
+        tail.dataset.count=String(Math.max(1,count));
+      }
+    }
+    fit();
+    let frame;
+    const balance=new ResizeObserver(()=>{
+      cancelAnimationFrame(frame);
+      frame=requestAnimationFrame(fit);
+    });
+    for(const item of [main,rail,grid.firstElementChild,strip,tail])balance.observe(item);
+    desk?.addEventListener('forecasts-ready',fit,{once:true});
+    wide.addEventListener('change',fit);
+  }
+  if(document.readyState==='complete')balancePin();
+  else document.addEventListener('DOMContentLoaded',balancePin,{once:true});
   // These are already calendar days in the viewer's zone. Applying that
   // offset a second time would shift dates for visitors west of Greenwich.
   const ranges=page.querySelector('.date-ranges');

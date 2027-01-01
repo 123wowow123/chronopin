@@ -365,7 +365,6 @@ body:has(#map-filter) [data-site-footer] {display:none}
 .search-sort a:hover, [data-back-to-timeline]:hover {background:var(--raised); color:var(--ink); text-decoration:none}
 .search-sort a[aria-current=page] {background:var(--accent); color:white}
 .search-sort a[aria-current=page] svg {color:currentColor}
-.search-side .panel-body > a[data-cloud=country] {display:none}
 .search-side:has(.search-sort) .panel-body {max-height:calc(100dvh - 230px)}
 .search-paging {position:relative; justify-content:center; gap:10px}
 .search-paging .pager {margin:16px 0}

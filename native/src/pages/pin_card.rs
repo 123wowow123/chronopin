@@ -1164,7 +1164,7 @@ pub(super) fn story_with_signals(
         if safe_url(url) {
             let _ = write!(
                 out,
-                r#"<a class="story-chip" rel="sponsored noreferrer" href="{}">{}</a> "#,
+                r#"<a class="story-chip" target="_blank" rel="sponsored noopener noreferrer" href="{}">{}</a> "#,
                 esc(url),
                 esc(field(merchant, "label"))
             );

@@ -265,7 +265,7 @@ pub(super) fn display(raw: &str, urls: &[&str]) -> String {
                 .unwrap_or("Open media");
             let _ = write!(
                 clean,
-                r#"<p><a rel="nofollow noreferrer" href="{}">{}</a></p>"#,
+                r#"<p><a target="_blank" rel="nofollow noopener noreferrer" href="{}">{}</a></p>"#,
                 esc(src),
                 esc(name)
             );

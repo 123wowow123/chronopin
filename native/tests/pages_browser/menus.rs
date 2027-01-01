@@ -401,6 +401,31 @@ async fn interaction_states() -> Result<()> {
         json!({"enabled":true}),
     )?;
     c.wait("document.readyState==='complete' && !!document.querySelector('[data-navbar]')")?;
+    // Exercise nested clicks on links inserted after the page loaded. Cancel
+    // navigation at the link itself so the test never leaves the local site.
+    assert_eq!(
+        c.eval(r##"(() => {
+          function destination(href, download = false) {
+            const link = document.createElement('a');
+            link.href = href;
+            link.rel = 'sponsored nofollow Opener';
+            if (download) link.download = 'photo';
+            const icon = link.appendChild(document.createElement('span'));
+            link.addEventListener('click', event => event.preventDefault());
+            document.body.append(link);
+            icon.click();
+            link.remove();
+            return [link.target, link.rel];
+          }
+          const outside = ['https://example.invalid/', '//chronopin.com.example.invalid/', 'http://example.invalid/'];
+          const inside = ['/pin/1', '#sources', location.origin + '/map', 'https://www.chronopin.com/', 'https://chronopin.com/', 'mailto:a@example.invalid'];
+          return outside.every(url => {
+            const [target, rel] = destination(url);
+            return target === '_blank' && rel === 'sponsored nofollow noopener noreferrer';
+          }) && inside.every(url => !destination(url)[0]) && !destination(outside[0], true)[0];
+        })()"##)?,
+        true
+    );
     // No stored preference follows the OS, including changes after initial paint.
     for scheme in ["light", "dark", "light"] {
         c.call(

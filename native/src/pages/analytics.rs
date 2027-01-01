@@ -109,7 +109,7 @@ fn label(k: &str) -> String {
 fn link(url: &str, name: &str) -> String {
     if safe_url(url) {
         format!(
-            r#"<a rel="nofollow noreferrer" href="{}">{}</a>"#,
+            r#"<a target="_blank" rel="nofollow noopener noreferrer" href="{}">{}</a>"#,
             esc(url),
             esc(name)
         )

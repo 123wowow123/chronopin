@@ -193,7 +193,12 @@ window.cpFilterTerm = (field, name, reserved) => {
       source.dispatchEvent(new Event('change',{bubbles:true}));
       applyFilter(source.name);
     }
-    title.addEventListener('click', () => choose(source.value || (!event && !radius) ? '' : suggested));
+    if (source === select) {
+      title.title = caption + ' ' + label('1d');
+      title.addEventListener('click', () => choose('1d'));
+    } else {
+      title.addEventListener('click', () => choose(source.value ? '' : suggested));
+    }
     reset.addEventListener('click', () => choose(''));
     range.addEventListener('input', () => update(steps[range.value]));
     range.addEventListener('change', () => choose(source.value));
@@ -408,7 +413,16 @@ window.cpFilterTerm = (field, name, reserved) => {
   const saved = cloud.querySelector('[data-cloud-saved]');
   const status = cloud.querySelector('[role=status]');
   const tabs = Array.from(cloud.querySelectorAll('[data-kind]'));
-  const categories = cloud.querySelector('[data-group-tags]');
+  const isTopic = kind => kind === 'tags' || kind === 'categories';
+  let activeKind;
+  function selectCloudTab(kind) {
+    activeKind = kind;
+    for (const tab of tabs) {
+      tab.hidden = isTopic(tab.dataset.kind) !== isTopic(kind);
+      tab.setAttribute('aria-pressed',String(tab.dataset.kind === kind));
+      if (tab.dataset.kind === kind) cloud.querySelector('h2').textContent = tab.textContent;
+    }
+  }
   const clearCloud = cloud.querySelector('[data-cloud-clear]');
   const queryWords = () => (form.elements.q?.value || '').match(/(?:[^\s"'“‘]|"[^"]*"|'[^']*'|“[^”]*”|‘[^’]*’)+/g) || [];
   const canonical = s => s.toLowerCase().replace(/["'“”‘’]/g,'').replace(/^category:/,'tag:');
@@ -566,31 +580,42 @@ window.cpFilterTerm = (field, name, reserved) => {
     // words that cannot fit in the accessible list beneath the outline.
     links.forEach((link,i) => {
       const [width,height] = sizes[i];
-      const x=Number(link.dataset.x)*w-width/2, y=Number(link.dataset.y)*h-height/2;
+      const x=Number(link.dataset.x)*w, y=Number(link.dataset.y)*h;
+      // Prefer horizontal text unless turning the whole label keeps it at
+      // least one line closer to its point. Measure the unrotated box above.
+      let best;
       for (let j=0; j<180; j++) {
         const radius=8*Math.sqrt(j), angle=2.4*j;
-        const l=x+radius*Math.cos(angle), t=y+radius*Math.sin(angle);
-        const r=l+width+4, b=t+height+3;
-        if (!(l>=0 && t>=0 && r<=w && b<=h)) continue;
-        if (used.some(a=>r>a.l && b>a.t && l<a.r && t<a.b)) continue;
-        used.push({l,t,r,b});
-        link.style.left=l+'px';
-        link.style.top=t+'px';
-        link.classList.add('placed');
-        return;
+        if (best && radius>=best.score) break;
+        const cx=x+radius*Math.cos(angle), cy=y+radius*Math.sin(angle);
+        for (const vertical of [false,true]) {
+          const score=radius+(vertical?height:0);
+          if (best && score>=best.score) continue;
+          const dx=(vertical?height:width)/2, dy=(vertical?width:height)/2;
+          const l=cx-dx, t=cy-dy, r=cx+dx+4, b=cy+dy+3;
+          if (!(l>=0 && t>=0 && r<=w && b<=h)) continue;
+          if (used.some(a=>r>a.l && b>a.t && l<a.r && t<a.b)) continue;
+          best={l,t,r,b,cx,cy,vertical,score};
+          break;
+        }
       }
-      link.classList.remove('placed');
+      link.classList.toggle('placed',!!best);
+      link.classList.toggle('vertical',!!best?.vertical);
+      if (!best) return;
+      used.push(best);
+      link.style.left=(best.cx-width/2)+'px';
+      link.style.top=(best.cy-height/2)+'px';
     });
   }
   new ResizeObserver(positionPlaces).observe(terms);
   function filterTerms() {
     const query = search.value.trim().toLocaleLowerCase();
-    const grouped = !categories.hidden && categories.getAttribute('aria-pressed') === 'true';
+    const grouped = activeKind === 'categories';
     const includes = link => link.dataset.name.toLocaleLowerCase().includes(query);
     for (const link of terms.querySelectorAll('a')) {
       link.hidden = !includes(link) || (grouped && link.dataset.type !== 'category');
     }
-    for (const link of reserved.children) link.hidden = !includes(link);
+    for (const link of reserved.children) link.hidden = grouped || !includes(link);
     reserved.hidden = !reserved.querySelector('a:not([hidden])');
     const total = shown().length;
     count.textContent = total.toLocaleString(root.lang);
@@ -616,12 +641,8 @@ window.cpFilterTerm = (field, name, reserved) => {
   async function showCloud(kind) {
     request?.abort();
     const controller = request = new AbortController();
-    for (const tab of tabs) {
-      tab.setAttribute('aria-pressed',String(tab.dataset.kind === kind));
-      if (tab.dataset.kind === kind) cloud.querySelector('h2').textContent = tab.textContent;
-    }
-    const tags = kind === 'tags';
-    categories.hidden = !tags;
+    const tags = isTopic(kind);
+    selectCloudTab(kind);
     terms.classList.toggle('cloud-world',!tags);
     terms.replaceChildren();
     reserved.replaceChildren();
@@ -671,11 +692,14 @@ window.cpFilterTerm = (field, name, reserved) => {
       showCloud(link.dataset.cloud);
     });
   }
-  categories.addEventListener('click', () => {
-    categories.setAttribute('aria-pressed',String(categories.getAttribute('aria-pressed') !== 'true'));
+  for (const tab of tabs) tab.addEventListener('click', () => {
+    const kind = tab.dataset.kind;
+    if (kind === activeKind) return;
+    if (!isTopic(kind)) return showCloud(kind);
+    // Both topic views share the same response and search text.
+    selectCloudTab(kind);
     filterTerms();
   });
-  for (const tab of tabs) tab.addEventListener('click', () => showCloud(tab.dataset.kind));
   search.addEventListener('input',filterTerms);
   cloud.addEventListener('click',event => {
     if (event.target !== cloud) return;
