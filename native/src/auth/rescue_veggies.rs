@@ -178,16 +178,11 @@ async fn match_inbox_round_trip() {
         secret: Some("temporary-inbox-test".into()),
     };
     let db = app.db().await.unwrap();
-    db.batch_execute(include_str!(
-        "../../../scripts/db/schema/0288_shared_auth_windows.sql"
-    ))
-    .await
-    .unwrap();
-    db.batch_execute(include_str!(
-        "../../../scripts/db/schema/0289_rescue_veggies.sql"
-    ))
-    .await
-    .unwrap();
+    let schema = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../scripts/db/schema");
+    for name in ["0288_shared_auth_windows.sql", "0289_rescue_veggies.sql"] {
+        let sql = std::fs::read_to_string(schema.join(name)).unwrap();
+        db.batch_execute(&sql).await.unwrap();
+    }
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let target = format!(
         "http://{}/api/rescue-veggies/matches",
