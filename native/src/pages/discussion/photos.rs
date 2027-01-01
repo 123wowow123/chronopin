@@ -122,8 +122,8 @@ pub(super) fn review_dialog(out: &mut String, pin: i32, root: &str, login: Optio
     <button type="button" data-slide="1" aria-label="Next photo">›</button>
     </div>
     <nav aria-label="Menu items"><button type="button" aria-label="Previous dish" data-step="-1">‹ Previous</button><button type="button" aria-label="Next dish" data-step="1">Next ›</button></nav>
-    <div data-external-reviews></div></div>
-    <div><h3>Reviews</h3><p data-dish-score></p><div data-review-reader></div><div data-review-list></div></div>
+    </div>
+    <div><div data-external-reviews></div><h3>Reviews</h3><p data-dish-score></p><div data-review-reader></div><div data-review-list></div></div>
     </div>"#,
         esc(root)
     );

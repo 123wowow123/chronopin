@@ -2,10 +2,9 @@
 // thumbnails only for reviewed candidates. Recheck the pin and its links at commit.
 use super::*;
 use crate::media::{self, Store};
+use crate::model_releases as versions;
 use base64::{Engine, engine::general_purpose::STANDARD};
 use image::{DynamicImage, imageops::FilterType};
-#[path = "../releases.rs"]
-mod versions;
 pub(crate) fn key(url: &str) -> String {
     static POSTER: LazyLock<Regex> =
         LazyLock::new(|| Regex::new(r"(/images/anime/[^/]+/\d+)[ltv](\.[a-z]+)$").unwrap());

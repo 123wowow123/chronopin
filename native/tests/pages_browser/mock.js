@@ -22,7 +22,11 @@ window.fetch=async(url,options)=>{
     subscriptions.push({url,pins:JSON.parse(options.body).pins});
     return new Response(null,{status:204});
   }
-  if(url==='/api/pins/123/model-chart')return Response.json({pinned:'alpha',points:[{name:'Alpha',key:'alpha',price:0.4,elo:1347,year:2026}]});
+  if(url==='/api/pins/123/model-chart')return Response.json({
+    pinned:'alpha',pinnedYear:2025,years:[2026,2025],publishedOn:'2026-12-28',points:[
+      {name:'Alpha',key:'alpha',pinId:123,price:2,elo:1347,year:2025},
+      {name:'Beta',key:'beta',pinId:124,price:0.4,elo:1320,year:2026,frontier:true}
+    ]});
   if(url==='/api/pins/123/param-chart')return Response.json({pinned:'b',points:[
     {key:'a',name:'A',date:'2025-01-01',params:2},
     {key:'b',name:'B',date:'2025-01-02',params:8,low:4,high:10},

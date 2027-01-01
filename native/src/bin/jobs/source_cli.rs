@@ -1,7 +1,6 @@
 use super::*;
+use crate::source_wiki as shared;
 use std::collections::BTreeSet;
-#[path = "../../pages/source_wiki.rs"]
-mod shared;
 
 fn split(mut rest: &str, size: usize) -> Vec<&str> {
     let mut parts = vec![];

@@ -178,7 +178,7 @@ async fn render_legacy_pages() {
         ("/profile", r#"/profile/password"#),
         (
             "/search?q=pin%3A994001&f=watch",
-            r#"/map?q=pin%3A994001&amp;f=watch"#,
+            r#"type="hidden" name="f" value="watch""#,
         ),
         ("/ja/companies", "/ja/company/page-works"),
         ("/de/pin/994001/first-page", "/de/?pin=994001"),
@@ -510,6 +510,67 @@ async fn render_legacy_pages() {
     company_cycle(&client, &admin, &reader, &db).await;
     editor_cycle(&client, &admin, &reader, &db).await;
     job_pins::check(&db, &admin).await;
+    ranked_search(&db, &client).await;
+}
+
+async fn ranked_search(db: &tokio_postgres::Client, client: &Client) {
+    // Reverse event order relative to publication. Two posts with identical
+    // timestamps straddle the page boundary. The newest is a weaker match.
+    db.batch_execute(
+        r#"
+        INSERT INTO "Pin"(id,"userId",title,description,"utcStartDateTime","utcCreatedDateTime")
+        SELECT 994700+i,994001,
+            CASE WHEN i=27 THEN 'Description only' ELSE 'Rankfixture ' || i END,
+            'Rankfixture',date '2026-01-01' + i,
+            date '2025-01-01' + CASE WHEN i=27 THEN 30 WHEN i<=2 THEN 1 ELSE 29-i END
+        FROM generate_series(1,27) AS i ON CONFLICT DO NOTHING"#,
+    )
+    .await
+    .unwrap();
+    for (params, expected) in [
+        (
+            "sort=relevance",
+            (994703..=994726).chain([994702]).collect::<Vec<_>>(),
+        ),
+        ("sort=relevance&offset=25", vec![994701, 994727]),
+        ("sort=date", (994703..=994727).rev().collect()),
+    ] {
+        let data = client
+            .get(format!("{SERVER}/api/search?q=Rankfixture&{params}"))
+            .send()
+            .await
+            .unwrap()
+            .error_for_status()
+            .unwrap()
+            .json::<Value>()
+            .await
+            .unwrap();
+        let ids = data["pins"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|p| p["id"].as_i64().unwrap())
+            .collect::<Vec<_>>();
+        assert_eq!(ids, expected, "{params}");
+    }
+    let fragment = client
+        .get(format!(
+            "{SERVER}/search?q=Rankfixture&fragment=results&offset=25"
+        ))
+        .send()
+        .await
+        .unwrap()
+        .error_for_status()
+        .unwrap()
+        .text()
+        .await
+        .unwrap();
+    let cards = fragment
+        .split(r#"data-pin-id=""#)
+        .skip(1)
+        .map(|s| s.split('"').next().unwrap())
+        .collect::<Vec<_>>();
+    assert_eq!(cards, ["994701", "994727"]);
 }
 
 async fn assert_pin_visibility(client: &Client, token: &str, expected: bool) {

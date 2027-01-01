@@ -101,6 +101,30 @@ pub(super) async fn trend(State(app): State<App>, Path(id): Path<i32>) -> Result
     )
         .into_response())
 }
+
+impl Market {
+    pub(super) fn alert_key(&self) -> String {
+        format!(
+            "{}:{}",
+            match self.source {
+                "Kalshi" => "k",
+                "Polymarket" => "p",
+                _ => "u",
+            },
+            self.key
+        )
+    }
+    pub(super) fn stored(&self) -> V {
+        let mut value = json!({"source":self.source,"kind":self.kind,"url":self.url});
+        value[if self.source == "Kalshi" {
+            "ticker"
+        } else {
+            "slug"
+        }] = self.key.clone().into();
+        value
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -134,27 +158,5 @@ mod tests {
             true,
         );
         assert_eq!(v["outcomes"][1]["history"], "polymarket:2")
-    }
-}
-impl Market {
-    pub(super) fn alert_key(&self) -> String {
-        format!(
-            "{}:{}",
-            match self.source {
-                "Kalshi" => "k",
-                "Polymarket" => "p",
-                _ => "u",
-            },
-            self.key
-        )
-    }
-    pub(super) fn stored(&self) -> V {
-        let mut value = json!({"source":self.source,"kind":self.kind,"url":self.url});
-        value[if self.source == "Kalshi" {
-            "ticker"
-        } else {
-            "slug"
-        }] = self.key.clone().into();
-        value
     }
 }

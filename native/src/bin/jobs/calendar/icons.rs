@@ -67,10 +67,9 @@ fn tile(size: u32, share: f64, dark: bool, badge: bool) -> Result<Vec<u8>> {
     let mut icon = resize(&canvas, size, size, FilterType::Lanczos3);
     if !dark {
         for pixel in icon.pixels_mut() {
-            let alpha = pixel[3] as u32;
-            if alpha > 0 {
+            if let Some(alpha) = std::num::NonZeroU32::new(pixel[3] as u32) {
                 for channel in &mut pixel.0[..3] {
-                    *channel = ((*channel as u32 * 255 + alpha / 2) / alpha).min(255) as u8;
+                    *channel = ((*channel as u32 * 255 + alpha.get() / 2) / alpha).min(255) as u8;
                 }
             }
         }

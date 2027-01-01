@@ -197,17 +197,7 @@ async fn steam(db: &mut Client, days: i32) -> Result<Value> {
     if !cache.is_object() {
         return Err("Expected Steam details by app ID".into());
     }
-    let mut plan = entertainment::plan(
-        db,
-        "players:backfill",
-        &mut cache,
-        &[],
-        i64::MAX,
-        Some(days),
-        false,
-        0,
-    )
-    .await?;
+    let mut plan = entertainment::plan_daily_players(db, &mut cache, days).await?;
     let mut attached = vec![];
     let mut failed = plan["failed"]
         .take()

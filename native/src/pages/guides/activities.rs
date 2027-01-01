@@ -199,7 +199,7 @@ fn header(city: &str, p: &Params, radius: i32, sort: &str) -> String {
     );
     let name = esc(city_name(city));
     if city.is_empty() {
-        out.push_str("<h1>The season’s best things to do, <em>city by city.</em></h1><p>Find what’s in season today in New York, Los Angeles, Chicago, Houston and other major US cities. Explore winter, spring, summer and fall activities, festivals and outings, each linked to its source on Chronopin.</p>");
+        out.push_str("<h1>The season’s best things to do, <em>city by city.</em></h1><p>Choose a city to find festivals, day trips and local outings. See what’s open today or plan ahead by season.</p>");
     } else {
         let _ = write!(
             out,

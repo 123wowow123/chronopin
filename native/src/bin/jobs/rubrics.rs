@@ -1,10 +1,6 @@
 use super::*;
+use crate::{rubric_values as values, source_wiki as source};
 use tokio_postgres::Transaction;
-#[allow(dead_code)]
-#[path = "../../pages/source_wiki.rs"]
-mod source;
-#[path = "../../author/rubric_values.rs"]
-mod values;
 
 fn spec(kind: &str) -> Result<values::Spec> {
     values::SPECS

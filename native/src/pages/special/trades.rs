@@ -11,12 +11,12 @@ SELECT row_to_json(f) FROM (
            json_agg(json_build_object(
              'kind',t."txType",'day',t."txDate",'ticker',t.ticker,
              'asset',t.asset,'low',t."amountLow",'high',t."amountHigh",'source',t."sourceUrl",
-             'committee',(SELECT string_agg(DISTINCT pc.name,', ') FROM "PersonCommittee" pc
-                 WHERE pc."personId"=p.id AND coalesce(ts.sector,t.sector)=ANY(pc.sectors)))
+             'committee',CASE WHEN $4::date IS NULL THEN (SELECT string_agg(DISTINCT pc.name,', ') FROM "PersonCommittee" pc
+                 WHERE pc."personId"=p.id AND coalesce(ts.sector,t.sector)=ANY(pc.sectors)) END)
              ORDER BY t."txDate" DESC,t.id DESC) AS lines
     FROM "PersonTrade" t JOIN "Person" p ON p.id=t."personId"
     LEFT JOIN "TickerSector" ts ON ts.ticker=t.ticker
-    WHERE t."filedDate" BETWEEN current_date-($1::int-1) AND current_date
+    WHERE t."filedDate" BETWEEN coalesce($4::date,current_date)-($1::int-1) AND coalesce($4::date,current_date)
       AND ($2::text='' OR strpos(lower(concat_ws(' ',p.name,t.ticker,t.asset)),lower($2))>0)
       AND ($3::int=0
         OR EXISTS(SELECT FROM "PersonTradeWatch" w WHERE w."userId"=$3 AND w."personId"=p.id AND w."utcDeletedDateTime" IS NULL)
@@ -89,7 +89,7 @@ pub(super) async fn page(
     State(app): State<App>,
     headers: HeaderMap,
     OriginalUri(uri): OriginalUri,
-    Query(params): Query<Params>,
+    Query(mut params): Query<Params>,
 ) -> Result<Response> {
     let watched = uri.path() == "/notifications/trades";
     let outlook = uri.path().ends_with("/outlook");
@@ -105,6 +105,18 @@ pub(super) async fn page(
     } else {
         "/trades"
     };
+    // A notification can point past the first 50 filings. Keep the selected day
+    // together on the landing page, but leave normal paging and filters alone.
+    let focus = params
+        .remove("day")
+        .filter(|_| !outlook && !params.contains_key("offset") && !params.contains_key("days"))
+        .and_then(|s| s.parse::<NaiveDate>().ok())
+        .filter(|day| {
+            (0..28).contains(
+                &(Utc::now().with_timezone(&zone(&headers)).date_naive() - *day).num_days(),
+            )
+        })
+        .map(|day| day.to_string());
     let q = params.get("q").map(|s| s.trim()).unwrap_or("");
     let defaults = if outlook { 365 } else { 28 };
     let days = params
@@ -127,12 +139,14 @@ pub(super) async fn page(
     let records = if outlook {
         db.query(OUTLOOK, &[&days, &q, &viewer]).await
     } else {
-        db.query(TRADES, &[&days, &q, &scope]).await
+        db.query(TRADES, &[&days, &q, &scope, &None::<NaiveDate>])
+            .await
     }
     .map_err(db_error)?
     .into_iter()
     .map(|r| r.get::<_, Value>(0))
     .collect::<Vec<_>>();
+    let page_size = landing_size(&records, focus.as_deref());
     let mode = if outlook { "history" } else { "disclosures" };
     let mut out = format!(
         r#"<section class="trade-page {mode}" data-trade-days="{days}"><div class="trade-heading"><div class="trade-title"><a href="{}" aria-label="Back"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"><path d="M20 12H4m7-7-7 7 7 7"/></svg></a><h1>{title}</h1></div>"#,
@@ -193,13 +207,13 @@ pub(super) async fn page(
             out.push_str(r#"<p class="trade-scope">Showing disclosures from people you watch. <a href="/trades">See all trades</a></p>"#);
         }
         spans(&mut out, &params, days, path);
-        feed(&mut out, &records, offset as usize);
+        feed(&mut out, &records, offset as usize, focus.as_deref());
     }
     out.push_str(&dashboard::pager(
         &params,
         path,
         offset,
-        50,
+        page_size as i64,
         records.len() as i64,
     ));
     out.push_str("</section>");
@@ -329,7 +343,53 @@ fn ranking(out: &mut String, rankings: &[Ranking<'_>; 2], conflicts: &BTreeMap<&
     out.push_str("</div>");
 }
 
-fn feed(out: &mut String, records: &[Value], offset: usize) {
+// The bell's totals must cover the entire day, including filings outside
+// the latest 30 notifications. Use the same watch rules and counting as the feed.
+pub(in crate::pages) async fn day_filings(
+    app: &App,
+    viewer: i32,
+    day: NaiveDate,
+) -> Result<Vec<Value>> {
+    let db = app.db().await?;
+    Ok(db
+        .query(TRADES, &[&1i32, &"", &viewer, &day])
+        .await
+        .map_err(db_error)?
+        .into_iter()
+        .map(|r| r.get(0))
+        .collect())
+}
+
+#[derive(Default)]
+pub(in crate::pages) struct DaySide<'a> {
+    pub count: usize,
+    pub tickers: BTreeSet<&'a str>,
+    pub assets: BTreeSet<&'a str>,
+}
+
+pub(in crate::pages) fn totals(records: &[Value]) -> [DaySide<'_>; 2] {
+    let mut totals = [DaySide::default(), DaySide::default()];
+    for row in records {
+        for (total, side) in totals.iter_mut().zip(filing(row).sides) {
+            total.count += side.count;
+            total.tickers.extend(side.tickers.into_keys());
+            total
+                .assets
+                .extend(side.assets.into_iter().filter(|name| !name.is_empty()));
+        }
+    }
+    totals
+}
+
+fn landing_size(records: &[Value], focus: Option<&str>) -> usize {
+    let Some(day) = focus else {
+        return 50;
+    };
+    let end = records.partition_point(|row| field(row, "filed") >= day);
+    end.max(1).div_ceil(50) * 50
+}
+
+fn feed(out: &mut String, records: &[Value], offset: usize, focus: Option<&str>) {
     let filings = records.iter().map(filing).collect::<Vec<_>>();
     let mut counts = [0usize; 2];
     let mut people = BTreeSet::new();
@@ -376,11 +436,25 @@ fn feed(out: &mut String, records: &[Value], offset: usize) {
         );
     }
     out.push_str("</div></div>");
+    if let Some(day) = focus
+        && !records.iter().any(|r| field(r, "filed") == day)
+    {
+        let _ = write!(
+            out,
+            r#"<p class="trade-empty" id="trades-{}"><time datetime="{}">{}</time> · No filings for this day.</p>"#,
+            esc(day),
+            esc(day),
+            day_label(day)
+        );
+        if filings.is_empty() {
+            return;
+        }
+    }
     if offset >= filings.len() {
         out.push_str(r#"<p class="trade-empty">No matching filings for this period.</p>"#);
         return;
     }
-    let shown = &filings[offset..(offset + 50).min(filings.len())];
+    let shown = &filings[offset..(offset + landing_size(records, focus)).min(filings.len())];
     for group in shown.chunk_by(|a, b| a.row["filed"] == b.row["filed"]) {
         let day = field(group[0].row, "filed");
         let weekday = day
@@ -389,7 +463,7 @@ fn feed(out: &mut String, records: &[Value], offset: usize) {
             .unwrap_or_default();
         let _ = write!(
             out,
-            r#"<section class="trade-day"><div><h2 data-weekday="{}">{weekday}</h2>"#,
+            r#"<section class="trade-day" id="trades-{0}"><div><h2 data-weekday="{0}">{weekday}</h2>"#,
             esc(day)
         );
         for (i, (label, tone)) in [("Buys", "buy"), ("Sells", "sell")].into_iter().enumerate() {
@@ -498,7 +572,7 @@ fn disclosure(out: &mut String, f: &Filing<'_>) {
         for key in ["low", "high"] {
             if let Some(value) = line[key].as_f64() {
                 if key == "high" {
-                    out.push_str("–");
+                    out.push('–');
                 }
                 let _ = write!(out, "\u{24}{value:.0}");
             }
@@ -598,7 +672,7 @@ mod tests {
         assert_eq!((f.sides[0].count, f.sides[0].total), (1, 40.));
         assert_eq!((f.sides[1].count, f.sides[1].total), (2, 45.));
         let mut out = String::new();
-        feed(&mut out, &[row.clone(), row], 0);
+        feed(&mut out, &[row.clone(), row], 0, None);
         assert_eq!(out.matches("class=\"trade-day\"").count(), 1);
         assert_eq!(out.matches("class=\"volume-info\"").count(), 2);
         for side in ["buy", "sell"] {
@@ -607,6 +681,21 @@ mod tests {
         }
         assert!(out.contains("/person/a#trades") && out.contains("ticker%3AAAA"));
         assert!(!out.contains("javascript:") && !out.contains("<Bond>"));
+    }
+
+    #[test]
+    fn notification_link_reaches_entire_day_across_page_boundary() {
+        let mut records = vec![json!({"filed":"2026-04-19"}); 51];
+        records.extend(vec![json!({"filed":"2026-04-18"}); 51]);
+        let day = Some("2026-04-18");
+        assert_eq!(landing_size(&records, day), 150);
+        assert_eq!(landing_size(&records, None), 50);
+        let mut out = String::new();
+        feed(&mut out, &records, 0, day);
+        assert_eq!(out.matches(r#"id="trades-2026-04-18""#).count(), 1);
+        out.clear();
+        feed(&mut out, &[], 0, day);
+        assert!(out.contains(r#"id="trades-2026-04-18""#));
     }
 
     #[test]

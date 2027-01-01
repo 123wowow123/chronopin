@@ -67,7 +67,7 @@
     addEventListener('hashchange', read);
     read();
   }
-  const tones = ['var(--green)', '#52acbc', '#cc9652', '#ae90d7', '#dd7f8c'];
+  const tones = ['var(--green)', '#109889', '#db861d', '#9362cd', '#dc5164', '#3e91c8', '#a88537', '#bc5090'];
   // The compact and expanded views read the same accessible tables.
   function draw(card) {
     const host = card.querySelector('.desk-chart');
@@ -75,12 +75,28 @@
       const kind = line.dataset.line;
       const color = kind === 'earlier' ? 'var(--soft)' : tones[i % tones.length];
       line.style.setProperty('--tone', color);
+      const label = line.querySelector('summary span').textContent;
       const points = all(line, 'tr').map(row => ({
-        x: row.cells[0].textContent, value: Number(row.dataset.value), text: row.cells[1].textContent, kind, color
+        x: row.cells[0].textContent, value: Number(row.dataset.value), text: row.cells[1].textContent, kind, color, label
       }));
       return {color, kind, points};
     });
     const points = lines.flatMap(line => line.points);
+    // A shared period belongs above the values. Mixed vintages stay on each row.
+    const list = card.querySelector('.desk-lines');
+    const periods = all(list, '.desk-period');
+    const common = periods.length > 1 && periods.every(p => p.textContent === periods[0].textContent);
+    list.querySelector('.desk-asof')?.remove();
+    for (const period of periods) period.hidden = common;
+    if (common) {
+      const asof = document.createElement('div');
+      asof.className = 'desk-asof';
+      const period = periods[0].textContent;
+      asof.textContent = /^\d{4}-\d{2}-\d{2}$/.test(period) && Number.isFinite(Date.parse(period))
+        ? new Date(period).toLocaleDateString(document.documentElement.lang || 'en', {year:'numeric',month:'short',day:'numeric',timeZone:'UTC'})
+        : period;
+      list.prepend(asof);
+    }
     if (!points.length) return;
     const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
     svg.setAttribute('aria-hidden', 'true');
@@ -113,11 +129,16 @@
       });
     } else {
       svg.setAttribute('viewBox', '0 0 320 185');
-      const y = v => 156 - (v - min) / range * 134;
-      const tick = new Intl.NumberFormat('en-US', {notation:'compact', maximumFractionDigits:2});
-      for (const value of [min, min + range / 2, min + range]) {
+      // Use rounded intervals without forcing a zero baseline on narrow ranges.
+      const unit = 10 ** Math.floor(Math.log10(range / 3));
+      const step = [1, 2, 2.5, 5, 10].find(n => n * unit >= range / 3) * unit;
+      const bottom = Math.floor(min / step), top = Math.max(bottom + 1, Math.ceil(max / step));
+      const y = v => 156 - (v / step - bottom) / (top - bottom) * 134;
+      const tick = new Intl.NumberFormat('en-US', {notation:'compact', maximumSignificantDigits:6});
+      for (let i = 0; i <= Math.min(6, top - bottom); i++) {
+        const value = (bottom + i) * step;
         shape('line', {x1:50, x2:310, y1:y(value), y2:y(value), stroke:'var(--rule)'});
-        label(45, y(value) + 3, tick.format(value), 'end');
+        label(45, y(value) + 3, (card.dataset.prefix === '$' ? '$' : '') + tick.format(value), 'end');
       }
       if (bars) {
         const width = 260 / points.length;
@@ -143,22 +164,32 @@
             p.cy = y(p.value);
           }
           shape('polyline', {points:line.points.map(p => p.cx + ',' + p.cy).join(' '),
-            'stroke-width':2, 'stroke-dasharray':({projection:'6 4', snapshot:'3 2', earlier:'1 4'})[line.kind] || 'none',
+            'stroke-width':1.8, 'stroke-linejoin':'round', 'stroke-linecap':'round',
+            'stroke-dasharray':({projection:'5 4', earlier:'1 4'})[line.kind] || 'none',
             fill:'none', stroke:line.color});
-          for (const p of line.points) shape('circle',{cx:p.cx, cy:p.cy, r:line.points.length < 12 ? 3 : 1.6, fill:p.color});
+          const markers = line.points.length <= 12 ? line.points : line.points.slice(-1);
+          for (const p of markers) shape('circle',{cx:p.cx, cy:p.cy, r:2.7, fill:p.color, stroke:'var(--paper-raised)', 'stroke-width':1});
         }
       }
     }
+    const marker = shape('circle', {r:4, stroke:'var(--paper-raised)', 'stroke-width':1.5, visibility:'hidden'});
     function inspect(event) {
       const pos = new DOMPoint(event.clientX, event.clientY).matrixTransform(svg.getScreenCTM().inverse());
       const distance = p => Math.hypot(p.cx - pos.x, p.cy - pos.y);
       const nearest = points.reduce((a,b) => distance(a) < distance(b) ? a : b);
-      tip.textContent = nearest.x + ' · ' + nearest.text;
+      marker.setAttribute('cx', nearest.cx);
+      marker.setAttribute('cy', nearest.cy);
+      marker.setAttribute('fill', nearest.color);
+      marker.setAttribute('visibility', 'visible');
+      tip.textContent = [nearest.x, nearest.text, nearest.label].filter(Boolean).join(' · ');
     }
     svg.addEventListener('pointerdown', inspect);
     svg.addEventListener('pointermove', inspect);
     svg.addEventListener('pointerleave', event => {
-      if (event.pointerType !== 'touch') tip.textContent = '';
+      if (event.pointerType !== 'touch') {
+        marker.setAttribute('visibility','hidden');
+        tip.textContent = '';
+      }
     });
   }
   const dialog = desk.querySelector('.desk-dialog');
@@ -184,16 +215,19 @@
 
   function addLine(card, line, kind) {
     if (!line.points?.length) return;
-    const number = new Intl.NumberFormat('en-US', {maximumFractionDigits:2});
+    const number = new Intl.NumberFormat('en-US', {minimumFractionDigits:card.dataset.prefix === '$' ? 2 : 0,maximumFractionDigits:2});
     const details = document.createElement('details');
     details.dataset.line = kind;
     const summary = document.createElement('summary');
+    const label = document.createElement('span');
+    const period = document.createElement('span');
+    period.className = 'desk-period';
     if (Number.isSafeInteger(line.pinId) && line.pinId > 0) {
       const link = document.createElement('a');
       link.href = '/pin/' + line.pinId;
       link.textContent = line.label;
-      summary.append(link, ' ');
-    } else summary.append(line.label + ' ');
+      label.append(link);
+    } else label.textContent = line.label;
     const table = document.createElement('table');
     table.createCaption().textContent = kind;
     const latest = document.createElement('b');
@@ -203,10 +237,16 @@
       row.insertCell().textContent = point.x;
       const value = card.dataset.prefix + number.format(point.value) + card.dataset.suffix;
       row.insertCell().textContent = value;
-      if (kind !== 'projection' || !latest.textContent) latest.textContent = value + ' (' + point.x + ')';
+      if (kind !== 'projection' || !latest.textContent) {
+        latest.textContent = value;
+        period.textContent = point.x;
+      }
     }
-    summary.append(latest);
-    details.append(summary, table);
+    summary.append(label, latest, period);
+    const history = document.createElement('div');
+    history.className = 'desk-history';
+    history.append(table);
+    details.append(summary, history);
     const container = card.querySelector('.desk-lines');
     if (sidebar) container.append(details);
     else container.prepend(details);

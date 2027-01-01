@@ -1,9 +1,8 @@
 // Clerk disclosures. Use an archive in offline tests and the same parser for live data.
 use super::*;
+use crate::remote_media as remote;
 use chrono::{Datelike, Utc};
 use std::io::{Cursor, Read, Write};
-#[path = "../../media/remote.rs"]
-mod remote;
 const CLERK: &str = "https://disclosures-clerk.house.gov/public_disc";
 const MAX: usize = 32 * 1024 * 1024;
 pub(super) async fn download(source: &str) -> Result<Vec<u8>> {

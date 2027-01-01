@@ -26,6 +26,7 @@
 .day-content { min-width:0; max-width:calc(458px * var(--cols) - 10px) }
 .cards { display:grid; grid-template-columns:repeat(var(--cols), minmax(0,1fr)); gap:10px; align-items:start }
 .cards > [data-start] { min-width:0; overflow-anchor:none }
+.cards > .week-target { outline:2px solid var(--color-link); outline-offset:2px; border-radius:14px }
 .cards > [hidden], .day-more, .cards:has([data-start]) .day-notes { display:none }
 .day-content.has-more .day-more { display:flex; justify-content:center; margin-block:10px }
 .day-more a { border-radius:99px; box-shadow:inset 0 0 0 1px var(--line); padding:4px 12px; font-size:14px; line-height:20px; font-weight:500; color:var(--subtle); font-variant-numeric:tabular-nums }
@@ -120,13 +121,12 @@ a.day-chip:hover { text-decoration:none; filter:brightness(1.15) }
   .day-content { max-width:none }
   .day-chip:is(.history,.tradition,.lunar),.day-chip:is(.trivia,.holiday) ~ .trivia { display:none }
   .day-tags:has(.holiday) .trivia { display:none }
-  .day-chip:is(.trivia,.holiday) { flex:0 1 auto; min-width:36px; max-width:65vw; padding-inline:7px }
-  .day-chip.holiday ~ .day-chip.holiday { flex-shrink:0; max-width:44vw }
+  .day-chip:is(.trivia,.holiday) { flex:none; padding-inline:7px }
+  .day-tags { overscroll-behavior-inline:contain }
   /* The standalone TODAY marker has no date or countdown. Its specialty
      day and history can share the row with holidays. Keep customs hidden. */
   .today-dot + .day-tags .day-chip:is(.trivia.specialty,.history,.holiday) {
-    display:block; flex:0 1 auto; min-width:44px; max-width:none; padding-inline:10px;
+    display:block; flex:none; padding-inline:10px;
   }
-  .today-dot + .day-tags .day-chip.holiday ~ .day-chip.holiday { flex-shrink:0 }
 }
 @media(prefers-reduced-motion:reduce){.rail-marker{transition:none}}

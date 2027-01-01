@@ -564,11 +564,6 @@ async fn matches(
         );
         (join, score)
     };
-    let rank = if !text.is_empty() && !params.get("sort").is_some_and(|s| s == "date") {
-        "score DESC,"
-    } else {
-        ""
-    };
     let select = format!(
         r#"SELECT p.id,({score})::float8 AS score,p."utcStartDateTime" AS stamp
            FROM "Pin" p LEFT JOIN "Company" c ON c.id=p."companyId" {join}
@@ -586,8 +581,15 @@ async fn matches(
             Window::Offset(n) => n,
             Window::Search => 0,
         };
+        // A far-future event can be an old post. Break relevance ties by
+        // publication time before paging, and stabilize equal timestamps by ID.
+        let order = if ranked {
+            r#"score DESC, p."utcCreatedDateTime" DESC, p.id DESC"#
+        } else {
+            r#"p."utcStartDateTime" DESC, p.id DESC"#
+        };
         format!(
-            r#"{select} ORDER BY {rank} p."utcStartDateTime" DESC,p.id DESC LIMIT {} OFFSET {}"#,
+            "{select} ORDER BY {order} LIMIT {} OFFSET {}",
             filter.bind(limit),
             filter.bind(offset)
         )
@@ -954,11 +956,15 @@ fn search_controls(p: &Params, ranked: bool, context: &str) -> String {
         toggle.push_str("</nav>");
     }
     let span = p.get("created_within").map(String::as_str).unwrap_or("");
-    let checked = if watch { " checked" } else { "" };
+    let watched_field = if watch {
+        r#"<input type="hidden" name="f" value="watch">"#
+    } else {
+        ""
+    };
     let hide_predicted = p
         .get("predicted")
         .is_some_and(|v| matches!(v.as_str(), "0" | "false"));
-    let exclude = if hide_predicted { " checked" } else { "" };
+    let disabled = if hide_predicted { "" } else { " disabled" };
     let status = if span.is_empty() {
         locale::label(locale::current().unwrap_or("en"), "All")
     } else {
@@ -972,12 +978,8 @@ fn search_controls(p: &Params, ranked: bool, context: &str) -> String {
 <input type="hidden" name="q" value="{}">
 <input type="hidden" name="sort" value="{sort}">
 <label class="panel-range">Refreshed within <select name="created_within">{}</select></label>
-{windows}<div class="panel-options">
-<label><input type="checkbox" name="f" value="watch"{checked}> Watching</label>
-<label><input type="checkbox" name="predicted" value="0"{exclude}> Hide predictions</label>
-<div><button>Apply</button><a href="/search?q={term}">Reset</a></div>
-<div><a href="/map?q={term}{watched}&amp;past=all&amp;future=all">Map</a><a href="/search-guide">Search guide</a><a href="/profile/search-alerts?q={term}">Save alert</a></div>
-</div></form>"#,
+{windows}{watched_field}<input type="hidden" name="predicted" value="0"{disabled}>
+<noscript><button>Apply</button></noscript></form>"#,
         esc(q(p)),
         refresh_options(span)
     );
@@ -1261,7 +1263,8 @@ mod tests {
             ("f".into(), "watch".into()),
         ]);
         let html = search_controls(&p, false, "");
-        assert!(html.contains(r#"/map?q=pin%3A994001&amp;f=watch"#));
+        assert!(html.contains(r#"type="hidden" name="f" value="watch""#));
+        assert!(!html.contains("panel-options") && !html.contains("Hide predictions"));
         assert!(html.contains(r#"value="1mo" selected"#));
         assert!(html.contains(r#"created_within=1mo&amp;sort=date" aria-current="page""#));
         assert!(!html.contains("offset="));

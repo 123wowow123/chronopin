@@ -220,31 +220,7 @@ async fn thread(State(app): State<App>, Path(id): Path<i32>) -> Result<Response>
     }
     Ok(Json(json!({"pins":pins})).into_response())
 }
-#[cfg(test)]
-mod tests {
-    use super::*;
-    #[test]
-    fn thread_depth_and_cycles() {
-        let node = |id, parent, sub| Node { id, parent, sub };
-        assert_eq!(
-            order(vec![
-                node(1, None, true),
-                node(2, Some(1), false),
-                node(3, Some(1), true),
-                node(4, Some(2), false),
-                node(5, Some(2), false)
-            ]),
-            vec![
-                (1, 0, false),
-                (2, 0, false),
-                (4, 1, false),
-                (5, 1, false),
-                (3, 1, true)
-            ]
-        );
-        assert!(order(vec![node(1, Some(2), false), node(2, Some(1), false)]).is_empty());
-    }
-}
+
 pub(crate) async fn stock_history(State(app): State<App>, Path(id): Path<i32>) -> Result<Json<V>> {
     let mut stocks = rows(&app, include_str!("pin_stocks.sql"), &[&id]).await?;
     for item in &mut stocks {
@@ -319,4 +295,30 @@ pub(crate) async fn highlights(
     Ok(Json(
         json!({"trending":{"pins":top,"days":3},"newPins":new,"minConfidence":min}),
     ))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn thread_depth_and_cycles() {
+        let node = |id, parent, sub| Node { id, parent, sub };
+        assert_eq!(
+            order(vec![
+                node(1, None, true),
+                node(2, Some(1), false),
+                node(3, Some(1), true),
+                node(4, Some(2), false),
+                node(5, Some(2), false)
+            ]),
+            vec![
+                (1, 0, false),
+                (2, 0, false),
+                (4, 1, false),
+                (5, 1, false),
+                (3, 1, true)
+            ]
+        );
+        assert!(order(vec![node(1, Some(2), false), node(2, Some(1), false)]).is_empty());
+    }
 }

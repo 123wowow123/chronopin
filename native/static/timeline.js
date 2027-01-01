@@ -155,12 +155,22 @@ const livePage=detailViews||hasMarketCards||marketPin||stockPin||document.getEle
 if((livePage||liveMenu)&&window.EventSource){
   let live,channel,timer,opened=false,lastStocks='',lastOdds='';
   const num=new Intl.NumberFormat(root.lang,{maximumFractionDigits:4});
+  const tickerPrice=new Intl.NumberFormat(root.lang,{style:'currency',currency:'USD',currencyDisplay:'narrowSymbol'});
+  const tickerChange=new Intl.NumberFormat(root.lang,{maximumFractionDigits:2,signDisplay:'exceptZero'});
   function quote(q){
     if(!Number.isFinite(q.price)||typeof q.symbol!=='string')return;
     const change=Number.isFinite(q.changePercent)?' ('+(q.changePercent>0?'+':'')+num.format(q.changePercent)+'%)':'';
     for(const slot of document.querySelectorAll('[data-quote]')){
       if(slot.dataset.quote!==q.symbol)continue;
-      slot.textContent=(slot.hasAttribute('data-quote-pin')?q.symbol+' ':'')+num.format(q.price)+change;
+      if(slot.closest('.stock-group')){
+        slot.textContent=tickerPrice.format(q.price);
+        if(Number.isFinite(q.changePercent)){
+          const delta=document.createElement('small');
+          delta.textContent=tickerChange.format(q.changePercent)+'%';
+          slot.dataset.direction=q.changePercent>0?'up':q.changePercent<0?'down':'flat';
+          slot.append(delta);
+        }
+      }else slot.textContent=(slot.hasAttribute('data-quote-pin')?q.symbol+' ':'')+num.format(q.price)+change;
       slot.title=[q.marketStatus,q.asOf].filter(Boolean).join(' · ');
     }
   }
@@ -195,24 +205,44 @@ if((livePage||liveMenu)&&window.EventSource){
     for(const host of document.querySelectorAll('[data-market-pin="'+pinId+'"] [data-odds-url]')){
       const market=markets.find(m=>m.url===host.dataset.oddsUrl);
       if(host.classList.contains('card-market')){cardOdds(host,market);continue;}
+      const card=host.closest('.market-row');
+      if(!card)continue;
+      card.classList.toggle('is-closed',!!market?.closed);
+      card.classList.toggle('has-odds',!!market);
       if(!market){host.textContent=window.cpLabel('Data unavailable.');continue;}
       const title=document.createElement('h3');
       title.textContent=market.title;
       const stamp=document.createElement('small');
-      stamp.textContent=[market.closed?'Closed':null,market.fetchedAt?new Date(market.fetchedAt).toLocaleString():null].filter(Boolean).join(' · ');
-      host.replaceChildren(title,stamp);
-      for(const row of market.outcomes){
-        const line=document.createElement('div');
-        line.className='pin-bar';
+      stamp.className='market-stamp';
+      if(market.closed)stamp.textContent=window.cpLabel('Closed');
+      const updated=new Date(market.fetchedAt);
+      if(market.fetchedAt&&Number.isFinite(updated.getTime())){
+        const time=document.createElement('time');
+        time.dateTime=updated.toISOString();
+        time.title=window.cpLabel('Updated')+' · '+updated.toLocaleString(root.lang);
+        time.textContent=updated.toLocaleString(root.lang,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
+        stamp.append(time);
+      }
+      host.replaceChildren(stamp,title);
+      const rows=Array.isArray(market.outcomes)?market.outcomes:[];
+      if(!rows.length){host.append(window.cpLabel('Data unavailable.'));continue;}
+      const list=document.createElement('ul');
+      list.className='market-outcomes';
+      const normalize=text=>String(text||'').trim().toLowerCase().replace(/[?.]+$/,'');
+      for(const row of rows){
+        const line=document.createElement('li');
+        const label=document.createElement('span');
+        const duplicate=rows.length===1&&normalize(row.label)===normalize(market.title);
+        label.textContent=duplicate?window.cpLabel('Probability'):row.label;
         const score=document.createElement('b');
-        const track=document.createElement('div');
-        const fraction=document.createElement('i');
         const p=row.probability;
         const valid=Number.isFinite(p)&&p>=0&&p<=1;
         score.textContent=valid?num.format(p*100)+'%':'—';
-        fraction.style.width=(valid?100*p:0)+'%';
-        track.append(fraction);line.append(String(row.label),score,track);host.append(line);
+        line.append(label,score);
+        if(valid&&!market.closed)line.style.setProperty('--chance',(p*100)+'%');
+        list.append(line);
       }
+      host.append(list);
     }
   }
   function subscribe(kind,pins){
@@ -417,7 +447,7 @@ if (timeline && 'IntersectionObserver' in window) {
 
   const initial = new URLSearchParams(location.search);
   const whole = timeline.hasAttribute('data-whole') || initial.has('from_date_time');
-  const focusId = initial.get('pin') ? 'pin-'+initial.get('pin') : location.hash.slice(1);
+  let focusId = initial.get('pin') ? 'pin-'+initial.get('pin') : location.hash.slice(1);
   const columns = () => Number(getComputedStyle(timeline).getPropertyValue('--cols')) || 1;
   let tracks = columns();
   const dates = new Intl.DateTimeFormat(root.lang==='en'?'en-US':root.lang, {
@@ -547,7 +577,9 @@ if (timeline && 'IntersectionObserver' in window) {
   }
   // Offscreen cards regain their natural heights when mounted. Keep the
   // date in place through those extra layout passes, until the reader scrolls.
+  let stopHold;
   function followAnchor(position){
+    stopHold?.();
     let top, timeout;
     alignStart=()=>{
       position();
@@ -555,6 +587,7 @@ if (timeline && 'IntersectionObserver' in window) {
       rememberDate();
     };
     function release(){
+      stopHold=null;
       clearTimeout(timeout);
       alignStart=null;
       observer.disconnect();
@@ -563,6 +596,7 @@ if (timeline && 'IntersectionObserver' in window) {
     function check(){
       if(width===innerWidth && Math.abs(scrollY-top)>2)release();
     }
+    stopHold=release;
     const observer=new ResizeObserver(()=>{check();alignStart?.();});
     alignStart();
     window.addEventListener('scroll',check,{passive:true});
@@ -600,6 +634,57 @@ if (timeline && 'IntersectionObserver' in window) {
   });
   document.addEventListener('keydown',event=>{if(event.key==='Escape')closeMarker();});
   window.addEventListener('scroll',closeMarker,{passive:true});
+
+  // A watched card can be folded below a day's display limit. Promote it
+  // before scrolling, and retain its position while nearby cards remount.
+  let cancelMove;
+  timeline.revealItem = item => {
+    cancelMove?.();
+    stopHold?.();
+    const day=item.closest('.day');
+    const card=item.hasAttribute('data-start');
+    timeline.querySelector('.week-target')?.classList.remove('week-target');
+    day.classList.add('requested-day');
+    if(card){
+      focusId=item.id;
+      if(item.hidden)arrange(day);
+      mount(item);
+      measureDays([day]);
+      item.classList.add('week-target');
+    }
+    const start=scrollY;
+    const offset=()=>{
+      const {top,height}=item.getBoundingClientRect();
+      const edge=parseFloat(getComputedStyle(item).scrollMarginTop)||60;
+      return top-(card && height < innerHeight*.8 ? Math.max(edge,(innerHeight-height)/2) : edge);
+    };
+    let frame;
+    const controller=new AbortController();
+    cancelMove=()=>{
+      controller.abort();
+      cancelAnimationFrame(frame);
+      cancelMove=null;
+    };
+    for(const type of ['wheel','touchstart','pointerdown','keydown']){
+      window.addEventListener(type,cancelMove,{passive:true,signal:controller.signal});
+    }
+    const begin=performance.now();
+    const duration=matchMedia('(prefers-reduced-motion: reduce)').matches ||
+      Math.abs(offset())>innerHeight*2 ? 0 : 320;
+    function move(now){
+      if(!item.isConnected || item.hidden){cancelMove();return;}
+      if(now-begin >= duration){
+        cancelMove();
+        followAnchor(()=>{if(item.isConnected && !item.hidden)scrollBy(0,offset());});
+        return;
+      }
+      // Recalculate the destination on each frame as virtual cards hydrate.
+      const progress=1-(1-(now-begin)/duration)**3;
+      scrollTo(0,start+(scrollY+offset()-start)*progress);
+      frame=requestAnimationFrame(move);
+    }
+    move(begin);
+  };
 
   const date=initial.get('around')?.slice(0,10);
   const nearest=date&&(days.find(day=>day.dataset.day>=date)||days.at(-1));
@@ -788,6 +873,7 @@ if (timeline && 'IntersectionObserver' in window) {
     } else if (before) link.after(insertion);
     else link.before(insertion);
     measureDays(changed);
+    if(cancelMove)return count;
     if(alignStart)alignStart();
     else if(anchor?.hidden)scrollBy(0,anchorDay.getBoundingClientRect().top-dayTop);
     else if(anchor) {
@@ -936,7 +1022,29 @@ const pinToggles=(()=>{
       }else if(key==='like'){
         const liked=data.hasLike??on;
         commit(path,{on:liked,count:data.likeCount,reaction:liked?(data.myReaction||reaction||'love'):''});
-      }else commit(path,{on:data.hasFavorite??on,count:data.favoriteCount});
+      }else{
+        const watching=data.hasFavorite??on;
+        commit(path,{on:watching,count:data.favoriteCount});
+        if(!resuming&&watching===on&&button.isConnected&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
+          button.getAnimations().filter(a=>a.id==='watch-pop').forEach(a=>a.cancel());
+          button.animate([{scale:'.93'},{scale:watching?'1.15':'1.04',offset:.44},{scale:'1'}],
+            {id:'watch-pop',duration:300,easing:'ease-out'});
+          if(watching){
+            const eyes=document.createElement('span');
+            eyes.className='watch-reaction';
+            eyes.setAttribute('aria-hidden','true');
+            eyes.textContent='👀';
+            button.append(eyes);
+            const rise=eyes.animate([
+              {transform:'translateY(0) scale(.4)',opacity:0},
+              {transform:'translateY(-18px) scale(1.12) rotate(-9deg)',opacity:1,offset:.28},
+              {transform:'translateY(-25px) scale(1) rotate(6deg)',opacity:1,offset:.65},
+              {transform:'translateY(-37px) scale(.8)',opacity:0}
+            ],{duration:740,easing:'ease-out'});
+            rise.onfinish=rise.oncancel=()=>eyes.remove();
+          }
+        }
+      }
     }finally{
       for(const url of paths) {
         pending.delete(url);

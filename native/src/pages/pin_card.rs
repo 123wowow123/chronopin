@@ -272,7 +272,6 @@ struct Video {
     provider: &'static str,
     id: String,
     watch: String,
-    start: Option<u32>,
 }
 
 fn watch_url(raw: &str) -> Option<Video> {
@@ -369,9 +368,11 @@ fn watch_url(raw: &str) -> Option<Video> {
     };
     Some(Video {
         provider,
-        watch: format!("{base}{id}"),
+        watch: match start {
+            Some(seconds) => format!("{base}{id}&t={seconds}s"),
+            None => format!("{base}{id}"),
+        },
         id,
-        start,
     })
 }
 
@@ -418,6 +419,14 @@ fn media(out: &mut String, p: &Value, link: &str, detail: bool) {
                     ((m["type"] == 1 || m["type"] == "1") && safe_url(url))
                         .then(|| published_image(url))
                 });
+            // Prefer the stored poster. A provider still is sufficient for a
+            // YouTube link without a local thumbnail. Never mount the player.
+            let src = src.or_else(|| {
+                video
+                    .as_ref()
+                    .filter(|v| v.provider == "YouTube")
+                    .map(|v| format!("https://i.ytimg.com/vi/{}/hqdefault.jpg", v.id))
+            });
             if src.is_none() && video.is_none() {
                 return None;
             }
@@ -495,13 +504,9 @@ fn media(out: &mut String, p: &Value, link: &str, detail: bool) {
         let hidden = if i == 0 { "" } else { " hidden" };
         if let Some(video) = video {
             let provider = video.provider;
-            let start = video
-                .start
-                .map(|s| format!(r#" data-start-seconds="{s}""#))
-                .unwrap_or_default();
             let _ = write!(
                 out,
-                r#"<a class="card-photo"{hidden} data-video="{provider}" data-video-id="{}"{start} href="{}" target="_blank" rel="noopener noreferrer" aria-label="Play video on {provider} · {title}" title="Play video on {provider}">"#,
+                r#"<a class="card-photo"{hidden} data-video="{provider}" data-video-id="{}" href="{}" target="_blank" rel="noopener noreferrer" aria-label="Play video on {provider} · {title}" title="Play video on {provider}">"#,
                 video.id,
                 esc(&video.watch)
             );
@@ -1141,7 +1146,10 @@ pub(super) fn story_with_signals(
     ] {
         let raw = field(p, key);
         if !raw.is_empty() {
-            let content = editor::display(raw, &sources);
+            // Let wide tables scroll independently without shrinking short ones.
+            let content = editor::display(raw, &sources)
+                .replace("<table", r#"<div class="story-table" tabindex="0"><table"#)
+                .replace("</table>", "</table></div>");
             let _ = write!(
                 out,
                 r#"<div dir="auto" class="copy {class}">{content}</div>"#
@@ -1736,7 +1744,9 @@ mod tests {
         for page in [html, story(&pin, chrono_tz::UTC)] {
             assert_eq!(page.matches("data-video-id=").count(), 4);
             for needle in [
-                r#"data-video="YouTube" data-video-id="CL1EFACsWag" data-start-seconds="10""#,
+                r#"data-video="YouTube" data-video-id="CL1EFACsWag""#,
+                r#"href="https://www.youtube.com/watch?v=CL1EFACsWag&amp;t=10s""#,
+                r#"src="https://i.ytimg.com/vi/CL1EFACsWag/hqdefault.jpg""#,
                 r#"data-video="Vimeo" data-video-id="56789""#,
                 r#"data-video="Dailymotion" data-video-id="x1234""#,
                 r#"data-video="Twitch" data-video-id="Clip_1""#,
@@ -1761,7 +1771,7 @@ mod tests {
         for (url, expected) in [
             (
                 "https://youtu.be/CL1EFACsWag?t=10",
-                "https://www.youtube.com/watch?v=CL1EFACsWag",
+                "https://www.youtube.com/watch?v=CL1EFACsWag&t=10s",
             ),
             (
                 "https://www.dailymotion.com/embed/video/x123abc",

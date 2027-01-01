@@ -172,6 +172,28 @@ async fn responsive_pages() -> Result<()> {
                     title:document.title.length>0,
                     offenders:exceeds?[...document.querySelectorAll('main *')].filter(e=>e.getBoundingClientRect().right>innerWidth+1).slice(0,4).map(label):[]};
                 })()"#)?;
+                if path.starts_with("/admin/") {
+                    let tabs = c.eval(r#"(() => {
+                      const nav = document.querySelector('.admin-workspace .profile-tabs');
+                      const active = nav?.querySelectorAll('a[aria-current="page"]');
+                      if(active?.length!==1 || nav.querySelectorAll('a[href*="/admin/"]').length < 14)return false;
+                      const r=active[0].getBoundingClientRect();
+                      return r.left>=0 && r.right<=innerWidth && r.height>=32;
+                    })()"#)?;
+                    if tabs != true {
+                        errors.push(format!("{path} {width}px admin navigation"));
+                    }
+                    if path == "/admin/settings" {
+                        c.wait("document.querySelectorAll('.site-settings [data-setting] fieldset:enabled').length===11")?;
+                        assert_eq!(c.eval("document.querySelectorAll('.site-settings [data-setting=multilingual] [role=switch]').length")?,15);
+                    }
+                }
+                if path == "/create" {
+                    assert_eq!(c.eval("!!document.querySelector('[data-quick-pin]') && !document.querySelector('[data-manual]')")?,true);
+                }
+                if path == "/listings" {
+                    assert_eq!(c.eval("!!document.querySelector('.my-listings header a[href*=listing]') && !document.querySelector('.my-listings details .listing-picker')")?,true);
+                }
                 cases += 1;
                 if v["w"] != width
                     || if widget || missing {
@@ -225,6 +247,23 @@ async fn responsive_pages() -> Result<()> {
                 )?;
                 c.wait(r#"new URLSearchParams(location.search).get('q') === 'Page Works' &&
                     document.querySelector('[data-directory-results] a[href="/company/page-works"]') !== null"#)?;
+            }
+            if path == "/create" {
+                // No public request or real pin is needed to exercise import failure and retry.
+                c.eval(r#"(()=>{
+                    const original=window.fetch;
+                    const quick=document.querySelector('[data-quick-pin]');
+                    let attempts=0;
+                    window.fetch=(url,...args)=>url!=='/api/scrape'?original(url,...args):
+                        Promise.resolve(++attempts===1?new Response('',{status:502}):Response.json({title:'A draft',description:'Read this'}));
+                    quick.querySelector('#quick-url').value='https://example.invalid/story';
+                    quick.querySelector('#quick-note').value='Keep my note';
+                    quick.requestSubmit();
+                })()"#)?;
+                c.wait("document.querySelector('[data-quick-pin] [role=status]').textContent.includes('Unable')")?;
+                assert_eq!(c.eval("document.querySelector('.pin-review').hidden && document.querySelector('#quick-note').value==='Keep my note'")?,true);
+                c.eval("document.querySelector('[data-quick-pin]').requestSubmit()")?;
+                c.wait("!document.querySelector('.pin-review').hidden && document.querySelector('.pin-review [name=title]').value==='A draft'")?;
             }
             if !c.errors.is_empty() {
                 errors.push(format!("{path} {:?}", c.errors));

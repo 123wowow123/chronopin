@@ -294,11 +294,31 @@ async fn map_filters_update_without_navigation() -> Result<()> {
         c.eval(
             r#"
             window.initialMapPane = document.querySelector('#map .leaflet-map-pane');
+            window.initialLocate = document.querySelector('.map-location');
             window.initialMapForm = document.querySelector('#map-filter');
             window.initialMenu = document.querySelector('#site-menu');
             true
         "#,
         )?;
+        assert_eq!(
+            c.eval(
+                r#"(() => {
+              const rect = s => initialMapForm.querySelector(s).getBoundingClientRect();
+              const past = rect('[data-range=past] .range-heading');
+              const future = rect('[data-range=future] .range-heading');
+              const reset = rect('[data-span-reset]');
+              const now = rect('[data-span-now]');
+              const left = rect('[data-range=past] input[type=range]');
+              const right = rect('[data-range=future] input[type=range]');
+              return reset.width > 0 && past.right <= reset.left && reset.right <= future.left &&
+                reset.top < past.bottom && reset.bottom > past.top && reset.bottom <= now.top &&
+                Math.abs(left.right - right.left) < 1 &&
+                Math.abs(reset.left + reset.width/2 - left.right) < 1 &&
+                !document.querySelector('.map-screen [data-map-tools] button[aria-pressed]');
+            })()"#
+            )?,
+            true
+        );
         focus(&mut c, PAST)?;
         key(&mut c, "ArrowLeft", 37)?;
         applied(&mut c, PAST, &[("past", "2y")])?;
@@ -340,6 +360,26 @@ async fn map_filters_update_without_navigation() -> Result<()> {
             false,
         )?;
         c.wait("location.search.includes('show=restaurants') && !initialMenu.open")?;
+        c.wait("!document.querySelector('#map[aria-busy]')")?;
+        assert_eq!(
+            c.eval(
+                r#"initialLocate === document.querySelector('.map-location') &&
+              !document.querySelector('.map-screen [data-map-tools] button[aria-pressed]')"#
+            )?,
+            true
+        );
+        // Use synthetic coordinates. Locating must never enter measurement mode.
+        c.eval(
+            r#"Object.defineProperty(navigator, 'geolocation', {value:{
+            getCurrentPosition(ok){ok({coords:{latitude:38.714, longitude:-9.121}})}
+        }});true"#,
+        )?;
+        gesture(&mut c, ".map-location", mobile, false)?;
+        c.wait("!!document.querySelector('.map-location-dot') && !initialLocate.disabled")?;
+        assert_eq!(
+            c.eval("document.querySelector('#map').style.cursor !== 'crosshair'")?,
+            true
+        );
         c.wait("location.search.includes('past=all') && location.search.includes('future=all')")?;
         assert_eq!(c.eval("!initialMapForm.elements.from.value && !initialMapForm.elements.to.value && initialMapPane === document.querySelector('#map .leaflet-map-pane')")?, true);
         c.eval("history.back()")?;

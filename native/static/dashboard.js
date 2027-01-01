@@ -65,7 +65,12 @@ for (const form of document.querySelectorAll('[data-setting]')) {
     else if(typeof value==='number'){input.type='number';input.value=value;input.required=true;input.min=0;input.max=100;}
     else{input.type='text';input.value=value??'';input.maxLength=200;}
     if (key==='timeline-confidence'&&name==='enabled') label.append(input,'Hide low-confidence pins from the home timeline');
-    else label.append(name.replaceAll('-',' '),input);
+    else{
+      const text=key==='multilingual'
+        ? new Intl.DisplayNames([document.documentElement.lang||'en'],{type:'language'}).of(name)
+        : name.replaceAll('-',' ').replace(/^./,c=>c.toUpperCase());
+      label.append(text,input);
+    }
     target.append(label);
   }
   function show(value) {

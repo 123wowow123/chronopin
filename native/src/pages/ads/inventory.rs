@@ -34,6 +34,8 @@ const LIVE: &str = r#"SELECT a.id,a.title::text,a.body::text,a.url::text,a."imag
  FROM "SponsoredAd" a WHERE a.status='active' AND NOT a."needsRefund" AND a."impressionsServed"<a."impressionsBought"
  AND NOT ('u:'||a.id=ANY($1::text[])) AND (a."dailyLimit" IS NULL OR a."dailyLimit">coalesce((SELECT sum(i.count) FROM "AdImpression" i WHERE i."adKey"='u:'||a.id AND i.day=(now() AT TIME ZONE 'UTC')::date),0))
  ORDER BY EXISTS(SELECT FROM "AdUniqueViewer" v WHERE v."adKey"='u:'||a.id AND v."viewerKey"=$2),random() LIMIT $3 FOR UPDATE OF a SKIP LOCKED"#;
+#[path = "identity.rs"]
+mod ad_identity;
 #[path = "context.rs"]
 mod context;
 #[path = "display.rs"]
@@ -244,19 +246,32 @@ fn present(ad: &mut Value, store: &str, tags: &Value) -> bool {
     ad["store"] = store.into();
     true
 }
+
+struct SelectionContext<'a> {
+    viewer: i32,
+    age: Option<i32>,
+    slot: &'a str,
+    store: &'a str,
+    lang: &'a str,
+    tags: &'a Value,
+}
+
 async fn other(
     tx: &Transaction<'_>,
-    age: Option<i32>,
+    selection: SelectionContext<'_>,
     pins: &[i32],
     avoid: &[&str],
     only: Option<&str>,
     n: i64,
-    store: &str,
-    tags: &Value,
-    slot: &str,
-    lang: &str,
-    viewer: i32,
 ) -> Result<Vec<Value>> {
+    let SelectionContext {
+        viewer,
+        age,
+        slot,
+        store,
+        lang,
+        tags,
+    } = selection;
     let mut ads = vec![];
     let mut context = if pins.is_empty() {
         vec![]
@@ -483,16 +498,18 @@ pub(super) async fn serve(
         ads.extend(
             other(
                 &tx,
-                age,
+                SelectionContext {
+                    viewer,
+                    age,
+                    slot,
+                    store,
+                    lang,
+                    tags: &tags,
+                },
                 &pins,
                 &avoid,
                 None,
                 n - ads.len() as i64,
-                store,
-                &tags,
-                slot,
-                lang,
-                viewer,
             )
             .await?,
         );
@@ -559,16 +576,18 @@ pub(super) async fn click(
     } else {
         other(
             &tx,
-            age,
+            SelectionContext {
+                viewer: user,
+                age,
+                slot,
+                store: "US",
+                lang: "en",
+                tags: &tags,
+            },
             &[],
             &[],
             Some(key),
             1,
-            "US",
-            &tags,
-            slot,
-            "en",
-            user,
         )
         .await?
         .pop()

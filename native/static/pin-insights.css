@@ -73,8 +73,37 @@
 .pi-history .pi-event.known::before { background:var(--link) }
 .pin-insight .pi-history p { margin:3px 0 0; font-size:14px }
 .pi-history details ol { margin-top:8px }
-.pi-odds { display:flex; gap:14px; flex-wrap:wrap }
-.pi-odds .pin-bar { min-width:108px; flex:auto }
+/* Odds stay legible even for markets with many overlapping thresholds. */
+.insight[data-market-pin] .market-row {display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px 12px;align-items:center}
+.insight[data-market-pin] .market-row+.market-row {margin-top:18px;padding-top:18px}
+.market-row>a {font-size:12px;font-weight:600;overflow-wrap:anywhere}
+.market-row>a::after {content:' ↗'}
+.market-row [data-odds-url] {display:contents}
+.market-row .market-stamp {display:flex;flex-wrap:wrap;gap:4px 10px;justify-content:flex-end;align-items:center;font-size:12px;text-align:end;font-variant-numeric:tabular-nums}
+.market-row.is-closed .market-stamp {color:var(--ink);font-weight:600}
+.market-stamp time {color:var(--muted);font-weight:400}
+.market-row h3,.market-row [data-move-list],.market-outcomes {grid-column:1/-1}
+.insight .market-row h3 {margin:0;font:600 16px/1.4 var(--font-display);letter-spacing:-.01em;text-transform:none;color:var(--ink)}
+.insight .market-outcomes {display:grid;grid-template-columns:minmax(0,1fr);list-style:none;margin:0;padding:0;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--panel)}
+.insight .market-outcomes li {display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0;padding:9px 12px;background:linear-gradient(to right,color-mix(in srgb,var(--accent) 10%,transparent) var(--chance,0%),transparent 0)}
+.market-outcomes li+li {border-top:1px solid var(--line)}
+.market-outcomes b {font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+.market-row.is-closed .market-outcomes {display:flex;flex-wrap:wrap;gap:1px;background:var(--line)}
+.market-row.is-closed li {flex:1 1 11rem;min-width:0;border:0;background:var(--panel)}
+@media(max-width:600px){.market-row.is-closed li {flex-basis:8rem}}
+.market-row [data-market] {display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:8px;font-size:13px;color:var(--muted)}
+.market-row [data-market] label {display:inline-flex;gap:6px;align-items:center;flex-wrap:wrap}
+.market-row [data-market] input {width:4.75em;text-align:center;background:var(--panel);padding:6px}
+.market-row [data-market] button {margin:0;background:var(--panel);font-weight:600}
+.market-row [data-market] button:hover {background:var(--raised)}
+.market-row [data-market]>div {display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;margin:0}
+.market-row:is(.is-closed,:not(.has-odds)) [data-market]>:not(div),
+.market-row:is(.is-closed,:not(.has-odds)) [data-market]:not(:has(>div)),.market-row [data-market]:empty {display:none}
+.pi-odds {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,125px),1fr));gap:10px;margin-block:12px}
+.pi-odds>div {min-width:0;padding:10px 12px;background:var(--panel);border:1px solid var(--line);border-radius:10px}
+.pi-odds .pin-bar {padding:0;align-items:center;gap:8px;font-size:13px;font-variant-numeric:tabular-nums}
+.pi-odds .pin-bar b {font-size:16px}
+.pi-odds .pin-bar div {height:4px}
 .pi-odds .up i { background:var(--color-success,#169373) }
 .pi-odds .down i { background:var(--color-danger,#de5353) }
 .pin-insight .pi-list>li { display:flex; gap:12px; align-items:center; margin-top:10px; font-size:14px }
@@ -106,10 +135,26 @@
 .pin-story .article-badges { display:flex; flex-wrap:wrap; align-items:center; gap:8px; font-size:14px; margin:-4px 0 16px }
 .pin-story .article-badges:empty { display:none }
 .pin-insight .pi-review { font-size:13px; overflow-wrap:anywhere }
-.pin-story [data-stock-alerts] details { border-block-start:1px solid var(--line); padding-top:10px }
-.pin-story [data-stock-alerts] summary { cursor:pointer }
-.pin-story [data-stock-alerts] summary:hover { color:var(--link) }
-.pin-story [data-stock-alerts] [data-quote] { font-variant-numeric:tabular-nums; font-weight:600 }
+.pin-story [data-stock-alerts] {display:grid;gap:8px;margin-bottom:16px;min-width:0}
+.pin-story .stock-group {display:flex;flex-wrap:wrap;align-items:center;gap:6px;min-width:0}
+.pin-story .stock-group h3 {font-size:11px;line-height:16px;font-weight:600;letter-spacing:.06em;color:var(--muted);text-transform:uppercase;margin:0;margin-inline-end:4px}
+.stock-group button {
+  display:inline-flex;align-items:center;flex-wrap:wrap;gap:6px;max-width:100%;min-height:32px;padding:5px 12px;border:1px solid var(--line);
+  border-radius:24px;line-height:20px;font-size:14px;background:var(--panel);color:var(--ink);transition:background-color .15s,border-color .15s;
+}
+.stock-group button b {font-weight:600;letter-spacing:.025em}
+.stock-group button:is(:hover,:focus-visible) {background:var(--raised);text-decoration:none}
+.stock-group button[aria-expanded=true] {background:color-mix(in srgb,var(--link) 8%,var(--panel));border-color:var(--link)}
+.stock-group [data-quote] {font-size:14px;color:inherit;font-weight:400}
+.stock-group [data-quote]:empty {display:none}
+.stock-group [data-quote] small {font-size:12px;margin-inline-start:6px;color:var(--muted)}
+.stock-group [data-direction=up] small {color:var(--color-success,#169373)}
+.stock-group [data-direction=down] small {color:var(--color-danger,#de5353)}
+[data-pin-page] .pin-story [data-price].insight {margin:0;padding:12px 16px;border-radius:12px}
+.pin-story [data-price] p {color:var(--muted);font-size:13px}
+.pin-story [data-price] p b {font-variant-numeric:tabular-nums;color:var(--ink)}
+.pin-story :is(.stock-links,[data-price] [data-move-list]:not(:empty)) {display:flex;align-items:center;flex-wrap:wrap;gap:6px 14px;font-size:13px;margin:8px 0}
+.stock-links a+a {color:var(--muted)}
 
 /* Sourced buildout measurements and targets, at the original time scale. */
 .pi-capacity { display:block; width:100%; height:auto; direction:ltr }
@@ -145,15 +190,44 @@
 [data-steam-players] tbody tr { border-top:1px solid var(--line) }
 [data-steam-players] small { justify-content:start; margin-top:8px; font-size:12px }
 
+/* Long benchmark lists keep labels and values aligned over a common scale. */
+[data-pin-side] .pin-insight .pin-bar {
+  position:relative; isolation:isolate; align-items:center; padding:7px 10px; margin-block:4px;
+  font-size:13px; gap:4px 8px; border-radius:6px; background:var(--field);
+}
+[data-pin-side] .pin-insight .pin-bar span { min-width:0; overflow-wrap:anywhere }
+[data-pin-side] .pin-insight .pin-bar b { font-variant-numeric:tabular-nums; margin-inline-start:auto }
+[data-pin-side] .pin-insight .pin-bar div { position:absolute; inset:0; height:100%; background:none; z-index:-1 }
+[data-pin-side] .pin-insight .pin-bar i { background:color-mix(in srgb,var(--link) 12%,transparent) }
+[data-pin-side] .pin-insight .pin-bar + p { margin:8px 0; color:var(--muted); font-size:12px }
+[data-pin-side] .pin-insight .chart-table { border:1px solid var(--line); border-radius:9px; font-size:13px; font-variant-numeric:tabular-nums }
+[data-pin-side] .pin-insight .chart-table tr:last-child td { border-bottom:none }
+[data-pin-side] .pin-insight .chart-table th { background:var(--field); font-weight:600 }
+[data-pin-side] .pin-insight .chart-table tbody tr:hover { background:var(--field) }
+
 /* Use pin colors and a single column for the shared forecast cards. */
 [data-pin-forecasts] {
   --paper-raised:var(--panel); --text:var(--ink); --soft:var(--muted);
   --rule:var(--line); --green:var(--link); min-width:0; margin-block:16px;
 }
 [data-pin-forecasts] .desk-grid { grid-template-columns:minmax(0,1fr) }
-[data-pin-forecasts] .desk-card { border-radius:14px }
-[data-pin-forecasts] .desk-card h3 { margin-inline-end:24px; font-size:15px; text-transform:none; letter-spacing:normal }
-[data-pin-forecasts] .desk-card small { padding-inline-end:28px }
+[data-pin-forecasts] .desk-card { border-radius:14px; padding:16px; min-width:0 }
+[data-pin-forecasts] .desk-card h3 { margin:6px 16px 4px 0; font-size:17px; line-height:1.35; text-transform:none; letter-spacing:normal; text-wrap:pretty }
+[data-pin-forecasts] .desk-card small { padding-inline-end:32px; font-weight:600; letter-spacing:.08em }
+[data-pin-forecasts] .desk-card small a {
+  display:inline-block; padding:2px 7px; background:color-mix(in srgb,var(--link) 9%,transparent);
+  border-radius:6px; text-decoration:none; color:var(--link);
+}
+[data-pin-forecasts] .desk-card small a:hover { background:color-mix(in srgb,var(--link) 17%,transparent) }
+[data-pin-forecasts] .desk-expand { background:var(--field); border:1px solid var(--line); border-radius:9px; top:10px }
+[data-pin-forecasts] .desk-expand:hover { background:var(--raised); color:var(--link) }
+[data-pin-forecasts] .desk-card > p { padding:10px 12px; margin:10px 0; background:var(--field); border-radius:9px; line-height:1.55 }
+[data-pin-forecasts] .desk-sources summary { color:var(--link); font-weight:500 }
+[data-pin-forecasts] .desk-card footer { margin-top:2px; font-size:11px }
+@media(max-width:400px) {
+  [data-pin-forecasts] .desk-card { padding:12px }
+  [data-pin-forecasts] .desk-card h3 { font-size:16px }
+}
 [data-pin-forecasts] .desk-chart svg { max-height:270px; touch-action:pan-y }
 [data-pin-forecasts] .desk-dialog .desk-chart svg { max-height:none }
 [data-pin-forecasts] .desk-lines table { table-layout:fixed }

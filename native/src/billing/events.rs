@@ -212,18 +212,17 @@ pub(super) async fn receive(State(app): State<App>, h: HeaderMap, body: Bytes) -
         && (o["mode"] == "payment" || ad && o["mode"] == "subscription")
     {
         paid(&tx, o).await?;
-    } else if kind == "invoice.paid" && o["billing_reason"] == "subscription_cycle" {
-        if let Some(sub) = o["subscription"]
+    } else if kind == "invoice.paid"
+        && o["billing_reason"] == "subscription_cycle"
+        && let Some(sub) = o["subscription"]
             .as_str()
             .or_else(|| o["parent"]["subscription_details"]["subscription"].as_str())
-        {
-            if receipt(&tx, ident(&o["id"])?).await? {
-                let end = o["lines"]["data"][0]["period"]["end"]
-                    .as_i64()
-                    .and_then(|t| DateTime::<Utc>::from_timestamp(t, 0));
-                tx.execute(r#"UPDATE "SponsoredAd" SET "impressionsServed"=0,"currentPeriodEnd"=coalesce($2,"currentPeriodEnd"),status=CASE WHEN status='completed' THEN 'active' ELSE status END,"utcUpdatedDateTime"=now() WHERE "stripeSubscriptionId"=$1 AND plan='monthly' AND status IN ('active','paused','completed')"#,&[&sub,&end]).await.map_err(db_error)?;
-            }
-        }
+        && receipt(&tx, ident(&o["id"])?).await?
+    {
+        let end = o["lines"]["data"][0]["period"]["end"]
+            .as_i64()
+            .and_then(|t| DateTime::<Utc>::from_timestamp(t, 0));
+        tx.execute(r#"UPDATE "SponsoredAd" SET "impressionsServed"=0,"currentPeriodEnd"=coalesce($2,"currentPeriodEnd"),status=CASE WHEN status='completed' THEN 'active' ELSE status END,"utcUpdatedDateTime"=now() WHERE "stripeSubscriptionId"=$1 AND plan='monthly' AND status IN ('active','paused','completed')"#,&[&sub,&end]).await.map_err(db_error)?;
     }
     tx.commit().await.map_err(db_error)?;
     Ok(Json(json!({"received":true})))

@@ -1464,7 +1464,7 @@ async fn account_and_watch_cycle() {
         .unwrap();
     assert_eq!(jobs.status(), 200);
     let setting = jobs.json::<Value>().await.unwrap()["setting"].clone();
-    assert!(setting["jobs"].as_array().unwrap().len() > 0);
+    assert!(!setting["jobs"].as_array().unwrap().is_empty());
     assert_eq!(
         request(Method::PUT, "/api/admin/daily-jobs")
             .json(&setting)

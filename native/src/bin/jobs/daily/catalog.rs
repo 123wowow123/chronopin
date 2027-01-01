@@ -122,10 +122,10 @@ fn merged_reviews(old: &Value, reviews: &Value, critic: bool) -> Result<Value> {
         string(r, "title")?;
         string(r, "quote")?;
         let mut review = r.clone();
-        if let Some(s) = r["publishedDate"].as_str().filter(|s| !s.is_empty()) {
-            if s < "1800-01-01" || s.parse::<chrono::NaiveDate>()? > today {
-                return Err("Invalid publication date".into());
-            }
+        if let Some(s) = r["publishedDate"].as_str().filter(|s| !s.is_empty())
+            && (s < "1800-01-01" || s.parse::<chrono::NaiveDate>()? > today)
+        {
+            return Err("Invalid publication date".into());
         }
         if let Some(existing) = merged.iter_mut().find(|m| m["url"] == r["url"]) {
             if review["publishedDate"].as_str().unwrap_or("").is_empty() {

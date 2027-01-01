@@ -10,8 +10,7 @@ mod dedupe;
 mod game;
 #[path = "entertainment/listings.rs"]
 mod listings;
-#[path = "../../media/remote.rs"]
-mod remote;
+use crate::remote_media as remote;
 #[path = "entertainment/steam.rs"]
 mod steam;
 fn app_id(raw: &str) -> Option<i32> {
@@ -274,7 +273,8 @@ pub(super) async fn run(db: &mut Client, cmd: &str, args: &[String]) -> Result<(
     if pause > 60000 {
         return Err("pause exceeds 60000 milliseconds".into());
     }
-    let plan = plan(db, cmd, &mut cache, &ids, limit, None, apply, pause).await?;
+    let selection = GameSelection::Requested { ids: &ids, limit };
+    let plan = plan(db, cmd, &mut cache, selection, apply, pause).await?;
     if let Some(file) = f.get("plan").or_else(|| f.get("out")) {
         write(file, if players { &plan } else { &plan["posts"] })?
     }
@@ -304,16 +304,35 @@ fn names(title: &str, name: &str) -> bool {
     let wanted = wanted.strip_suffix(" demo").unwrap_or(wanted);
     !wanted.is_empty() && format!(" {} ", words(title)).contains(&format!(" {wanted} "))
 }
-pub(crate) async fn plan(
+enum GameSelection<'a> {
+    Requested { ids: &'a [i32], limit: i64 },
+    Recent(i32),
+}
+
+pub(super) async fn plan_daily_players(db: &Client, cache: &mut Value, days: i32) -> Result<Value> {
+    plan(
+        db,
+        "players:backfill",
+        cache,
+        GameSelection::Recent(days),
+        false,
+        0,
+    )
+    .await
+}
+
+async fn plan(
     db: &Client,
     cmd: &str,
     cache: &mut Value,
-    ids: &[i32],
-    limit: i64,
-    days: Option<i32>,
+    selection: GameSelection<'_>,
     apply: bool,
     pause: u64,
 ) -> Result<Value> {
+    let (ids, limit, days) = match selection {
+        GameSelection::Requested { ids, limit } => (ids, limit, None),
+        GameSelection::Recent(days) => (&[][..], i64::MAX, Some(days)),
+    };
     let players = cmd == "players:backfill";
     let mut pins = vec![];
     let mut review = vec![];

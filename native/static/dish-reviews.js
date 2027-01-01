@@ -2,8 +2,10 @@
 // A long menu shares one dialog. Only a selected dish fetches its reviews.
 (()=>{
   const dialog=document.querySelector('#dish-reviews');
-  if(!dialog||!/^[1-9]\d*$/.test(dialog.dataset.pin))return;
-  const dishes=[...document.querySelectorAll('#restaurant-menu [data-rate-dish]')];
+  if(!dialog)return;
+  const pinFor=dish=>dish.closest('[data-restaurant-pin]')?.dataset.restaurantPin||dialog.dataset.pin;
+  const dishes=[...document.querySelectorAll('[data-rate-dish]')];
+  let menu=[];
   const t=key=>window.cpLabel?.(key)||key;
   const q=selector=>dialog.querySelector(selector);
   const title=q('h2'),score=q('[data-dish-score]'),gallery=q('[data-dish-gallery]');
@@ -142,7 +144,7 @@
     score.textContent=count?t(count===1?'{average} from {count} review':'{average} from {count} reviews')
       .replace('{average}',average).replace('{count}',count):t('No reviews yet. Be the first to rate it.');
     if(count)window.cpReviewScore?.(score,Number(average));
-    for(const dish of dishes)if(dish.dataset.rateDish===current.dataset.rateDish){
+    for(const dish of dishes)if(pinFor(dish)===pinFor(current)&&dish.dataset.rateDish===current.dataset.rateDish){
       rate(dish,summary);
     }
     editorFor(url,reviews.find(review=>review.mine));
@@ -170,6 +172,9 @@
   async function load(dish){
     if(busy)return;
     current=dish;
+    const pin=pinFor(dish);
+    menu=dishes.filter(other=>pinFor(other)===pin);
+    for(const step of steps)step.hidden=menu.length<2;
     request?.abort();
     release?.();
     release=null;
@@ -188,15 +193,17 @@
     gallery.tabIndex=slides.hidden?-1:0;
     external.replaceChildren();
     const sources=dish.parentElement.querySelector('details');
+    element('h3',t('External reviews'),external);
+    if(!sources)element('p',t('No external reviews yet.'),external);
     if(sources){
-      element('h3','External reviews',external);
       for(const source of sources.querySelectorAll('small'))external.append(source.cloneNode(true));
     }
     if(!dialog.open)dialog.showModal();
     dialog.scrollTop=0;
     gallery.scrollLeft=0;
     if(!slides.hidden)page();
-    const url='/api/pins/'+dialog.dataset.pin+'/reviews?item='+encodeURIComponent(name);
+    if(!/^[1-9]\d*$/.test(pin)){score.textContent=t('Reviews are unavailable.');return;}
+    const url='/api/pins/'+pin+'/reviews?item='+encodeURIComponent(name);
     try{
       const response=await fetch(url,{mode:'same-origin',cache:'no-store',redirect:'error',signal:controller.signal});
       if(!response.ok)throw Error();
@@ -210,8 +217,8 @@
     }
   }
   function step(n){
-    const index=dishes.indexOf(current);
-    load(dishes[(index+n+dishes.length)%dishes.length]);
+    const index=menu.indexOf(current);
+    load(menu[(index+n+menu.length)%menu.length]);
   }
   for(const dish of dishes){
     const template=dish.parentElement.querySelector('template[data-dish-photo]');
@@ -220,13 +227,14 @@
       const thumb=img.cloneNode();
       thumb.className='dish-thumb';
       thumb.alt='';
+      thumb.width=thumb.height=48;
+      thumb.addEventListener('error',()=>thumb.remove(),{once:true});
       dish.prepend(thumb);
     }
     rate(dish,ratings[dish.dataset.rateDish]);
     dish.onclick=()=>load(dish);
   }
   for(const b of steps){
-    b.hidden=dishes.length<2;
     b.onclick=()=>step(Number(b.dataset.step));
   }
   close.onclick=()=>dialog.close();
@@ -234,7 +242,7 @@
   dialog.addEventListener('cancel',e=>{if(busy)e.preventDefault()});
   dialog.addEventListener('close',()=>{request?.abort();release?.();release=null});
   dialog.addEventListener('keydown',e=>{
-    if(dishes.length<2||e.target.closest('form')||!['ArrowLeft','ArrowRight'].includes(e.key))return;
+    if(menu.length<2||e.target.closest('form,[data-dish-gallery]')||!['ArrowLeft','ArrowRight'].includes(e.key))return;
     e.preventDefault();
     step(e.key==='ArrowLeft'?-1:1);
   });

@@ -1,10 +1,8 @@
 use super::*;
+use crate::activity_data::*;
 #[cfg(test)]
 use chrono::NaiveDate;
 use std::collections::BTreeSet;
-#[path = "../../pages/activity.rs"]
-mod shared;
-use shared::*;
 pub(super) async fn run(db: &mut Client, root: &Path, args: &[String]) -> Result<()> {
     let f = parse(args, &["dry-run"], &["cities", "dir"])?;
     let dir = f

@@ -153,8 +153,7 @@ pub(super) async fn run(db: &mut Client, args: &[String]) -> Result<()> {
             attach(
                 &tx,
                 storage.as_ref(),
-                id,
-                &targets[&id],
+                (id, &targets[&id]),
                 &format!("company-{group}"),
                 &prefix,
                 &pic,
@@ -170,45 +169,11 @@ pub(super) async fn run(db: &mut Client, args: &[String]) -> Result<()> {
     );
     Ok(())
 }
-#[cfg(test)]
-mod tests {
-    use super::*;
-    #[test]
-    fn original_media() -> Result<()> {
-        let cisco = batch("cisco")?;
-        assert_eq!(cisco.len(), 24);
-        assert_eq!(batch("founding")?.len(), 3);
-        assert!(matches_pin(&cisco[0], "Cisco", "Cisco Ships the AGS"));
-        assert!(!matches_pin(&cisco[0], "NVIDIA", "AGS"));
-        assert!(!matches_pin(&cisco[0], "Cisco", "Cisco Spark"));
-        for p in cisco.into_iter().chain(batch("founding")?) {
-            assert!(p.credit.len() > 8 && p.credit.len() <= 1028);
-            assert!(media::activity_photos::https(&p.src).is_ok());
-            assert_eq!(Path::new(&p.file).file_name().unwrap(), p.file.as_str());
-        }
-        Ok(())
-    }
-    #[test]
-    fn target_edition() -> Result<()> {
-        let mut f = Flags::from([
-            ("batch".into(), "cisco".into()),
-            ("ids".into(), "20951".into()),
-            ("alternate".into(), "true".into()),
-        ]);
-        let selected = picks(&f)?;
-        assert_eq!(selected.len(), 2);
-        assert!(selected.iter().all(|(id, _)| *id == 20976));
-        f.insert("ids".into(), "99".into());
-        assert!(picks(&f).is_err());
-        Ok(())
-    }
-}
 
 async fn attach(
     tx: &tokio_postgres::Transaction<'_>,
     storage: Option<&media::Store>,
-    id: i32,
-    title: &str,
+    (id, title): (i32, &str),
     group: &str,
     prefix: &str,
     pic: &Picture,
@@ -277,8 +242,7 @@ pub(super) async fn contest(
         attach(
             tx,
             storage.as_ref(),
-            id,
-            "contest",
+            (id, "contest"),
             &format!(
                 "contest/{}",
                 &hex::encode(Sha256::digest(pic.file.as_bytes()))[..12]
@@ -290,4 +254,38 @@ pub(super) async fn contest(
         .await?;
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn original_media() -> Result<()> {
+        let cisco = batch("cisco")?;
+        assert_eq!(cisco.len(), 24);
+        assert_eq!(batch("founding")?.len(), 3);
+        assert!(matches_pin(&cisco[0], "Cisco", "Cisco Ships the AGS"));
+        assert!(!matches_pin(&cisco[0], "NVIDIA", "AGS"));
+        assert!(!matches_pin(&cisco[0], "Cisco", "Cisco Spark"));
+        for p in cisco.into_iter().chain(batch("founding")?) {
+            assert!(p.credit.len() > 8 && p.credit.len() <= 1028);
+            assert!(media::activity_photos::https(&p.src).is_ok());
+            assert_eq!(Path::new(&p.file).file_name().unwrap(), p.file.as_str());
+        }
+        Ok(())
+    }
+    #[test]
+    fn target_edition() -> Result<()> {
+        let mut f = Flags::from([
+            ("batch".into(), "cisco".into()),
+            ("ids".into(), "20951".into()),
+            ("alternate".into(), "true".into()),
+        ]);
+        let selected = picks(&f)?;
+        assert_eq!(selected.len(), 2);
+        assert!(selected.iter().all(|(id, _)| *id == 20976));
+        f.insert("ids".into(), "99".into());
+        assert!(picks(&f).is_err());
+        Ok(())
+    }
 }

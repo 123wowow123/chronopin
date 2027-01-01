@@ -1,8 +1,6 @@
 use super::*;
+use crate::activity_data as activity;
 use std::{collections::BTreeSet, time::Duration};
-#[allow(dead_code)]
-#[path = "../../../pages/activity.rs"]
-mod activity;
 pub(super) async fn sync(db: &mut Client, root: &Path, f: &Flags) -> Result<()> {
     let file = f
         .get("file")

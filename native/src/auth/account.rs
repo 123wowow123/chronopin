@@ -29,6 +29,8 @@ fn normalize(v: &mut V, creating: bool) -> std::result::Result<(), V> {
     if !v.is_object() {
         return Err(invalid("body", "Expected a user object"));
     }
+    static EMAIL: LazyLock<regex::Regex> =
+        LazyLock::new(|| regex::Regex::new(r"^[^\s@]+@[^\s@]+\.[^\s@]+$").unwrap());
     for key in ["userName", "firstName", "lastName", "email"] {
         if creating || v.get(key).is_some() {
             let s = v[key].as_str().unwrap_or("").trim();
@@ -38,12 +40,7 @@ fn normalize(v: &mut V, creating: bool) -> std::result::Result<(), V> {
                     &format!("{key} is required"),
                 ));
             }
-            if key == "email"
-                && (s.len() > 254
-                    || !regex::Regex::new(r"^[^\s@]+@[^\s@]+\.[^\s@]+$")
-                        .unwrap()
-                        .is_match(s))
-            {
+            if key == "email" && (s.len() > 254 || !EMAIL.is_match(s)) {
                 return Err(invalid(
                     "email.invalid",
                     "A valid email address is required.",

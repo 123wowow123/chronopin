@@ -1,5 +1,5 @@
-use super::photos::remote;
 use super::*;
+use crate::remote_media as remote;
 use chrono::{NaiveDate, Utc};
 use scraper::{ElementRef, Html, Selector};
 use unicode_normalization::UnicodeNormalization;

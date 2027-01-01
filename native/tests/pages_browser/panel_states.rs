@@ -315,7 +315,10 @@ fn cloud(c: &mut Chrome, mobile: bool) -> Result<()> {
     visible(c, "dialog.panel-cloud[open]")?;
     c.wait(
         r#"document.querySelector('.panel-cloud').matches(':modal') &&
-        !!document.querySelector('.panel-cloud #site-search') &&
+        document.querySelector('.panel-cloud #site-search')?.getBoundingClientRect().bottom <= 52 &&
+        document.querySelector('.cloud-heading input').getBoundingClientRect().top >= 52 &&
+        document.querySelector('.panel-cloud').scrollWidth <= document.querySelector('.panel-cloud').clientWidth+1 &&
+        !document.querySelector('.panel-more,.panel-options') &&
         !!document.querySelector('.panel-cloud [data-cloud-main] a[data-name="Page Guide"]')"#,
     )?;
     let term = ".panel-cloud [data-cloud-main] a[data-name='Page Guide']";
@@ -351,6 +354,56 @@ fn cloud(c: &mut Chrome, mobile: bool) -> Result<()> {
         mobile,
         "Nested modal closed the drawer"
     );
+    Ok(())
+}
+
+// A folded watched card must be promoted in place, even while the
+// initial timeline alignment is still active. No real watches are changed.
+fn calendar_buttons(c: &mut Chrome, mobile: bool) -> Result<()> {
+    let script = c.call(
+        "Page.addScriptToEvaluateOnNewDocument",
+        json!({"source":r#"(() => {
+            const original = window.fetch;
+            window.fetch = (input,options) => {
+                if(new URL(input.url || input,location.href).pathname==='/api/pins/week-ahead'){
+                    return Promise.resolve(Response.json({pins:[{id:999777,allDay:true,utcStartDateTime:'2099-08-12T00:00:00Z'}]}));
+                }
+                return original(input,options);
+            };
+        })()"#}),
+    )?;
+    load(c, "?panel-test=calendar", "#timeline.enhanced .day.today")?;
+    c.call(
+        "Page.removeScriptToEvaluateOnNewDocument",
+        json!({"identifier":script["identifier"]}),
+    )?;
+    visible(c, "[data-week-ahead]")?;
+    c.eval(r#"(()=>{
+        const today=document.querySelector('#timeline .day.today');
+        today.style.marginTop='150px';
+        const tags=today.querySelector('.day-tags');
+        tags.innerHTML='<span class="day-chip date">01/01/2027</span><span class="day-chip countdown">1 day</span>'+
+          ['Kwanzaa','Scotland’s Hogmanay','Japan’s New Year'].map(day=>'<span class="day-chip holiday"><span>'+day+'</span></span>').join('');
+        const later=document.createElement('section');
+        later.className='day future';
+        later.dataset.day='2099-08-12';
+        later.style.marginTop='1100px';
+        later.innerHTML='<div class="rail"></div><div class="day-content"><div class="cards"><div hidden id="pin-999777" data-start="2099-08-12" data-priority="0,0,0"><article style="height:240px">Watched card</article></div></div><div class="day-more"><a href="/"><span></span></a></div></div>';
+        document.querySelector('#timeline').append(later);
+    })()"#)?;
+    if mobile {
+        c.wait(r#"(()=>{
+            const tags=document.querySelector('.day.today .day-tags');
+            return tags.scrollWidth>tags.clientWidth && [...tags.querySelectorAll('.holiday span')].every(span=>span.clientWidth>=span.scrollWidth-1);
+        })()"#)?;
+    }
+    click(c, "[data-week-ahead]")?;
+    c.wait(r#"(()=>{
+        const card=document.querySelector('#pin-999777.week-target:not([hidden])');
+        return card && card.getBoundingClientRect().top >= 52 && card.getBoundingClientRect().bottom <= innerHeight && location.search==='?panel-test=calendar';
+    })()"#)?;
+    click(c, "[data-go-today]")?;
+    c.wait("Math.abs(document.querySelector('#timeline .day.today').getBoundingClientRect().top-60)<3 && !document.querySelector('.week-target,.panel-more,.panel-options')")?;
     Ok(())
 }
 
@@ -665,6 +718,7 @@ async fn interaction_states() -> Result<()> {
             reactions(&mut c, member)?;
             search(&mut c, mobile, member)?;
             if member {
+                calendar_buttons(&mut c, mobile)?;
                 listing_choices(&mut c)?;
                 user_options(&mut c, mobile)?;
                 pin_extras(&mut c)?;

@@ -110,10 +110,10 @@ pub(super) fn validate(kind: &str, b: &V) -> Result<V> {
             v["basis"] = choice(&b["basis"], "published planned reported", V::Null)?;
             if kind == "project" {
                 v["source"] = json!("hand");
-                if let (Some(a), Some(u)) = (v["affordableUnits"].as_i64(), v["units"].as_i64()) {
-                    if a > u {
-                        return Err(BAD);
-                    }
+                if let (Some(a), Some(u)) = (v["affordableUnits"].as_i64(), v["units"].as_i64())
+                    && a > u
+                {
+                    return Err(BAD);
                 }
             } else {
                 v["damType"] = choice(

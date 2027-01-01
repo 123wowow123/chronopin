@@ -17,6 +17,38 @@
 .admin-workspace .admin-children a:is(:hover,[aria-current]) {
   background:var(--raised); color:var(--ink); text-decoration:none;
 }
+/* Keep report navigation and settings usable at intermediate widths. */
+.admin-workspace .profile-tabs .tab-scroll a {font-size:16px;line-height:24px}
+.admin-workspace .admin-children {max-width:100%;flex-wrap:wrap}
+.admin-workspace .filters {gap:8px;margin-block:16px}
+.admin-workspace .filters label {min-width:0;max-width:100%}
+.admin-workspace .filters a {padding-inline:6px}
+.admin-workspace .filters input {min-width:0}
+.admin-workspace .site-settings {grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr));align-items:start;gap:12px}
+.site-settings form {min-width:0}
+.site-settings legend {font-size:16px;line-height:1.4;padding:0 0 4px}
+.site-settings fieldset {margin:0}
+.site-settings label {min-width:0;font-size:14px;overflow-wrap:anywhere}
+.site-settings label+label {border-top:1px solid var(--line)}
+.site-settings :is(input[type=text],input[type=number]) {min-width:0}
+.site-settings [data-setting=site-verification] label {display:grid;gap:4px;grid-template-columns:minmax(0,1fr)}
+.site-settings [data-setting=site-verification] input {max-width:none}
+.site-settings [data-setting=multilingual] fieldset>div {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(184px,100%),1fr));column-gap:28px}
+.site-settings [data-setting=multilingual] label {border:0;border-bottom:1px solid var(--line)}
+.site-settings button {font-size:14px;padding:7px 16px;margin-top:12px}
+.site-settings button[type=button] {background:var(--raised);color:var(--ink);margin-inline-start:8px}
+.site-settings p:empty {display:none}
+.admin-tools {border:1px solid var(--line);border-radius:12px;background:var(--panel)}
+.admin-tools details+details {border-top:1px solid var(--line)}
+.admin-tools summary {padding:14px 16px;font-weight:600;cursor:pointer}
+.admin-tools summary:hover {color:var(--link)}
+.admin-tools details>:not(summary) {margin:0 16px 16px;max-width:calc(100% - 32px)}
+.admin-tools fieldset {min-width:0}
+.admin-tools pre {white-space:pre-wrap;overflow-wrap:anywhere}
+@media(max-width:640px){
+  .admin-workspace .filters label {flex:1 1 100%}
+  .admin-workspace .admin-children a {padding:7px 9px}
+}
 #content > .prose.document {
   max-width:48rem; background:none; border:0; color:var(--muted); font-size:1rem; line-height:1.65;
 }

@@ -97,8 +97,8 @@ async fn write(app: App, h: HeaderMap, id: i32, spec: Spec, body: Option<V>) -> 
         } else {
             validate(spec, b, &old)?
         };
-        if let Some(hw) = data["hardwarePinId"].as_i64() {
-            if tx
+        if let Some(hw) = data["hardwarePinId"].as_i64()
+            && tx
                 .query_opt(
                     r#"SELECT 1 FROM "Pin" WHERE id=$1 AND "utcDeletedDateTime" IS NULL"#,
                     &[&(hw as i32)],
@@ -106,9 +106,8 @@ async fn write(app: App, h: HeaderMap, id: i32, spec: Spec, body: Option<V>) -> 
                 .await
                 .map_err(db_error)?
                 .is_none()
-            {
-                return Err(BAD);
-            }
+        {
+            return Err(BAD);
         }
         let columns = data
             .as_object()

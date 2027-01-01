@@ -183,33 +183,7 @@ pub(super) async fn run(
     );
     Ok(())
 }
-#[cfg(test)]
-mod tests {
-    use super::*;
-    #[test]
-    fn offers() {
-        assert_eq!(
-            listing(
-                r#"<script type="application/ld+json">{"offers":{"priceCurrency":"USD","price":"19.99"}}</script>"#
-            ),
-            Some(Some(19.99))
-        );
-        assert_eq!(offer(&json!({"priceCurrency":"EUR","price":19})), None);
-        assert_eq!(
-            offer(&json!({"priceCurrency":"USD","availability":"https://schema.org/OutOfStock"})),
-            Some(None)
-        );
-        assert!(!accept(Some(5.), Some(16.)));
-    }
-    #[test]
-    fn ids() {
-        assert_eq!(
-            youtube("https://youtu.be/01234567890").as_deref(),
-            Some("01234567890")
-        );
-        assert_eq!(youtube("https://example.org/watch?v=01234567890"), None);
-    }
-}
+
 pub(super) async fn pictures(
     db: &mut Client,
     f: &Flags,
@@ -315,4 +289,32 @@ pub(super) async fn pictures(
     }
     println!("{}", json!({"apply":apply,"photos":added,"review":review}));
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn offers() {
+        assert_eq!(
+            listing(
+                r#"<script type="application/ld+json">{"offers":{"priceCurrency":"USD","price":"19.99"}}</script>"#
+            ),
+            Some(Some(19.99))
+        );
+        assert_eq!(offer(&json!({"priceCurrency":"EUR","price":19})), None);
+        assert_eq!(
+            offer(&json!({"priceCurrency":"USD","availability":"https://schema.org/OutOfStock"})),
+            Some(None)
+        );
+        assert!(!accept(Some(5.), Some(16.)));
+    }
+    #[test]
+    fn ids() {
+        assert_eq!(
+            youtube("https://youtu.be/01234567890").as_deref(),
+            Some("01234567890")
+        );
+        assert_eq!(youtube("https://example.org/watch?v=01234567890"), None);
+    }
 }

@@ -475,7 +475,7 @@ async fn task(record: Value, fixtures: Option<&str>, extra: &Value) -> Result<Op
     let links = record["sourceUrl"].as_str().into_iter().chain(
         list(&record, "refs")
             .iter()
-            .chain(list(&extra, &id.to_string()))
+            .chain(list(extra, &id.to_string()))
             .filter_map(Value::as_str),
     );
     for (index, url) in links.filter(|s| seen.insert(*s)).take(12).enumerate() {

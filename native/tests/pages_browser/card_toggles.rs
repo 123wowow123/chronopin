@@ -95,8 +95,11 @@ fn card_toggles() -> Result<()> {
     c.eval("testState.bad=true;tap('#watch');tap('#watch')")?;
     c.wait("!!el('[role=alert]')&&!el('#watch').disabled")?;
     assert_eq!(c.eval("testState.writes.length===1 && el('#watch').ariaPressed==='false' && el('#watch [data-count]').textContent==='4'")?,true);
-    c.eval("tap('#watch')")?;
+    c.eval(r#"window.watchEffects=0;new MutationObserver(rows=>{
+      for(const row of rows)for(const node of row.addedNodes)if(node.classList?.contains('watch-reaction'))watchEffects++;
+    }).observe(el('#watch'),{childList:true});tap('#watch')"#)?;
     c.wait("el('#watch').ariaPressed==='true' && el('#watch [data-count]').dataset.count==='7'")?;
+    c.wait("watchEffects===(matchMedia('(prefers-reduced-motion: reduce)').matches?0:1)")?;
     c.eval("tap('#thread')")?;
     c.wait("el('#thread').ariaPressed==='true' && el('#watch [data-count]').dataset.count==='7'")?;
     assert_eq!(c.eval("el('#thread').title")?, "Stop watching this thread");

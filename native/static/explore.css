@@ -42,3 +42,11 @@
   .explore-filter nav a,.explore-sort a { padding:7px 10px }
   .explore-sort { justify-content:flex-start }
 }
+
+.resort-activities {border-top:1px solid var(--rule);padding-top:12px;font-size:13px}
+.resort-activities strong {color:var(--green)}
+.explore .catalog-grid .resort-activities ul {list-style:none;margin:4px 0 8px;padding:0}
+.resort-activities li {display:flex;gap:12px;align-items:center;line-height:1.4;padding:9px 0}
+.resort-activities li+li {border-top:1px solid var(--rule)}
+.resort-activities svg {width:46px;height:46px;flex:none;padding:10px;color:var(--green);stroke:currentColor;stroke-width:1.5;stroke-linejoin:round;stroke-linecap:round;fill:none;border-radius:9px;background:color-mix(in srgb,var(--green) 9%,transparent)}
+.explore .catalog-grid .resort-activities small {display:block;font:600 10px/1.5 var(--font-sans);color:var(--soft);margin:0 0 2px}

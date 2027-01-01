@@ -142,7 +142,7 @@ pub(super) fn input(path: &Path) -> Result<Box<dyn Read>> {
 }
 pub(super) enum Writer {
     Plain(BufWriter<fs::File>),
-    Zip(GzEncoder<BufWriter<fs::File>>),
+    Zip(Box<GzEncoder<BufWriter<fs::File>>>),
 }
 impl Writer {
     pub(super) fn create(path: &Path) -> Result<Self> {
@@ -155,7 +155,7 @@ impl Writer {
                 .map_err(|e| format!("{}: {e}", path.display()))?,
         );
         Ok(if path.extension().is_some_and(|s| s == "gz") {
-            Self::Zip(GzEncoder::new(file, Compression::default()))
+            Self::Zip(Box::new(GzEncoder::new(file, Compression::default())))
         } else {
             Self::Plain(file)
         })

@@ -345,28 +345,6 @@ pub(crate) fn filing(data: &Value) -> Value {
         tags,
     )
 }
-#[cfg(test)]
-mod tests {
-    use super::*;
-    #[test]
-    fn reference_deduplication() {
-        let v = company(
-            &json!({"name":"Démo & Co.","websiteUrl":"https://example.org","wikiUrl":"https://example.org","description":"A description","marketCap":1300000000.0}),
-        );
-        assert_eq!(items(&v["sources"]).len(), 1);
-        assert!(text(&v["page"]).contains("/company/demo-co"));
-        assert!(text(&v["page"]).contains("$1.3 billion"));
-    }
-    #[test]
-    fn safe_tables() {
-        let v = filing(
-            &json!([{"asset":"A | B","conflicts":["Armed Services"],"chamber":"house","ticker":"XYZ","amountLow":1001,"amountHigh":15000}]),
-        );
-        assert!(text(&v["page"]).contains("A / B"));
-        assert!(text(&v["page"]).contains("possible-conflict"));
-        assert!(text(&v["page"]).contains(NOTICE));
-    }
-}
 
 pub(crate) async fn rebuild(
     tx: &tokio_postgres::Transaction<'_>,
@@ -415,4 +393,27 @@ pub(crate) async fn rebuild(
  ON CONFLICT (kind,key) DO UPDATE SET title=excluded.title,page=excluded.page,sources=excluded.sources,"wikiVersion"=1,"utcBuiltDateTime"=now()"#,&[&kind,&key,&data["title"].as_str(),&data["page"].as_str(),&data["sources"]]).await.map_err(error)?;
     }
     Ok(true)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn reference_deduplication() {
+        let v = company(
+            &json!({"name":"Démo & Co.","websiteUrl":"https://example.org","wikiUrl":"https://example.org","description":"A description","marketCap":1300000000.0}),
+        );
+        assert_eq!(items(&v["sources"]).len(), 1);
+        assert!(text(&v["page"]).contains("/company/demo-co"));
+        assert!(text(&v["page"]).contains("$1.3 billion"));
+    }
+    #[test]
+    fn safe_tables() {
+        let v = filing(
+            &json!([{"asset":"A | B","conflicts":["Armed Services"],"chamber":"house","ticker":"XYZ","amountLow":1001,"amountHigh":15000}]),
+        );
+        assert!(text(&v["page"]).contains("A / B"));
+        assert!(text(&v["page"]).contains("possible-conflict"));
+        assert!(text(&v["page"]).contains(NOTICE));
+    }
 }

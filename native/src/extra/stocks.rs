@@ -326,6 +326,50 @@ async fn outlook(State(app): State<App>) -> Result<Response> {
     }
     Ok(public(json!({"picks":picks})))
 }
+
+pub(crate) async fn enrich_markets(stocks: Vec<V>) -> Vec<V> {
+    let since = Utc::now().date_naive() - Duration::days(13);
+    stream::iter(stocks)
+        .map(|mut s| async move {
+            let bars = daily(s["symbol"].as_str().unwrap_or_default()).await;
+            let last = bars.last();
+            s["lastDay"] = json!(last.map(|b| b.day));
+            s["lastClose"] = json!(last.map(|b| b.close));
+            s["fiveSessionChange"] = json!(
+                last.zip(bars.iter().rev().nth(5))
+                    .filter(|(_, b)| b.close > 0.)
+                    .map(|(a, b)| a.close / b.close - 1.)
+            );
+            s["highVolumeDays"] = json!(hits(&bars, since));
+            s["streak"] = if bars.is_empty() {
+                V::Null
+            } else {
+                trend(&bars)
+            };
+            s["aboveWeekly"] = json!(above(&bars));
+            s
+        })
+        .buffered(6)
+        .collect()
+        .await
+}
+pub(crate) async fn signals(symbol: &str) -> Option<Vec<V>> {
+    let bars = daily(symbol).await;
+    if bars.is_empty() {
+        None
+    } else {
+        Some(hits(&bars, Utc::now().date_naive() - Duration::days(3)))
+    }
+}
+pub(crate) async fn entry_price(symbol: &str, on: NaiveDate) -> Option<f64> {
+    daily(symbol)
+        .await
+        .into_iter()
+        .rev()
+        .find(|b| b.day <= on && b.day >= on - Duration::days(7))
+        .map(|b| b.close)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -369,47 +413,4 @@ mod tests {
         assert_eq!(trend(&bars)["days"], 52);
         assert!(above(&bars).is_none());
     }
-}
-
-pub(crate) async fn enrich_markets(stocks: Vec<V>) -> Vec<V> {
-    let since = Utc::now().date_naive() - Duration::days(13);
-    stream::iter(stocks)
-        .map(|mut s| async move {
-            let bars = daily(s["symbol"].as_str().unwrap_or_default()).await;
-            let last = bars.last();
-            s["lastDay"] = json!(last.map(|b| b.day));
-            s["lastClose"] = json!(last.map(|b| b.close));
-            s["fiveSessionChange"] = json!(
-                last.zip(bars.iter().rev().nth(5))
-                    .filter(|(_, b)| b.close > 0.)
-                    .map(|(a, b)| a.close / b.close - 1.)
-            );
-            s["highVolumeDays"] = json!(hits(&bars, since));
-            s["streak"] = if bars.is_empty() {
-                V::Null
-            } else {
-                trend(&bars)
-            };
-            s["aboveWeekly"] = json!(above(&bars));
-            s
-        })
-        .buffered(6)
-        .collect()
-        .await
-}
-pub(crate) async fn signals(symbol: &str) -> Option<Vec<V>> {
-    let bars = daily(symbol).await;
-    if bars.is_empty() {
-        None
-    } else {
-        Some(hits(&bars, Utc::now().date_naive() - Duration::days(3)))
-    }
-}
-pub(crate) async fn entry_price(symbol: &str, on: NaiveDate) -> Option<f64> {
-    daily(symbol)
-        .await
-        .into_iter()
-        .rev()
-        .find(|b| b.day <= on && b.day >= on - Duration::days(7))
-        .map(|b| b.close)
 }

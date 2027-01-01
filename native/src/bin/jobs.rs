@@ -9,6 +9,20 @@ use std::{
 };
 use tokio_postgres::{Client, NoTls};
 
+// Shared by multiple commands. Import each source once per executable.
+#[path = "../pages/activity.rs"]
+mod activity_data;
+#[path = "../pages/ads/identity.rs"]
+mod ad_identity;
+#[path = "jobs/releases.rs"]
+mod model_releases;
+#[path = "../media/remote.rs"]
+mod remote_media;
+#[path = "../author/rubric_values.rs"]
+mod rubric_values;
+#[path = "../pages/source_wiki.rs"]
+mod source_wiki;
+
 #[path = "jobs/checks.rs"]
 mod checks;
 #[path = "jobs/china_ranges.rs"]

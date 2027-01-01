@@ -755,7 +755,6 @@ fn timeline_controls(p: &Params) -> String {
         .unwrap_or_default();
     let span = p.get("created_within").map(String::as_str).unwrap_or("");
     let watching = p.get("hasFavorite").is_some_and(|v| !v.is_empty());
-    let checked = if watching { " checked" } else { "" };
     let choices = refresh_options(span);
     let mut active = vec![];
     if !date.is_empty() {
@@ -768,7 +767,7 @@ fn timeline_controls(p: &Params) -> String {
         active.push("Watching");
     }
     let mut preserved = String::new();
-    for key in ["near", "within", "lang"] {
+    for key in ["near", "within", "lang", "hasFavorite"] {
         if let Some(value) = p.get(key) {
             let _ = write!(
                 preserved,
@@ -788,11 +787,7 @@ fn timeline_controls(p: &Params) -> String {
     let form = format!(
         r#"<form action="/">
 <label class="panel-range">Refreshed within <select name="created_within">{choices}</select></label>
-<div class="panel-options">
-<label>Jump to date <input type="date" name="around" value="{date}"></label>
-<label><input type="checkbox" name="hasFavorite" value="1"{checked}> Watching</label>{preserved}
-<div><button>Apply</button><a href="/">Reset</a><a href="/companies">Companies</a></div>
-</div></form>"#
+{preserved}<noscript><button>Apply</button></noscript></form>"#
     );
     browse::timeline_panels(&status, &form, !active.is_empty())
 }
@@ -1044,7 +1039,8 @@ mod tests {
         ]));
         assert!(html.contains("2028-02-29 · 2w · Watching"));
         assert!(html.contains("value=\"2w\" selected"));
-        assert!(html.contains("value=\"1\" checked"));
+        assert!(html.contains(r#"type="hidden" name="hasFavorite" value="1""#));
+        assert!(!html.contains("panel-options") && !html.contains("Jump to date"));
         assert!(!html.contains("<script>"));
     }
     #[test]

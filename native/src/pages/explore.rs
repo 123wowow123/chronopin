@@ -290,7 +290,7 @@ fn render(pins: &[Value], q: &Params, travel: bool) -> String {
         )
     };
     let mut out = format!(
-        r#"<div class="catalog explore" data-landing><div class="catalog-inner"><nav class="catalog-wordmark"><a href="{path}"><span aria-hidden="true">✳</span>{wordmark}</a><small><a href="{path}?view=all">Browse all pins ↗</a></small></nav><header class="catalog-hero"><div><strong>{eyebrow}</strong><h1>{heading}</h1><p>{description}</p></div>"#
+        r#"<div class="catalog explore" data-landing><div class="catalog-inner"><nav class="catalog-wordmark"><a href="{path}"><span aria-hidden="true">✳</span>{wordmark}</a></nav><header class="catalog-hero"><div><strong>{eyebrow}</strong><h1>{heading}</h1><p>{description}</p></div>"#
     );
     let featured = pins
         .iter()
@@ -450,6 +450,20 @@ fn render(pins: &[Value], q: &Params, travel: bool) -> String {
     out
 }
 
+// The curated activity records have categories but no activity photography.
+fn activity_icon(category: &str) -> &'static str {
+    match category {
+        "Water" => "M3 15q3-3 6 0t6 0t6 0M3 20q3-3 6 0t6 0t6 0M12 2v9H5zM15 6l4 5h-4z",
+        "Culture" => "M2 9l10-6 10 6zM6 12v6m6-6v6m6-6v6M3 21h18",
+        "Nature" => "M3 21l13-13M6 18C0 4 14 7 21 3c0 12-3 19-15 15Z",
+        "Kids" => "M12 2l3 7 7 1-5 5 1 7-6-4-6 4 1-7-5-5 7-1z",
+        "Dining" => "M6 3v18M3 3v6q3 4 6 0V3M19 21V3q-5 3-5 10h5",
+        "Snow" => "M12 2v20M3 7l18 10M3 17L21 7M9 4l3 3 3-3M9 20l3-3 3 3",
+        "Wellness" => "M12 21C6 21 3 16 2 10q9 1 10 11q1-10 10-11q-2 11-10 11ZM8 11l4-8 4 8",
+        _ => "M2 20L10 4l5 10 3-5 5 11zM7 10l3 2 3-2",
+    }
+}
+
 fn card_html(out: &mut String, p: &Value, label: &str, travel: bool, peak: bool) {
     let url = href(p);
     let name = name(p);
@@ -554,11 +568,18 @@ fn card_html(out: &mut String, p: &Value, label: &str, travel: bool, peak: bool)
             );
         }
         if !items(p, "activities").is_empty() {
-            out.push_str("<details><summary>Top activities</summary><ul>");
+            out.push_str(r#"<div class="resort-activities"><strong>Top activities</strong><ul>"#);
             for activity in items(p, "activities") {
-                let _ = write!(out, "<li>{}</li>", esc(field(activity, "title")));
+                let category = field(activity, "category");
+                let _ = write!(
+                    out,
+                    r#"<li><svg aria-hidden="true" viewBox="0 0 24 24"><path d="{}"/></svg><div><small>{}</small>{}</div></li>"#,
+                    activity_icon(category),
+                    esc(category),
+                    esc(field(activity, "title"))
+                );
             }
-            out.push_str("</ul></details>");
+            out.push_str("</ul></div>");
         }
         out.push_str(r#"<div class="explore-rate">"#);
         if !field(p, "rate").is_empty() {
@@ -647,6 +668,8 @@ mod tests {
         assert!(
             html.contains("Kyoto")
                 && html.contains("Top activities")
+                && !html.contains("<summary>Top activities")
+                && !html.contains("Browse all pins ↗")
                 && html.contains("Best time to go")
         );
         assert!(

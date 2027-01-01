@@ -158,23 +158,59 @@ nav.profile-tabs button:active { scale:.9 }
 .quick-actions a:hover { background:var(--raised-2); text-decoration:none }
 .quick-actions [type=submit] { padding-inline:24px; background:var(--accent); color:white }
 .quick-actions [type=submit]:enabled:hover { background:var(--color-accent-hover); text-decoration:none }
-.quick-actions [data-manual] { margin-inline-end:auto; font-size:12px; font-weight:500; padding-inline:0 }
 .quick-actions button:disabled { opacity:.55 }
 .pin-review > p { margin-top:0; color:var(--subtle) }
-.publisher-page.my-listings { max-width:48rem }
-.my-listings > nav { gap:8px; margin-bottom:16px }
-.my-listings > nav a { border-radius:999px; padding:6px 14px; color:var(--muted); background:var(--raised); font-weight:600 }
+.publisher-page.my-listings { max-width:52rem; color:var(--ink) }
+.my-listings > header { flex-wrap:wrap; row-gap:12px }
+.my-listings > header h1 { margin-inline-end:auto }
+.my-listings .seller-create {
+  display:inline-flex; align-items:center; gap:6px; padding:10px 16px; border-radius:10px;
+  font-weight:600; background:var(--accent); color:white;
+}
+.my-listings .seller-create:hover { background:var(--color-accent-hover); text-decoration:none }
+.my-listings > nav {
+  display:flex; flex-wrap:wrap; gap:4px; padding:4px; background:var(--raised); border:1px solid var(--line);
+  border-radius:12px; margin-bottom:24px;
+}
+.my-listings > nav a {
+  display:flex; flex:1 1 auto; justify-content:center; align-items:center; gap:6px;
+  border-radius:8px; padding:8px; color:var(--muted); font-weight:600;
+}
 .my-listings > nav a:hover { background:var(--raised-2); text-decoration:none }
-.my-listings > nav a[aria-current] { background:color-mix(in srgb,var(--accent) 15%,transparent); color:var(--link) }
-.my-listings > nav a span { font-variant-numeric:tabular-nums; opacity:.7 }
+.my-listings > nav a[aria-current] { background:var(--panel); color:var(--link); box-shadow:0 1px 3px #0001 }
+.my-listings > nav a span { font-size:12px; font-variant-numeric:tabular-nums; opacity:.85 }
 .my-listings .seller-empty { padding:24px; text-align:center; color:var(--subtle) }
-.my-listings .listing-picker { padding:12px 0 }
-.my-listings .seller-ratings { display:flex; flex-wrap:wrap; gap:8px 24px }
-.seller-ratings strong { color:var(--subtle); font-weight:500 }
-.seller-record > a { margin-inline-end:10px }
+.my-listings .listing-picker { max-width:none; padding:0 }
+.my-listings .listing-picker h2 { margin:0; font-size:18px; color:var(--ink) }
+.my-listings .listing-picker p { margin:6px 0 16px }
+.my-listings .listing-kinds { grid-template-columns:repeat(auto-fit,minmax(min(100%,17rem),1fr)) }
+.my-listings .listing-kinds a:hover { border-color:var(--link) }
+.my-listings .seller-ratings {
+  display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,9rem),1fr));
+  gap:12px; padding:16px; border-radius:12px; border:1px solid var(--line); background:var(--panel);
+}
+.seller-ratings span { display:grid; gap:4px; font-weight:600 }
+.seller-ratings strong { color:var(--subtle); font-weight:400 }
+.seller-links { display:flex; flex-wrap:wrap; gap:8px 18px; margin:16px 0; font-weight:500 }
+.seller-links a { padding-block:4px }
+.my-listings .seller-record { overflow-wrap:anywhere }
+.seller-record .seller-meta { color:var(--subtle); margin-top:0 }
 .seller-record form { display:flex; align-items:end; gap:12px; flex-wrap:wrap }
 .seller-record form+form { margin-top:16px }
+.seller-record :is(label,button) { margin-top:0 }
+.seller-record form [role=status]:empty { display:none }
 .seller-record button { background:var(--accent); color:white }
+.seller-record [data-request=listing-delete] button { color:var(--color-danger); background:none; padding-inline:0 }
+.seller-record [data-request=listing-delete] button:hover { text-decoration:underline }
+@media (max-width:30rem) {
+  .my-listings > header h1 { font-size:20px }
+  .my-listings .seller-create { padding:10px 12px }
+  .my-listings > nav a { padding:8px 4px; font-size:13px; gap:4px }
+}
+@media (max-width:23rem) {
+  .my-listings .seller-create { width:100%; justify-content:center }
+  .my-listings > nav a { flex-basis:45% }
+}
 .my-horoscope > p { font-size:16px; line-height:24px }
 @media (min-width:40rem) {
   .publisher-page:not(.create-page) { padding-block:40px }

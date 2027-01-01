@@ -1,10 +1,13 @@
 // HTTP and CLI callers share the same source readers and rendering rules.
 use super::{BTreeMap, Client, Path, PathBuf, Result as Job, Value as V, env, fs, json, parse};
+use crate::remote_media::{address, bounded};
+use crate::source_wiki as shared;
 use axum::http::StatusCode as S;
 use chrono::{DateTime, NaiveDate, SecondsFormat, Utc};
 use futures_util::{StreamExt, stream};
 use regex::Regex;
 use sha2::{Digest, Sha256};
+use shared::wiki_key;
 use std::{
     collections::{HashMap, HashSet},
     sync::LazyLock,
@@ -12,13 +15,6 @@ use std::{
 };
 use tokio_postgres::Transaction;
 use url::Url;
-#[path = "../../media/remote.rs"]
-mod remote;
-#[path = "../../pages/source_wiki.rs"]
-#[allow(dead_code)]
-pub(crate) mod shared;
-use remote::{address, bounded};
-use shared::wiki_key;
 type Result<T> = std::result::Result<T, S>;
 const BAD: S = S::BAD_REQUEST;
 const MISSING: S = S::NOT_FOUND;

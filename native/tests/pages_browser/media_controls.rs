@@ -165,12 +165,41 @@ fn playback() -> Result<()> {
 
 #[test]
 #[ignore = "requires Chrome"]
+fn youtube_pins_keep_a_linked_poster_even_with_playback_enabled() -> Result<()> {
+    let mut c = fixture()?;
+    c.eval(r##"(()=>{
+        document.body.dataset.videoDesktop='';
+        document.body.dataset.videoMobile='';
+        const media='<div class="card-media"><a class="card-photo" data-video="YouTube" data-video-id="abcdefghijk" href="https://www.youtube.com/watch?v=abcdefghijk" target="_blank"><img alt="Preview" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw=="></a></div>';
+        document.body.innerHTML='<main id="content" data-pin-page><article class="pin-story">'+media+'</article><article class="pin-card">'+media+'</article></main>';
+    })()"##)?;
+    c.wait("[...document.images].every(img=>img.complete && img.naturalWidth>0)")?;
+    c.eval(&format!(
+        "((location)=>{{\n{}\n}})({{search:'?play=1'}})",
+        include_str!("../../static/cards.js")
+    ))?;
+    for width in [390, 1440] {
+        c.resize(width, 844)?;
+        assert_eq!(c.eval(r#"new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>{
+          let external=0;
+          const guard=e=>{if(!e.defaultPrevented)external++;e.preventDefault()};
+          window.addEventListener('click',guard);
+          for(const a of document.querySelectorAll('.card-photo')) a.click();
+          window.removeEventListener('click',guard);
+          resolve(external===2 && [...document.querySelectorAll('.card-media')].every(f=>!f.shadowRoot && f.querySelector('img')));
+        })))"#)?,true);
+    }
+    Ok(())
+}
+
+#[test]
+#[ignore = "requires Chrome"]
 fn story_video_plays_only_on_request() -> Result<()> {
     for (query, expected) in [("?play=0", 0), ("?play=1", 1), ("?autoplay=1", 1)] {
         let mut c = fixture()?;
         c.resize(390, 844)?;
         c.eval(r##"(()=>{
-            const video = '<div class="card-media" style="--media-ratio:1.6"><a href="#" class="card-photo" data-video="YouTube" data-video-id="abcdefghijk">Play</a></div>';
+            const video = '<div class="card-media" style="--media-ratio:1.6"><a href="#" class="card-photo" data-video="Vimeo" data-video-id="12345678">Play</a></div>';
             document.body.innerHTML = '<main id="content" data-pin-page><article class="pin-story">'+video+
               '</article><div data-related><div class="results-grid"></div></div></main>';
             window.frame = q('.card-media');
@@ -213,7 +242,7 @@ fn video_breakpoints() -> Result<()> {
       document.body.dataset.videoDesktop='';
       document.body.innerHTML=`<main id="timeline"><article class="pin-card">
        <div class="card-media" data-media-carousel style="--media-ratio:1.6">
-        <a href="#" class="card-photo" data-video="YouTube" data-video-id="abcdefghijk" data-start-seconds="15">Play</a>
+        <a href="#" class="card-photo" data-video="Vimeo" data-video-id="12345678">Play</a>
         <a href="#" class="card-photo" hidden>Next</a>
         <div class="card-dots"><button data-slide="0" aria-pressed="true"></button><button data-slide="1"></button></div>
        </div></article></main>`;
@@ -227,7 +256,7 @@ fn video_breakpoints() -> Result<()> {
     assert_eq!(c.eval("!!shadow('iframe')")?, false);
     c.resize(640, 800)?;
     c.wait(
-        "shadow('iframe')?.src.includes('autoplay=0') && shadow('iframe').src.includes('start=15')",
+        "shadow('iframe')?.src.includes('autoplay=0') && shadow('iframe').src.includes('vimeo.com/video/12345678')",
     )?;
     c.resize(390, 800)?;
     c.wait("!shadow('iframe')")?;
@@ -252,14 +281,38 @@ fn video_breakpoints() -> Result<()> {
 
 #[test]
 #[ignore = "requires Chrome"]
+fn video_model_cost_uses_per_second_price() -> Result<()> {
+    let mut c = fixture()?;
+    c.resize(390, 844)?;
+    c.eval(r#"(()=>{
+      document.body.innerHTML=`
+        <details class="model-other"><summary>Other comparisons</summary>
+        <section class="model-plot" data-model-pin="24" data-models="[]">
+        <select></select><select></select><input type="checkbox" checked><button hidden>Retry</button>
+        <div data-graph></div><output></output></section></details>`;
+      window.fetch=async path=>path.endsWith('/model-chart')?Response.json({
+        kind:'video',pinned:'video',pinnedYear:2026,years:[2026],publishedOn:'2026-12-28',
+        points:[{name:'Video',key:'video',pinId:24,elo:1300,price:0.34,year:2026}]
+      }):new Response(null,{status:503});
+    })()"#)?;
+    c.eval(include_str!("../../static/series.js"))?;
+    c.wait("q('.model-cost output')?.textContent.includes('$0.34/s') && q('.model-cost [data-pinned]')?.getClientRects().length && !q('.model-other').open")?;
+    assert!(c.errors.is_empty(), "{:?}", c.errors);
+    Ok(())
+}
+
+#[test]
+#[ignore = "requires Chrome"]
 fn chart_controls() -> Result<()> {
     let mut c = fixture()?;
     c.eval(r#"(()=>{
       document.body.innerHTML=`
         <section data-earnings="24" hidden></section>
         <section class="insight" data-series="24"><button>Load</button><span role="status"></span></section>
+        <details class="model-other"><summary>Other comparisons</summary>
         <section class="model-plot" data-model-pin="24" data-models="[]">
-        <select></select><select></select><input type="checkbox" checked><button>Load</button><div data-graph></div><output></output></section>`;
+        <select></select><select></select><input type="checkbox" checked><button hidden>Retry</button>
+        <div data-graph></div><output></output></section></details>`;
       window.fetch=async(path)=>{
         if (path.endsWith('/earnings-trends'))return Response.json({trends:{symbol:'AAA',eps:[
           {label:'Jan',end:'2025-01',actual:2,estimate:1.9},{label:'Feb',end:'2025-02',estimate:1}],
@@ -267,6 +320,10 @@ fn chart_controls() -> Result<()> {
           annual:[{label:'2025',revenue:150,earnings:30}]}});
         if (path.endsWith('/series'))return Response.json([{label:'Cost',marked:'2024-01-01',points:[
           {day:'2025-01-01',value:90},{day:'2024-01-01',value:60}]}]);
+        if (path.endsWith('/model-chart'))return Response.json({
+          pinned:null,pinnedYear:2025,years:[2025],publishedOn:'2026-12-28',
+          unscored:{name:'Pending model',price:2,year:2025},points:[
+          {name:'Scored model',key:'a',elo:1300,price:1,year:2025}]});
         if (path.endsWith('/time-horizon'))return Response.json({pinned:'b',points:[
           {date:'2024-01-01',name:'First',key:'a',p80:{minutes:1},thread:true},
           {date:'2025-01-02',name:'Second',key:'b',p80:{minutes:2},p50:{minutes:3}}]});
@@ -286,11 +343,15 @@ fn chart_controls() -> Result<()> {
     c.eval("q('[data-series] input').focus()")?;
     key(&mut c, "ArrowRight", 39)?;
     c.wait("q('[data-series] output').textContent.includes('90')")?;
-    c.eval("const m=q('.model-plot select');m.value=[...m.options].find(o=>o.text.includes('80%')).value;m.onchange();tap('.model-plot button')")?;
+    c.wait("q('.model-cost output')?.textContent.includes('Not rated yet') && !q('.model-cost [data-pinned]') && !!q('.model-cost [data-point]')")?;
+    c.eval("q('.model-other').open=true")?;
+    c.eval("const m=q('.model-plot select');m.value=[...m.options].find(o=>o.text.includes('Epoch')).value;m.onchange()")?;
+    c.wait("q('.model-plot output').textContent.includes('unavailable') && !q('.model-plot button').hidden")?;
+    c.eval("m.value=[...m.options].find(o=>o.text.includes('80%')).value;m.onchange()")?;
     c.wait("chartButton('2025+').ariaPressed==='true' && document.querySelectorAll('[data-graph] circle').length===1")?;
     c.eval("chartButton('2025+').click();chartButton('Thread names').click()")?;
     c.wait("q('[data-thread-label]')?.textContent==='First'")?;
-    c.eval("chartButton('50%').click();tap('.model-plot input');tap('[aria-haspopup=dialog]')")?;
+    c.eval("chartButton('50%').click();tap('.model-plot input');tap('.model-plot [aria-haspopup=dialog]')")?;
     c.wait("!!q('dialog[open]') && !q('.model-plot input').checked && chartButton('50%').ariaPressed==='true' && document.querySelectorAll('[data-graph] circle').length===1")?;
     key(&mut c, "Escape", 27)?;
     c.wait("!q('dialog[open]') && !q('.model-plot input').checked")?;

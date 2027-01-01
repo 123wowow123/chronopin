@@ -62,7 +62,7 @@ mod tests {
         // Only the first column of the second 512-pixel tile is visible.
         let mut photo =
             heic_rs::Image::zeroed(513, 32, heic_rs::PixelLayout::Rgb8, MAX_PIXELS).unwrap();
-        for row in photo.data.chunks_exact_mut(513 * 3) {
+        for row in photo.data.as_chunks_mut::<{ 513 * 3 }>().0 {
             row[512 * 3..].copy_from_slice(&[255, 64, 32]);
         }
         let bytes = heic_rs::encode(&photo, &heic_rs::EncodeOptions::lossless()).unwrap();

@@ -142,6 +142,30 @@ pub(super) fn screenshot(c: &mut Chrome, name: &str) -> Result<()> {
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 #[ignore = "requires Chrome"]
+async fn empty_inbox_search_and_filters() -> Result<()> {
+    let mut c = fixture(1440, false).await?;
+    c.eval("Object.values(mock.messages).forEach(rows=>rows.splice(0))")?;
+    press(&mut c, "summary.nav-messages", false)?;
+    c.wait("visible('#chat-preview-results .chat-placeholder')")?;
+    screenshot(&mut c, "empty-popup")?;
+    press(&mut c, "#chats-marketplace", false)?;
+    c.wait("q('#chat-preview-results').textContent.includes('No chats about listings yet')")?;
+    press(&mut c, "#chats-unread", false)?;
+    c.wait("q('#chat-preview-results').textContent.includes('No unread chats')")?;
+    press(&mut c, "#messages-menu .inbox-heading", false)?;
+    // The new page may commit before its fixture helpers have loaded.
+    c.wait("location.pathname==='/messages' && document.readyState==='complete' && !!window.cpChatUI && visible('.chat-page-thread .chat-placeholder button')")?;
+    press(&mut c, "#page-chats-marketplace", false)?;
+    press(&mut c, ".chat-page-thread .chat-placeholder button", false)?;
+    c.wait("document.activeElement===q('.chat-page-list input') && q('#page-chats-user').ariaSelected==='true'")?;
+    c.call("Input.insertText", json!({"text":"found"}))?;
+    c.wait("visible('.chat-page-list [data-peer=\"9\"]')")?;
+    assert_eq!(c.eval("mock.reads.length+mock.posts.length")?, 0);
+    check(&mut c)
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+#[ignore = "requires Chrome"]
 async fn dock_and_restore() -> Result<()> {
     let mut c = fixture(1440, false).await?;
     c.eval("emit('cp-messages',{unreadCount:12})")?;
@@ -517,6 +541,9 @@ async fn phone_navigation() -> Result<()> {
     visit(&mut c, "messages")?;
     c.wait("visible('.chat-page-list [data-peer=\"2\"]') && !visible('.chat-page-thread')")?;
     c.eval("document.documentElement.dataset.theme='light'")?;
+    phone_size(&mut c, 320, 568)?;
+    c.wait("document.documentElement.scrollWidth<=innerWidth && [...document.querySelectorAll('.chat-page-list [role=tab]')].every(e=>e.getBoundingClientRect().right<=innerWidth && e.getBoundingClientRect().height>=36)")?;
+    phone_size(&mut c, 390, 844)?;
     screenshot(&mut c, "phone-list")?;
     press(&mut c, ".chat-page-list [data-peer='2']", true)?;
     c.wait("location.search==='?with=2' && visible('.chat-page-thread [data-back-chat]') && visible('[data-message=\"3\"]') && !visible('.chat-page-list')")?;

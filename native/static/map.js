@@ -472,25 +472,43 @@
     mark.textContent=price(row)||row.kind||'Marketplace';
     return L.divIcon({html:mark,iconSize:[42,26],iconAnchor:[21,26],popupAnchor:[0,-24],className:'map-price'});
   }
-  function placeTools() {
-    const [measure,,,location]=tools.querySelectorAll('button');
-    if (!measure || !location) return;
-    measure.setAttribute('aria-pressed','false');
-    location.className='map-location';
-    location.setAttribute('aria-label',location.textContent);
-    location.title=location.textContent;
-    location.innerHTML='<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>';
-    screen.append(location);
-    function measureIcon() {
-      const label=measure.textContent;
-      measure.setAttribute('aria-label',label);
-      measure.title=label;
-      if (measure.getAttribute('aria-pressed')!=='true') {
-        measure.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="m3 15 12-12 6 6L9 21zM7 11l3 3M11 7l3 3M15 3l3 3"/></svg>';
-      }
+  // Locate belongs to the map, independent of the current results and layers.
+  function addLocationControl() {
+    const locate=document.createElement('button');
+    locate.type='button';
+    locate.className='map-location';
+    locate.title=labels('My location');
+    locate.setAttribute('aria-label',locate.title);
+    locate.innerHTML='<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>';
+    const error=document.createElement('div');
+    error.className='map-location-error';
+    error.setAttribute('role','alert');
+    screen.append(error,locate);
+    let marker;
+    function finish(failed){
+      locate.disabled=false;
+      locate.removeAttribute('aria-busy');
+      error.textContent=failed?labels('Location is unavailable.'):'';
     }
-    measureIcon();
-    measure.addEventListener('click',measureIcon);
+    locate.onclick=()=>{
+      if(!navigator.geolocation)return finish(true);
+      error.textContent='';
+      locate.disabled=true;
+      locate.setAttribute('aria-busy','true');
+      navigator.geolocation.getCurrentPosition(({coords})=>{
+        finish(false);
+        // Pan to an approximate position, even when viewing a wrapped world.
+        const lat=Math.round(coords.latitude*100)/100;
+        const lon=Math.round(coords.longitude*100)/100;
+        const point=[lat,lon+360*Math.round((map.getCenter().lng-lon)/360)];
+        marker?.remove();
+        marker=L.marker(point,{
+          icon:L.divIcon({className:'map-location-dot',iconSize:[16,16]}),
+          title:locate.title,alt:locate.title
+        }).addTo(map);
+        map.setView(point,Math.max(13,map.getZoom()));
+      },()=>finish(true),{enableHighAccuracy:true,timeout:10000});
+    };
   }
   async function get(url,signal){
     const response=await fetch(url,{signal});
@@ -562,13 +580,12 @@
       }
       if(signal.aborted)return;
       // Retain the previous markers and tiles until the new result is ready.
-      // Release the old popups, shape/ruler layers and listeners together.
+      // Release the old popups, shape layers and listeners together.
       active?.abort();
       active=request;
       pending=null;
       market=listingsView;
       tools.replaceChildren();
-      screen.querySelector('.map-location')?.remove();
       screen.querySelector('.map-steps')?.remove();
       list.querySelector('ol').replaceChildren();
       more.hidden=true;
@@ -597,7 +614,7 @@
       const latlng=markers.get(focusId)?.getLatLng();
       window.cpMaps.decorate(map,tools,market?0:focusId,latlng?[latlng.lat,latlng.lng]:null,undefined,true,!keepView,signal)
         .catch(()=>{if(!signal.aborted)status.textContent='Some map layers could not be loaded.';});
-      placeTools();
+      if(!screen.querySelector('.map-location'))addLocationControl();
       let offset=0;
       function append(){
         for(const p of rows.slice(offset,offset+30)){

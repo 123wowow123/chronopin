@@ -3,7 +3,7 @@
 ;(() => {
   'use strict';
   if (!window.cpChatUI) return;
-  const { el, t, valid, face, panel, mount, presenceLifetime }=window.cpChatUI;
+  const { el, t, valid, face, panel, mount, presenceLifetime, emptyState }=window.cpChatUI;
   const page=document.querySelector('[data-messages-page]');
   const menu=document.getElementById('messages-menu');
   const wide=matchMedia('(min-width:1024px)');
@@ -345,7 +345,10 @@
       pageThread.active(true);
       if(user)pageThread.focus();
     } else {
-      pane.append(el('p','chat-empty',t('Pick a chat, or search for someone to start one.')));
+      const welcome=emptyState('Pick a chat, or search for someone to start one.');
+      welcome.querySelector('p').before(el('h2','',t('Messages')));
+      welcome.append(button(t('Search people'),null,pageList.focusSearch));
+      pane.append(welcome);
     }
     pageList.highlight();
   }

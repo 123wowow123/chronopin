@@ -237,13 +237,25 @@ async fn assess(tx: &Transaction<'_>, entry: &Value, add: bool, dry: bool) -> Re
         let (Some(title), Some(source)) = (text(&c["title"], 400), https(&c["sourceUrl"])) else {
             return Ok(Assessment::Rejected("needs a title and HTTPS source URL"));
         };
-        let kind = match c["kind"].as_str() {
-            Some(
-                k @ ("law" | "bill" | "executive-order" | "committee" | "office" | "initiative"
-                | "award" | "work" | "company" | "record" | "other"),
-            ) => k,
-            _ => "law",
-        };
+        let kind = c["kind"]
+            .as_str()
+            .filter(|kind| {
+                matches!(
+                    *kind,
+                    "law"
+                        | "bill"
+                        | "executive-order"
+                        | "committee"
+                        | "office"
+                        | "initiative"
+                        | "award"
+                        | "work"
+                        | "company"
+                        | "record"
+                        | "other"
+                )
+            })
+            .unwrap_or("law");
         assessment["kind"] = json!(kind);
         assessment["title"] = json!(title);
         assessment["sourceUrl"] = json!(source);

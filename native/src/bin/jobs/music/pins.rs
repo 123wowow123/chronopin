@@ -1,8 +1,6 @@
 use super::*;
+use crate::source_wiki as source;
 use tokio_postgres::Transaction;
-#[path = "../../../pages/source_wiki.rs"]
-#[allow(dead_code)]
-mod source;
 fn esc(s: &str) -> String {
     s.replace('&', "&amp;")
         .replace('<', "&lt;")

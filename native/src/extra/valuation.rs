@@ -241,9 +241,7 @@ fn facts(mut raw: V, today: NaiveDate) -> Option<Facts> {
     })
 }
 fn tier(sic: Option<u32>, roic: Option<f64>, f: &Facts, full: bool) -> Option<(&'static str, f64)> {
-    if roic.or(f.margin).or(f.research).is_none() {
-        return None;
-    }
+    roic.or(f.margin).or(f.research)?;
     let points = [
         roic >= Some(0.15),
         f.margin >= Some(0.5),
@@ -400,7 +398,8 @@ fn name_key(raw: &str) -> String {
         .collect()
 }
 async fn lookup(symbol: &str) -> Option<(u64, Facts)> {
-    static TICKERS: tokio::sync::Mutex<Option<(Instant, HashMap<String, (u64, String)>)>> =
+    type TickerIndex = HashMap<String, (u64, String)>;
+    static TICKERS: tokio::sync::Mutex<Option<(Instant, TickerIndex)>> =
         tokio::sync::Mutex::const_new(None);
     let (cik, title) = {
         let mut map = TICKERS.lock().await;
