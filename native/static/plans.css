@@ -5,8 +5,8 @@
 .plan-intro p {max-width:36rem;margin:16px auto 0;font:400 18px/28px var(--font-sans);color:var(--muted)}
 .plan-page h2,.plan-page h3 {margin:0 0 16px;font:600 20px/28px var(--font-display)}
 .plan-perks,.plan-pair {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin:0 0 48px}
-.plan-page article,.plan-table,.plan-page details{border:1px solid var(--line);background:var(--panel);border-radius:16px;padding:20px;min-width:0}
-.plan-page :is(h1,h2,h3,p,li,summary),.plan-table th {overflow-wrap:anywhere}
+.plan-page article,.plan-table{border:1px solid var(--line);background:var(--panel);border-radius:16px;padding:20px;min-width:0}
+.plan-page :is(h1,h2,h3,p,li),.plan-table th {overflow-wrap:anywhere}
 .plan-page [id],#ad-free{scroll-margin-top:80px}
 .plan-page .entry-actions{justify-content:center;margin-block-start:24px;font-size:14px}
 .plan-page .entry-actions b{font-size:16px}
@@ -20,7 +20,7 @@
 .plan-pair li::marker{color:var(--link)}
 .plan-pair li+li{margin-top:6px}
 .plan-perks h2 {font:600 16px/24px var(--font-display);margin:0 0 4px}
-.plan-perks p,.plan-page details p,.plan-controls p,.plan-record {color:var(--muted);font-size:14px;line-height:20px;margin:0}
+.plan-perks p,.plan-question p,.plan-controls p,.plan-record {color:var(--muted);font-size:14px;line-height:20px;margin:0}
 .plan-record {text-align:center;margin:-24px 0 40px}
 .plan-table{position:relative;max-width:100%;padding:0;overflow-x:auto;margin-bottom:24px}
 .plan-table table{border-collapse:collapse;font-size:14px;text-align:center;width:100%;table-layout:fixed}
@@ -35,12 +35,7 @@
 .plan-controls{display:flex;flex-direction:column;align-items:center;gap:12px;text-align:center}
 .profile-panel.plan-controls {align-items:stretch;text-align:start}
 .plan-controls [role=status]:empty{display:none}
-.plan-login,.plan-controls button{display:block;margin-inline:auto;max-width:100%;width:fit-content;text-align:center;padding:10px 18px;min-height:42px;border:0;border-radius:11px;color:white;background:var(--accent);font:600 14px/20px var(--font-sans);cursor:pointer;overflow-wrap:anywhere;white-space:normal}
-.plan-controls button:not(:first-of-type),.plan-controls [data-bill$="/portal"]{color:var(--ink);background:var(--raised);box-shadow:inset 0 0 0 1px var(--line)}
-.plan-controls button:disabled{cursor:not-allowed;opacity:.6}
-.plan-controls[aria-busy] button{cursor:wait}
-.plan-login:hover,.plan-controls button:enabled:hover{filter:brightness(.94);text-decoration:none}
-.plan-login:active,.plan-controls button:active{filter:brightness(.88)}
+.plan-login,.plan-controls button:where([data-bill]) {margin-inline:auto;width:fit-content}
 .plan-controls button:focus-visible,.plan-page :focus-visible{outline:2px solid var(--link);outline-offset:3px}
 .plan-traders {display:flex;flex-wrap:wrap;gap:8px;padding:0;list-style:none}
 .plan-traders li {background:var(--raised);font-size:14px;padding:4px 12px;border-radius:22px}
@@ -51,10 +46,9 @@
 .plan-pair b {font:600 32px/40px var(--font-display);color:var(--ink)}
 .plan-pair ul {flex:1;margin:0;padding-inline-start:20px}
 .plan-pair :is(button,a) {width:100%}
-.plan-page details{margin-bottom:8px;padding:14px 18px}
-.plan-page summary{cursor:pointer;font-weight:600}
-.plan-page summary:hover{color:var(--link)}
-.plan-page details p{margin:8px 0 0}
+.plan-page .plan-question {padding:16px 18px;margin-bottom:10px}
+.plan-question h3 {font:600 16px/22px var(--font-sans);margin-bottom:6px}
+.plan-question p {max-width:75ch}
 @media(width < 40rem){
   .plan-page{padding:24px 16px 48px}
   .plan-intro p{font-size:16px;line-height:24px}
@@ -75,7 +69,7 @@
 }
 
 .entry-actions {display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:24px}
-.entry-actions .plan-login {margin:0;min-height:36px;padding:8px 16px;border-radius:8px}
+.entry-actions .plan-login {margin:0}
 .account.auth-confirm {max-width:28rem}
 .auth-confirm h1 {margin-bottom:8px}
 .auth-confirm .error {color:var(--color-danger-soft)}
@@ -86,10 +80,6 @@
 .embed-doc textarea {border:1px solid var(--line);font:14px/1.5 monospace;color:var(--ink);background:var(--panel);padding:12px}
 .embed-doc .account {max-width:100%;padding:0;background:none;border:0}
 
-.plan-login,.plan-controls button {
-  box-shadow:inset 0 0 0 1px #12469130,0 2px 4px #12519b1a;
-  transition:background-color .15s,box-shadow .15s
-}
 .plan-page.advertise {max-width:70rem;padding-top:28px}
 .advertise .plan-intro {
   display:grid;grid-template-columns:1.14fr 1fr;align-items:center;gap:32px;text-align:start;
@@ -101,7 +91,6 @@
 .advertise .entry-actions {justify-content:flex-start;align-items:center;display:flex;flex-wrap:wrap;gap:12px}
 .advertise .plan-login {margin:0;display:inline-flex;align-items:center;gap:12px;justify-content:center}
 .advertise .plan-login span {font-size:19px}
-.advertise .plan-login + .plan-login {color:var(--ink);background:var(--panel);box-shadow:inset 0 0 0 1px var(--line)}
 .advertise figure {position:relative;isolation:isolate;margin:0 auto;max-width:24rem;width:100%;font-size:14px;text-wrap:pretty}
 .advertise figure::before {content:"";position:absolute;inset:50% auto auto 50%;transform:translate(-50%,-50%);width:79%;aspect-ratio:1;
   border-radius:50%;border:1px solid color-mix(in srgb,var(--accent) 16%,transparent);z-index:-1;

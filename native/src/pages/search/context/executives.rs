@@ -47,11 +47,7 @@ fn row(html: &mut String, e: &Value) {
             if note.is_empty() {
                 html.push_str("<small>Estimate</small>");
             } else {
-                let _ = write!(
-                    html,
-                    "<details><summary>Estimate ⓘ</summary>{}</details>",
-                    esc(note)
-                );
+                let _ = write!(html, "<small>Estimate · {}</small>", esc(note));
             }
         }
         html.push_str("</div>");
@@ -114,7 +110,7 @@ fn row(html: &mut String, e: &Value) {
         }
     }
     if !parts.is_empty() {
-        html.push_str("<details><summary>Pay breakdown</summary><dl>");
+        html.push_str(r#"<div class="pay-components"><b>Pay breakdown</b><dl>"#);
         if salary.is_some_and(|n| n > 0) {
             let _ = write!(
                 html,
@@ -122,7 +118,7 @@ fn row(html: &mut String, e: &Value) {
                 pay(salary, currency)
             );
         }
-        let _ = write!(html, "{parts}</dl></details>");
+        let _ = write!(html, "{parts}</dl></div>");
     }
     html.push_str("<small>");
     if let Some(y) = year {
@@ -146,7 +142,7 @@ pub(super) fn panel(html: &mut String, executives: &[Value]) {
     if executives.is_empty() {
         return;
     }
-    html.push_str(r#"<section class="company-panel company-pay"><details class="company-about"><summary>Executives</summary>Reported pay includes salary, bonuses and awards for each fiscal year. Estimated totals are marked.</details><ul>"#);
+    html.push_str(r#"<section class="company-panel company-pay"><div class="company-about"><h2>Executives</h2>Reported pay includes salary, bonuses and awards for each fiscal year. Estimated totals are marked.</div><ul>"#);
     for executive in executives {
         row(html, executive);
     }
@@ -167,6 +163,7 @@ mod tests {
                 json!({"name":"C","estimated":true,"estimateNote":"<estimate>","totalCompensation":150,"fiscalYear":2024,"payHistory":[{"year":2023,"total":30}]}),
             ],
         );
+        assert!(html.contains("pay-components") && !html.contains("<details"));
         assert!(html.contains("$0") && html.contains("Not disclosed"));
         assert!(
             html.contains("2025–2026 total")

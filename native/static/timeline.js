@@ -42,7 +42,12 @@ const detailViews=document.querySelector('.detail [data-views]');
 function updateViews({id,viewCount}){
   if(!Number.isInteger(id)||!Number.isInteger(viewCount))return;
   for(const el of document.querySelectorAll('[data-views="'+id+'"]')) {
-    el.textContent=el.closest('.pin-card')?compactViews.format(viewCount):el.textContent.replace(/^\d+/,String(viewCount));
+    if(el.closest('.panel-time')){
+      el.title=(el.title||el.textContent).replace(/^\d+/,String(viewCount));
+      el.textContent=el.title.replace(/^\d+/,compactViews.format(viewCount));
+    }else{
+      el.textContent=el.closest('.pin-card')?compactViews.format(viewCount):el.textContent.replace(/^\d+/,String(viewCount));
+    }
   }
 }
 if(detailViews){
@@ -321,6 +326,22 @@ if((livePage||liveMenu)&&window.EventSource){
   window.addEventListener('pageshow',connect);
   connect();
 }
+// Keep the status and its recovery action together so an unsuccessful
+// read never strands the reader or forces a full page refresh.
+function resultsFeedback(box, message, action, label='Try again') {
+  box.classList.add('results-feedback');
+  const text=document.createElement('span');
+  text.textContent=cpLabel(message);
+  if (!box.matches('[role=status]')) text.setAttribute('role','status');
+  box.replaceChildren(text);
+  if (action) {
+    const button=document.createElement('button');
+    button.type='button';
+    button.textContent=cpLabel(label);
+    button.onclick=action;
+    box.append(button);
+  }
+}
 // The navigation links are the source of truth, including the locale,
 // filters, cutoff and cursor. Keep them usable on failure or keyboard focus.
 function observePages(host, insert) {
@@ -331,8 +352,9 @@ function observePages(host, insert) {
   const observer = new IntersectionObserver(entries => {
     for (const entry of entries) if (entry.isIntersecting) load(entry.target);
   }, {rootMargin:search?'2500px 0px':'1250px 0px'});
-  async function load(link) {
-    if (!link.isConnected || busy.has(link) || link.matches(':focus,.retry')) return;
+  async function load(link, retry=false) {
+    if (!link.isConnected || busy.has(link) || (!retry && link.matches(':focus,.retry'))) return;
+    if (retry) link.querySelector('.pager-state').textContent=cpLabel('Loading…');
     const before = link.rel !== 'next';
     const oldHref = link.href;
     busy.add(link);
@@ -341,11 +363,11 @@ function observePages(host, insert) {
       const url = new URL(oldHref);
       if (search) url.searchParams.set('fragment','results');
       else url.pathname = pagePath('/timeline-fragment');
-      const response = await fetch(url,{mode:'same-origin',redirect:'error'});
+      const response = await fetch(url,{mode:'same-origin',redirect:'error',signal:AbortSignal.timeout(15000)});
       if (!response.ok) throw Error(response.status);
       const template = document.createElement('template');
       template.innerHTML = await response.text();
-      if (!link.isConnected || link.matches(':focus') || oldHref !== link.href) return;
+      if (!link.isConnected || (!retry && link.matches(':focus')) || oldHref !== link.href) return;
       const fragment = template.content;
       const items = search ? fragment.querySelector('[data-search-results]') : fragment;
       const next = fragment.querySelector(selector+'[rel="'+link.rel+'"]');
@@ -353,6 +375,10 @@ function observePages(host, insert) {
       if (nextUrl && (nextUrl.origin !== location.origin || nextUrl.pathname !== link.pathname)) throw Error();
       if (search && items?.dataset.searchResults !== search) {
         if (!fragment.querySelector('.search-empty')) throw Error();
+      }
+      if (retry) {
+        link.querySelector('.pager-state').remove();
+        link.classList.remove('retry');
       }
       const count = items ? insert(items, before, link) : 0;
       observer.unobserve(link);
@@ -363,8 +389,16 @@ function observePages(host, insert) {
       else link.remove();
       if (count) document.dispatchEvent(new Event('cp-results'));
     } catch {
-      link.classList.add('retry');
       observer.unobserve(link);
+      let state=link.querySelector('.pager-state');
+      if (!state) {
+        state=document.createElement('span');
+        state.className='pager-state';
+        state.setAttribute('role','status');
+        link.prepend(state);
+      }
+      state.textContent=cpLabel('Try again');
+      link.classList.add('retry');
     } finally {
       busy.delete(link);
       if (!busy.size) host.removeAttribute('aria-busy');
@@ -374,6 +408,13 @@ function observePages(host, insert) {
     // Ranking grows down only. An explicitly bookmarked offset keeps its
     // normal link to earlier results above the grid.
     if (search === 'relevance' && link.rel !== 'next') continue;
+    // Plain Retry keeps the current feed intact. Modified clicks and the
+    // original link still allow opening that page separately.
+    link.addEventListener('click',event=>{
+      if (!link.matches('.retry') || event.button || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      load(link,true);
+    });
     if (search) link.parentElement.classList.add('enhanced');
     observer.observe(link);
   }
@@ -1058,8 +1099,16 @@ const pinToggles=(()=>{
     const related=document.querySelector('section[data-related]');
     if (!action && !related) return;
     let loading, observer;
-    async function showRelated() {
+    async function showRelated(feedback=document.createElement('div')) {
       observer?.disconnect();
+      related.setAttribute('aria-busy','true');
+      // Avoid a loading flash or any gap for a fast empty response.
+      let waiting;
+      if (feedback.isConnected) resultsFeedback(feedback,'Loading…');
+      else waiting=setTimeout(()=>{
+        resultsFeedback(feedback,'Loading…');
+        related.append(feedback);
+      },250);
       try {
         const response=await fetch(pagePath('/pin/'+related.dataset.related+'/related/cards'),{
           mode:'same-origin',redirect:'error',cache:'no-store',signal:AbortSignal.timeout(15000)
@@ -1067,11 +1116,16 @@ const pinToggles=(()=>{
         if (!response.ok) throw Error(response.status);
         const grid=related.querySelector('.results-grid');
         grid.innerHTML=await response.text();
+        feedback.remove();
         related.hidden=!grid.childElementCount;
-        related.querySelector('h2').hidden=false;
       } catch {
-        related.hidden=true;
+        resultsFeedback(feedback,'Unable to load results. Please try again.',()=>{
+          loading=showRelated(feedback);
+        });
+        if (!feedback.isConnected) related.append(feedback);
       } finally {
+        clearTimeout(waiting);
+        related.querySelector('h2').hidden=false;
         related.setAttribute('aria-busy','false');
       }
     }

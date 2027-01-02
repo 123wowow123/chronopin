@@ -569,7 +569,7 @@ fn card_html(out: &mut String, p: &Value, label: &str, travel: bool, peak: bool)
         if !field(p, "climate").is_empty() {
             let _ = write!(
                 out,
-                "<details><summary>Climate guide</summary><p>{}</p></details>",
+                r#"<div class="explore-timing"><strong>Climate guide</strong><p>{}</p></div>"#,
                 esc(field(p, "climate"))
             );
         }

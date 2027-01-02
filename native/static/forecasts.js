@@ -68,15 +68,18 @@
     read();
   }
   const tones = ['var(--green)', '#109889', '#db861d', '#9362cd', '#dc5164', '#3e91c8', '#a88537', '#bc5090'];
-  // The compact and expanded views read the same accessible tables.
+  // Both views share visible readings and, when available, their history tables.
   function draw(card) {
     const host = card.querySelector('.desk-chart');
     const lines = all(card, '[data-line]').map((line, i) => {
       const kind = line.dataset.line;
       const color = kind === 'earlier' ? 'var(--soft)' : tones[i % tones.length];
       line.style.setProperty('--tone', color);
-      const label = line.querySelector('summary span').textContent;
-      const points = all(line, 'tr').map(row => ({
+      const label = line.querySelector('span').textContent;
+      const points = line.hasAttribute('data-value') ? [{
+        x: line.querySelector('.desk-period').textContent, value: Number(line.dataset.value),
+        text: line.querySelector('b').textContent, kind, color, label
+      }] : all(line, 'tr').map(row => ({
         x: row.cells[0].textContent, value: Number(row.dataset.value), text: row.cells[1].textContent, kind, color, label
       }));
       return {color, kind, points};
@@ -216,9 +219,11 @@
   function addLine(card, line, kind) {
     if (!line.points?.length) return;
     const number = new Intl.NumberFormat('en-US', {minimumFractionDigits:card.dataset.prefix === '$' ? 2 : 0,maximumFractionDigits:2});
-    const details = document.createElement('details');
+    const single = line.points.length === 1;
+    const details = document.createElement(single ? 'div' : 'details');
     details.dataset.line = kind;
-    const summary = document.createElement('summary');
+    const summary = single ? details : document.createElement('summary');
+    summary.className = 'desk-reading';
     const label = document.createElement('span');
     const period = document.createElement('span');
     period.className = 'desk-period';
@@ -228,25 +233,29 @@
       link.textContent = line.label;
       label.append(link);
     } else label.textContent = line.label;
-    const table = document.createElement('table');
-    table.createCaption().textContent = kind;
+    const table = single ? null : document.createElement('table');
+    if (table) table.createCaption().textContent = kind;
     const latest = document.createElement('b');
     for (const point of line.points) {
-      const row = table.insertRow();
-      row.dataset.value = point.value;
-      row.insertCell().textContent = point.x;
       const value = card.dataset.prefix + number.format(point.value) + card.dataset.suffix;
-      row.insertCell().textContent = value;
+      if (table) {
+        const row = table.insertRow();
+        row.dataset.value = point.value;
+        row.insertCell().textContent = point.x;
+        row.insertCell().textContent = value;
+      } else details.dataset.value = point.value;
       if (kind !== 'projection' || !latest.textContent) {
         latest.textContent = value;
         period.textContent = point.x;
       }
     }
     summary.append(label, latest, period);
-    const history = document.createElement('div');
-    history.className = 'desk-history';
-    history.append(table);
-    details.append(summary, history);
+    if (table) {
+      const history = document.createElement('div');
+      history.className = 'desk-history';
+      history.append(table);
+      details.append(summary, history);
+    }
     const container = card.querySelector('.desk-lines');
     if (sidebar) container.append(details);
     else container.prepend(details);

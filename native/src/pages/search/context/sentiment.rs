@@ -283,7 +283,7 @@ impl<'a> Scores<'a> {
         }
         let mut groups = groups.into_values().collect::<Vec<_>>();
         groups.sort_by_key(|g| std::cmp::Reverse((g.pins.len(), g.pins.last().map(|p| p.at))));
-        html.push_str(r#"<section class="company-panel company-products"><details class="company-about"><summary>Major products</summary>Products are ranked by pin count. Open a product to see its news and comments.</details>"#);
+        html.push_str(r#"<section class="company-panel company-products"><div class="company-about"><h2>Major products</h2>Ranked by pin count. Select a product for news and comments.</div>"#);
         for (i, group) in groups.iter().enumerate() {
             if i == 5 {
                 html.push_str(r#"<details class="products-more"><summary>Show more</summary>"#);

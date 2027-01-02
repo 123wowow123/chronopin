@@ -1064,7 +1064,33 @@ fn search_results(p: &Params, tz: Tz, page: SearchPage) -> String {
     };
     pager(&mut body, "previous");
     if pins.is_empty() {
-        body.push_str(r#"<p class="search-empty" role="status">No matching pins.</p>"#);
+        body.push_str(
+            r#"<div class="search-empty"><strong role="status">No matching pins.</strong>"#,
+        );
+        let filtered = [
+            "created_within",
+            "created_since",
+            "past",
+            "future",
+            "start_past",
+            "start_future",
+            "predicted",
+            "f",
+        ]
+        .iter()
+        .any(|key| p.get(*key).is_some_and(|v| !v.is_empty()));
+        if filtered && !q(p).is_empty() {
+            let _ = write!(
+                body,
+                r#"<p>Try the same search without filters.</p><a href="/search?q={}">Clear filters</a>"#,
+                component(q(p))
+            );
+        } else if q(p).is_empty() {
+            body.push_str(r#"<a href="/">Back to the timeline</a>"#);
+        } else {
+            body.push_str(r#"<p>Check the spelling or try fewer keywords.</p><a href="/search-guide">Search guide</a>"#);
+        }
+        body.push_str("</div>");
     } else if ranked {
         body.push_str(r#"<div class="results-grid" data-search-results="relevance">"#);
         for pin in &pins {
@@ -1382,6 +1408,27 @@ mod tests {
         p.insert("last_pin_id".into(), "12".into());
         p.insert("from_date_time".into(), "invalid".into());
         assert!(DateCursor::read(&p).is_err());
+    }
+
+    #[test]
+    fn empty_search_offers_recovery_without_losing_the_query() {
+        let empty = |p: &Params| {
+            search_results(
+                p,
+                chrono_tz::UTC,
+                SearchPage {
+                    pins: vec![],
+                    links: vec![],
+                    ranked: true,
+                },
+            )
+        };
+        let mut p = Params::new();
+        assert!(empty(&p).contains(r#"href="/""#));
+        p.insert("q".into(), "New & notables".into());
+        assert!(empty(&p).contains(r#"href="/search-guide""#));
+        p.insert("f".into(), "watch".into());
+        assert!(empty(&p).contains(r#"href="/search?q=New%20%26%20notables""#));
     }
 
     #[test]

@@ -104,14 +104,15 @@ fn forecast(out: &mut String, row: &Value) {
         }
         out.push_str("</ul>");
     }
-    if !items(row, "outcomes").is_empty() {
-        out.push_str("<details><summary>Outcomes</summary>");
-        for o in items(row, "outcomes") {
-            if let Some(probability) = o["probability"].as_f64() {
-                bar(out, field(o, "label"), probability, 100., "%");
-            }
+    for (index, (label, probability)) in items(row, "outcomes")
+        .iter()
+        .filter_map(|o| Some((field(o, "label"), o["probability"].as_f64()?)))
+        .enumerate()
+    {
+        if index == 0 {
+            out.push_str("<h3>Outcomes</h3>");
         }
-        out.push_str("</details>");
+        bar(out, label, probability, 100., "%");
     }
     out.push_str("</section>");
 }
@@ -437,6 +438,19 @@ pub(in crate::pages) fn after_text(out: &mut String, pin: &Value, signals: &Valu
     for row in items(data, "event-info") {
         event(out, row);
     }
+}
+
+#[test]
+fn forecast_shows_available_outcomes_directly() {
+    let mut out = String::new();
+    forecast(&mut out, &json!({"outcomes":[{"probability":null}]}));
+    assert!(!out.contains("Outcomes"));
+    forecast(
+        &mut out,
+        &json!({"outcomes":[{"label":"A","probability":0},{"label":"B","probability":100}]}),
+    );
+    assert!(out.contains("<h3>Outcomes</h3>") && !out.contains("<details"));
+    assert!(out.contains("100%") && out.contains(">0%"));
 }
 
 #[test]

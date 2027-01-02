@@ -57,29 +57,74 @@ article h2 a{color:var(--ink)}
 .account{max-width:600px}.account nav{display:flex;gap:16px;flex-wrap:wrap;margin-bottom:22px}
 .account label{display:block;margin-top:12px}
 .account input:not([type=checkbox]),.account select{display:block;width:100%;padding:10px;border-radius:8px;background:var(--field);border:1px solid var(--line);color:var(--ink)}
-/* Main form actions share a target size and states. Keep icon, destructive and provider controls separate. */
+/* Explicit actions only. Leave navigation, charts, toolbars and menu triggers alone. */
 :is(
   :is(.account,.profile-page) form:not([data-method=DELETE],:where(#campaigns form,.plan-controls form)) > button:not([type=button]),
   .profile-page [data-push] > button,
   .quick-actions > :is(a,button),
-  .about-start > .btn
+  .about-start > .btn,
+  .plan-login, .plan-controls button[data-bill],
+  .listing-submit > button,
+  .trade-heading form > button,
+  .workspace .filters > button,
+  .admin-tools form > button,
+  .site-settings fieldset > button,
+  .pin-confidence fieldset > button,
+  form[data-request=comment] button,
+  form:is([data-request=avatar-delete],[data-request=alert-delete],[data-request=listing-delete],[data-request=pin-delete]) > button
 ):not([hidden]) {
-  display:inline-flex; align-items:center; justify-content:center; gap:9px;
-  min-height:42px; max-width:100%; padding:8px 16px; border-radius:11px;
-  font:600 14px/20px var(--font-sans); text-align:center; text-decoration:none;
-  color:white; background:#2265cf; border:1px solid #1e5fc7;
+  display:inline-flex;align-items:center;justify-content:center;gap:9px;
+  min-height:42px;max-width:100%;padding:8px 16px;border-radius:11px;
+  font:600 14px/20px var(--font-sans);text-align:center;text-decoration:none;
+  white-space:normal;overflow-wrap:anywhere;
+  color:white;background:#2265cf;border:1px solid #1e5fc7;
   box-shadow:inset 0 1px #ffffff29,0 2px 4px #154ca31f;
-  transition:background-color .16s,border-color .16s;
+  &.plan-login:not(.entry-actions *) {display:flex}
+  @media(prefers-reduced-motion:no-preference) {transition:background-color .16s,border-color .16s}
   &:hover:not(:disabled) {background:#1856b6;text-decoration:none}
   &:active:not(:disabled) {background:#174790;scale:1}
-  &:is(.quick-actions a,.about-start .btn:not(:first-child),.document:has(.contact-details) .btn) {
-    background:var(--panel); color:var(--ink); border-color:light-dark(#d5ddea,var(--line)); box-shadow:0 1px 2px #0c203008;
-    &:hover {background:light-dark(#f2f6fd,var(--raised));border-color:light-dark(#bdcce5,var(--muted))}
-    &:active {background:light-dark(#e7effd,var(--raised-2))}
+  &:is(.quick-actions a,.about-start .btn:not(:first-child),.document:has(.contact-details) .btn,
+      .plan-login + .plan-login,.plan-controls button:not(:first-of-type),[data-bill$="/portal"],
+      [data-cancel-reply],.admin-tools button[value=preview],.filters button[type=button]) {
+    background:var(--panel);color:var(--ink);border-color:light-dark(#d5ddea,var(--line));box-shadow:0 1px 2px #0c203008;
+    &:hover:not(:disabled) {background:light-dark(#f2f6fd,var(--raised));border-color:light-dark(#bdcce5,var(--muted))}
+    &:active:not(:disabled) {background:light-dark(#e7effd,var(--raised-2))}
   }
-  &:focus-visible {outline:3px solid light-dark(#aacfff,var(--link));outline-offset:2px}
-  &:disabled {opacity:.55;cursor:wait}
-  @media (pointer:coarse) {min-height:44px}
+  &:is(form[data-request$="-delete"] > button) {
+    color:light-dark(#b82337,var(--color-danger-soft));background:var(--panel);
+    border-color:color-mix(in srgb,currentColor 32%,var(--panel));box-shadow:none;
+    &:hover:enabled {background:light-dark(#fff1f3,#46252e);border-color:currentColor}
+    &:active:enabled {background:light-dark(#ffdee4,#622738)}
+  }
+  &:focus-visible {outline:2px solid var(--link);outline-offset:3px}
+  &:disabled {opacity:.55;cursor:not-allowed}
+  &:is([aria-busy=true] *,[aria-busy=true]) {cursor:wait}
+  @media(pointer:coarse),(width < 40rem) {min-height:44px}
+}
+
+/* Close controls and trade ticker removal use a single centered, scalable cross.
+   Only replace the × in buttons with their own accessible name. */
+:is(#photos .reader-heading [data-reader-close],#dish-reviews [data-close-dish],
+    .desk-dialog form[method=dialog] > button,.trade-page [data-remove-ticker],.profile-page .ticker-remove)[aria-label]:not([hidden]) {
+  display:inline-grid;place-content:center;flex:none;vertical-align:middle;
+  width:36px;height:36px;padding:0;margin:0;border:0;border-radius:50%;
+  font-size:0;color:var(--muted);background:transparent;text-decoration:none;
+  &:not(:has(svg))::before {
+    content:"";width:18px;height:18px;background:currentColor;
+    mask:center/contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath stroke='black' stroke-width='2.3' stroke-linecap='round' d='M6 6l12 12M6 18L18 6'/%3E%3C/svg%3E")
+  }
+  &:enabled:hover {color:var(--ink);background:var(--raised)}
+  &:enabled:active {background:var(--raised-2);scale:1}
+  &:is([data-remove-ticker],.ticker-remove) {
+    color:light-dark(#c93143,var(--color-danger-soft));
+    &:enabled:hover {background:light-dark(#ffe6ec,#572632)}
+    &:enabled:active {background:light-dark(#ffccd6,#783042)}
+    @media(width < 64rem) {width:44px;height:44px}
+  }
+  &:focus-visible {outline:2px solid currentColor;outline-offset:0}
+  &:disabled {opacity:.55}
+  @media(pointer:coarse),(width < 40rem) {width:44px;height:44px}
+  @media(forced-colors:active) {&::before {forced-color-adjust:none;background:ButtonText}}
 }
 .account button{margin-top:20px;padding:10px 16px;border-radius:8px;background:var(--link);color:var(--page);font-weight:600}
 .account button:disabled{opacity:.65;cursor:wait}.account small{color:var(--muted)}

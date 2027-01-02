@@ -478,18 +478,9 @@ fn render_form(kind: &str, v: &Value, create: bool) -> Result<String> {
             "vehicle" => out.push_str("<h2>About this vehicle</h2>"),
             "advanced" => out.push_str("<h2>Advanced details</h2>"),
             "extras" => {
-                let open = if ["brand", "color"]
-                    .iter()
-                    .any(|key| !v["details"][*key].is_null())
-                {
-                    " open"
-                } else {
-                    ""
-                };
                 let _ = write!(
                     out,
-                    r#"<details class="listing-extra"{open}><summary><span>More details<small>Include a brand and color to help buyers find this item.</small></span>{}</summary>{}{}</details>"#,
-                    icon("m6 9 6 6 6-6"),
+                    r#"<h2>Item details</h2><div class="listing-pair">{}{}</div>"#,
                     detail("brand")?,
                     detail("color")?
                 );
@@ -548,6 +539,8 @@ mod tests {
             assert!(html.contains(r#"aria-controls="listing-places""#));
             assert!(html.contains(r#"role="combobox""#));
             assert!(html.contains("data-location-manual"));
+            assert_eq!(html.contains("<h2>Item details</h2>"), kind == "item");
+            assert!(!html.contains("listing-extra"));
             assert_eq!(
                 html.matches("data-detail=").count(),
                 items(&FIELDS, kind).len()

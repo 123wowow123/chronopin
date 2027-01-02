@@ -14,6 +14,10 @@ async fn related_watch_after_login() -> Result<()> {
         json!({"source": r#"
         const originalFetch=window.fetch;
         window.fetch=async(path,options={})=>{
+          if(String(path).endsWith('/980101/related/cards') && !sessionStorage.failedRelated){
+            sessionStorage.failedRelated='1';
+            return new Response(null,{status:503});
+          }
           if(path!=='/api/pins/980104/favorite' || options.method!=='POST')
             return originalFetch(path,options);
           if(!sessionStorage.mockLogin)return new Response(null,{status:401});
@@ -35,7 +39,11 @@ async fn related_watch_after_login() -> Result<()> {
             true
         );
         c.eval("document.querySelector('[data-related]').scrollIntoView()")?;
-        c.wait("document.querySelectorAll('[data-related] article').length===5")?;
+        c.wait(
+            "!!document.querySelector('[data-related][aria-busy=false] .results-feedback button')",
+        )?;
+        c.eval("document.querySelector('[data-related] .results-feedback button').click()")?;
+        c.wait("document.querySelectorAll('[data-related] article').length===5 && !document.querySelector('[data-related] .results-feedback')")?;
         c.eval(r#"document.querySelector('[data-toggle="/api/pins/980104/favorite"]').click()"#)?;
         c.wait("location.pathname==='/login' && !!document.querySelector('#login')")?;
         c.eval("sessionStorage.mockLogin='1'")?;

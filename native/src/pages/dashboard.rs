@@ -498,11 +498,7 @@ async fn page(
     }
     if report.path == "sponsored" {
         out.push_str(&ads::controls(true));
-        let open = if records { " open" } else { "" };
-        let _ = write!(
-            out,
-            r#"<details{open}><summary>Search all campaign records</summary>"#
-        );
+        out.push_str("<h2>Search all campaign records</h2>");
     }
     if report.path == "settings/translations" {
         out.push_str(&translations::controls());
@@ -559,9 +555,6 @@ async fn page(
         out.push_str(&table(&values));
     }
     out.push_str(&pager(&q, uri.path(), offset, 50, total));
-    if report.path == "sponsored" {
-        out.push_str("</details>");
-    }
     out.push_str("</div></section>");
     Ok((
         [(header::CACHE_CONTROL, "private, no-store")],

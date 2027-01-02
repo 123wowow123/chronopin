@@ -515,7 +515,7 @@ pub(super) async fn page(
         for i in 1..=4 {
             let _ = write!(
                 out,
-                "<details><summary>{}</summary><p>{}</p></details>",
+                r#"<article class="plan-question"><h3>{}</h3><p>{}</p></article>"#,
                 text(&format!("heavy.faq{i}q")),
                 text(&format!("heavy.faq{i}a"))
             );

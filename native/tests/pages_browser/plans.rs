@@ -142,3 +142,88 @@ async fn paid_landings() -> Result<()> {
     }
     Ok(())
 }
+
+// Keep equivalent actions consistent across the different page stylesheets.
+// No navigation or backend is required to exercise the button states.
+#[test]
+#[ignore = "requires Chrome"]
+fn action_styles() -> Result<()> {
+    let mut c = Chrome::launch(0)?;
+    c.call("Page.bringToFront", json!({}))?;
+    c.call(
+        "Emulation.setEmulatedMedia",
+        json!({"features":[{"name":"prefers-reduced-motion","value":"reduce"}]}),
+    )?;
+    let styles = concat!(
+        include_str!("../../static/theme.css"),
+        include_str!("../../static/chronopin.css"),
+        include_str!("../../static/cards.css"),
+        include_str!("../../static/profile.css"),
+        include_str!("../../static/plans.css"),
+        include_str!("../../static/market.css"),
+        include_str!("../../static/trades.css"),
+        include_str!("../../static/pin-discussion.css")
+    );
+    c.eval(&format!(
+        "document.head.appendChild(document.createElement('style')).textContent={};void 0",
+        json!(styles)
+    ))?;
+    c.eval(r##"
+        document.body.innerHTML=`
+          <div class="entry-actions"><a class="plan-login" href="#start">Start</a><a class="plan-login" href="#see">See pricing</a></div>
+          <div class="profile-page"><form data-request="alert-delete"><button>Remove alert</button></form></div>
+          <div class="listing-submit"><button disabled>Publish</button></div>
+          <div id="comments"><form data-request="comment"><button>Post</button></form></div>
+          <div class="workspace"><form class="filters"><button>Apply</button></form></div>
+          <div id="dish-reviews"><button data-close-dish aria-label="Close">×</button></div>
+          <div class="trade-page"><div data-own-symbols><span>TEST<button data-remove-ticker aria-label="Remove TEST">×</button></span></div></div>
+          <div class="quick-actions"><button hidden>Hidden</button></div>`;
+        window.firstAction=document.querySelector('.plan-login');
+        window.styleCheck=()=>{
+          const [primary,secondary,danger,disabled,comment,filter,close,ticker,hidden]=document.querySelectorAll('a,button');
+          const css=e=>getComputedStyle(e);
+          const red=e=>{const [r,,b]=css(e).color.match(/\d+/g).map(Number);return r>b};
+          if (![primary,secondary,danger,disabled,comment,filter].every(el=>
+            el.offsetHeight>=(innerWidth<640?44:42) && css(el).borderRadius===css(primary).borderRadius &&
+            el.scrollWidth<=el.clientWidth+1)) return 'sizing';
+          if (css(secondary).backgroundColor===css(primary).backgroundColor || !red(danger) ||
+            css(primary).backgroundColor!==css(comment).backgroundColor ||
+            css(filter).backgroundColor!==css(primary).backgroundColor) return 'action roles';
+          if (hidden.offsetHeight || Number(css(disabled).opacity)>=1) return 'disabled or hidden';
+          if (!red(ticker) || ![close,ticker].every(el=>el.offsetWidth>=(innerWidth<640?44:36)
+            && el.offsetWidth===el.offsetHeight && getComputedStyle(el,'::before').maskImage!=='none')) return 'icons';
+          return 'pass';
+        };
+        void 0
+    "##)?;
+    for width in [1440, 390, 320] {
+        c.resize(width, 900)?;
+        for theme in ["dark", "light", "cream"] {
+            c.eval(&format!("document.documentElement.dataset.theme={theme:?}"))?;
+            assert_eq!(c.eval("styleCheck()")?, "pass", "{theme} {width}");
+        }
+    }
+    c.call(
+        "Input.dispatchKeyEvent",
+        json!({"type":"keyDown","key":"Tab","code":"Tab","windowsVirtualKeyCode":9}),
+    )?;
+    c.call(
+        "Input.dispatchKeyEvent",
+        json!({"type":"keyUp","key":"Tab","code":"Tab","windowsVirtualKeyCode":9}),
+    )?;
+    c.wait("firstAction.matches(':focus-visible') && getComputedStyle(firstAction).outlineStyle==='solid'")?;
+    let pos=c.eval("(()=>{const r=firstAction.getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2]})()")?;
+    let mut previous = c.eval("getComputedStyle(firstAction).backgroundColor")?;
+    for event in ["mouseMoved", "mousePressed", "mouseReleased"] {
+        c.call("Input.dispatchMouseEvent",json!({"type":event,"x":pos[0],"y":pos[1],"button":if event=="mouseMoved"{"none"}else{"left"},"buttons":if event=="mousePressed"{1}else{0}}))?;
+        let color = c.eval("getComputedStyle(firstAction).backgroundColor")?;
+        assert_ne!(color, previous, "{event}");
+        previous = color;
+        assert_eq!(c.eval("(()=>{const r=firstAction.getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2]})()")?,pos);
+        assert_eq!(
+            c.eval("getComputedStyle(firstAction).textDecorationLine")?,
+            "none"
+        );
+    }
+    Ok(())
+}

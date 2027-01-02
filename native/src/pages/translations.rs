@@ -311,10 +311,10 @@ pub(super) fn controls() -> String {
     }
     out.push_str(r#"</select></label><label>After<input type="number" name="after" min="0" value="0"></label><button>Load queue</button><button type="button" id="translation-coverage">Coverage</button></form>
  <p id="translation-status" role="status"></p><div id="translation-rows"></div>
- <details><summary>Run audit</summary><form class="filters" id="translation-audit"><label>Check<select name="only">"#);
+ <h3>Run audit</h3><form class="filters" id="translation-audit"><label>Check<select name="only">"#);
     for &(name, _) in CHECKS {
         let _ = write!(out, "<option>{name}</option>");
     }
-    out.push_str(r#"</select></label><label>Bullet check window in days<input name="sinceDays" type="number" min="1" max="3650" value="7"></label><button>Check</button></form><pre id="translation-report" role="status"></pre></details></section><script defer src="/assets/translations.js"></script>"#);
+    out.push_str(r#"</select></label><label>Bullet check window in days<input name="sinceDays" type="number" min="1" max="3650" value="7"></label><button>Check</button></form><pre id="translation-report" role="status"></pre></section><script defer src="/assets/translations.js"></script>"#);
     out
 }

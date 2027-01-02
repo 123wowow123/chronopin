@@ -312,8 +312,35 @@ fn close_filters(c: &mut Chrome, mobile: bool) -> Result<()> {
 }
 
 fn cloud(c: &mut Chrome, mobile: bool) -> Result<()> {
+    // Fail only the initial tag read. Typing must preserve the retry action,
+    // and retry must reapply the search against the real response.
+    c.eval(
+        r#"(()=>{
+        const fetchTerms=window.fetch;
+        window.fetch=(url,options)=>{
+            if (!String(url).startsWith('/api/pins/tag-counts?')) return fetchTerms(url,options);
+            window.fetch=fetchTerms;
+            return Promise.resolve(new Response(null,{status:503}));
+        };
+    })()"#,
+    )?;
     painted_click(c, CLOUD, true)?;
     visible(c, "dialog.panel-cloud[open]")?;
+    let recovery = ".panel-cloud .results-feedback button";
+    visible(c, recovery)?;
+    click(c, ".cloud-heading input")?;
+    c.call(
+        "Input.insertText",
+        json!({"text":"no-tag-with-this-name-994001"}),
+    )?;
+    click(c, recovery)?;
+    c.wait(r#"document.querySelector('.cloud-heading input').value==='no-tag-with-this-name-994001' &&
+        document.querySelector('.panel-cloud [data-cloud-main] a[data-name="Page Guide"]')?.hidden &&
+        !!document.querySelector('.panel-cloud .results-feedback button')"#)?;
+    click(c, recovery)?;
+    c.wait(
+        "document.activeElement.matches('.cloud-heading input') && !document.activeElement.value",
+    )?;
     c.wait(
         r#"document.querySelector('.panel-cloud').matches(':modal') &&
         document.querySelector('.panel-cloud #site-search')?.getBoundingClientRect().bottom <= 52 &&

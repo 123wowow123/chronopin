@@ -33,6 +33,8 @@ mod range;
 mod related;
 #[path = "pages_browser/settings.rs"]
 mod settings;
+#[path = "pages_browser/visual.rs"]
+mod visual;
 #[path = "pages_browser/volume.rs"]
 mod volume;
 

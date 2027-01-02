@@ -166,7 +166,7 @@ fn trade_label(name: &str, count: usize) -> String {
 fn trade_total(out: &mut String, name: &str, side: special::trades::DaySide<'_>, limit: usize) {
     let _ = write!(
         out,
-        r#"<span class="notice-{name}"><b>{}</b> {}"#,
+        r#"<span class="notice-{name}"><span><b>{}</b> {}</span>"#,
         side.count,
         trade_label(name, side.count)
     );
@@ -341,7 +341,9 @@ fn trades(out: &mut String, filings: &[Value]) {
             .into_iter()
             .zip(["Buys", "Sells"])
         {
-            trade_total(out, name, side, 5);
+            if side.count > 0 {
+                trade_total(out, name, side, 5);
+            }
         }
         out.push_str("</span></a>");
     }
@@ -810,8 +812,12 @@ fn bell_links_to_one_complete_local_day_and_keeps_history_separate() {
     ];
     let html = list_inner(&notes, 1, Some(&summary));
     assert!(html.contains("/notifications/trades?day=2026-12-30#trades-2026-12-30"));
-    assert!(html.contains("<b>2</b> Buys<small>AAA</small>"));
-    assert!(html.contains("<b>2</b> Sells<small class=\"with-assets\">BBB · &lt;Bond&gt;</small>"));
+    assert!(html.contains("<b>2</b> Buys</span><small>AAA</small>"));
+    assert!(
+        html.contains(
+            "<b>2</b> Sells</span><small class=\"with-assets\">BBB · &lt;Bond&gt;</small>"
+        )
+    );
     assert!(!html.contains("OLD") && !html.contains("notice-day") && html.contains("News"));
     assert!(list(&notes, 1).contains("OLD"));
     let single = trade_summary(
@@ -819,8 +825,8 @@ fn bell_links_to_one_complete_local_day_and_keeps_history_separate() {
         day,
         true,
     );
-    assert!(single.contains(r#"<b>1</b> Sell<small class="with-assets">City Bond</small>"#));
-    assert!(single.contains("<b>0</b> Buys</span>"));
+    assert!(single.contains(r#"<b>1</b> Sell</span><small class="with-assets">City Bond</small>"#));
+    assert!(single.contains("<b>0</b> Buys</span></span>"));
     let quiet = trade_summary(&[], day, false);
     assert!(quiet.contains(r#"href="/trades?day=2026-12-30#trades-2026-12-30""#));
     assert_eq!(quiet.matches("<b>0</b>").count(), 2);
@@ -846,13 +852,12 @@ fn notices_keep_titles_safe_and_in_the_right_section() {
     assert!(html.contains(r#"href="/notifications?type=unread" aria-current="page""#));
     assert!(html.contains(r#"href="/notifications/trades?day=2026-03-07#trades-2026-03-07""#));
     assert!(html.contains(r#"href="/notifications/trades?day=2026-03-05#trades-2026-03-05""#));
-    assert!(html.contains("<b>1</b> Buy<small>QQQ</small>"));
-    assert!(html.contains("<b>1</b> Sell<small>ABC</small>"));
-    assert!(
-        html.contains(
-            r#"<b>2</b> Sells<small class="with-assets">&lt;b&gt;unsafe&lt;/b&gt;</small>"#
-        )
-    );
+    assert!(!html.contains("<b>0</b> Buys"));
+    assert!(html.contains("<b>1</b> Buy</span><small>QQQ</small>"));
+    assert!(html.contains("<b>1</b> Sell</span><small>ABC</small>"));
+    assert!(html.contains(
+        r#"<b>2</b> Sells</span><small class="with-assets">&lt;b&gt;unsafe&lt;/b&gt;</small>"#
+    ));
     assert!(html.contains("<b>Buy</b>") && html.contains("&lt;b&gt;unsafe&lt;/b&gt;"));
     assert!(html.contains("href=\"/pin/7\">View pin"));
     assert!(html.contains("A &amp; B") && html.contains("&lt;test&gt;{pin}"));
