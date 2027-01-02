@@ -5,6 +5,10 @@
 <title>Match review · Rescue Veggies</title>
 <style>
 *{box-sizing:border-box}body{background:#0a1713;color:#f3f8f6;font:16px/1.45 system-ui;margin:auto;max-width:1340px;padding:28px 4vw 70px}header,nav,.line,footer,.actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}header,.line{justify-content:space-between}header{border-bottom:1px solid #30453f;padding-bottom:22px}strong{display:flex;align-items:center;gap:10px;font-size:21px;letter-spacing:-.5px}svg{width:32px;fill:#c6ff58}small,.hint,time{font-size:14px;color:#b4c9c0}h1{font-size:clamp(32px,4vw,50px);letter-spacing:-.045em;line-height:1.1;margin:32px 0 8px}p{margin:0 0 16px}nav{margin:25px 0}button,select,a{border:1px solid #446057;border-radius:12px;background:#172b24;color:inherit;font:inherit;font-weight:600;padding:10px 14px;text-decoration:none;cursor:pointer}button:hover,a:hover{border-color:#c6ff58}button:focus-visible,a:focus-visible,select:focus-visible{outline:3px solid #fbcd74;outline-offset:3px}button:disabled{opacity:.45;cursor:default}button[aria-pressed=true],.approve{background:#c6ff58;color:#102416;border-color:transparent}nav button{border-radius:99px}nav select{margin-left:auto}#notice{min-height:24px;color:#caee9a}main{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(328px,100%),1fr));gap:20px}article{background:#142620;border-radius:22px;overflow:hidden;border:1px solid #2e443b}article .body{padding:18px}.photo{display:block;width:100%;padding:0;border:0;border-radius:0;background:#050c09;cursor:zoom-in;position:relative}.photo img{display:block;width:100%;height:245px;object-fit:contain}.photo span{position:absolute;right:12px;bottom:12px;background:#08140fe6;padding:4px 9px;border-radius:12px;font-size:13px;color:white}h2{font-size:22px;letter-spacing:-.03em;margin:6px 0}.chip{padding:4px 9px;background:#274739;color:#c7f7d8;font-size:13px;border-radius:8px}.no{color:#ffbf98;background:#482c23}.unsure{color:#ffe299;background:#423823}article label{display:block;font-size:14px;color:#bed0c9;margin:12px 0}article select{display:block;width:100%;color:white;margin-top:5px}article .actions{gap:8px}article .actions button{flex:auto;font-size:14px;padding:10px}.reject{color:#ffbfaf}.approve{width:100%}footer{justify-content:center;margin-top:25px}dialog{background:#0c1914;color:white;border:1px solid #456456;border-radius:20px;padding:16px;max-width:95vw}dialog::backdrop{background:#000c}dialog img{max-width:88vw;max-height:75vh;display:block;object-fit:contain;margin-bottom:12px}#code{overflow-wrap:anywhere;max-width:75vw}.empty{grid-column:1/-1;padding:60px 10px;text-align:center;color:#bfd5ca;border:1px dashed #446057;border-radius:20px}[hidden]{display:none!important}@media(max-width:680px){nav{gap:6px}nav button{font-size:14px;padding:9px}nav select{margin:5px 0;width:100%}body{padding-top:18px}.photo img{height:220px}strong{font-size:18px}}
+.marked{position:relative;display:block}
+.marked i{position:absolute;pointer-events:none;border:2px solid #c6ff58;box-shadow:0 0 0 1px #08140fc9,inset 0 0 0 1px #08140fc9;border-radius:3px}
+dialog .marked{width:fit-content;margin:0 auto 12px}
+dialog .marked img{margin:0}
 </style>
 <header><strong><svg viewBox="0 0 32 30" aria-hidden="true"><path d="M2 2C9 6 30 0 27 18Q22 13 8 11C14 17 27 13 31 27L27 28Q26 22 22 20C7 26 0 15 2 2Z"/></svg>Rescue Veggies</strong><small>Chronopin · Admin only</small></header>
 <h1>Match review</h1>
@@ -15,10 +19,10 @@
 <div class="line"><p id="notice" role="status"></p><a id="download" hidden>Download this page · ZIP</a></div>
 <main></main>
 <footer hidden><button id="prev">Previous</button><span id="page"></span><button id="next">Next</button></footer>
-<dialog><img alt="Full match crop"><div class="line"><small id="code"></small><button id="close">Close</button></div></dialog>
+<dialog><div class="marked"><img alt="Full match photo"><i hidden></i></div><div class="line"><small id="code"></small><button id="close">Close</button></div></dialog>
 <template>
 <article>
-<button class="photo" aria-label="Enlarge photo"><img alt=""><span>Enlarge ↗</span></button>
+<button class="photo" aria-label="Enlarge photo"><div class="marked"><img alt=""><i hidden></i></div><span>Enlarge ↗</span></button>
 <div class="body">
 <div class="line"><time></time><span class="chip"></span></div>
 <h2></h2><small class="original"></small>
@@ -34,16 +38,35 @@ const tabs=[...document.querySelectorAll('[data-view]')]
 const nameFor=s=>s.replace(/([A-Z])/g,' $1').replace(/^./,s=>s.toUpperCase()).replace('Stink Bug','Stink bug').replace('Potato Beetle','Potato beetle').replace('Flea Beetle','Flea beetle')
 let view='pending',offset=0,seq=0,saving=false
 const params=()=>new URLSearchParams({status:view,pest:filter.value,offset})
+// The thumbnail uses object-fit:contain. Ignore the letterbox margins.
+function showMark(img,box){
+ const mark=img.nextElementSibling
+ mark.hidden=true
+ if(!box||!img.naturalWidth||!img.clientWidth)return
+ const scale=Math.min(img.clientWidth/img.naturalWidth,img.clientHeight/img.naturalHeight)
+ const w=img.naturalWidth*scale,h=img.naturalHeight*scale
+ const [l,t,r,b]=box.map(v=>v/10000)
+ Object.assign(mark.style,{left:((img.clientWidth-w)/2+l*w)+'px',top:((img.clientHeight-h)/2+t*h)+'px',width:((r-l)*w)+'px',height:((b-t)*h)+'px'})
+ mark.hidden=false
+}
+const boxes=new WeakMap()
+const observer=new ResizeObserver(entries=>entries.forEach(({target})=>showMark(target,boxes.get(target))))
+function displayPhoto(img,url,box){
+ boxes.set(img,box)
+ img.nextElementSibling.hidden=true
+ img.src=url
+ observer.observe(img)
+}
 function card(item,pests){
  const el=$('template').content.firstElementChild.cloneNode(true),find=s=>el.querySelector(s)
  const img=find('img'),select=find('select'),approve=find('.approve'),save=find('.save'),reject=find('.reject')
  const url=api+'/'+item.receipt
  img.alt=item.pest?'Submitted photo · '+nameFor(item.pest):'Unidentified photo'
  let loaded=false
- img.onload=()=>{loaded=true;update()}
+ img.onload=()=>{loaded=true;showMark(img,item.box);update()}
  img.onerror=()=>{loaded=false;approve.disabled=true;img.alt='Photo unavailable. Refresh to retry.'}
- img.src=url
- find('.photo').onclick=()=>{$('dialog img').src=url;$('#code').textContent='Receipt '+item.receipt;$('dialog').showModal()}
+ displayPhoto(img,url,item.box)
+ find('.photo').onclick=()=>{const large=$('dialog img');large.onload=()=>showMark(large,item.box);displayPhoto(large,url,item.box);$('#code').textContent='Receipt '+item.receipt;$('dialog').showModal()}
  find('time').textContent=new Date(item.received).toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'})
  find('.chip').classList.add(item.feedback)
  find('.chip').textContent='User · '+({yes:'Agrees',no:'Disagrees',unsure:'Not sure'})[item.feedback]
@@ -77,7 +100,7 @@ function card(item,pests){
 }
 async function load(note=''){
  const ticket=++seq
- queue.replaceChildren();message.textContent='Loading photos…';$('#download').hidden=true;$('footer').hidden=true
+ queue.querySelectorAll('img').forEach(img=>observer.unobserve(img));queue.replaceChildren();message.textContent='Loading photos…';$('#download').hidden=true;$('footer').hidden=true
  for(const b of tabs)b.setAttribute('aria-pressed',b.dataset.view===view)
  try{
   const r=await fetch(api+'?'+params(),{cache:'no-store'})

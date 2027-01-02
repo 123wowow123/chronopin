@@ -68,7 +68,7 @@ async fn list(State(app): State<App>, h: HeaderMap, Query(p): Query<Page>) -> Re
         return Err(INVALID);
     }
     let data:Value=db.query_one(r#"
- WITH matches AS (SELECT receipt,received,pest,feedback,decision,identification,revision FROM "RescueVeggiesMatch"
+ WITH matches AS (SELECT receipt,received,pest,feedback,decision,identification,revision,box FROM "RescueVeggiesMatch"
  WHERE $1='' OR coalesce(identification,pest)=$1)
  SELECT jsonb_build_object('counts',(SELECT jsonb_object_agg(decision,n) FROM (SELECT decision,count(*) n FROM matches GROUP BY decision)c),
  'rows',(SELECT jsonb_agg(x) FROM (SELECT * FROM matches WHERE decision=$2 ORDER BY received DESC, receipt LIMIT 12 OFFSET $3)x))"#,&[&pest,&status,&p.offset]).await.map_err(db_error)?.get(0);
@@ -136,7 +136,7 @@ async fn training(State(app): State<App>, h: HeaderMap, Query(p): Query<Page>) -
     if p.offset < 0 || (!pest.is_empty() && !PESTS.contains(&pest)) {
         return Err(INVALID);
     }
-    let rows=db.query(r#"SELECT receipt::text, identification, jpeg FROM "RescueVeggiesMatch"
+    let rows=db.query(r#"SELECT receipt::text, identification, jpeg, box FROM "RescueVeggiesMatch"
  WHERE decision='approved' AND ($1='' OR identification=$1) ORDER BY received DESC,receipt LIMIT 12 OFFSET $2"#,&[&pest,&p.offset]).await.map_err(db_error)?;
     if rows.is_empty() {
         return Err(StatusCode::NOT_FOUND);
@@ -153,6 +153,14 @@ async fn training(State(app): State<App>, h: HeaderMap, Query(p): Query<Page>) -
         zip.start_file(format!("{label}/{id}.jpg"), opts)
             .map_err(|_| OFF)?;
         zip.write_all(row.get::<_, &[u8]>(2)).map_err(|_| OFF)?;
+        if let Some(coords) = row.get::<_, Option<Vec<i32>>>(3) {
+            let bounds: Vec<_> = coords.iter().map(|v| f64::from(*v) / 10000.0).collect();
+            let annotation = json!({"label":label,"source":"user","normalized_xyxy":bounds});
+            zip.start_file(format!("{label}/{id}.json"), opts)
+                .map_err(|_| OFF)?;
+            zip.write_all(annotation.to_string().as_bytes())
+                .map_err(|_| OFF)?;
+        }
     }
     let bytes = zip.finish().map_err(|_| OFF)?.into_inner();
     Ok((
@@ -235,6 +243,10 @@ pub(super) async fn exercise(
         .json::<Value>()
         .await
         .unwrap();
+    assert_eq!(
+        list["data"]["rows"][0]["box"],
+        json!([100, 200, 7500, 9800])
+    );
     assert_eq!(list["data"]["rows"][0]["pest"], "hornworm");
     assert!(list["data"]["rows"][0].get("jpeg").is_none());
     let review = |n: i32, s: &str, label: &str| {
@@ -276,7 +288,13 @@ pub(super) async fn exercise(
     );
     let zip = get(&training).send().await.unwrap().bytes().await.unwrap();
     let mut zip = zip::ZipArchive::new(Cursor::new(zip)).unwrap();
-    assert_eq!(zip.len(), 1);
+    assert_eq!(zip.len(), 2);
+    let annotation: Value = serde_json::from_reader(zip.by_index(1).unwrap()).unwrap();
+    assert_eq!(
+        annotation["normalized_xyxy"],
+        json!([0.01, 0.02, 0.75, 0.98])
+    );
+    assert_eq!(annotation["label"], "bee");
     assert_eq!(
         zip.by_index(0).unwrap().name().unwrap(),
         format!("bee/{id}.jpg")
