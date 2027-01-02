@@ -22,7 +22,7 @@ body{margin:0;background:var(--page);color:var(--ink);font:15px/1.55 var(--font-
 @media(prefers-reduced-motion:reduce) {
   html:focus-within,*,*::before,*::after {
     scroll-behavior:auto!important;animation-duration:.01ms!important;
-    animation-iteration-count:1!important;transition-duration:.01ms!important;
+    animation-iteration-count:1!important;transition:none!important;
   }
 }
 @media(width < 64rem){input:not([type=checkbox],[type=radio],[type=range],[type=file],[type=color]),textarea,select{font-size:max(1rem,1em)!important}}
