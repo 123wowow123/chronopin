@@ -10,11 +10,5 @@
   input.addEventListener('search', () => {
     if (!input.value && new URLSearchParams(location.search).get('q')) form.requestSubmit();
   });
-  for(const tabs of document.querySelectorAll('.activity-tabs,.activity-cities')){
-    const active=tabs.querySelector('[aria-current]');
-    if(active&&tabs.scrollWidth>tabs.clientWidth){
-      tabs.scrollLeft+=active.getBoundingClientRect().left-tabs.getBoundingClientRect().left-(tabs.clientWidth-active.offsetWidth)/2;
-    }
-  }
   for (const a of document.querySelectorAll('.activities .catalog-grid+nav a')) a.hash='activities';
 })();

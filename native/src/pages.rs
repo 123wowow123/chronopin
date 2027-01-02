@@ -23,6 +23,7 @@ mod activity;
 mod ads;
 mod analytics;
 mod browse;
+pub(crate) mod landing;
 mod metrics;
 mod operations;
 mod threads;
@@ -46,15 +47,17 @@ mod editor;
 mod embed;
 mod guides;
 mod hub;
-mod locale;
+pub(crate) mod locale;
 mod market;
 mod metadata;
+pub(crate) use metadata::plain;
 mod navigation;
 mod notices;
 mod profile;
 mod publisher;
 mod rail;
 mod restaurant_admin;
+pub(crate) mod seo;
 mod service_status;
 mod signin;
 pub(crate) use signin::landing as login_landing;
@@ -178,6 +181,23 @@ pub fn routes() -> Router<App> {
         .route("/search", get(search::page))
         .route("/api/pins/search", get(search::api))
         .route("/api/search", get(search::api))
+        .route(
+            "/assets/landing.css",
+            get(|| async {
+                asset(
+                    "text/css; charset=utf-8",
+                    concat!(
+                        include_str!("../static/theme.css"),
+                        include_str!("../static/chronopin.css"),
+                        include_str!("../static/navigation.css"),
+                        include_str!("../static/notices.css"),
+                        include_str!("../static/chat.css"),
+                        include_str!("../static/signin.css"),
+                        include_str!("../static/plans.css")
+                    ),
+                )
+            }),
+        )
         .route(
             "/assets/chronopin.css",
             get(|| async {
@@ -359,31 +379,35 @@ pub fn routes() -> Router<App> {
         .merge(profile::routes())
         .merge(guides::routes())
         .merge(publisher::routes());
-    locale::routes(pages.route_layer(axum::middleware::from_fn(signin::remember)))
-        .merge(fonts())
-        .route("/api/horoscope", get(publisher::daily))
-        .route("/api/horoscope/me", get(publisher::personal))
-        .merge(ads::routes())
-        .merge(translations::routes())
-        .route(
-            "/api/admin/weekly-digest",
-            axum::routing::post(digest::test),
-        )
-        .merge(operations::routes())
-        .merge(metrics::routes())
-        .merge(hub::routes())
-        .merge(conflicts::routes())
-        .merge(metadata::routes())
-        .merge(restaurant_admin::routes())
-        .layer(axum::middleware::map_response(
-            |mut response: Response| async move {
-                response
-                    .headers_mut()
-                    .entry(header::CACHE_CONTROL)
-                    .or_insert(axum::http::HeaderValue::from_static("private, no-store"));
-                response
-            },
-        ))
+    locale::routes(
+        landing::routes(pages)
+            .route_layer(axum::middleware::from_fn(seo::scope))
+            .route_layer(axum::middleware::from_fn(signin::remember)),
+    )
+    .merge(fonts())
+    .route("/api/horoscope", get(publisher::daily))
+    .route("/api/horoscope/me", get(publisher::personal))
+    .merge(ads::routes())
+    .merge(translations::routes())
+    .route(
+        "/api/admin/weekly-digest",
+        axum::routing::post(digest::test),
+    )
+    .merge(operations::routes())
+    .merge(metrics::routes())
+    .merge(hub::routes())
+    .merge(conflicts::routes())
+    .merge(metadata::routes())
+    .merge(restaurant_admin::routes())
+    .layer(axum::middleware::map_response(
+        |mut response: Response| async move {
+            response
+                .headers_mut()
+                .entry(header::CACHE_CONTROL)
+                .or_insert(axum::http::HeaderValue::from_static("private, no-store"));
+            response
+        },
+    ))
 }
 
 fn asset_version() -> &'static str {
@@ -531,8 +555,14 @@ fn rendered(
     body: &str,
     pin: Option<(&Value, &str, &sitemap::Policy)>,
 ) -> Html<String> {
-    let (title, query) = (locale::title(title), esc(query));
-    let social = metadata::social(&title, pin);
+    let public = seo::current(title);
+    let title = public
+        .as_ref()
+        .map(|p| esc(&p.title))
+        .unwrap_or_else(|| locale::title(title));
+    let query = esc(query);
+    let social = metadata::social(&title, pin, public.as_ref());
+    let related = public.as_ref().map(seo::Page::links).unwrap_or_default();
     let languages = locale::selector();
     let has_credentials = signin::has_credentials();
     let bell = notices::bell(has_credentials);
@@ -563,18 +593,27 @@ fn rendered(
             );
         }
     }
+    let stylesheet = if public
+        .as_ref()
+        .is_some_and(|p| p.entity["@type"] == "Service")
+    {
+        "landing"
+    } else {
+        "chronopin"
+    };
     let theme_boot = include_str!("../static/theme.js");
     let header = navigation::header(&query, &languages, &bell);
     let footer = navigation::footer(&Utc::now().format("%Y").to_string());
     locale::render(format!(
-        r##"<!doctype html><html lang="en"><head><meta charset="utf-8">{labels}<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>{title} · Chronopin</title>{social}<link rel="icon" href="/assets/logo.svg"><link rel="preload" href="/assets/fonts/NotoSans-latin.woff2" as="font" type="font/woff2" crossorigin><script>{theme_boot}</script><link rel="stylesheet" href="/assets/chronopin.css?v={version}"><script defer src="/assets/timeline.js?v={version}"></script>{messenger}</head><body{display}>
+        r##"<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>{title} · Chronopin</title>{social}{labels}<link rel="icon" href="/assets/logo.svg"><link rel="preload" href="/assets/fonts/NotoSans-latin.woff2" as="font" type="font/woff2" crossorigin><script>{theme_boot}</script><link rel="stylesheet" href="/assets/{stylesheet}.css?v={version}"><script defer src="/assets/timeline.js?v={version}"></script>{messenger}</head><body{display}>
 <a class="skip" href="#content">Skip to content</a>
 {header}
-<main id="content">{body}</main>{footer}</body></html>"##
+<main id="content">{body}{related}</main>{footer}</body></html>"##
     ))
 }
 
 mod pin_card;
+pub(crate) use pin_card::youtube_poster;
 mod pin_evidence;
 mod pin_names;
 
@@ -906,6 +945,18 @@ async fn pin(
     let p = timeline::detail_for(&app, n, viewer, locale::current()).await?;
     if p["id"].is_null() {
         return Err(MISSING);
+    }
+    // Older chat messages linked to a parent pin. Only forward a listing
+    // which is still public and actually belongs to that pin.
+    if let Some(listing) = form_urlencoded::parse(uri.query().unwrap_or("").as_bytes())
+        .find_map(|(k, v)| (k == "listing").then(|| v.parse::<i32>().ok()).flatten())
+        .filter(|id| *id > 0)
+        && let Some(item) = crate::cards::listing(&app, listing).await?
+        && item["pinId"] == n
+    {
+        return Ok(
+            Redirect::temporary(&format!("/map?show=market&listing={listing}")).into_response(),
+        );
     }
     let canonical = href(&p);
     if canonical != format!("/pin/{n}/{s}").trim_end_matches('/') {

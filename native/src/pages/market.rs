@@ -253,12 +253,17 @@ fn details(rule: &Value, v: &Value) -> String {
     format!(r#"<div class="listing-field">{control}{hint}</div>"#)
 }
 fn location(v: &Value, kind: &str) -> String {
-    let name = scalar(&v["locationName"]);
     let label = if kind == "home" {
         "Rental or sale area"
     } else {
         "Location"
     };
+    place_picker(v, label, "listing-places", true)
+}
+
+pub(super) fn place_picker(v: &Value, label: &str, list: &str, required: bool) -> String {
+    let name = scalar(&v["locationName"]);
+    let requirement = if required { " required" } else { "" };
     let pin =
         icon("M12 21s-7-7-7-12a7 7 0 1 1 14 0c0 5-7 12-7 12ZM10 9a2 2 0 1 0 4 0 2 2 0 1 0-4 0");
     let target = icon(
@@ -267,14 +272,14 @@ fn location(v: &Value, kind: &str) -> String {
     format!(
         r#"<div data-listing-place>
         <div class="listing-place-field">{pin}
-        <input role="combobox" type="text" aria-autocomplete="list" aria-expanded="false" aria-controls="listing-places" enterkeyhint="search" autocomplete="off" placeholder="{label}" aria-label="{label}" maxlength="200" value="{name}">
+        <input role="combobox" type="text" aria-autocomplete="list" aria-expanded="false" aria-controls="{list}" enterkeyhint="search" autocomplete="off" placeholder="{label}" aria-label="{label}" maxlength="200" value="{name}">
         <button type="button" data-listing-locate aria-label="Use current location" title="Use current location">{target}</button>
-        <ul id="listing-places" role="listbox" aria-label="{label}" hidden></ul></div>
+        <ul id="{list}" role="listbox" aria-label="{label}" hidden></ul></div>
         <small role="alert" hidden></small>
         <details data-location-manual><summary>Enter coordinates manually</summary>
         <label>Location name<input name="name" maxlength="200" value="{name}"></label>
-        <div class="listing-pair"><label>Latitude<input name="latitude" type="number" min="-90" max="90" step="any" required value="{}"></label>
-        <label>Longitude<input name="longitude" type="number" min="-180" max="180" step="any" required value="{}"></label></div>
+        <div class="listing-pair"><label>Latitude<input name="latitude" type="number" min="-90" max="90" step="any"{requirement} value="{}"></label>
+        <label>Longitude<input name="longitude" type="number" min="-180" max="180" step="any"{requirement} value="{}"></label></div>
         </details></div>"#,
         scalar(&v["locationLatitude"]),
         scalar(&v["locationLongitude"])

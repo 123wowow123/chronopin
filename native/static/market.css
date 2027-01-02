@@ -74,14 +74,14 @@
 [data-listing-locate]:disabled svg {display:none}
 [data-listing-locate]:disabled::before {content:"";width:16px;height:16px;border:2px solid currentColor;border-top-color:transparent;border-radius:50%;animation:listing-turn .8s linear infinite}
 @keyframes listing-turn {to{rotate:360deg}}
-#listing-places {padding:4px;list-style:none;position:absolute;inset-inline:0;top:calc(100% + 4px);margin:0;z-index:10;max-height:20rem;overflow:auto;overscroll-behavior:contain;border:1px solid var(--line);background:var(--panel);border-radius:12px;box-shadow:0 25px 50px -12px #0006}
-#listing-places[data-above] {top:auto;bottom:calc(100% + 4px)}
-#listing-places li {display:flex;align-items:flex-start;gap:10px;padding:8px 12px;cursor:pointer;border-radius:8px}
-#listing-places li:hover,#listing-places [aria-selected=true] {background:var(--raised)}
-#listing-places li:active {background:var(--raised-2)}
-#listing-places svg {flex:none;width:16px;height:16px;margin-top:2px;color:var(--subtle)}
-#listing-places span {min-width:0}
-#listing-places strong {display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:500}
+[data-listing-place] [role=listbox] {padding:4px;list-style:none;position:absolute;inset-inline:0;top:calc(100% + 4px);margin:0;z-index:10;max-height:20rem;overflow:auto;overscroll-behavior:contain;border:1px solid var(--line);background:var(--panel);border-radius:12px;box-shadow:0 25px 50px -12px #0006}
+[data-listing-place] [role=listbox][data-above] {top:auto;bottom:calc(100% + 4px)}
+[data-listing-place] [role=listbox] li {display:flex;align-items:flex-start;gap:10px;padding:8px 12px;cursor:pointer;border-radius:8px}
+[data-listing-place] [role=listbox] li:hover,[data-listing-place] [role=listbox] [aria-selected=true] {background:var(--raised)}
+[data-listing-place] [role=listbox] li:active {background:var(--raised-2)}
+[data-listing-place] [role=listbox] svg {flex:none;width:16px;height:16px;margin-top:2px;color:var(--subtle)}
+[data-listing-place] [role=listbox] span {min-width:0}
+[data-listing-place] [role=listbox] strong {display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:500}
 [data-location-manual] {margin-top:8px;color:var(--subtle);font-size:12px}
 [data-location-manual] label {display:block;margin-top:8px;font-size:14px}
 .listing-editor [role=alert] {margin-top:4px;color:var(--color-danger)}

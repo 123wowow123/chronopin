@@ -73,11 +73,11 @@ main:has(>.catalog) {max-width:none; margin:0; padding:0; width:100%}
   .catalog .catalog-gallery[data-hero], .catalog .catalog-hero>.catalog-feature {height:340px}
 }
 @media(max-width:600px) {
-  .catalog {padding:0 6px 40px}
+  .catalog {padding:0 14px 40px}
   .catalog-wordmark {gap:12px}
   .catalog-wordmark a {font-size:12px}
   .catalog-wordmark span {font-size:25px}
-  .catalog-hero h1 {font-size:53px; letter-spacing:-2px}
+  .catalog-hero h1 {font-size:clamp(36px,11vw,53px); letter-spacing:-.045em; text-wrap:balance}
   .catalog-hero p {font-size:14px}
   .catalog-grid {grid-template-columns:1fr; gap:20px}
   .catalog-grid small {font-size:11px}
@@ -100,7 +100,7 @@ main:has(>.catalog) {max-width:none; margin:0; padding:0; width:100%}
 .catalog-track[data-dragging] {scroll-snap-type:none}
 .catalog-track[data-dragging] a {cursor:grabbing}
 .catalog-mark {display:grid; place-items:center; width:100%; height:100%; font:96px/1 Georgia,serif; color:var(--green)}
-.catalog-gallery[data-hero]::after {content:""; position:absolute; inset:0; background:linear-gradient(180deg,#0003 5%,transparent 30%,#000c); pointer-events:none}
+.catalog-gallery[data-hero]::after {content:""; position:absolute; inset:0; background:linear-gradient(180deg,#0003 5%,#0001 28%,#0009 64%,#000d); pointer-events:none}
 .catalog-gallery>b {
   position:absolute; top:12px; inset-inline-start:12px; background:#f7f5e9; color:#284a36; padding:5px 8px;
   border-radius:3px; font-size:9px; font-weight:750; letter-spacing:1px; z-index:1; text-transform:uppercase; pointer-events:none;
@@ -127,7 +127,19 @@ main:has(>.catalog) {max-width:none; margin:0; padding:0; width:100%}
   content:'▶'; position:absolute; inset:0; margin:auto; display:grid; place-items:center; width:46px; height:46px;
   color:white; border:1px solid #fff9; background:#0009; border-radius:50%; padding-inline-start:3px; box-sizing:border-box;
 }
-.catalog-gallery:has([data-clip]) figcaption a>span {pointer-events:auto}
+/* Reserve the top corner for play. The caption links to the pin. */
+.catalog-gallery[data-hero] .catalog-track [data-clip]::after {inset:16px 16px auto auto;margin:0}
+[dir=rtl] .catalog-gallery[data-hero] .catalog-track [data-clip]::after {inset:16px auto auto 16px}
+.catalog-gallery[data-hero] .catalog-mark {font-size:0;background:radial-gradient(ellipse at 80% 10%,#47694f,transparent 70%),#1c342b}
+.catalog-gallery[data-hero] figcaption {bottom:48px;text-shadow:0 1px 5px #0007}
+.catalog-gallery[data-hero] figcaption h2 {font-size:clamp(30px,8.5vw,44px);text-wrap:balance}
+.catalog-gallery[data-hero] figcaption small {color:white;line-height:1.4;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.catalog-gallery[data-hero]:has(.song-actions) .catalog-track [data-clip]::after {display:none}
+@media(max-width:420px){
+  .catalog-gallery[data-hero] figcaption {inset-inline:18px}
+  .catalog-gallery[data-hero]>b {top:18px;inset-inline-start:16px}
+  .catalog-gallery[data-hero]:has(.song-actions)>b {top:60px;inset-inline-start:16px}
+}
 .catalog-player {position:absolute; inset:0; z-index:4; background:black}
 .catalog-player iframe {width:100%; height:100%; border:0}
 .catalog-player button,.catalog-player a {position:absolute; top:8px; right:8px; color:white; background:#111d; padding:5px 12px; border-radius:99px; font-size:14px}

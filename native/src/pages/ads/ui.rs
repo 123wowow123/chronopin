@@ -8,9 +8,22 @@ pub(crate) fn controls(admin: bool) -> String {
     } else {
         (
             "",
-            r#"<label>Package<select name="package"><option value="1000">1,000 views · $5</option><option value="5000">5,000 views · $10</option><option value="monthly">15,000 views · $20 monthly</option><option value="custom">Custom · $1.75 per thousand</option></select></label><label hidden>Custom views<input name="impressions" type="number" min="10000" max="1000000" step="1000" value="10000"></label><p>Save your draft to add a picture. You can review it before checkout.</p>"#,
-            "Save draft",
+            r#"<label class="ad-picture">Picture (optional)<input type="file" name="picture" accept="image/jpeg,image/png,image/webp,image/heic,image/heif,.heic,.heif"><small>Up to 5 MB · JPG, PNG, WebP or HEIC</small></label>
+            <fieldset class="ad-packages"><legend>Choose a package</legend>
+            <label><input type="radio" name="package" value="1000" checked><span><strong>1,000 views</strong><small>$5 once</small></span></label>
+            <label><input type="radio" name="package" value="5000"><span><strong>5,000 views</strong><small>$10 once</small></span></label>
+            <label><input type="radio" name="package" value="custom"><span><strong>Custom</strong><small>$1.75 per 1,000</small></span></label>
+            <label><input type="radio" name="package" value="monthly"><span><strong>15,000 views</strong><small>$20 per month</small></span></label>
+            </fieldset><label hidden>Custom views<input name="impressions" type="number" min="10000" max="1000000" step="1000" value="10000" disabled required><small>10,000 to 1,000,000 in steps of 1,000</small></label>
+            <p id="price-note"></p>"#,
+            "Save for later",
         )
+    };
+    let heading = if admin { "Campaigns" } else { "Your ads" };
+    let pay = if admin {
+        ""
+    } else {
+        r#"<button type="submit" id="ad-pay">Continue to checkout</button><button type="submit" id="ad-wechat" hidden>WeChat Pay</button>"#
     };
     let (open, close) = if admin {
         (String::new(), "")
@@ -24,7 +37,9 @@ pub(crate) fn controls(admin: bool) -> String {
         (
             format!(
                 r#"<div class="ad-editor"><aside id="ad-preview" aria-label="Preview of your ad" aria-live="polite" data-images="{base}adimg/">
-            <strong data-preview-caption></strong>
+            <div class="ad-preview-top"><strong data-preview-caption></strong><button type="button" id="sample-report">View sample report</button></div>
+            <dialog aria-labelledby="report-title" id="sample-dialog"><header><h2 id="report-title">Sample tracking report</h2><button type="button">Close</button></header>
+            <p>Illustrative data for the selected package</p><div data-report></div></dialog>
             <div class="preview-options" role="group" aria-label="Preview format">
             <button type="button" aria-pressed="true" aria-controls="preview-row">Timeline &amp; map</button>
             <button type="button" aria-pressed="false" aria-controls="preview-guide">Guides</button></div>
@@ -39,11 +54,11 @@ pub(crate) fn controls(admin: bool) -> String {
     };
     format!(
         r#"<div id="campaigns" data-admin="{admin}">{filter}<button type="button" id="ad-new">New campaign</button>
- {open}<form id="creative" hidden><h2>Campaign details</h2><label>Headline<input name="title" required maxlength="60"></label>
- <label>Description<textarea name="body" rows="3" maxlength="140"></textarea></label>
+ {open}<form id="creative" hidden><h2>Campaign details</h2><label>Headline <small data-count="title"></small><input name="title" required maxlength="60"></label>
+ <label>Text (optional) <small data-count="body"></small><input name="body" maxlength="140"></label>
  <label>Destination URL<input name="url" type="url" required placeholder="https://"></label>
- {detail}<label><input type="checkbox" role="switch" name="autoTranslate" checked> Enable translations</label><div class="ad-form-actions"><button disabled>{button}</button><button type="button" id="ad-cancel">Cancel</button></div></form>{close}
- <p role="status" id="ad-message"></p><h2 id="campaign-heading">Campaigns</h2><div id="ad-list" aria-labelledby="campaign-heading" aria-busy="true"></div>
+ {detail}<label><input type="checkbox" role="switch" name="autoTranslate" checked> Auto-translate the headline and text</label><div class="ad-form-actions"><button type="submit" id="ad-save" disabled>{button}</button>{pay}<button type="button" id="ad-cancel">Cancel</button></div></form>{close}
+ <p role="status" id="ad-message"></p><h2 id="campaign-heading">{heading}</h2><div id="ad-list" aria-labelledby="campaign-heading" aria-busy="true"></div>
  </div><script defer src="/assets/advertiser.js"></script>"#
     )
 }

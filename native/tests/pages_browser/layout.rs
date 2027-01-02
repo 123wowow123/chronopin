@@ -17,6 +17,39 @@ async fn responsive_pages() -> Result<()> {
         .redirect(reqwest::redirect::Policy::none())
         .build()?;
     let mut c = Chrome::launch(port)?;
+    for tab in [
+        "profile",
+        "profile/password",
+        "profile/notifications",
+        "profile/blocked",
+        "profile/preferences",
+        "profile/ads",
+        "profile/following",
+        "profile/search-alerts",
+        "fr/profile/ads",
+    ] {
+        let res = client
+            .get(format!("{}{tab}/?plan=monthly", c.base))
+            .send()
+            .await?;
+        assert_eq!(res.status(), 308, "{tab}");
+        assert_eq!(res.headers()["location"], format!("/{tab}?plan=monthly"));
+    }
+    for (path, target) in [
+        ("profile/removed?plan=monthly", "/profile"),
+        ("profile/ads/expired/", "/profile"),
+        ("fr/profile/unknown", "/fr/profile"),
+        ("profile", "/login?redirect=%2Fprofile"),
+        ("profile/password", "/login?redirect=%2Fprofile%2Fpassword"),
+        (
+            "profile/ads?plan=monthly",
+            "/login?redirect=%2Fprofile%2Fads%3Fplan%3Dmonthly",
+        ),
+    ] {
+        let res = client.get(format!("{}{path}", c.base)).send().await?;
+        assert_eq!(res.status(), 307, "{path}");
+        assert_eq!(res.headers()["location"], target, "{path}");
+    }
     let mut sessions = vec![String::new()];
     for role in ["reader", "admin"] {
         let data = client
@@ -91,6 +124,49 @@ async fn responsive_pages() -> Result<()> {
             }
             if role > 0 && c.eval("location.pathname.endsWith('/login')")? == true {
                 return Err("Fixture redirected to sign in".into());
+            }
+            if matches!(
+                path.as_str(),
+                "/" | "/advertise"
+                    | "/premium"
+                    | "/heavy-use"
+                    | "/companies"
+                    | "/people"
+                    | "/tags"
+                    | "/restaurants"
+                    | "/restaurants/seattle"
+                    | "/travel"
+                    | "/music"
+                    | "/activities"
+                    | "/products"
+                    | "/cars"
+                    | "/forecasts"
+                    | "/map"
+                    | "/construction"
+                    | "/dams"
+                    | "/predictions"
+                    | "/trades"
+                    | "/about"
+                    | "/contact"
+                    | "/privacy"
+                    | "/terms"
+                    | "/search-guide"
+                    | "/embed"
+                    | "/company/page-works"
+                    | "/company/page-works/example"
+            ) {
+                let valid=c.eval(r#"(()=>{
+                    const content=k=>document.querySelector('head meta[property="'+k+'"],head meta[name="'+k+'"]')?.content;
+                    const canonical=document.querySelector('link[rel=canonical]')?.href;
+                    const graph=[...document.querySelectorAll('script[type="application/ld+json"]')].map(s=>JSON.parse(s.textContent));
+                    return canonical===location.origin+location.pathname && content('og:url')===canonical &&
+                        document.querySelectorAll('link[rel=canonical]').length===1 && !!content('description') &&
+                        content('og:description')===content('description') && content('og:image')?.startsWith(location.origin+'/og/') &&
+                        graph.some(n=>n.url===canonical && n.description===content('description'));
+                })()"#)?;
+                if valid != true {
+                    return Err(format!("Invalid public metadata at {path}").into());
+                }
             }
             let component = match path.as_str() {
                 "/admin/restaurants" => "#catalog select[name=kind]",
@@ -211,9 +287,13 @@ async fn responsive_pages() -> Result<()> {
                 if path.starts_with("/profile") {
                     let usable = c.eval(r#"(()=>{
                       const links=[...document.querySelectorAll('.profile-sections a')];
+                      const back=document.querySelector('.profile-tabs [data-open-menu]').getBoundingClientRect();
+                      if(innerWidth<1024 && Math.abs(links[0].getBoundingClientRect().top-back.top)>4)return false;
                       return links.length===6 && links.filter(a=>a.ariaCurrent==='page').length===1 &&
                         links.every(a=>{ const r=a.getBoundingClientRect();
-                          return r.left>=0 && r.right<=innerWidth && r.height>=40 && r.height<=48 && a.scrollWidth<=a.clientWidth+1; });
+                          const track=a.parentElement.getBoundingClientRect();
+                          return (!a.ariaCurrent || (r.left>=track.left-1 && r.right<=track.right+1)) &&
+                            r.height>=44 && r.height<=50 && a.scrollWidth<=a.clientWidth+1; });
                     })()"#)?;
                     if usable != true {
                         errors.push(format!("{path} {width}px profile navigation"));
@@ -231,8 +311,42 @@ async fn responsive_pages() -> Result<()> {
                             c.wait("!!document.querySelector('#preview-row').offsetHeight && !document.querySelector('#preview-guide').offsetHeight")?;
                         }
                     }
+                    if path == "/profile/password" {
+                        c.eval(
+                            r#"(()=>{
+                           const f=document.querySelector('[data-settings=password]');
+                           f.elements.newPassword.value='Example 1234!';
+                           f.elements.confirm.value='different';
+                           f.elements.confirm.dispatchEvent(new Event('input',{bubbles:true}));
+                        })()"#,
+                        )?;
+                        c.wait("!!document.querySelector('[data-strength=Strong]:not([hidden])') && !document.querySelector('[name=confirm]').validity.valid")?;
+                        c.eval("document.querySelector('[data-settings=password]').reset()")?;
+                        c.wait("document.querySelector('[data-strength]').hidden && !document.querySelector('[name=confirm]').validity.customError")?;
+                    }
+                    if path == "/profile/preferences" {
+                        c.wait("document.querySelector('select[name=defaultFilterSpanPreference]').options.length>=10 && document.querySelectorAll('.clear-place').length===2 && !document.querySelector('[name=weeklyDigest]') && !document.querySelector('[data-settings=location] button:not([type=button])').disabled")?;
+                    }
+                    if path == "/profile/ads" {
+                        c.eval("document.querySelector('[name=package][value=monthly]').click();document.querySelector('#sample-report').click()")?;
+                        c.wait("document.querySelector('#sample-dialog').open && document.querySelector('[data-report]').textContent.includes('15,000') && document.querySelectorAll('#sample-dialog .ad-chart button').length===14 && document.querySelector('#ad-pay').textContent.includes('$20/month')")?;
+                        super::chat::screenshot(&mut c, &format!("report-{width}"))?;
+                        c.eval("document.querySelector('#sample-dialog header button').click();document.querySelector('[name=package][value=custom]').click()")?;
+                        c.wait("!document.querySelector('#creative [name=impressions]').disabled && document.querySelector('#ad-pay').textContent.includes('$17.50')")?;
+                        c.eval(
+                            r#"document.querySelector('[name=package][value="1000"]').click()"#,
+                        )?;
+                    }
+                    if path == "/profile/ads" {
+                        c.eval("document.querySelector('#ad-pay').scrollIntoView({block:'center',behavior:'instant'})")?;
+                        super::chat::screenshot(&mut c, &format!("packages-{width}"))?;
+                        c.eval("window.scrollTo({top:0,behavior:'instant'})")?;
+                    }
                     if path == "/profile/notifications" {
-                        c.wait("!!document.querySelector('[data-alert-settings]') && !document.querySelector('[data-settings=preferences]')")?;
+                        if env::var_os("CHRONOPIN_BROWSER_DB_PORT").is_some() {
+                            c.wait(r#"['pins/994001/favorite','pins/994029/thread-watch','people/994001/trade-watch'].every(path=>document.querySelector('.watch-settings form[action="/api/'+path+'"]')) && !document.querySelector('.watch-settings form[action="/api/pins/994029/favorite"]')"#)?;
+                        }
+                        c.wait("!!document.querySelector('.watch-settings') && !!document.querySelector('[data-alert-settings] [name=weeklyDigest]') && !!document.querySelector('[name=remindBeforeStart]') && !document.querySelector('[data-settings=preferences]')")?;
                     }
                 }
                 if workspace(&path) {
@@ -332,5 +446,84 @@ async fn responsive_pages() -> Result<()> {
     println!("Checked {count} routes in {cases} viewports");
     assert!(errors.is_empty(), "{}", errors.join("\n"));
     assert_eq!((count, cases), (expected, expected_cases));
+    Ok(())
+}
+
+#[tokio::test]
+#[ignore = "requires the disposable browser fixture"]
+async fn shared_listing_preview() -> Result<()> {
+    let fixture = fixture::media().await?;
+    let base = format!("http://127.0.0.1:{}", fixture.port);
+    let client = reqwest::Client::builder().no_proxy().build()?;
+    let mut buf = std::io::Cursor::new(Vec::new());
+    image::RgbImage::from_pixel(32, 32, image::Rgb([224u8, 32, 32]))
+        .write_to(&mut buf, image::ImageFormat::Jpeg)?;
+    client
+        .put(format!(
+            "http://127.0.0.1:{}/thumb/listing/fixture.jpg",
+            fixture.blob
+        ))
+        .header("authorization", "fixture")
+        .header("content-type", "image/jpeg")
+        .body(buf.into_inner())
+        .send()
+        .await?
+        .error_for_status()?;
+    let direct = reqwest::Client::builder()
+        .no_proxy()
+        .redirect(reqwest::redirect::Policy::none())
+        .build()?;
+    for (pin, listing, redirect) in [
+        (994001, 994501, true),
+        (994001, 994502, false),
+        (994001, 994503, false),
+        (994029, 994501, false),
+    ] {
+        let response = direct
+            .get(format!("{base}/pin/{pin}?listing={listing}"))
+            .send()
+            .await?;
+        let location = response
+            .headers()
+            .get("location")
+            .and_then(|s| s.to_str().ok())
+            .unwrap_or("");
+        assert_eq!(
+            location == "/map?show=market&listing=994501",
+            redirect,
+            "{pin} {listing} {location}"
+        );
+    }
+    for n in [994501, 994502, 994503] {
+        let html = client
+            .get(format!("{base}/map?show=market&listing={n}"))
+            .send()
+            .await?
+            .error_for_status()?
+            .text()
+            .await?;
+        let response = client.get(format!("{base}/og/listing/{n}")).send().await?;
+        if n == 994501 {
+            for marker in [
+                r#"og:title" content="Camera &amp; lens""#,
+                r#"og:description" content="Camera kit""#,
+                "/og/listing/994501?",
+                "/map?show=market&amp;listing=994501",
+            ] {
+                assert!(
+                    html.contains(marker),
+                    "{marker} {}",
+                    html.split("</head>").next().unwrap_or_default()
+                );
+            }
+            let photo =
+                image::load_from_memory(&response.error_for_status()?.bytes().await?)?.to_rgb8();
+            assert_eq!(photo.dimensions(), (1200, 630));
+            assert!(photo.get_pixel(600, 315)[0] > 210);
+        } else {
+            assert!(!html.contains("/og/listing/"));
+            assert_eq!(response.status(), 404);
+        }
+    }
     Ok(())
 }

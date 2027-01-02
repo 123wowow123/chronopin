@@ -5,6 +5,43 @@ use std::sync::LazyLock;
 mod activities;
 mod dining;
 
+pub(super) async fn preview_ids(app: &App, kind: &str, slug: &str) -> Result<(String, Vec<i32>)> {
+    if kind == "restaurants" {
+        let name = PLACES.get(slug).ok_or(MISSING)?.0.clone();
+        let rows = crate::extra::guide::region_data(app, slug, 0).await?;
+        return Ok((
+            name,
+            rows.iter()
+                .filter_map(|r| i32::try_from(id(r)).ok())
+                .collect(),
+        ));
+    }
+    let origin = CITIES.get(slug).ok_or(MISSING)?;
+    let mut nearby = OUTINGS
+        .iter()
+        .map(|o| (km(origin.1, origin.2, o.1, o.2), o.0.as_str()))
+        .filter(|(km, _)| *km <= 250.)
+        .collect::<Vec<_>>();
+    nearby.sort_by(|a, b| a.0.total_cmp(&b.0));
+    let urls = nearby.into_iter().map(|v| v.1).collect::<Vec<_>>();
+    let rows = app
+        .db()
+        .await?
+        .query(activities::LIVE, &[&urls, &0i32])
+        .await
+        .map_err(db_error)?;
+    let ids = rows
+        .into_iter()
+        .map(|r| (r.get::<_, String>(1), r.get::<_, i32>(0)))
+        .collect::<HashMap<_, _>>();
+    Ok((
+        origin.0.clone(),
+        urls.iter()
+            .filter_map(|url| ids.get(*url).copied())
+            .collect(),
+    ))
+}
+
 pub(super) type Places = BTreeMap<String, (String, String, String)>;
 pub(super) type Cities = BTreeMap<String, (String, f64, f64)>;
 type Outing = (String, f64, f64, String, Vec<String>, Vec<i32>);

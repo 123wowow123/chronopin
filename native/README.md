@@ -94,7 +94,13 @@ Each interval counts checkouts, new connections, reused connections, queue timeo
 
 ## Social sharing
 
-The `/og/site` and `/og/pin/{id}` handlers render 1200 × 630 JPEGs using IBM Plex Sans and available thumbnails. Pin cards show a countdown and address. Set `CHRONOPIN_CARD_MAPS=1` to request nearby OpenStreetMap tiles for geolocated pins. This discloses map tile coordinates to the tile server. Tiles are cached in memory for up to a week. Missing tiles or disabled network access leave the address visible. Test coverage includes the projection and the offline image fallback. The site image is built on demand and cached for one day.
+Shared links use 1200 × 630 JPEGs. The home image uses a daily 5 × 3 collage drawn from recent pins. Home and landing cards render localized captions in all 16 languages. Company, person, tag, restaurant city and activity city pages use up to six photos from their public pins. A public profile image or a named card stands in when photos are unavailable. Available and pending Marketplace listings use their own title, description and first photo. Sold and deleted listings fall back to the map page. Chat links point directly to the listing. Older pin links redirect only when the listing is public and belongs to the pin. Pin and listing preview URLs include a revision derived from the content. Previously shared messages may retain a copy cached by the receiving app.
+
+Pin previews at `/og/pin/{id}` use up to six distinct photos in pin order. One fills the card, two split it, and three to six fill a 3 × 2 grid, repeating available photos when needed. A video poster can stand in when there are no photos. The pin title, date, category and countdown appear over the dimmed collage. Non-English cards use the current pin translation when available. Install `pango-view` and fonts covering the supported languages for text shaping. The runtime image includes these dependencies.
+
+The thumbnail store keeps daily home mosaics under `share/v3/site/` and reusable pin collage and map layers under `share/v2/pin/`. The server checks for obsolete generated files ten minutes after startup and daily thereafter. It retains seven days of history and checks current pin layer keys against the database before deleting superseded variants. It scans only the generated pin and daily home prefixes, including old `share/v2/site/` cards. Cleanup is disabled in offline mode. The server checks each pin before reusing the render. Up to 300 cards are held in memory by pin, revision, photo order, language, title and hour. Partial pin renders retry after a minute.
+
+Geolocated pins request nearby OpenStreetMap tiles by default. This discloses tile coordinates to the tile server. Set `CHRONOPIN_CARD_MAPS=0` to disable. Tiles are cached in memory for up to a week. Missing tiles or disabled network access leave the location in the text.
 
 ## Verification
 

@@ -1,13 +1,6 @@
 (() => {
   const page = document.querySelector('.dining');
   if (!page) return;
-  for (const active of page.querySelectorAll('nav [aria-current="page"]')) {
-    const strip = active.parentElement;
-    if (strip.scrollWidth > strip.clientWidth) {
-      const gap = active.offsetLeft + active.offsetWidth - strip.clientWidth;
-      if (gap > 0) strip.scrollLeft = gap + 16;
-    }
-  }
   const area = page.querySelector('.dining-area');
   if (area?.requestSubmit) {
     area.dataset.enhanced = '';

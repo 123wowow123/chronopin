@@ -297,8 +297,8 @@ async fn ads(
     let nav = account::tabs("/profile/ads");
     let html = format!(
         r#"<section class="profile-page profile-ads">{nav}
-        <h1 class="profile-heading">My ads</h1>
-        <p class="profile-intro">Create a campaign and track its views and clicks. <a href="/advertise">See plans and pricing</a></p>
+        <h1 class="profile-heading">Advertise on Chronopin</h1>
+        <p class="profile-intro">Reach readers on the timeline, map, pin pages and guides. <a href="/advertise">See plans and pricing</a></p>
         {controls}<noscript>Enable JavaScript to create and manage your campaigns.</noscript></section>"#
     );
     Ok((

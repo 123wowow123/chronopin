@@ -1,6 +1,8 @@
 use super::*;
-use std::collections::VecDeque;
-const SIZE: i32 = 340;
+use std::{collections::VecDeque, time::Instant};
+use tokio::sync::Mutex;
+const WIDTH: i32 = 440;
+const HEIGHT: i32 = 550;
 const TILES: i32 = 1 << 15;
 fn center(lat: f64, lon: f64) -> Option<(i32, i32)> {
     if !(-85.0..=85.).contains(&lat) || !(-180.0..=180.).contains(&lon) {
@@ -57,18 +59,20 @@ async fn tile(x: i32, y: i32) -> Option<Bytes> {
     cache.push_back((x, y, Instant::now(), bytes.clone()));
     Some(bytes)
 }
+pub(super) fn enabled() -> bool {
+    std::env::var("CHRONOPIN_OFFLINE").as_deref() != Ok("1")
+        && std::env::var("CHRONOPIN_CARD_MAPS").as_deref() != Ok("0")
+}
 pub(super) async fn panel(lat: f64, lon: f64) -> Option<RgbImage> {
-    if std::env::var("CHRONOPIN_OFFLINE").as_deref() == Ok("1")
-        || std::env::var("CHRONOPIN_CARD_MAPS").as_deref() != Ok("1")
-    {
+    if !enabled() {
         return None;
     }
     let (x, y) = center(lat, lon)?;
-    let (left, top) = (x - SIZE / 2, y - SIZE / 2);
+    let (left, top) = (x - WIDTH / 2, y - HEIGHT / 2);
     tokio::time::timeout(Duration::from_secs(4), async {
-        let mut canvas = RgbImage::new(SIZE as u32, SIZE as u32);
-        for col in left.div_euclid(256)..=(left + SIZE - 1).div_euclid(256) {
-            for row in top.div_euclid(256)..=(top + SIZE - 1).div_euclid(256) {
+        let mut canvas = RgbImage::new(WIDTH as u32, HEIGHT as u32);
+        for col in left.div_euclid(256)..=(left + WIDTH - 1).div_euclid(256) {
+            for row in top.div_euclid(256)..=(top + HEIGHT - 1).div_euclid(256) {
                 let png = tile(col.rem_euclid(TILES), row).await?;
                 let decoded = image::load_from_memory_with_format(&png, image::ImageFormat::Png)
                     .ok()?
@@ -82,9 +86,13 @@ pub(super) async fn panel(lat: f64, lon: f64) -> Option<RgbImage> {
             }
         }
         for (x, y, p) in canvas.enumerate_pixels_mut() {
-            let d = (x as i32 - SIZE / 2).pow(2) + (y as i32 - SIZE / 2).pow(2);
-            if d <= 196 {
-                *p = Rgb(if d < 100 { [215, 46, 72] } else { WHITE })
+            let d = (x as i32 - WIDTH / 2).pow(2) + (y as i32 - HEIGHT / 2).pow(2);
+            if d <= 16 * 16 {
+                *p = Rgb(if d < 12 * 12 { [255, 90, 77] } else { WHITE })
+            } else if d <= 34 * 34 {
+                for (v, accent) in p.0.iter_mut().zip([255., 90., 77.]) {
+                    *v = (*v as f32 * 0.7 + accent * 0.3) as u8;
+                }
             }
         }
         Some(canvas)

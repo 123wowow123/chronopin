@@ -1,0 +1,926 @@
+{
+  "ar": {
+    "/": [
+      "تواريخ الإصدارات القادمة والفعاليات وغيرها من التواريخ المهمة",
+      "اكتشف وتابع تواريخ الإصدارات القادمة والفعاليات وغيرها من التواريخ المهمة."
+    ],
+    "/map": [
+      "الخريطة",
+      "الأحداث القادمة والحديثة على الخريطة: إطلاق منتجات وافتتاحات ومهمات وغيرها، مثبتة حيث تقع."
+    ],
+    "/premium": [
+      "بريميوم · تحركات المحافظ",
+      "تابع صفقات كبار المستثمرين المعلنة مع الربح والخسارة التقديري وملخص المبررات وتنبيهات فورية."
+    ],
+    "/heavy-use": [
+      "خطة المستخدم المكثّف",
+      "اقرأ Chronopin بقدر ما تشاء دون إعلانات. 5 دولارات لمدة 30 يومًا، أو 4 دولارات شهريًا."
+    ],
+    "/predictions": [
+      "سجل التوقعات",
+      "كيف انتهت احتمالات Kalshi وPolymarket خلف دبابيس Predicted في Chronopin: الاحتمال الذي قدّمه كل سوق، وكيف جرت تسويته، ومدى صدق الاحتمالات."
+    ],
+    "/tag": [
+      "{name}: المواعيد القادمة",
+      "المواعيد القادمة لـ {name} على Chronopin: الإصدارات والفعاليات والمواعيد النهائية، كل منها مع مصادره ومدى ثبات التاريخ."
+    ],
+    "/company": [
+      "{name}: المواعيد القادمة",
+      "المواعيد القادمة لـ {name} على Chronopin: الإطلاقات والإصدارات والنتائج المالية والفعاليات، كل منها مع مصادره ومدى ثبات التاريخ."
+    ],
+    "/on-this-day": [
+      "في مثل هذا اليوم، {date}",
+      "دبابيس السنوات السابقة التي وقعت في {date}، من الأحدث إلى الأقدم: إصدارات وإطلاقات وأحداث ومحطات، لكل منها مصادره، على Chronopin."
+    ],
+    "/products": [
+      "منتجات {year}",
+      "منتجات صدرت أو ستصدر في {year} على Chronopin، مصنّفة حسب الفئة، مع ملاحظة قصيرة عن سبب استحقاق كل منها النظر."
+    ],
+    "/construction": [
+      "الجدول الزمني للبناء",
+      "مشاريع قيد الإنشاء من البدء حتى الإنجاز على جدول عام واحد، من دبابيس البناء في Chronopin."
+    ],
+    "/cars": [
+      "أفضل السيارات",
+      "أفضل السيارات الجديدة على Chronopin، مرتبة وفق معيار منشور واحد يشمل المدى والشحن والتسارع ومساعدة السائق والمساحة والقيمة، مع الأرقام التي تقف خلف كل تقييم."
+    ],
+    "/travel": [
+      "أفضل المنتجعات ودليل السفر",
+      "أفضل المنتجعات الفاخرة والوجهات على Chronopin، مرتبة وفق معيار الفنادق المنشور للغرف والخدمة والموقع والنظافة والقيمة وإشادة النقاد، مع أفضل موسم وطقس لكل رحلة."
+    ],
+    "/activities": [
+      "أنشطة موسمية في كبرى المدن الأمريكية",
+      "ماذا تفعل في نيويورك ولوس أنجلوس وشيكاغو وهيوستن وغيرها من كبرى المدن الأمريكية: ما هو في موسمه اليوم، إضافة إلى أفضل أنشطة الشتاء والربيع والصيف والخريف ومهرجاناتها ونزهاتها، وكل منها مرتبط بمصدره على Chronopin."
+    ]
+  },
+  "de": {
+    "/": [
+      "anstehende Veröffentlichungstermine, Ereignisse und andere wichtige Daten",
+      "Entdecke und verfolge anstehende Veröffentlichungstermine, Ereignisse und andere wichtige Daten."
+    ],
+    "/map": [
+      "Karte",
+      "Anstehende und aktuelle Ereignisse auf einer Karte: Produktstarts, Eröffnungen, Missionen und mehr, angepinnt dort, wo sie stattfinden."
+    ],
+    "/premium": [
+      "Premium · Portfolio-Bewegungen",
+      "Verfolge die offengelegten Trades bekannter Investoren mit geschätztem Gewinn/Verlust, zusammengefassten Begründungen und Live-Benachrichtigungen."
+    ],
+    "/heavy-use": [
+      "Vielnutzer-Tarif",
+      "Lies so viel von Chronopin, wie du möchtest, ohne Werbung. 5 $ für 30 Tage oder 4 $ im Monat."
+    ],
+    "/predictions": [
+      "Prognose-Bilanz",
+      "Wie die Kalshi- und Polymarket-Quoten hinter den Predicted-Pins von Chronopin ausgingen: die Wahrscheinlichkeit jedes Marktes, wie er aufgelöst wurde und wie ehrlich die Quoten waren."
+    ],
+    "/tag": [
+      "{name}: anstehende Termine",
+      "Anstehende Termine zu {name} auf Chronopin: Veröffentlichungen, Ereignisse und Fristen, jeweils mit Quellen und wie sicher das Datum ist."
+    ],
+    "/company": [
+      "{name}: anstehende Termine",
+      "Anstehende Termine von {name} auf Chronopin: Starts, Veröffentlichungen, Quartalszahlen und Ereignisse, jeweils mit Quellen und wie sicher das Datum ist."
+    ],
+    "/on-this-day": [
+      "An diesem Tag, {date}",
+      "Pins früherer Jahre, die auf den {date} fielen, das neueste Jahr zuerst: Veröffentlichungen, Starts, Ereignisse und Meilensteine, jeweils mit Quellen, auf Chronopin."
+    ],
+    "/products": [
+      "Produkte {year}",
+      "Produkte, die {year} auf Chronopin erscheinen oder erscheinen werden, nach Kategorie sortiert – jeweils mit einer kurzen Notiz, warum sie einen Blick wert sind."
+    ],
+    "/construction": [
+      "Bau-Zeitleiste",
+      "Laufende Bauprojekte, vom Spatenstich bis zur Fertigstellung auf der Zeitleiste eines Jahres, aus den Bau-Pins von Chronopin."
+    ],
+    "/cars": [
+      "Die besten Autos",
+      "Die besten Neuwagen auf Chronopin, bewertet nach einem veröffentlichten Raster aus Reichweite, Laden, Beschleunigung, Fahrassistenz, Platz und Preis-Leistung – jeweils mit den Zahlen hinter der Note."
+    ],
+    "/travel": [
+      "Die besten Resorts & Reiseführer",
+      "Die besten Luxusresorts und Reiseziele auf Chronopin, bewertet nach dem veröffentlichten Hotelraster aus Zimmern, Service, Lage, Sauberkeit, Preis-Leistung und Kritikerlob, mit der besten Reisezeit und dem Wetter zu jeder Reise."
+    ],
+    "/activities": [
+      "Saisonale Aktivitäten in großen US-Städten",
+      "Was man in New York, Los Angeles, Chicago, Houston und anderen großen US-Städten unternehmen kann: was heute Saison hat, dazu die besten Aktivitäten, Feste und Ausflüge für Winter, Frühling, Sommer und Herbst – jeweils mit Link zur Quelle auf Chronopin."
+    ]
+  },
+  "en": {
+    "/": [
+      "Upcoming releases, events and deadlines",
+      "Track launch dates, openings and events on a timeline. Check the sources behind each date and follow the ones that matter to you."
+    ],
+    "/map": [
+      "Map of openings, launches and events",
+      "Upcoming and recent events on a map: product launches, openings, missions and more, pinned where they happen."
+    ],
+    "/about": [
+      "About our event timelines",
+      "Chronopin puts upcoming release dates, events and deadlines on one timeline, each backed by cited sources."
+    ],
+    "/contact": [
+      "Contact the Chronopin team",
+      "Send a correction, ask a question or contact Chronopin about press and business inquiries."
+    ],
+    "/privacy": [
+      "Privacy policy",
+      "How Chronopin collects, uses and protects your information, including cookies and advertising."
+    ],
+    "/terms": [
+      "Terms of use",
+      "Read the terms for using Chronopin, including account responsibilities, content and acceptable use."
+    ],
+    "/search-guide": [
+      "Search guide",
+      "Every search term Chronopin understands, with examples."
+    ],
+    "/embed": [
+      "Embed widget",
+      "Put a pin countdown or thread on your own site with one snippet."
+    ],
+    "/premium": [
+      "Premium investor portfolios and trade alerts",
+      "Follow disclosed investor trades, see estimated gains and losses, and get alerts for new moves. Compare Premium and ad-free plans."
+    ],
+    "/heavy-use": [
+      "Ad-free reading for frequent readers",
+      "Compare a 30-day reading pass with a monthly subscription. Both remove ads and raise reading limits across Chronopin."
+    ],
+    "/predictions": [
+      "Prediction track record",
+      "How the Kalshi and Polymarket odds behind Chronopin’s Predicted pins turned out: the chances each market gave, how it settled, and how honest the odds were."
+    ],
+    "/forecasts": [
+      "Industry forecasts",
+      "Industry forecasts on Chronopin: live series, survey snapshots and cited projections from publishers such as Goldman Sachs, Gartner, the IMF and the IEA, each with its sources and quotes."
+    ],
+    "/tag": [
+      "{name}: upcoming dates",
+      "Upcoming {name} dates on Chronopin: releases, events and deadlines, each with its sources and how firm the date is."
+    ],
+    "/company": [
+      "{name}: upcoming dates",
+      "Upcoming {name} dates on Chronopin: launches, releases, earnings and events, each with its sources and how firm the date is."
+    ],
+    "/on-this-day": [
+      "On this day, {date}",
+      "Pins from earlier years that fell on {date}, newest year first: releases, launches, events and milestones, each with its sources, on Chronopin."
+    ],
+    "/products": [
+      "New products and releases in {year}",
+      "Explore {year} product releases by category, from electronics and games to food and fashion. Open a pin for dates and sources."
+    ],
+    "/construction": [
+      "Construction timeline",
+      "Builds under way, drawn from groundbreaking to completion on one year's timeline, from Chronopin's sourced construction pins."
+    ],
+    "/cars": [
+      "New car rankings and comparisons",
+      "Compare electric and gasoline cars on range, performance, driver assistance, space and value."
+    ],
+    "/travel": [
+      "Resort rankings and travel guides",
+      "Compare resorts by location, rooms, service and value. Explore nearby activities and the best months to visit."
+    ],
+    "/music": [
+      "Top music rankings per year",
+      "Browse annual music rankings by country and continent. Compare national charts across years and open the timeline for each song."
+    ],
+    "/activities": [
+      "Seasonal activities in major US cities",
+      "What to do in New York, Los Angeles, Chicago, Houston and the other major US cities: what is in season today, plus the best winter, spring, summer and fall activities, festivals and outings, each linked to its source on Chronopin."
+    ],
+    "/advertise": [
+      "Advertising packages and pricing",
+      "Compare one-time and monthly campaigns starting at $5 for 1,000 views. Estimate a custom budget, preview placements and see a sample report."
+    ],
+    "/restaurants": [
+      "Restaurant openings and city guides",
+      "Explore new restaurants, upcoming openings and local menus. Browse city guides and check the sources behind opening dates."
+    ],
+    "/tags": [
+      "Topics and event calendars",
+      "Browse tags to find upcoming product launches, events and release dates by subject."
+    ],
+    "/companies": [
+      "Companies and product timelines",
+      "Find companies by name and follow their product announcements, releases and milestones."
+    ],
+    "/people": [
+      "People and their timelines",
+      "Look up public figures, investors and creators to explore their work and related dates."
+    ],
+    "/dams": [
+      "US dam construction timeline",
+      "Explore construction dates and project timelines for dams across the United States."
+    ],
+    "/trades": [
+      "Notable investor trades",
+      "Explore disclosed purchases and sales by date, investor and ticker. Follow the sources behind each trade."
+    ]
+  },
+  "es": {
+    "/": [
+      "próximas fechas de lanzamiento, eventos y otras fechas importantes",
+      "Descubre y sigue próximas fechas de lanzamiento, eventos y otras fechas importantes."
+    ],
+    "/map": [
+      "Mapa",
+      "Eventos próximos y recientes en un mapa: lanzamientos de productos, inauguraciones, misiones y más, fijados donde ocurren."
+    ],
+    "/premium": [
+      "Premium · Movimientos de cartera",
+      "Sigue las operaciones divulgadas de inversores conocidos con PyG estimado, razonamiento resumido y alertas en directo."
+    ],
+    "/heavy-use": [
+      "Plan de uso intensivo",
+      "Lee todo Chronopin que quieras, sin anuncios. 5 $ por 30 días o 4 $ al mes."
+    ],
+    "/predictions": [
+      "Historial de predicciones",
+      "Cómo resultaron las probabilidades de Kalshi y Polymarket detrás de los pines Predicted de Chronopin: la probabilidad que dio cada mercado, cómo se resolvió y lo honestas que fueron."
+    ],
+    "/tag": [
+      "{name}: próximas fechas",
+      "Próximas fechas de {name} en Chronopin: lanzamientos, eventos y plazos, cada una con sus fuentes y lo firme que es la fecha."
+    ],
+    "/company": [
+      "{name}: próximas fechas",
+      "Próximas fechas de {name} en Chronopin: lanzamientos, estrenos, resultados y eventos, cada una con sus fuentes y lo firme que es la fecha."
+    ],
+    "/on-this-day": [
+      "Tal día como hoy, {date}",
+      "Pins de años anteriores que cayeron el {date}, del año más reciente al más antiguo: lanzamientos, eventos e hitos, cada uno con sus fuentes, en Chronopin."
+    ],
+    "/products": [
+      "Productos de {year}",
+      "Productos lanzados o por llegar en {year} en Chronopin, por categoría, cada uno con una breve nota sobre por qué merece la pena."
+    ],
+    "/construction": [
+      "Cronología de construcción",
+      "Obras en curso, dibujadas desde el inicio hasta la finalización en la cronología de un año, a partir de los pines de construcción de Chronopin."
+    ],
+    "/cars": [
+      "Los mejores coches",
+      "Los mejores coches nuevos en Chronopin, clasificados con un único baremo publicado de autonomía, carga, aceleración, asistentes de conducción, espacio y precio, cada uno con las cifras que respaldan su nota."
+    ],
+    "/travel": [
+      "Los mejores resorts y guía de viaje",
+      "Los mejores resorts de lujo y destinos en Chronopin, clasificados con la rúbrica hotelera publicada de habitaciones, servicio, ubicación, limpieza, valor y reconocimiento de la crítica, con la mejor temporada y el clima de cada viaje."
+    ],
+    "/activities": [
+      "Actividades de temporada en las grandes ciudades de EE. UU.",
+      "Qué hacer en Nueva York, Los Ángeles, Chicago, Houston y otras grandes ciudades de EE. UU.: lo que está de temporada hoy, además de las mejores actividades, festivales y escapadas de invierno, primavera, verano y otoño, cada una enlazada a su fuente en Chronopin."
+    ]
+  },
+  "fr": {
+    "/": [
+      "prochaines dates de sortie, événements et autres dates importantes",
+      "Découvrez et suivez les prochaines dates de sortie, les événements et autres dates importantes."
+    ],
+    "/map": [
+      "Carte",
+      "Événements à venir et récents sur une carte : lancements de produits, inaugurations, missions et plus, épinglés là où ils ont lieu."
+    ],
+    "/premium": [
+      "Premium · Mouvements de portefeuille",
+      "Suivez les transactions divulguées d'investisseurs connus avec un PnL estimé, un raisonnement résumé et des alertes en direct."
+    ],
+    "/heavy-use": [
+      "Forfait gros lecteur",
+      "Lisez Chronopin autant que vous voulez, sans publicité. 5 $ pour 30 jours, ou 4 $ par mois."
+    ],
+    "/predictions": [
+      "Bilan des prédictions",
+      "Ce qu’ont donné les cotes de Kalshi et Polymarket derrière les épingles Predicted de Chronopin : la probabilité donnée par chaque marché, son dénouement et la justesse des cotes."
+    ],
+    "/tag": [
+      "{name} : dates à venir",
+      "Les dates à venir de {name} sur Chronopin : sorties, événements et échéances, chacune avec ses sources et le degré de certitude de la date."
+    ],
+    "/company": [
+      "{name} : dates à venir",
+      "Les dates à venir de {name} sur Chronopin : lancements, sorties, résultats et événements, chacune avec ses sources et le degré de certitude de la date."
+    ],
+    "/on-this-day": [
+      "Ce jour-là, {date}",
+      "Les pins des années passées tombant le {date}, de la plus récente à la plus ancienne : sorties, lancements, événements et jalons, chacun avec ses sources, sur Chronopin."
+    ],
+    "/products": [
+      "Les produits de {year}",
+      "Les produits sortis ou attendus en {year} sur Chronopin, par rayon, chacun accompagné d’une courte note expliquant pourquoi il mérite le coup d’œil."
+    ],
+    "/construction": [
+      "Calendrier des chantiers",
+      "Chantiers en cours, tracés du début des travaux à l'achèvement sur la frise d'une année, d'après les épingles de construction de Chronopin."
+    ],
+    "/cars": [
+      "Les meilleures voitures",
+      "Les meilleures voitures neuves sur Chronopin, classées selon une même grille publiée : autonomie, recharge, accélération, aides à la conduite, espace et rapport qualité-prix, chacune avec les chiffres derrière sa note."
+    ],
+    "/travel": [
+      "Les meilleurs resorts et guide de voyage",
+      "Les meilleurs resorts de luxe et destinations sur Chronopin, classés selon la grille hôtelière publiée : chambres, service, emplacement, propreté, rapport qualité-prix et reconnaissance de la critique, avec la meilleure saison et la météo de chaque voyage."
+    ],
+    "/activities": [
+      "Activités de saison dans les grandes villes américaines",
+      "Que faire à New York, Los Angeles, Chicago, Houston et dans les autres grandes villes américaines : ce qui est de saison aujourd’hui, ainsi que les meilleures activités, festivals et sorties d’hiver, de printemps, d’été et d’automne, chacun relié à sa source sur Chronopin."
+    ]
+  },
+  "hi": {
+    "/": [
+      "आगामी रिलीज़ तारीखें, इवेंट्स और अन्य ज़रूरी तारीखें",
+      "आगामी रिलीज़ तारीखें, इवेंट्स और अन्य ज़रूरी तारीखें खोजें और ट्रैक करें।"
+    ],
+    "/map": [
+      "मैप",
+      "उत्पाद लॉन्च, उद्घाटन, मिशन और बहुत कुछ जैसी आगामी और हाल की घटनाएं, मैप पर वहीं पिन की गई हैं जहां वे हुई हैं।"
+    ],
+    "/premium": [
+      "प्रीमियम · पोर्टफ़ोलियो मूवमेंट",
+      "जाने-माने निवेशकों के घोषित ट्रेड, अनुमानित PnL, सारांशित तर्क और लाइव अलर्ट के साथ फ़ॉलो करें।"
+    ],
+    "/heavy-use": [
+      "हेवी यूज़र प्लान",
+      "बिना विज्ञापन के जितना चाहें Chronopin पढ़ें। 30 दिन के लिए $5, या $4 प्रति माह।"
+    ],
+    "/predictions": [
+      "पूर्वानुमान रिकॉर्ड",
+      "Chronopin के Predicted पिन के पीछे Kalshi और Polymarket के ऑड्स का क्या हुआ: हर बाज़ार ने कितनी संभावना दी, नतीजा क्या रहा और ऑड्स कितने ईमानदार थे।"
+    ],
+    "/tag": [
+      "{name}: आने वाली तारीखें",
+      "Chronopin पर {name} की आने वाली तारीखें: रिलीज़, इवेंट और समय-सीमाएँ, हर एक अपने स्रोतों और तारीख कितनी पक्की है इसके साथ।"
+    ],
+    "/company": [
+      "{name}: आने वाली तारीखें",
+      "Chronopin पर {name} की आने वाली तारीखें: लॉन्च, रिलीज़, नतीजे और इवेंट, हर एक अपने स्रोतों और तारीख कितनी पक्की है इसके साथ।"
+    ],
+    "/on-this-day": [
+      "इस दिन, {date}",
+      "पिछले वर्षों के वे पिन जो {date} को पड़े, नवीनतम वर्ष पहले: रिलीज़, लॉन्च, आयोजन और उपलब्धियाँ, हर एक के स्रोतों के साथ, Chronopin पर।"
+    ],
+    "/products": [
+      "{year} के प्रोडक्ट",
+      "{year} में Chronopin पर आए या आने वाले प्रोडक्ट, श्रेणी के अनुसार, हर एक के साथ एक छोटा नोट कि उसे क्यों देखना चाहिए।"
+    ],
+    "/construction": [
+      "निर्माण समयरेखा",
+      "एक वर्ष की समयरेखा पर शिलान्यास से पूर्णता तक दर्शाए गए चालू निर्माण, Chronopin के निर्माण पिनों से।"
+    ],
+    "/cars": [
+      "सर्वश्रेष्ठ कारें",
+      "Chronopin पर सर्वश्रेष्ठ नई कारें, रेंज, चार्जिंग, एक्सेलरेशन, ड्राइवर असिस्टेंस, जगह और कीमत के प्रकाशित एक ही रूब्रिक पर रैंक की गईं, हर एक के साथ उसके स्कोर के पीछे के आँकड़े।"
+    ],
+    "/travel": [
+      "सर्वश्रेष्ठ रिसॉर्ट और यात्रा गाइड",
+      "Chronopin पर सर्वश्रेष्ठ लग्ज़री रिसॉर्ट और गंतव्य, कमरे, सेवा, स्थान, स्वच्छता, मूल्य और समीक्षकों की सराहना की प्रकाशित होटल रूब्रिक पर रैंक किए गए, हर यात्रा के लिए सर्वोत्तम मौसम और जलवायु के साथ।"
+    ],
+    "/activities": [
+      "अमेरिका के प्रमुख शहरों में मौसमी गतिविधियाँ",
+      "न्यूयॉर्क, लॉस एंजेलिस, शिकागो, ह्यूस्टन और अमेरिका के अन्य प्रमुख शहरों में क्या करें: आज क्या मौसम में है, साथ ही सर्दी, वसंत, गर्मी और पतझड़ की सबसे अच्छी गतिविधियाँ, उत्सव और सैर, हर एक Chronopin पर अपने स्रोत से जुड़ी हुई।"
+    ]
+  },
+  "id": {
+    "/": [
+      "tanggal rilis, acara, dan tanggal penting lainnya yang akan datang",
+      "Temukan dan lacak tanggal rilis, acara, dan tanggal penting lainnya yang akan datang."
+    ],
+    "/map": [
+      "Peta",
+      "Acara mendatang dan terbaru di peta: peluncuran produk, pembukaan, misi, dan lainnya, disematkan di tempat kejadiannya."
+    ],
+    "/premium": [
+      "Premium · Pergerakan portofolio",
+      "Ikuti perdagangan yang diungkap investor ternama dengan perkiraan laba/rugi, ringkasan alasan, dan peringatan langsung."
+    ],
+    "/heavy-use": [
+      "Paket pengguna berat",
+      "Baca Chronopin sepuasnya, tanpa iklan. $5 untuk 30 hari, atau $4 per bulan."
+    ],
+    "/predictions": [
+      "Rekam jejak prediksi",
+      "Bagaimana odds Kalshi dan Polymarket di balik pin Predicted Chronopin berakhir: peluang yang diberikan tiap pasar, cara pasar diselesaikan, dan seberapa jujur odds-nya."
+    ],
+    "/tag": [
+      "{name}: tanggal mendatang",
+      "Tanggal {name} yang akan datang di Chronopin: rilis, acara, dan tenggat, masing-masing dengan sumbernya dan seberapa pasti tanggalnya."
+    ],
+    "/company": [
+      "{name}: tanggal mendatang",
+      "Tanggal {name} yang akan datang di Chronopin: peluncuran, rilis, laporan keuangan, dan acara, masing-masing dengan sumbernya dan seberapa pasti tanggalnya."
+    ],
+    "/on-this-day": [
+      "Pada hari ini, {date}",
+      "Pin dari tahun-tahun sebelumnya yang jatuh pada {date}, tahun terbaru lebih dulu: rilis, peluncuran, acara, dan tonggak, masing-masing dengan sumbernya, di Chronopin."
+    ],
+    "/products": [
+      "Produk {year}",
+      "Produk yang rilis atau segera hadir di {year} di Chronopin, dikelompokkan per rak, masing-masing dengan catatan singkat mengapa layak dilirik."
+    ],
+    "/construction": [
+      "Lini masa konstruksi",
+      "Proyek yang sedang berjalan, dari peletakan batu pertama hingga selesai pada lini masa setahun, dari pin konstruksi Chronopin."
+    ],
+    "/cars": [
+      "Mobil terbaik",
+      "Mobil baru terbaik di Chronopin, diperingkat dengan satu rubrik terbuka yang mencakup jarak tempuh, pengisian daya, akselerasi, bantuan pengemudi, ruang kabin, dan nilai, lengkap dengan angka di balik setiap skor."
+    ],
+    "/travel": [
+      "Resor terbaik & panduan wisata",
+      "Resor mewah dan destinasi terbaik di Chronopin, diperingkat berdasarkan rubrik hotel yang dipublikasikan untuk kamar, layanan, lokasi, kebersihan, nilai, dan pujian kritikus, lengkap dengan musim dan cuaca terbaik untuk setiap perjalanan."
+    ],
+    "/activities": [
+      "Aktivitas musiman di kota-kota besar AS",
+      "Apa yang bisa dilakukan di New York, Los Angeles, Chicago, Houston, dan kota besar AS lainnya: yang sedang musimnya hari ini, plus aktivitas, festival, dan acara jalan-jalan terbaik di musim dingin, semi, panas, dan gugur, masing-masing ditautkan ke sumbernya di Chronopin."
+    ]
+  },
+  "it": {
+    "/": [
+      "date di uscita in arrivo, eventi e altre date importanti",
+      "Scopri e segui le date di uscita in arrivo, gli eventi e altre date importanti."
+    ],
+    "/map": [
+      "Mappa",
+      "Eventi in arrivo e recenti su una mappa: lanci di prodotti, inaugurazioni, missioni e altro, appuntati dove accadono."
+    ],
+    "/premium": [
+      "Premium · Movimenti di portafoglio",
+      "Segui le operazioni dichiarate di investitori noti con PnL stimato, motivazioni riassunte e avvisi in tempo reale."
+    ],
+    "/heavy-use": [
+      "Piano per lettori assidui",
+      "Leggi Chronopin quanto vuoi, senza pubblicità. 5 $ per 30 giorni, o 4 $ al mese."
+    ],
+    "/predictions": [
+      "Storico delle previsioni",
+      "Come sono andate le quote di Kalshi e Polymarket dietro i pin Predicted di Chronopin: la probabilità data da ogni mercato, come si è risolto e quanto erano oneste le quote."
+    ],
+    "/tag": [
+      "{name}: prossime date",
+      "Le prossime date di {name} su Chronopin: uscite, eventi e scadenze, ognuna con le sue fonti e quanto è certa la data."
+    ],
+    "/company": [
+      "{name}: prossime date",
+      "Le prossime date di {name} su Chronopin: lanci, uscite, risultati ed eventi, ognuna con le sue fonti e quanto è certa la data."
+    ],
+    "/on-this-day": [
+      "In questo giorno, {date}",
+      "I pin degli anni passati caduti il {date}, dall'anno più recente: uscite, lanci, eventi e traguardi, ciascuno con le sue fonti, su Chronopin."
+    ],
+    "/products": [
+      "I prodotti del {year}",
+      "Prodotti usciti o in arrivo nel {year} su Chronopin, divisi per scaffale, ciascuno con una breve nota sul perché vale la pena dargli un’occhiata."
+    ],
+    "/construction": [
+      "Cronologia dei cantieri",
+      "Cantieri in corso, dall'avvio dei lavori al completamento sulla linea temporale di un anno, dai pin di costruzione di Chronopin."
+    ],
+    "/cars": [
+      "Le migliori auto",
+      "Le migliori auto nuove su Chronopin, classificate secondo un’unica griglia pubblica che considera autonomia, ricarica, accelerazione, assistenza alla guida, spazio e rapporto qualità-prezzo, con i dati che stanno dietro a ogni punteggio."
+    ],
+    "/travel": [
+      "I migliori resort e guida di viaggio",
+      "I migliori resort di lusso e destinazioni su Chronopin, classificati con la griglia alberghiera pubblicata di camere, servizio, posizione, pulizia, rapporto qualità-prezzo e apprezzamento della critica, con la stagione ideale e il meteo di ogni viaggio."
+    ],
+    "/activities": [
+      "Attività stagionali nelle principali città degli Stati Uniti",
+      "Cosa fare a New York, Los Angeles, Chicago, Houston e nelle altre grandi città statunitensi: cosa c’è di stagione oggi, più le migliori attività, i festival e le gite invernali, primaverili, estive e autunnali, ognuno con il link alla sua fonte su Chronopin."
+    ]
+  },
+  "ja": {
+    "/": [
+      "これからの発売日・イベント・大切な日付",
+      "発売日やイベントなど、これからの大切な日付を見つけて追いかけよう。"
+    ],
+    "/map": [
+      "マップ",
+      "新製品の発表、開業、ミッションなど、これからと最近の出来事を、起きる場所にピン留めして地図で表示します。"
+    ],
+    "/premium": [
+      "プレミアム · ポートフォリオの動き",
+      "著名投資家の開示された取引を、推定損益・要約した根拠・リアルタイム通知とともにフォローできます。"
+    ],
+    "/heavy-use": [
+      "ヘビーユーザープラン",
+      "広告なしで、Chronopin を好きなだけ読めます。30日間 $5、または月額 $4。"
+    ],
+    "/predictions": [
+      "予測の実績",
+      "Chronopin の Predicted ピンの裏にある Kalshi と Polymarket のオッズがどうなったか。各マーケットが示した確率、決着の結果、オッズの正確さ。"
+    ],
+    "/tag": [
+      "{name}：今後の日程",
+      "Chronopinの{name}の今後の日程：発売、イベント、締め切りを、出典と日付の確度とともに掲載。"
+    ],
+    "/company": [
+      "{name}：今後の日程",
+      "Chronopinの{name}の今後の日程：発表、発売、決算、イベントを、出典と日付の確度とともに掲載。"
+    ],
+    "/on-this-day": [
+      "この日、{date}",
+      "{date}にあたる過去の年のピン(新しい年から順):リリース、発売、イベント、節目を出典付きでChronopinに掲載。"
+    ],
+    "/products": [
+      "{year}年の注目プロダクト",
+      "Chronopinで{year}年に発売された、または発売予定のプロダクトをジャンル別に紹介。それぞれ注目したい理由を短いコメントで添えています。"
+    ],
+    "/construction": [
+      "建設タイムライン",
+      "着工から完成までを1年のタイムラインに描いた、進行中の建設プロジェクト。Chronopinの建設ピンに基づきます。"
+    ],
+    "/cars": [
+      "おすすめの車",
+      "Chronopinで選ぶ最新のおすすめ車。航続距離、充電、加速、運転支援、室内空間、コストパフォーマンスを一つの公開基準で評価し、スコアの根拠となる数値も掲載しています。"
+    ],
+    "/travel": [
+      "ベストリゾート＆旅行ガイド",
+      "Chronopinのベストな高級リゾートと旅行先。客室、サービス、立地、清潔さ、コストパフォーマンス、評論家の評価からなる公開ホテル基準でランク付けし、旅ごとに最適な季節と天候を掲載しています。"
+    ],
+    "/activities": [
+      "アメリカ主要都市の季節のアクティビティ",
+      "ニューヨーク、ロサンゼルス、シカゴ、ヒューストンなどアメリカの主要都市でできること。今が旬のものに加え、冬・春・夏・秋のおすすめアクティビティ、フェスティバル、おでかけ情報を、Chronopin上の情報源へのリンク付きで紹介します。"
+    ]
+  },
+  "ko": {
+    "/": [
+      "다가오는 출시일, 이벤트, 그 외 중요한 날짜",
+      "다가오는 출시일, 이벤트 등 중요한 날짜를 찾아보고 추적하세요."
+    ],
+    "/map": [
+      "지도",
+      "제품 출시, 개장, 미션 등 다가오는 이벤트와 최근 이벤트를 실제 장소에 핀으로 표시한 지도입니다."
+    ],
+    "/premium": [
+      "프리미엄 · 포트폴리오 움직임",
+      "유명 투자자들의 공개된 거래를 추정 손익, 요약된 근거, 실시간 알림과 함께 팔로우하세요."
+    ],
+    "/heavy-use": [
+      "헤비 유저 플랜",
+      "광고 없이 Chronopin을 원하는 만큼 읽으세요. 30일 $5 또는 월 $4."
+    ],
+    "/predictions": [
+      "예측 실적",
+      "Chronopin의 Predicted 핀 뒤에 있는 Kalshi와 Polymarket 확률이 어떻게 되었는지: 각 시장이 제시한 확률, 결산 결과, 확률의 정직함."
+    ],
+    "/tag": [
+      "{name}: 다가오는 일정",
+      "Chronopin의 {name} 다가오는 일정: 출시, 이벤트, 마감일을 출처와 날짜 확실도와 함께 제공합니다."
+    ],
+    "/company": [
+      "{name}: 다가오는 일정",
+      "Chronopin의 {name} 다가오는 일정: 공개, 출시, 실적 발표, 이벤트를 출처와 날짜 확실도와 함께 제공합니다."
+    ],
+    "/on-this-day": [
+      "오늘의 역사, {date}",
+      "{date}에 있었던 지난 해의 핀을 최근 연도 순으로: 출시, 이벤트, 이정표를 출처와 함께 Chronopin에서 확인하세요."
+    ],
+    "/products": [
+      "{year}년의 제품",
+      "Chronopin에서 {year}년에 출시되었거나 출시를 앞둔 제품을 분야별로 소개하고, 눈여겨볼 만한 이유를 짧게 덧붙였습니다."
+    ],
+    "/construction": [
+      "건설 타임라인",
+      "착공부터 완공까지를 1년 타임라인에 그린 진행 중인 건설 프로젝트로, Chronopin의 건설 핀을 기반으로 합니다."
+    ],
+    "/cars": [
+      "최고의 자동차",
+      "Chronopin의 최신 인기 자동차를 주행거리, 충전, 가속, 운전자 보조, 실내 공간, 가성비를 아우르는 하나의 공개 기준으로 순위를 매기고, 점수의 근거가 되는 수치도 함께 보여 드립니다."
+    ],
+    "/travel": [
+      "최고의 리조트 & 여행 가이드",
+      "Chronopin의 최고급 리조트와 여행지를 객실, 서비스, 위치, 청결, 가성비, 평론가 평가로 이루어진 공개 호텔 기준으로 순위를 매기고, 여행마다 최적의 시즌과 날씨를 함께 제공합니다."
+    ],
+    "/activities": [
+      "미국 주요 도시의 계절별 액티비티",
+      "뉴욕, 로스앤젤레스, 시카고, 휴스턴 등 미국 주요 도시에서 할 수 있는 일: 오늘 제철인 것은 물론, 겨울·봄·여름·가을 최고의 액티비티, 축제, 나들이를 Chronopin의 출처 링크와 함께 소개합니다."
+    ]
+  },
+  "ms": {
+    "/": [
+      "tarikh keluaran, acara dan tarikh penting lain yang akan datang",
+      "Temui dan jejaki tarikh keluaran, acara dan tarikh penting lain yang akan datang."
+    ],
+    "/map": [
+      "Peta",
+      "Acara akan datang dan terkini pada peta: pelancaran produk, pembukaan, misi dan banyak lagi, disematkan di tempat ia berlaku."
+    ],
+    "/premium": [
+      "Premium · Pergerakan portfolio",
+      "Ikuti dagangan yang didedahkan pelabur terkenal dengan anggaran untung/rugi, ringkasan alasan dan amaran langsung."
+    ],
+    "/heavy-use": [
+      "Pelan pengguna tegar",
+      "Baca Chronopin sepuas hati, tanpa iklan. $5 untuk 30 hari, atau $4 sebulan."
+    ],
+    "/predictions": [
+      "Rekod ramalan",
+      "Bagaimana kebarangkalian Kalshi dan Polymarket di sebalik pin Predicted Chronopin berakhir: peluang yang diberikan setiap pasaran, cara ia diselesaikan dan sejauh mana kebarangkalian itu jujur."
+    ],
+    "/tag": [
+      "{name}: tarikh akan datang",
+      "Tarikh akan datang untuk {name} di Chronopin: keluaran, acara dan tarikh akhir, setiap satu dengan sumbernya dan sejauh mana tarikh itu pasti."
+    ],
+    "/company": [
+      "{name}: tarikh akan datang",
+      "Tarikh akan datang untuk {name} di Chronopin: pelancaran, keluaran, keputusan kewangan dan acara, setiap satu dengan sumbernya dan sejauh mana tarikh itu pasti."
+    ],
+    "/on-this-day": [
+      "Pada hari ini, {date}",
+      "Pin dari tahun-tahun lalu yang jatuh pada {date}, tahun terbaharu dahulu: pelancaran, acara dan pencapaian, setiap satu dengan sumbernya, di Chronopin."
+    ],
+    "/products": [
+      "Produk {year}",
+      "Produk yang dilancarkan atau akan tiba pada {year} di Chronopin, mengikut rak, masing-masing dengan nota ringkas tentang sebab ia patut dilihat."
+    ],
+    "/construction": [
+      "Garis masa pembinaan",
+      "Pembinaan yang sedang berjalan, dari pecah tanah hingga siap pada garis masa setahun, daripada pin pembinaan Chronopin."
+    ],
+    "/cars": [
+      "Kereta terbaik",
+      "Kereta baharu terbaik di Chronopin, disusun mengikut satu rubrik terbuka yang merangkumi jarak perjalanan, pengecasan, pecutan, bantuan pemandu, ruang dan nilai, lengkap dengan angka di sebalik setiap skor."
+    ],
+    "/travel": [
+      "Resort terbaik & panduan perjalanan",
+      "Resort mewah dan destinasi terbaik di Chronopin, disusun mengikut rubrik hotel yang diterbitkan untuk bilik, perkhidmatan, lokasi, kebersihan, nilai dan pujian pengkritik, bersama musim dan cuaca terbaik untuk setiap perjalanan."
+    ],
+    "/activities": [
+      "Aktiviti bermusim di bandar-bandar utama AS",
+      "Apa yang boleh dilakukan di New York, Los Angeles, Chicago, Houston dan bandar utama AS yang lain: yang sedang musim hari ini, serta aktiviti, festival dan lawatan terbaik pada musim sejuk, bunga, panas dan luruh, setiap satu dipautkan ke sumbernya di Chronopin."
+    ]
+  },
+  "pt": {
+    "/": [
+      "próximas datas de lançamento, eventos e outras datas importantes",
+      "Descubra e acompanhe datas de lançamento, eventos e outras datas importantes."
+    ],
+    "/map": [
+      "Mapa",
+      "Eventos próximos e recentes em um mapa: lançamentos de produtos, inaugurações, missões e mais, marcados onde acontecem."
+    ],
+    "/premium": [
+      "Premium · Movimentações de carteira",
+      "Acompanhe as operações divulgadas de investidores conhecidos com PnL estimado, raciocínio resumido e alertas em tempo real."
+    ],
+    "/heavy-use": [
+      "Plano para leitores intensivos",
+      "Leia o Chronopin o quanto quiser, sem anúncios. US$ 5 por 30 dias, ou US$ 4 por mês."
+    ],
+    "/predictions": [
+      "Histórico de previsões",
+      "Como terminaram as probabilidades da Kalshi e da Polymarket por trás dos pins Predicted do Chronopin: a chance que cada mercado deu, como foi liquidado e o quão honestas eram as probabilidades."
+    ],
+    "/tag": [
+      "{name}: próximas datas",
+      "Próximas datas de {name} no Chronopin: lançamentos, eventos e prazos, cada uma com as suas fontes e o quão firme é a data."
+    ],
+    "/company": [
+      "{name}: próximas datas",
+      "Próximas datas de {name} no Chronopin: lançamentos, estreias, resultados e eventos, cada uma com as suas fontes e o quão firme é a data."
+    ],
+    "/on-this-day": [
+      "Neste dia, {date}",
+      "Pins de anos anteriores que caíram em {date}, do ano mais recente ao mais antigo: lançamentos, eventos e marcos, cada um com suas fontes, no Chronopin."
+    ],
+    "/products": [
+      "Produtos de {year}",
+      "Produtos lançados ou a caminho em {year} no Chronopin, por categoria, cada um com uma nota curta sobre por que vale a pena conferir."
+    ],
+    "/construction": [
+      "Cronologia de obras",
+      "Obras em andamento, do início à conclusão na linha do tempo de um ano, a partir dos pins de construção do Chronopin."
+    ],
+    "/cars": [
+      "Os melhores carros",
+      "Os melhores carros novos no Chronopin, classificados em um único critério público de autonomia, recarga, aceleração, assistência ao motorista, espaço e custo-benefício, cada um com os números por trás da nota."
+    ],
+    "/travel": [
+      "Os melhores resorts e guia de viagem",
+      "Os melhores resorts de luxo e destinos no Chronopin, classificados pela rubrica hoteleira publicada de quartos, serviço, localização, limpeza, custo-benefício e aclamação da crítica, com a melhor época e o clima de cada viagem."
+    ],
+    "/activities": [
+      "Atividades sazonais nas principais cidades dos EUA",
+      "O que fazer em Nova York, Los Angeles, Chicago, Houston e nas outras grandes cidades dos EUA: o que está na estação hoje, além das melhores atividades, festivais e passeios de inverno, primavera, verão e outono, cada um com link para a fonte no Chronopin."
+    ]
+  },
+  "ru": {
+    "/": [
+      "даты выхода, события и другие важные даты",
+      "Узнавайте и отслеживайте даты выхода, события и другие важные даты."
+    ],
+    "/map": [
+      "Карта",
+      "Предстоящие и недавние события на карте: запуски продуктов, открытия, миссии и многое другое — там, где они происходят."
+    ],
+    "/premium": [
+      "Премиум · Движения портфеля",
+      "Следите за раскрытыми сделками известных инвесторов с оценочным PnL, кратким обоснованием и уведомлениями в реальном времени."
+    ],
+    "/heavy-use": [
+      "Тариф для активных читателей",
+      "Читайте Chronopin сколько угодно и без рекламы. 5 $ на 30 дней или 4 $ в месяц."
+    ],
+    "/predictions": [
+      "Итоги прогнозов",
+      "Чем закончились коэффициенты Kalshi и Polymarket за пинами Predicted на Chronopin: вероятность каждого рынка, как он закрылся и насколько честными были коэффициенты."
+    ],
+    "/tag": [
+      "{name}: ближайшие даты",
+      "Ближайшие даты по теме {name} на Chronopin: релизы, события и сроки — у каждой есть источники и степень уверенности в дате."
+    ],
+    "/company": [
+      "{name}: ближайшие даты",
+      "Ближайшие даты {name} на Chronopin: запуски, релизы, отчёты и события — у каждой есть источники и степень уверенности в дате."
+    ],
+    "/on-this-day": [
+      "В этот день, {date}",
+      "Пины прошлых лет, приходящиеся на {date}, от недавних годов к давним: релизы, запуски, события и вехи, у каждого свои источники, на Chronopin."
+    ],
+    "/products": [
+      "Продукты {year} года",
+      "Продукты, вышедшие или готовящиеся к выходу в {year} году, на Chronopin: по категориям, у каждого короткая заметка о том, чем он интересен."
+    ],
+    "/construction": [
+      "График строительства",
+      "Текущие стройки от начала работ до завершения на шкале одного года, по строительным пинам Chronopin."
+    ],
+    "/cars": [
+      "Лучшие автомобили",
+      "Лучшие новые автомобили на Chronopin, оцененные по единой открытой системе: запас хода, зарядка, разгон, помощь водителю, простор и цена, и у каждого приведены цифры, стоящие за оценкой."
+    ],
+    "/travel": [
+      "Лучшие курорты и путеводитель",
+      "Лучшие роскошные курорты и направления на Chronopin, оцененные по опубликованной гостиничной рубрике: номера, сервис, расположение, чистота, цена и качество, признание критиков, а также лучший сезон и погода для каждой поездки."
+    ],
+    "/activities": [
+      "Сезонные занятия в крупных городах США",
+      "Чем заняться в Нью-Йорке, Лос-Анджелесе, Чикаго, Хьюстоне и других крупных городах США: что актуально сегодня, а также лучшие зимние, весенние, летние и осенние занятия, фестивали и поездки, у каждого ссылка на источник на Chronopin."
+    ]
+  },
+  "th": {
+    "/": [
+      "วันวางจำหน่าย อีเวนต์ และวันสำคัญอื่น ๆ ที่กำลังจะมาถึง",
+      "ค้นพบและติดตามวันวางจำหน่าย อีเวนต์ และวันสำคัญอื่น ๆ ที่กำลังจะมาถึง"
+    ],
+    "/map": [
+      "แผนที่",
+      "เหตุการณ์ที่กำลังจะมาถึงและเพิ่งผ่านไปบนแผนที่ ทั้งการเปิดตัวสินค้า การเปิดสถานที่ ภารกิจ และอื่น ๆ ปักหมุดไว้ตรงที่เกิดขึ้น"
+    ],
+    "/premium": [
+      "พรีเมียม · การเคลื่อนไหวของพอร์ต",
+      "ติดตามการซื้อขายที่เปิดเผยของนักลงทุนชื่อดัง พร้อมกำไรขาดทุนโดยประมาณ สรุปเหตุผล และการแจ้งเตือนแบบสด"
+    ],
+    "/heavy-use": [
+      "แผนผู้ใช้งานหนัก",
+      "อ่าน Chronopin ได้เท่าที่ต้องการ โดยไม่มีโฆษณา 30 วัน $5 หรือ $4 ต่อเดือน"
+    ],
+    "/predictions": [
+      "ผลงานการทำนาย",
+      "ผลของอัตราต่อรอง Kalshi และ Polymarket ที่อยู่เบื้องหลังหมุด Predicted ของ Chronopin: โอกาสที่แต่ละตลาดให้ไว้ ผลการชำระ และความแม่นยำของอัตราต่อรอง"
+    ],
+    "/tag": [
+      "{name}: วันที่ที่กำลังจะมาถึง",
+      "วันที่ของ {name} ที่กำลังจะมาถึงบน Chronopin: การเปิดตัว อีเวนต์ และกำหนดเส้นตาย พร้อมแหล่งที่มาและความแน่นอนของวันที่"
+    ],
+    "/company": [
+      "{name}: วันที่ที่กำลังจะมาถึง",
+      "วันที่ของ {name} ที่กำลังจะมาถึงบน Chronopin: การเปิดตัว การวางจำหน่าย ผลประกอบการ และอีเวนต์ พร้อมแหล่งที่มาและความแน่นอนของวันที่"
+    ],
+    "/on-this-day": [
+      "วันนี้ในอดีต {date}",
+      "พินจากปีก่อน ๆ ที่ตรงกับวันที่ {date} เรียงจากปีล่าสุด: การเปิดตัว กิจกรรม และเหตุการณ์สำคัญ พร้อมแหล่งที่มา บน Chronopin"
+    ],
+    "/products": [
+      "ผลิตภัณฑ์แห่งปี {year}",
+      "ผลิตภัณฑ์ที่วางจำหน่ายหรือกำลังจะมาในปี {year} บน Chronopin แยกตามหมวด พร้อมบันทึกสั้น ๆ ว่าทำไมจึงน่าสนใจ"
+    ],
+    "/construction": [
+      "ไทม์ไลน์การก่อสร้าง",
+      "โครงการก่อสร้างที่กำลังดำเนินอยู่ ตั้งแต่เริ่มก่อสร้างจนแล้วเสร็จบนไทม์ไลน์หนึ่งปี จากหมุดก่อสร้างของ Chronopin"
+    ],
+    "/cars": [
+      "รถยนต์ที่ดีที่สุด",
+      "รถยนต์ใหม่ที่ดีที่สุดบน Chronopin จัดอันดับด้วยเกณฑ์เดียวที่เปิดเผย ทั้งระยะทางวิ่ง การชาร์จ อัตราเร่ง ระบบช่วยขับ พื้นที่ใช้สอย และความคุ้มค่า พร้อมตัวเลขเบื้องหลังคะแนนของแต่ละคัน"
+    ],
+    "/travel": [
+      "รีสอร์ตยอดเยี่ยมและคู่มือท่องเที่ยว",
+      "รีสอร์ตหรูและจุดหมายปลายทางที่ดีที่สุดบน Chronopin จัดอันดับตามเกณฑ์โรงแรมที่เผยแพร่ ได้แก่ ห้องพัก บริการ ทำเลที่ตั้ง ความสะอาด ความคุ้มค่า และเสียงชื่นชมจากนักวิจารณ์ พร้อมฤดูกาลและสภาพอากาศที่เหมาะสมของแต่ละทริป"
+    ],
+    "/activities": [
+      "กิจกรรมตามฤดูกาลในเมืองใหญ่ของสหรัฐฯ",
+      "สิ่งที่น่าทำในนิวยอร์ก ลอสแอนเจลิส ชิคาโก ฮิวสตัน และเมืองใหญ่อื่น ๆ ของสหรัฐฯ ทั้งกิจกรรมที่เข้ากับฤดูกาลวันนี้ และกิจกรรม เทศกาล และทริปยอดเยี่ยมของฤดูหนาว ใบไม้ผลิ ร้อน และใบไม้ร่วง พร้อมลิงก์ไปยังแหล่งที่มาบน Chronopin"
+    ]
+  },
+  "vi": {
+    "/": [
+      "ngày phát hành, sự kiện và các ngày quan trọng khác sắp tới",
+      "Khám phá và theo dõi ngày phát hành, sự kiện và các ngày quan trọng khác sắp tới."
+    ],
+    "/map": [
+      "Bản đồ",
+      "Các sự kiện sắp tới và gần đây trên bản đồ: ra mắt sản phẩm, khai trương, sứ mệnh và nhiều hơn nữa, được ghim tại nơi diễn ra."
+    ],
+    "/premium": [
+      "Premium · Động thái danh mục",
+      "Theo dõi các giao dịch được công bố của nhà đầu tư nổi tiếng kèm lãi/lỗ ước tính, lý do tóm tắt và cảnh báo trực tiếp."
+    ],
+    "/heavy-use": [
+      "Gói người dùng nhiều",
+      "Đọc Chronopin thoải mái, không quảng cáo. $5 cho 30 ngày, hoặc $4 mỗi tháng."
+    ],
+    "/predictions": [
+      "Thành tích dự đoán",
+      "Tỷ lệ cược của Kalshi và Polymarket đằng sau các ghim Predicted của Chronopin đã ra sao: xác suất mỗi thị trường đưa ra, cách thị trường được thanh toán và mức độ trung thực của tỷ lệ."
+    ],
+    "/tag": [
+      "{name}: các ngày sắp tới",
+      "Các ngày sắp tới của {name} trên Chronopin: phát hành, sự kiện và hạn chót, mỗi mục kèm nguồn và mức độ chắc chắn của ngày."
+    ],
+    "/company": [
+      "{name}: các ngày sắp tới",
+      "Các ngày sắp tới của {name} trên Chronopin: ra mắt, phát hành, báo cáo kết quả và sự kiện, mỗi mục kèm nguồn và mức độ chắc chắn của ngày."
+    ],
+    "/on-this-day": [
+      "Ngày này, {date}",
+      "Các pin của những năm trước rơi vào {date}, năm mới nhất trước: phát hành, ra mắt, sự kiện và cột mốc, mỗi pin kèm nguồn, trên Chronopin."
+    ],
+    "/products": [
+      "Sản phẩm của năm {year}",
+      "Các sản phẩm ra mắt hoặc sắp ra mắt trong năm {year} trên Chronopin, theo từng nhóm, kèm ghi chú ngắn về lý do đáng để xem."
+    ],
+    "/construction": [
+      "Dòng thời gian xây dựng",
+      "Các công trình đang thi công, vẽ từ khởi công đến hoàn thành trên dòng thời gian một năm, từ các ghim xây dựng của Chronopin."
+    ],
+    "/cars": [
+      "Những chiếc xe tốt nhất",
+      "Những mẫu xe mới tốt nhất trên Chronopin, xếp hạng theo một bộ tiêu chí công khai gồm quãng đường, sạc, tăng tốc, hỗ trợ lái, không gian và giá trị, kèm các con số đằng sau điểm số."
+    ],
+    "/travel": [
+      "Khu nghỉ dưỡng tốt nhất & cẩm nang du lịch",
+      "Các khu nghỉ dưỡng sang trọng và điểm đến tốt nhất trên Chronopin, xếp hạng theo thang đánh giá khách sạn đã công bố gồm phòng, dịch vụ, vị trí, độ sạch sẽ, giá trị và sự đánh giá cao của giới phê bình, cùng mùa đẹp nhất và thời tiết của mỗi chuyến đi."
+    ],
+    "/activities": [
+      "Hoạt động theo mùa tại các thành phố lớn của Mỹ",
+      "Nên làm gì ở New York, Los Angeles, Chicago, Houston và các thành phố lớn khác của Mỹ: những gì đang vào mùa hôm nay, cùng các hoạt động, lễ hội và chuyến đi hay nhất của mùa đông, xuân, hè và thu, mỗi mục đều có liên kết đến nguồn trên Chronopin."
+    ]
+  },
+  "zh": {
+    "/": [
+      "即将到来的发布日期、活动和其他重要日子",
+      "发现并追踪即将到来的发布日期、活动和其他重要日子。"
+    ],
+    "/map": [
+      "地图",
+      "地图上的近期与即将发生的事件：产品发布、开业、任务等，标记在事件发生的地点。"
+    ],
+    "/premium": [
+      "高级版 · 投资组合动向",
+      "关注知名投资者已披露的交易，附带估算盈亏、摘要理由和实时提醒。"
+    ],
+    "/heavy-use": [
+      "重度用户方案",
+      "无广告，随心阅读 Chronopin。30 天 5 美元，或每月 4 美元。"
+    ],
+    "/predictions": [
+      "预测战绩",
+      "Chronopin 的 Predicted 图钉所依据的 Kalshi 和 Polymarket 赔率结果如何：各市场给出的概率、结算情况，以及赔率有多准确。"
+    ],
+    "/tag": [
+      "{name}：即将到来的日期",
+      "Chronopin 上 {name} 即将到来的日期：发布、活动和截止日期，每条都附有来源和日期的可信程度。"
+    ],
+    "/company": [
+      "{name}：即将到来的日期",
+      "Chronopin 上 {name} 即将到来的日期：发布、上市、财报和活动，每条都附有来源和日期的可信程度。"
+    ],
+    "/on-this-day": [
+      "历史上的今天,{date}",
+      "往年发生在{date}的事件(最近的年份在前):发布、上市、活动与里程碑,均附来源,尽在Chronopin。"
+    ],
+    "/products": [
+      "{year}年产品",
+      "Chronopin上{year}年已发布或即将发布的产品，按品类分类，每款都附有一句值得一看的理由。"
+    ],
+    "/construction": [
+      "建设时间线",
+      "以一年时间线展示从动工到竣工的在建项目,来自Chronopin的建设图钉。"
+    ],
+    "/cars": [
+      "最佳汽车",
+      "Chronopin上最好的新车，按一套公开的评分标准排名，涵盖续航、充电、加速、驾驶辅助、空间和性价比，并附上每项得分背后的数据。"
+    ],
+    "/travel": [
+      "最佳度假村与旅行指南",
+      "Chronopin上最佳的豪华度假村和目的地，依据已公布的酒店评分标准（客房、服务、位置、清洁、性价比和评论界赞誉）排名，并附每次旅行的最佳季节与天气。"
+    ],
+    "/activities": [
+      "美国主要城市的季节性活动",
+      "纽约、洛杉矶、芝加哥、休斯顿等美国主要城市有什么可玩：今天正当季的活动，以及冬、春、夏、秋四季最棒的活动、节庆和出游，每项都链接到Chronopin上的来源。"
+    ]
+  }
+}

@@ -37,7 +37,7 @@ fn edit_and_preview() {
     );
     doc.push_str(&threads::render(&serde_json::json!({"thread":[{"id":123,"latitude":45,"longitude":0,"title":"Start"},{"id":124,"latitude":46,"longitude":1,"title":"Finish"}]}),123,chrono_tz::UTC,"https://www.chronopin.com"));
     doc.push_str(
-        &account::notification_controls()
+        &account::notification_controls(123, true, false)
             .replace("<script defer src=", "<script type='text/plain' data-src="),
     );
     doc.push_str(r#"<div data-stock-alerts="123"><details data-price="QRS"><summary>QRS <span data-quote="QRS"></span></summary><div data-move-list="QRS"></div><div data-prices><button>Load</button><span role=status></span></div></details></div>"#);

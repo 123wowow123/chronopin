@@ -1,13 +1,24 @@
-.plan-page {box-sizing:border-box; max-width:56rem; margin:auto; padding:48px 24px 80px; font-size:16px; line-height:1.5}
-.plan-page.heavy {max-width:64rem}
-.plan-intro {text-align:center;margin-bottom:48px}
+.plan-page {box-sizing:border-box; max-width:64rem; margin:auto; padding:32px 24px 72px; font-size:16px; line-height:1.5}
+.plan-intro {text-align:center;margin-bottom:32px;text-wrap:balance}
 .plan-intro strong {display:block;margin-bottom:12px;color:var(--accent);font-size:12px;line-height:16px;letter-spacing:.05em;text-transform:uppercase}
 .plan-intro h1 {font:600 48px/48px var(--font-display);letter-spacing:-.025em;margin:0}
 .plan-intro p {max-width:36rem;margin:16px auto 0;font:400 18px/28px var(--font-sans);color:var(--muted)}
 .plan-page h2,.plan-page h3 {margin:0 0 16px;font:600 20px/28px var(--font-display)}
 .plan-perks,.plan-pair {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin:0 0 48px}
 .plan-page article,.plan-table,.plan-page details{border:1px solid var(--line);background:var(--panel);border-radius:16px;padding:20px;min-width:0}
-.plan-page article:hover {box-shadow:0 8px 16px #0001}
+.plan-page :is(h1,h2,h3,p,li,summary),.plan-table th {overflow-wrap:anywhere}
+.plan-page [id],#ad-free{scroll-margin-top:80px}
+.plan-page .entry-actions{justify-content:center;margin-block-start:24px;font-size:14px}
+.plan-page .entry-actions b{font-size:16px}
+.plan-page .plan-offer {text-align:center;padding:20px;border-radius:16px;background:var(--panel);border:1px solid var(--line)}
+.plan-offer > p {margin:0 0 12px}
+.plan-alternatives{margin:24px auto 40px;color:var(--muted);font-size:14px}
+.plan-alternatives a{font-weight:600}
+.plan-page :is(.plan-offer,article):target,#ad-free:target{border-color:var(--link);box-shadow:0 0 0 3px color-mix(in srgb,var(--link) 16%,transparent)}
+.plan-pair article:only-child{grid-column:1/-1;justify-self:center;width:min(100%,26rem)}
+.plan-pair article:last-child:not(:only-child){background:color-mix(in srgb,var(--accent) 5%,var(--panel));border-color:color-mix(in srgb,var(--accent) 45%,var(--line))}
+.plan-pair li::marker{color:var(--link)}
+.plan-pair li+li{margin-top:6px}
 .plan-perks h2 {font:600 16px/24px var(--font-display);margin:0 0 4px}
 .plan-perks p,.plan-page details p,.plan-controls p,.plan-record {color:var(--muted);font-size:14px;line-height:20px;margin:0}
 .plan-record {text-align:center;margin:-24px 0 40px}
@@ -16,7 +27,10 @@
 .plan-table :is(td,th){padding:12px 8px;border-bottom:1px solid var(--line);text-align:center}
 .plan-table th {font-weight:600}
 .plan-table th:first-child,.plan-table td:first-child{width:30%;text-align:start}
-.plan-table td {color:var(--link)}
+.plan-table thead{background:var(--raised)}
+.plan-table tbody tr:last-child > * {border-bottom:none}
+.plan-table td {color:var(--link);font-weight:600}
+.plan-table tbody tr:hover{background:color-mix(in srgb,var(--accent) 4%,transparent)}
 .plan-table small {display:block;color:var(--muted);font:400 12px/16px var(--font-sans)}
 .plan-controls{display:flex;flex-direction:column;align-items:center;gap:12px;text-align:center}
 .profile-panel.plan-controls {align-items:stretch;text-align:start}
@@ -42,12 +56,22 @@
 .plan-page summary:hover{color:var(--link)}
 .plan-page details p{margin:8px 0 0}
 @media(width < 40rem){
-  .plan-page{padding-inline:6px}
+  .plan-page{padding:24px 16px 48px}
+  .plan-intro p{font-size:16px;line-height:24px}
+  .plan-page .plan-perks{gap:10px;margin-bottom:32px}
+  .plan-page article{padding:16px}
+  .plan-record{margin:0 0 32px}
   .plan-intro h1{font-size:36px;line-height:40px}
   .plan-perks,.plan-pair{grid-template-columns:minmax(0,1fr)}
-  .plan-table :is(th,td){padding:10px 3px;overflow-wrap:anywhere;font-size:12px;line-height:16px}
-  .plan-table table {min-width:22rem}
-  .plan-table :is(th,td):first-child {width:25%}
+  /* Give each feature its own row above four aligned plan values. */
+  .plan-table table,.plan-table thead,.plan-table tbody {display:block}
+  .plan-table tr {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));align-items:center}
+  .plan-table tr+tr,.plan-table tbody {border-top:1px solid var(--line)}
+  .plan-table thead td {display:none}
+  .plan-table :is(th,td),.plan-table th:first-child {padding:8px 3px;border:0;text-align:center;font-size:13px;line-height:18px;width:auto}
+  .plan-table tbody th {grid-column:1/-1;padding-bottom:0}
+  .plan-table small {margin-block-start:3px}
+  .plan-table tbody tr td {padding-top:4px}
 }
 
 .entry-actions {display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:24px}
@@ -60,11 +84,11 @@
 .advertise .plan-intro {
   background:radial-gradient(circle at 86% 10%,color-mix(in srgb,var(--accent) 15%,transparent),transparent 46%),
              radial-gradient(circle at 14% 93%,color-mix(in srgb,var(--accent) 10%,transparent),transparent 47%),var(--raised);
-  border:1px solid var(--line);border-radius:16px;padding:48px 24px
+  border:1px solid var(--line);border-radius:16px;padding:28px 16px
 }
 .advertise .plan-intro h1 {max-width:42rem;margin:auto}
-.advertise .entry-actions {justify-content:center;margin-top:32px}
-.advertise .plan-login + a {color:var(--ink);background:var(--raised);box-shadow:inset 0 0 0 1px var(--line)}
+.advertise .entry-actions {margin-top:24px}
+.advertise .plan-login + .plan-login {color:var(--ink);background:var(--raised);box-shadow:inset 0 0 0 1px var(--line)}
 .advertise h2 {font-size:24px;line-height:32px;letter-spacing:-.025em;margin:0 0 4px;scroll-margin-top:72px}
 .advertise h2 + p {margin:0 0 20px;color:var(--color-subtle)}
 .advertise h3 {font:600 16px/24px var(--font-sans);margin:0 0 6px}
@@ -72,13 +96,31 @@
 .advertise .plan-perks a:is(:hover,:focus-visible) {color:var(--link);box-shadow:0 6px 16px #0002;text-decoration:none}
 .advertise .plan-perks a:active {background:var(--raised)}
 .advertise .plan-perks b {font-size:24px}
-.advertise #pricing + p + .plan-perks {grid-template-columns:repeat(auto-fit,minmax(min(100%,13rem),1fr))}
+.advertise .plan-perks.ad-packages {margin-bottom:12px}
+.advertise .ad-packages small {display:block;margin-top:12px;color:var(--link);font-weight:600}
+.advertise h2 + .plan-perks {margin-top:16px}
+.ad-quote {display:flex;align-items:center;gap:16px;flex-wrap:wrap;border-radius:16px;background:var(--panel);border:1px solid var(--line);padding:20px;font-size:14px;margin-bottom:40px}
+.ad-quote > div{flex:1 1 16rem}
+.ad-quote p {margin:0}
+.ad-quote small {color:var(--muted)}
+.ad-quote label {font-weight:600}
+.ad-quote input {display:block;width:9rem;background:var(--raised);border-radius:8px;padding:8px;color:var(--ink);border:1px solid var(--line);font-size:16px}
+.ad-quote output {font-weight:600;font-variant-numeric:tabular-nums}
+.ad-quote button {margin:0}
+@media(width < 40rem){
+  .ad-quote {padding:16px;gap:12px}
+  .ad-quote > div,.ad-quote button {flex-basis:100%}
+  .ad-quote label {flex:1}
+  .ad-quote input {width:100%;min-width:7rem}
+  .advertise .plan-perks a{padding:16px}
+  .advertise .plan-intro h1 {font-size:30px;line-height:34px}
+}
 #content > .document.embed-doc > p:first-of-type {font-size:16px;line-height:26px}
 .embed-doc :is(iframe,textarea) {display:block;width:100%;max-width:100%;border-radius:12px}
 .embed-doc iframe {border:0}
 .embed-doc textarea {border:1px solid var(--line);font:14px/1.5 monospace;color:var(--ink);background:var(--panel);padding:12px}
 .embed-doc .account {max-width:100%;padding:0;background:none;border:0}
-@media(width >= 40rem){.advertise .plan-intro {padding:64px 48px}}
+@media(width >= 40rem){.advertise .plan-intro {padding:48px}}
 .ad-example {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,22rem),1fr));gap:32px;margin-bottom:48px;font-size:14px;line-height:20px}
 .ad-example > section {min-width:0}
 .ad-example img {float:inline-end;object-fit:cover;border-radius:12px;margin-inline-start:12px}

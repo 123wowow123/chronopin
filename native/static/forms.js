@@ -64,6 +64,23 @@ for(const form of document.querySelectorAll('form[data-request]')){
   button.disabled=false;
   for(const field of form.querySelectorAll('input[type=file][accept="image/*"]'))field.accept='image/*,.heic,.heif';
   if(form.dataset.request==='listing') configureListing(form);
+  if(form.dataset.request==='avatar'){
+    const input=form.elements.picture,original=form.closest('.profile-picture').firstElementChild;
+    const preview=document.createElement('img');
+    preview.alt='Selected profile picture';
+    preview.hidden=true;
+    original.after(preview);
+    input.onchange=()=>{
+      if(preview.src)URL.revokeObjectURL(preview.src);
+      const pic=input.files[0];
+      input.setCustomValidity(pic?.size>5*1024*1024?'Choose a picture up to 5 MB.':'');
+      preview.hidden=!(pic && input.validity.valid);
+      original.hidden=!preview.hidden;
+      if(!preview.hidden)preview.src=URL.createObjectURL(pic);
+      else if(pic)input.reportValidity();
+    };
+    preview.onerror=()=>{preview.hidden=true;original.hidden=false;};
+  }
   form.querySelector('[data-locate]')?.addEventListener('click',()=>{
     if(!navigator.geolocation){status.textContent='Location is unavailable.';return;}
     status.textContent='Finding location…';
@@ -271,9 +288,12 @@ for(const form of document.querySelectorAll('form[data-request]')){
 
 // Place suggestions commit the display name and both coordinates together.
 // Preserve explicit coordinate entry for offline and unlisted locations.
-function configureListing(form) {
+for(const form of document.querySelectorAll('.profile-page form:has([data-listing-place])')){
+  configurePlace(form,()=>{});
+}
+function configurePlace(form,preview) {
   const place=form.querySelector('[data-listing-place]');
-  const editor=form.closest('.listing-editor');
+
   const field=place.querySelector('[role=combobox]');
   const locate=place.querySelector('[data-listing-locate]');
   const list=place.querySelector('[role=listbox]');
@@ -423,6 +443,21 @@ function configureListing(form) {
     }
   });
 
+  restore();
+  if(!form.closest('.listing-editor')){
+    const clear=document.createElement('button');
+    clear.type='button';
+    clear.className='clear-place';
+    clear.textContent='Clear location';
+    clear.onclick=()=>{name.value=latitude.value=longitude.value='';restore();message();field.focus();};
+    manual.before(clear);
+  }
+  return {name,coordinates,lang,text};
+}
+
+function configureListing(form) {
+  const editor=form.closest('.listing-editor');
+  const {name,coordinates,lang,text}=configurePlace(form,preview);
   const benefits=form.querySelector('select[multiple]');
   if(benefits){
     const chips=document.createElement('div');
@@ -487,7 +522,6 @@ function configureListing(form) {
       history.back();
     });
   }
-  restore();
   preview();
 }
 

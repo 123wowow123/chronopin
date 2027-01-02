@@ -1399,7 +1399,7 @@
   // Listing context and rating controls stay attached to this conversation.
   // The server rechecks the parties and the number of turns on each rating.
   function listingHref(item){
-    return pagePath(item.pinId?'/pin/'+item.pinId+'?listing='+item.id:'/map?show=market&listing='+item.id);
+    return pagePath('/map?show=market&listing='+item.id);
   }
   function coverURL(file){
     if(!panel.dataset.avatars||typeof file!=='string'||!/^[\w-][\w./-]*$/.test(file)||file.includes('..'))return '';

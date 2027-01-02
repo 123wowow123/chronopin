@@ -17,6 +17,7 @@ mod assets;
 mod auth;
 mod author;
 mod billing;
+mod brand;
 mod cards;
 mod client_ip;
 mod database;
@@ -141,6 +142,7 @@ async fn start() -> Result<(), Box<dyn std::error::Error>> {
     let bind = env::var("BIND").unwrap_or_else(|_| "127.0.0.1:3080".into());
     let app = App::from_env(&bind).await?;
     let listener = tokio::net::TcpListener::bind(&bind).await?;
+    cards::warm(app.clone());
     pages::start_digest(app.clone());
     extra::start_alerts(app.clone());
     shutdown::serve(
@@ -150,6 +152,7 @@ async fn start() -> Result<(), Box<dyn std::error::Error>> {
                 pages::display::DisplaySettings::new(app.clone()),
                 pages::display::render,
             ))
+            .layer(from_fn_with_state(app.clone(), pages::landing::count))
             .layer(from_fn_with_state(app.clone(), home_cache::render))
             .layer(from_fn_with_state(app.clone(), region_limit::check))
             .layer(CompressionLayer::new())

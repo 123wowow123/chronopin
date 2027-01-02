@@ -44,7 +44,7 @@ async fn missing(Query(p): Query<Params>) -> Response {
     (MISSING, Html(html)).into_response()
 }
 
-fn plain(s: &str, n: usize) -> String {
+pub(crate) fn plain(s: &str, n: usize) -> String {
     static MARKUP: LazyLock<regex::Regex> = LazyLock::new(|| regex::Regex::new("<[^>]*>").unwrap());
     let value = MARKUP.replace_all(s, " ");
     html_escape::decode_html_entities(&value)
@@ -148,7 +148,7 @@ async fn sitemap(State(app): State<App>) -> Result<Response> {
             continue;
         }
         let count: i64 = r.get(1);
-        for offset in (0..count.max(1)).step_by(24) {
+        for offset in (0..count.max(1)).step_by(25) {
             let suffix = if offset == 0 {
                 String::new()
             } else {
@@ -290,7 +290,7 @@ async fn manifest() -> Response {
         .into_response()
 }
 
-static ORIGIN: LazyLock<String> = LazyLock::new(|| {
+pub(super) static ORIGIN: LazyLock<String> = LazyLock::new(|| {
     let base = std::env::var("SITE_URL").unwrap_or_else(|_| {
         format!(
             "http://{}",
@@ -303,12 +303,74 @@ static ORIGIN: LazyLock<String> = LazyLock::new(|| {
         .map(|u| u.origin().ascii_serialization())
         .unwrap_or_default()
 });
-pub(super) fn social(escaped_title: &str, pin: Option<(&Value, &str, &sitemap::Policy)>) -> String {
+pub(super) fn social(
+    escaped_title: &str,
+    pin: Option<(&Value, &str, &sitemap::Policy)>,
+    page: Option<&seo::Page>,
+) -> String {
     let origin = esc(&ORIGIN);
     let mut html = String::from(
         r##"<link rel="manifest" href="/manifest.webmanifest"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><meta name="theme-color" content="#13161b"><meta property="og:site_name" content="Chronopin"><meta name="twitter:card" content="summary_large_image">"##,
     );
-    let (kind, image) = if let Some((pin, canonical, policy)) = pin {
+    // Put the complete thumbnail metadata before alternate URLs and JSON-LD
+    // so even clients reading only the first chunk get the image and caption.
+    let (kind, path) = if let Some((pin, ..)) = pin {
+        ("article", format!("/og/pin/{}", id(pin)))
+    } else {
+        (
+            "website",
+            page.map_or_else(|| "/og/site".into(), |p| p.image.clone()),
+        )
+    };
+    let language = locale::current().unwrap_or("en");
+    let region = match language {
+        "en" => "en_US",
+        "zh" => "zh_CN",
+        "pt" => "pt_BR",
+        "es" => "es_ES",
+        "fr" => "fr_FR",
+        "de" => "de_DE",
+        "ja" => "ja_JP",
+        "ko" => "ko_KR",
+        "hi" => "hi_IN",
+        "ar" => "ar_SA",
+        "th" => "th_TH",
+        "it" => "it_IT",
+        "ru" => "ru_RU",
+        "ms" => "ms_MY",
+        "vi" => "vi_VN",
+        "id" => "id_ID",
+        _ => "en_US",
+    };
+    let _ = write!(html, r#"<meta property="og:locale" content="{region}">"#);
+    let version = if let Some((pin, ..)) = pin {
+        let rev = crate::cards::revision(&(
+            &pin["utcUpdatedDateTime"],
+            &pin["title"],
+            &pin["media"],
+            &pin["categories"],
+            &pin["utcStartDateTime"],
+            &pin["utcEndDateTime"],
+            &pin["dateConfidence"],
+            &pin["address"],
+        ));
+        format!(
+            "v=5&lang={language}&h={}&r={rev}",
+            Utc::now().timestamp() / 3600
+        )
+    } else if let Some(rev) = page.and_then(|p| p.listing_revision.as_ref()) {
+        format!("v=3&r={rev}")
+    } else if path == "/og/site" || path.starts_with("/og/topic/") {
+        format!("d={}&lang={language}", Utc::now().date_naive())
+    } else {
+        format!("v=3&lang={language}")
+    };
+    let image = format!("{origin}{}?{}", esc(&path), esc(&version));
+    let _ = write!(
+        html,
+        r#"<meta property="og:type" content="{kind}"><meta property="og:title" content="{escaped_title}"><meta property="og:image" content="{image}"><meta property="og:image:type" content="image/jpeg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="{escaped_title}"><meta name="twitter:title" content="{escaped_title}"><meta name="twitter:image" content="{image}"><meta name="twitter:image:alt" content="{escaped_title}">"#
+    );
+    if let Some((pin, canonical, policy)) = pin {
         if !policy.index
             || locale::current().is_some_and(|v| v != "en" && !policy.languages.contains(&v))
         {
@@ -331,22 +393,47 @@ pub(super) fn social(escaped_title: &str, pin: Option<(&Value, &str, &sitemap::P
             html,
             r#"<meta property="og:url" content="{url}"><link rel="canonical" href="{url}">"#
         );
-        let text = plain(field(pin, "description"), 180);
-        if !text.is_empty() {
-            let text = esc(&text);
-            let _ = write!(
-                html,
-                r#"<meta name="description" content="{text}"><meta property="og:description" content="{text}">"#
-            );
+        let description = ["description", "longFormSummary"]
+            .iter()
+            .map(|key| plain(field(pin, key), 160))
+            .find(|text| !text.is_empty())
+            .map(|text| esc(&text))
+            .unwrap_or_else(|| format!("{escaped_title} · Chronopin"));
+        let _ = write!(
+            html,
+            r#"<meta name="description" content="{description}"><meta property="og:description" content="{description}"><meta name="twitter:description" content="{description}">"#
+        );
+        let created = field(pin, "utcCreatedDateTime");
+        let updated = pin["utcUpdatedDateTime"]
+            .as_str()
+            .filter(|v| !v.is_empty())
+            .unwrap_or(created);
+        let section = items(pin, "categories")
+            .first()
+            .and_then(Value::as_str)
+            .unwrap_or("");
+        for (key, value) in [
+            ("published_time", created),
+            ("modified_time", updated),
+            ("section", locale::label(language, section)),
+        ] {
+            if !value.is_empty() {
+                let _ = write!(
+                    html,
+                    r#"<meta property="article:{key}" content="{}">"#,
+                    esc(value)
+                );
+            }
         }
-        ("article", format!("/og/pin/{}", id(pin)))
-    } else {
-        ("website", "/og/site".into())
-    };
-    let _ = write!(
-        html,
-        r#"<meta property="og:type" content="{kind}"><meta property="og:title" content="{escaped_title}"><meta property="og:image" content="{origin}{image}"><meta name="twitter:image" content="{origin}{image}">"#
-    );
+        let mut graph = json!({"@context":"https://schema.org","@type":"WebPage","name":field(pin,"title"),"url":url,"image":image.replace("&amp;","&")});
+        let entity = seo::pin_entity(pin);
+        if !entity.is_null() {
+            graph["mainEntity"] = entity;
+        }
+        seo::schema(&mut html, &graph);
+    } else if let Some(page) = page {
+        seo::head(&mut html, page);
+    }
     html
 }
 #[cfg(test)]
@@ -367,10 +454,57 @@ mod discovery_tests {
         let tags = social(
             "Safe",
             Some((&pin, "/pin/12/safe", &sitemap::pin_policy(&signals, &pin))),
+            None,
         );
         assert!(tags.contains("noindex, follow"));
-        assert!(tags.contains("/og/pin/12"));
+        assert_eq!(tags.matches("/og/pin/12?v=5").count(), 3);
+        assert!(tags.contains(r#"property="og:image:type" content="image/jpeg""#));
+        assert!(tags.contains(r#"property="og:image:alt" content="Safe""#));
+        assert!(tags.find("og:image").unwrap() < tags.find("application/ld+json").unwrap());
         assert!(tags.contains("&quot;great&quot; new pin"));
         assert!(!tags.contains("<em>"));
+    }
+    #[test]
+    fn share_description_uses_plain_summary_then_title() {
+        for (summary, expected) in [("<p>A &amp; B</p>", "A &amp; B"), ("", "Safe · Chronopin")] {
+            let pin = json!({"id":12,"description":" ","longFormSummary":summary,"categories":["Sports"],"utcCreatedDateTime":"2026-01-01T00:00:00Z"});
+            let tags = social(
+                "Safe",
+                Some((&pin, "/pin/12/safe", &sitemap::pin_policy(&json!({}), &pin))),
+                None,
+            );
+            for key in ["twitter:description", "og:description"] {
+                assert!(
+                    tags.contains(&format!(r#"{key}" content="{expected}""#)),
+                    "{tags}"
+                );
+            }
+            assert!(tags.contains(r#"article:section" content="Sports""#));
+            assert!(tags.contains(r#"article:modified_time" content="2026-01-01T00:00:00Z""#));
+        }
+    }
+    #[test]
+    fn changed_share_fields_change_urls_even_in_the_same_hour() {
+        let image = |pin: &Value| {
+            let tags = social(
+                "Pin",
+                Some((pin, "/pin/12/pin", &sitemap::pin_policy(&json!({}), pin))),
+                None,
+            );
+            tags.split_once("property=\"og:image\" content=\"")
+                .unwrap()
+                .1
+                .split('"')
+                .next()
+                .unwrap()
+                .to_owned()
+        };
+        let mut value = json!({"id":12,"title":"Original","media":[{"thumbName":"photo.jpg"}]});
+        let initial = image(&value);
+        value["title"] = json!("Edited");
+        let changed = image(&value);
+        assert_ne!(initial, changed);
+        value["media"][0]["thumbName"] = json!("second.jpg");
+        assert_ne!(changed, image(&value));
     }
 }

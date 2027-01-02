@@ -6,7 +6,7 @@ use axum::body::Bytes;
 use std::time::{Duration, Instant};
 use tokio::sync::Mutex;
 
-const BASE: &[(&str, &str, u8, bool)] = &[
+pub(super) const BASE: &[(&str, &str, u8, bool)] = &[
     ("/", "hourly", 10, true),
     ("/about", "monthly", 4, true),
     ("/contact", "yearly", 3, true),
@@ -30,6 +30,8 @@ const BASE: &[(&str, &str, u8, bool)] = &[
     ("/music", "daily", 5, true),
     ("/trades", "daily", 5, true),
     ("/advertise", "monthly", 4, true),
+    ("/premium", "monthly", 4, true),
+    ("/heavy-use", "monthly", 4, true),
     ("/companies", "daily", 6, true),
     ("/people", "daily", 6, true),
 ];
@@ -159,15 +161,39 @@ impl<'a> Builder<'a> {
         langs: &[&str],
         modified: Option<DateTime<Utc>>,
     ) {
+        // Each locale needs its own loc with the same set of reciprocal links.
+        let path = esc(path);
+        let mut links = String::new();
+        alternates(&mut links, self.origin, &path, langs, true);
+        self.entry(&path, &links, frequency, priority, modified);
+        for lang in langs {
+            let suffix = if path == "/" { "" } else { &path };
+            self.entry(
+                &format!("/{lang}{suffix}"),
+                &links,
+                frequency,
+                priority,
+                modified,
+            );
+        }
+    }
+    fn entry(
+        &mut self,
+        path: &str,
+        links: &str,
+        frequency: &str,
+        priority: u8,
+        modified: Option<DateTime<Utc>>,
+    ) {
         if self.origin.len() + path.len() > 2048 {
             return;
         }
-        if self.len >= 50_000 || self.current.len() >= 49_000_000 {
+        if self.len >= 50_000
+            || self.current.len() + links.len() + path.len() + self.origin.len() + 256 >= 49_000_000
+        {
             self.flush()
         }
-        let path = esc(path);
-        let _ = write!(self.current, "<url><loc>{}{path}</loc>", self.origin);
-        alternates(&mut self.current, self.origin, &path, langs, true);
+        let _ = write!(self.current, "<url><loc>{}{path}</loc>{links}", self.origin);
         if let Some(at) = modified {
             let _ = write!(
                 self.current,
@@ -216,13 +242,12 @@ async fn build(app: &App, settings: &Value) -> Result<Vec<Bytes>> {
     let origin = esc(&app.origin);
     let mut xml = Builder::new(&origin);
     for &(path, frequency, priority, translate) in BASE {
-        xml.add(
-            path,
-            frequency,
-            priority,
-            if translate { &languages } else { &[] },
-            None,
-        );
+        let variants: Vec<_> = languages
+            .iter()
+            .copied()
+            .filter(|lang| translate && seo::translated(path, lang))
+            .collect();
+        xml.add(path, frequency, priority, &variants, None);
     }
     for region in guides::PLACES.keys() {
         xml.add(
@@ -238,7 +263,7 @@ async fn build(app: &App, settings: &Value) -> Result<Vec<Bytes>> {
             &format!("/activities/{}", component(city)),
             "daily",
             6,
-            &languages,
+            &[],
             None,
         );
     }
@@ -262,7 +287,7 @@ async fn build(app: &App, settings: &Value) -> Result<Vec<Bytes>> {
                 &format!("/{kind}/{}", component(&item.slug)),
                 "daily",
                 if kind == "forecasts" { 6 } else { 7 },
-                if topic && item.count < 50 {
+                if !topic || item.count < 50 {
                     &[]
                 } else {
                     &languages
@@ -387,6 +412,12 @@ mod tests {
     fn chunks_and_alternates() {
         let mut xml = Builder::new("https://example.invalid");
         xml.add("/", "hourly", 10, &["zh", "pt"], None);
+        assert_eq!(xml.len, 3);
+        assert!(
+            xml.current
+                .contains("<loc>https://example.invalid/pt</loc>")
+        );
+        assert_eq!(xml.current.matches("hreflang=\"zh-CN\"").count(), 3);
         xml.len = 50_000;
         xml.add("/search?q=a&b", "daily", 4, &[], None);
         let docs = xml.finish();
