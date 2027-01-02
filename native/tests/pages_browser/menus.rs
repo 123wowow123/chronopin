@@ -579,6 +579,9 @@ async fn notification_history() -> Result<()> {
         let day = day
             .as_str()
             .ok_or("Missing dated trade links or hidden assets")?;
+        if touch {
+            c.wait("document.querySelector('.notice-feed .notice').getBoundingClientRect().bottom<600 && [...document.querySelectorAll('.notice-day')].every(a=>a.offsetHeight>=44)")?;
+        }
         super::chat::screenshot(&mut c, &format!("notifications-{width}"))?;
         super::chat::press(
             &mut c,
@@ -613,7 +616,7 @@ fn notification_trade_links() -> Result<()> {
     ))?;
     c.eval(r##"document.body.innerHTML='<main id="content"><section class="workspace notice-page"><div class="notices"><div class="notice-columns"><aside class="notice-overview"><section class="notice-trades">'+
         '<a class="notice-day" href="#trades-2026-12-30"><time>Dec 30</time><span class="notice-totals">'+
-        '<span class="notice-Buys"><b>1</b> Buy<small>ABC</small></span><span class="notice-Sells"><b>1</b> Sell<small>San Diego Municipal Bond</small></span>'+
+        '<span class="notice-Buys"><span><b>1</b> Buy</span><small>ABC</small></span><span class="notice-Sells"><span><b>1</b> Sell</span><small>San Diego Municipal Bond</small></span>'+
         '</span></a></section></aside><div class="notice-feed">Today</div></div></div></section></main>'+
         '<div class="inbox-panel"><a class="notice-yesterday" href="#trades-2026-12-31">Yesterday</a></div>';"##)?;
     for (width, touch) in [(1440, false), (390, true)] {

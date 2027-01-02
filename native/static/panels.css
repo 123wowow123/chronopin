@@ -93,21 +93,20 @@
 .panel-highlights { display:none; min-height:0; flex:1; overflow:clip }
 .panel-highlights section { flex:none; min-width:0; overflow:clip }
 .panel-highlights h2 {
-  display:flex; align-items:center; gap:8px; margin:0; padding:10px 14px 8px;
-  border-bottom:1px solid var(--color-line);
-  font-size:14px; letter-spacing:normal; line-height:20px; font-weight:600; font-family:var(--font-display);
+  display:flex; align-items:center; gap:8px; margin:0; padding:10px 14px 6px;
+  font-size:14px; letter-spacing:normal; line-height:20px; font-weight:500; font-family:var(--font-sans);
 }
 .panel-highlights h2 small { margin-inline-start:auto; font-size:12px; color:var(--color-subtle); font-weight:400 }
 .panel-highlights svg { color:var(--color-success) }
 .panel-highlights #new-pins-heading svg { color:var(--color-link) }
-.panel-highlights ol { margin:0; list-style:none; padding:3px 5px }
+.panel-highlights ol { margin:0; list-style:none; padding:0 6px 6px }
 .panel-highlights li { margin:0; padding:0 }
 .panel-highlights li a {
   display:flex; align-items:center; gap:10px; color:var(--color-ink);
-  padding:9px; border-radius:8px; outline-offset:-2px;
+  padding:6px 8px; border-radius:8px; outline-offset:-2px;
 }
 .panel-thumb {
-  width:60px; height:48px; flex:none; display:grid; place-items:center; position:relative;
+  width:72px; height:48px; flex:none; display:grid; place-items:center; position:relative;
   overflow:hidden; border-radius:7px; font:600 16px var(--font-display,sans-serif);
   --tint:oklch(.62 .13 var(--hue));
   background:color-mix(in oklab,var(--tint) 28%,var(--color-raised-2));
@@ -119,20 +118,21 @@
   .panel-thumb img { transition:transform .4s ease-out }
   .panel-highlights a:hover img { transform:scale(1.08) }
 }
-.panel-info { display:flex; flex-direction:column; gap:3px; min-width:0; flex:1; font-size:14px; line-height:18px }
+.panel-info { display:flex; flex-direction:column; min-width:0; flex:1; font-size:14px; line-height:1.375 }
 .panel-info > [title] {
-  display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2;
-  overflow:hidden; white-space:normal; overflow-wrap:anywhere; font-weight:500;
+  overflow:hidden; white-space:nowrap; text-overflow:ellipsis; font-weight:400;
 }
 .panel-time time, .panel-places span { white-space:nowrap; overflow:hidden; text-overflow:ellipsis }
 .panel-time {
-  display:flex; align-items:center; flex-wrap:wrap; gap:0 4px; color:var(--color-subtle); font-size:12px;
+  display:flex; align-items:center; min-width:0; white-space:nowrap; overflow:hidden; gap:6px; color:var(--color-subtle); font-size:12px;
   line-height:16px; font-variant-numeric:tabular-nums;
 }
+.panel-time:has(b) { gap:3px }
+.panel-time [data-views], .panel-time b { flex:none }
 .panel-time b { color:var(--color-success); font-weight:500 }
 .panel-live { height:6px; width:6px; border-radius:50%; background:var(--color-success); flex:none }
 .panel-time [data-upcoming] { color:var(--color-future) }
-.panel-places { display:flex; gap:4px }
+.panel-places { display:flex; gap:4px; margin-top:2px; min-width:0; overflow:hidden }
 .panel-places > span {
   padding:0 6px; border-radius:999px; color:var(--color-muted);
   background:var(--color-raised); font-size:11px; line-height:16px; font-weight:500;
@@ -140,7 +140,8 @@
 }
 .panel-places > span:has(svg) { display:flex; align-items:center; gap:2px }
 .panel-places > span:not(:last-child) { flex:none; max-width:55% }
-.panel-places svg { width:10px; height:10px; color:inherit }
+.panel-places span span { min-width:0 }
+.panel-places svg { flex:none; width:10px; height:10px; color:inherit }
 
 [data-today-bar] {
   position:fixed; inset-inline-end:12px; bottom:12px; z-index:30;

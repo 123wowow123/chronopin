@@ -47,10 +47,20 @@ jobs:
           test "$(docker run --network none --rm chronopin-native:local cat /srv/revision)" = "$CHRONOPIN_REVISION"
           echo "id=$(docker image inspect --format '{{.Id}}' chronopin-native:local)" >> "$GITHUB_OUTPUT"
       - name: Test the image with disposable data on desktop and mobile
+        env:
+          VISUAL_REPORT: ${{ runner.temp }}/visual-diffs
         run: |
           docker build -t chronopin-postgis:17 Docker/postgis
           google-chrome --version
           make browser
+      - name: Collect screenshot differences
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: visual-differences
+          path: ${{ runner.temp }}/visual-diffs
+          if-no-files-found: ignore
+          retention-days: 7
       - name: Save the tested image
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/perf/rust-only'
         run: docker save -o "$RUNNER_TEMP/chronopin.tar" chronopin-native:local

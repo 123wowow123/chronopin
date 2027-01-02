@@ -353,11 +353,23 @@ fn card(out: &mut String, p: &Value, sparse: bool, hide: bool) {
         } else {
             label
         };
-        let _ = write!(
-            out,
-            r#"<details data-line="{kind}"><summary><span>{label}</span><b>{}</b><span class="desk-period">{}</span></summary><div class="desk-history"><table><caption>{kind}</caption><tbody>"#,
+        let reading = format!(
+            r#"<span>{label}</span><b>{}</b><span class="desk-period">{}</span>"#,
             figure(p, pt),
             esc(field(pt, "x"))
+        );
+        if points.len() == 1 {
+            if let Some(value) = pt["value"].as_f64() {
+                let _ = write!(
+                    out,
+                    r#"<div data-line="{kind}" data-value="{value}" class="desk-reading">{reading}</div>"#
+                );
+            }
+            continue;
+        }
+        let _ = write!(
+            out,
+            r#"<details data-line="{kind}"><summary class="desk-reading">{reading}</summary><div class="desk-history"><table><caption>{kind}</caption><tbody>"#
         );
         for pt in points {
             if let Some(value) = pt["value"].as_f64() {
@@ -450,8 +462,9 @@ mod tests {
         assert!(!is_sparse(&p));
         let html = render(&[p], None, "");
         assert!(html.contains(r#"href="/pin/8""#));
-        assert!(html.contains(r#"data-line="earlier""#));
-        assert_eq!(html.matches("<tr data-value").count(), 3);
+        assert!(html.contains(r#"<div data-line="snapshot" data-value="5.1""#));
+        assert!(html.contains(r#"<details data-line="earlier""#));
+        assert_eq!(html.matches("<tr data-value").count(), 2);
         assert!(html.contains("Unavailable"));
         assert!(!html.contains("javascript:"));
     }

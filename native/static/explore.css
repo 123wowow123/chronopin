@@ -29,9 +29,9 @@
 .explore-scores { display:flex; flex-wrap:wrap; gap:6px; margin:6px 0 12px }
 .explore-scores span { border-radius:4px; border:1px solid var(--rule); padding:2px 8px; font-size:10px; background:var(--paper) }
 .explore .catalog-grid p { margin-bottom:12px }
-.explore .catalog-grid details,.explore-timing { font-size:12px; padding:10px 0; border-top:1px solid var(--rule) }
-.explore .catalog-grid details p { display:block; margin:8px 0 0 }
-.explore .catalog-grid summary,.explore-timing strong { color:var(--green); font-weight:650 }
+.explore-timing { font-size:12px; padding:10px 0; border-top:1px solid var(--rule) }
+.explore .catalog-grid .explore-timing p { display:block; margin:4px 0 0; font-size:inherit; line-height:1.6 }
+.explore-timing strong { color:var(--green); font-weight:650 }
 .explore .catalog-grid ul { margin:8px 0 0; padding-inline-start:20px; line-height:1.7 }
 .explore-rate { margin-top:auto; border-top:1px solid var(--rule); padding-top:12px; display:flex; gap:12px; justify-content:space-between; font-size:12px; color:var(--soft) }
 .explore-rate span { color:var(--text); font-weight:650 }

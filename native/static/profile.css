@@ -75,13 +75,6 @@
 }
 .profile-picture input[type=file] { display:block; max-width:100%; margin-top:8px; font:inherit; font-weight:400 }
 .profile-picture input::file-selector-button { color:var(--ink); background:var(--raised); border:none; padding:8px 10px; border-radius:8px; cursor:pointer }
-.profile-page :is([data-request=avatar-delete],[data-request=alert-delete]) { margin-top:12px }
-.profile-page :is([data-request=avatar-delete],[data-request=alert-delete]) button:not([data-relation]) {
-  background:transparent; color:var(--color-danger); padding:6px 0;
-}
-.profile-page :is([data-request=avatar-delete],[data-request=alert-delete]) button:not([data-relation]):enabled:hover {
-  background:transparent; text-decoration:underline;
-}
 .profile-page .profile-shortcuts { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px 16px }
 .profile-shortcuts a { font-weight:500; color:var(--muted) }
 .profile-shortcuts a:hover { color:var(--ink) }
@@ -110,19 +103,12 @@
 .profile-page [data-listing-place] [role=alert] {color:var(--color-danger)}
 [data-ticker-list] {display:flex;flex-wrap:wrap;gap:12px;list-style:none;padding:0;margin:0 0 18px}
 [data-ticker-list]:empty {display:none}
-[data-ticker-list] li {
-  display:flex;align-items:center;gap:3px;padding-inline:13px 2px;border-radius:24px;
+[data-ticker-list] li,.trade-page [data-own-symbols] > span {
+  display:flex;align-items:center;gap:3px;padding-block:0;padding-inline:13px 2px;border-radius:24px;
   background:light-dark(#f0f5fe,var(--raised));border:1px solid light-dark(#dce7fa,var(--line));
 }
-[data-ticker-list] a {color:light-dark(#1957ad,var(--link));font:600 14px/20px var(--font-sans);padding-block:8px}
-.profile-page .ticker-remove {
-  display:grid;place-items:center;margin:0;padding:0;width:36px;height:36px;border-radius:50%;
-  color:light-dark(#c93143,var(--color-danger-soft));background:transparent;transition:background-color .16s;
-}
+[data-ticker-list] a,.trade-page [data-own-symbols] a[data-trade-ticker] {color:light-dark(#1957ad,var(--link));font:600 14px/20px var(--font-sans);padding-block:8px}
 .ticker-remove svg {stroke-width:2.3}
-.ticker-remove:enabled:hover {background:light-dark(#ffe6ec,#572632)}
-.ticker-remove:enabled:active {background:light-dark(#ffccd6,#783042);scale:1}
-.ticker-remove:focus-visible {outline:2px solid currentColor;outline-offset:0}
 .profile-page form[data-ticker-form] label {min-width:0;font-size:13px}
 .profile-page [data-ticker-form] input[name=tickers] {
   height:42px;border:1px solid light-dark(#d5ddea,var(--line));border-radius:11px;
@@ -132,7 +118,6 @@
 [data-ticker-form] [role=status] {flex-basis:100%}
 [data-ticker-form] [role=status]:empty {display:none}
 @media(pointer:coarse),(width < 64rem){
-  .profile-page .ticker-remove {width:44px;height:44px}
   .profile-page [data-ticker-form] input[name=tickers] {height:44px}
 }
 .profile-page [data-alert-settings] [data-push]:not([hidden]) { margin-bottom:16px }
@@ -267,9 +252,6 @@
 .seller-record form+form { margin-top:16px }
 .seller-record :is(label,button) { margin-top:0 }
 .seller-record form [role=status]:empty { display:none }
-.seller-record button { background:var(--accent); color:white }
-.seller-record [data-request=listing-delete] button { color:var(--color-danger); background:none; padding-inline:0 }
-.seller-record [data-request=listing-delete] button:hover { text-decoration:underline }
 @media (max-width:30rem) {
   .my-listings > header h1 { font-size:20px }
   .my-listings .seller-create { padding:10px 12px }

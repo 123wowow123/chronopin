@@ -34,12 +34,13 @@ main:has(> .auth-entry) { padding:40px 16px; min-height:0 }
 }
 .auth-entry .oauth {
   display:flex; justify-content:center; align-items:center; gap:8px;
-  font-size:14px; line-height:20px; font-weight:600; min-height:36px; border:none;
-  border-radius:8px; padding:8px; text-align:center; white-space:nowrap;
+  font-size:14px; line-height:20px; font-weight:600; min-height:42px; border:none;
+  border-radius:11px; padding:8px; text-align:center; white-space:nowrap;
   color:white; transition:background-color .15s;
 }
 .auth-entry form button { width:100%; margin:0 }
-.auth-entry .oauth:active { scale:.97 }
+.auth-entry .oauth:active {scale:1;filter:brightness(.85)}
+@media(pointer:coarse),(width < 40rem) {.auth-entry .oauth {min-height:44px}}
 .auth-entry .oauth:hover { text-decoration:none }
 .auth-entry .oauth svg { width:16px; height:16px; flex:none }
 .auth-entry .oauth[href="/auth/google"] { background:white; color:#171717; box-shadow:inset 0 0 0 1px var(--color-line) }

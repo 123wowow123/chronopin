@@ -504,7 +504,7 @@ body:has(#map-filter) [data-site-footer] {display:none}
 .company-product summary svg {width:80px; max-width:100%; justify-self:end}
 .company-product :is(.company-sentiment,.comment-mood) {margin:8px}
 .company-product .company-about summary {display:flex; padding:0}
-.products-more>summary, .company-pay li summary {font-size:12px; color:var(--link)}
+.products-more>summary {font-size:12px; color:var(--link)}
 .products-more[open]>summary {margin-bottom:4px}
 .company-pay ul {padding:0; margin:0; list-style:none}
 .company-pay li {display:flex; flex-direction:column; gap:2px; padding:8px 0; font-size:12px; line-height:16px}
@@ -515,8 +515,9 @@ body:has(#map-filter) [data-site-footer] {display:none}
 .company-pay dl {display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:2px 12px; margin:4px 0 0; color:var(--subtle)}
 .company-pay dd {margin:0; color:var(--ink); font-weight:500; font-variant-numeric:tabular-nums}
 .company-pay .pay-history {grid-column:1/-1}
-.company-pay li details dl {grid-template-columns:1fr auto; margin-block:4px}
-.company-pay li details dd {text-align:end}
+.company-pay .pay-components {margin-top:4px}
+.company-pay .pay-components dl {grid-template-columns:1fr auto; margin-block:4px}
+.company-pay .pay-components dd {text-align:end}
 .company-pay li small {font-size:11px; color:var(--subtle)}
 .company-stock {flex:none; margin:0; padding:12px; border:1px solid var(--line); border-radius:8px; background:var(--panel); font-size:12px; color:var(--subtle); font-variant-numeric:tabular-nums}
 .company-stock figcaption {display:flex; flex-wrap:wrap; gap:4px 12px; justify-content:space-between; align-items:baseline; margin-bottom:8px}

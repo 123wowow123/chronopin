@@ -541,9 +541,10 @@
       else if (!on) profiles.delete(id);
     }
     if (profiles.size) {
-      const box=el('details',null,'people-following');
-      box.append(el('summary','People you watch · '+profiles.size));
-      for (const p of profiles.values()) box.append(link('/person/'+(byId.get(p.id)?.slug || encodeURIComponent(p.slug)),p.name));
+      const box=el('section',null,'people-following'), head=el('header'), list=el('div');
+      head.append(el('h2','People you watch · '+profiles.size));
+      for (const p of profiles.values()) list.append(link('/person/'+(byId.get(p.id)?.slug || encodeURIComponent(p.slug)),p.name));
+      box.append(head,list);
       aside.append(box);
     }
   }

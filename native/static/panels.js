@@ -495,7 +495,7 @@ window.cpFilterTerm = (field, name, reserved) => {
   });
   const defaultCaption = cpLabel('Select a tag to include it. Select it again to exclude it.');
   const shown = () => Array.from(terms.querySelectorAll('a:not([hidden])'));
-  let request;
+  let request, cloudReady=false;
   function cloudLink(item, kind) {
     const link = document.createElement('a');
     const special = item.kind === 'reserved';
@@ -619,6 +619,9 @@ window.cpFilterTerm = (field, name, reserved) => {
   }
   new ResizeObserver(positionPlaces).observe(terms);
   function filterTerms() {
+    // Filtering or changing topic tabs cannot turn a pending or failed
+    // request into an empty result and erase the retry action.
+    if (!cloudReady) return;
     const query = search.value.trim().toLocaleLowerCase();
     const grouped = activeKind === 'categories';
     const includes = link => link.dataset.name.toLocaleLowerCase().includes(query);
@@ -629,7 +632,12 @@ window.cpFilterTerm = (field, name, reserved) => {
     reserved.hidden = !reserved.querySelector('a:not([hidden])');
     const total = shown().length;
     count.textContent = total.toLocaleString(root.lang);
-    status.textContent = total || !reserved.hidden ? '' : cpLabel('No matches');
+    if (total || !reserved.hidden) status.replaceChildren();
+    else resultsFeedback(status,'No matches',query ? ()=>{
+      search.value='';
+      filterTerms();
+      search.focus({preventScroll:true});
+    } : null,'Reset');
     positionPlaces();
   }
   async function loadSaved(signal) {
@@ -648,8 +656,9 @@ window.cpFilterTerm = (field, name, reserved) => {
     }
     saved.hidden = !saved.childElementCount;
   }
-  async function showCloud(kind) {
+  async function showCloud(kind,retrying=false) {
     request?.abort();
+    cloudReady=false;
     const controller = request = new AbortController();
     const tags = isTopic(kind);
     selectCloudTab(kind);
@@ -659,12 +668,14 @@ window.cpFilterTerm = (field, name, reserved) => {
     reserved.hidden = true;
     count.textContent = '';
     caption.textContent = tags ? defaultCaption : cpLabel('Filter by place');
-    search.value = '';
+    if (!retrying) search.value = '';
     search.placeholder = cpLabel(tags ? 'Find a tag' : 'Find a place');
-    status.textContent = cpLabel('Loading…');
+    terms.setAttribute('aria-busy','true');
+    resultsFeedback(status,'Loading…');
     if (!cloud.open) cloud.showModal();
     search.focus({preventScroll:true});
-    loadSaved(controller.signal).catch(()=>{});
+    const signal=AbortSignal.any([controller.signal,AbortSignal.timeout(15000)]);
+    loadSaved(signal).catch(()=>{});
     const params = new URLSearchParams({limit:200});
     if (select?.value) params.set('created_within',select.value);
     if (form.elements.q?.value || watching()) {
@@ -673,7 +684,7 @@ window.cpFilterTerm = (field, name, reserved) => {
     }
     const url = '/api/pins/' + (tags ? 'tag' : 'place') + '-counts?' + params;
     try {
-      const response = await fetch(url,{signal:controller.signal});
+      const response = await fetch(url,{signal});
       if (!response.ok) throw Error();
       const data = await response.json();
       if (controller.signal.aborted) return;
@@ -682,16 +693,21 @@ window.cpFilterTerm = (field, name, reserved) => {
       if (!tags) fragment.append(world());
       for (const item of rows) {
         if (!item.name || !item.count) continue;
-        const link = cloudLink(item,kind);
+        const link = cloudLink(item,tags ? 'tags' : kind);
         if (!link) continue;
         if (item.kind === 'reserved') reserved.append(link);
         else fragment.append(link);
       }
       terms.replaceChildren(fragment);
       cloud.querySelector('.cloud-scroll').scrollTop = 0;
+      cloudReady=true;
       filterTerms();
     } catch {
-      if (!controller.signal.aborted) status.textContent = cpLabel('Unable to load results. Please try again.');
+      if (!controller.signal.aborted) {
+        resultsFeedback(status,'Unable to load results. Please try again.',()=>showCloud(activeKind,true));
+      }
+    } finally {
+      if (controller===request) terms.removeAttribute('aria-busy');
     }
   }
   for (const link of [...controls.querySelectorAll('[data-cloud]'),bar.querySelector('[data-cloud]')]) {
@@ -869,7 +885,7 @@ window.cpFilterTerm = (field, name, reserved) => {
   }
   async function load(name) {
     const response = await fetch(api + (name ? '?' + new URLSearchParams({q:name}) : ''),
-      {mode:'same-origin',cache:'no-store',redirect:'error'});
+      {mode:'same-origin',cache:'no-store',redirect:'error',signal:AbortSignal.timeout(15000)});
     if (!response.ok) throw Error();
     return (await response.json()).searches;
   }
@@ -916,33 +932,39 @@ window.cpFilterTerm = (field, name, reserved) => {
     });
     label.focus();
   }
-  async function open() {
+  async function showSaved(content,ticket) {
+    resultsFeedback(content,'Loading…');
+    try {
+      const rows = await load();
+      if (ticket !== generation) return;
+      if (!rows.length) return resultsFeedback(content,'You have not saved a search yet.');
+      content.replaceChildren();
+      content.classList.remove('results-feedback');
+      for (const row of rows) {
+        const item = link(row.label || row.query,'/search?' + new URLSearchParams({q:row.query}));
+        if (row.label) {
+          const raw = document.createElement('small');
+          raw.textContent = row.query;
+          item.append(raw);
+        }
+        content.append(item);
+      }
+    } catch {
+      if (ticket!==generation) return;
+      resultsFeedback(content,'Unable to load results. Please try again.',()=>showSaved(content,ticket));
+    }
+  }
+  function open() {
     if (!panel.hidden) return hide(true);
     const ticket = ++generation;
     trigger.setAttribute('aria-expanded','true');
     panel.hidden = false;
     if (query) editor();
     else {
-      panel.replaceChildren();
       const content = document.createElement('div');
-      content.textContent = cpLabel('Loading…');
       const manage = link(cpLabel('Manage saved searches'),'/profile/search-alerts');
-      panel.append(content,manage);
-      try {
-        const rows = await load();
-        if (ticket !== generation) return;
-        content.replaceChildren();
-        if (!rows.length) content.textContent = cpLabel('You have not saved a search yet.');
-        for (const row of rows) {
-          const item = link(row.label || row.query,'/search?' + new URLSearchParams({q:row.query}));
-          if (row.label) {
-            const raw = document.createElement('small');
-            raw.textContent = row.query;
-            item.append(raw);
-          }
-          content.append(item);
-        }
-      } catch { content.textContent = cpLabel('Unable to load results. Please try again.'); }
+      panel.replaceChildren(content,manage);
+      showSaved(content,ticket);
     }
     const heading = document.createElement('strong');
     heading.textContent = title;
@@ -1031,6 +1053,7 @@ window.cpFilterTerm = (field, name, reserved) => {
   }
 
   const relative = new Intl.RelativeTimeFormat(document.documentElement.lang);
+  const shortRelative = new Intl.RelativeTimeFormat(document.documentElement.lang, {style:'narrow'});
   function updateTimes() {
     const now = new Date();
     const midnight = Date.UTC(now.getFullYear(),now.getMonth(),now.getDate());
@@ -1044,12 +1067,21 @@ window.cpFilterTerm = (field, name, reserved) => {
         Math.abs(ms) >= 3600000 ? [Math.round(ms/3600000),'hour'] : [Math.round(ms/60000),'minute'];
       const english = document.documentElement.lang === 'en';
       const when = day && !days ? today : relative.format(n,unit);
-      time.textContent = (english ? (ms < 0 ? 'Started ' : 'Starts ') : '') + when;
+      time.title = (english ? (ms < 0 ? 'Started ' : 'Starts ') : '') + when;
+      const trending = time.parentElement.querySelector('[data-views]');
+      time.textContent = trending ? (day && !days ? today : shortRelative.format(n,unit)) : time.title;
       time.toggleAttribute('data-upcoming',ms >= 0);
     }
   }
 
   function prepareRows() {
+    for (const el of highlights.querySelectorAll('[data-views]')) {
+      const value = parseInt(el.textContent, 10);
+      if (Number.isFinite(value)) {
+        el.title = el.textContent;
+        el.textContent = el.textContent.replace(/^\d+/, compactViews.format(value));
+      }
+    }
     // A failed small rendition falls back to the full thumbnail, original,
     // then the server-rendered first letter under the image.
     for (const image of highlights.querySelectorAll('img')) {

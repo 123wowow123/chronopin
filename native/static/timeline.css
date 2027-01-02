@@ -20,6 +20,32 @@
 #timeline.enhanced > .pager:not(:focus):not(.retry) {
   display:block; width:1px; height:1px; padding:0; margin:0; overflow:hidden; white-space:nowrap;
 }
+/* A failed sentinel stays a real link to the next/previous page. */
+:is(#timeline,.search-paging) > a.pager.retry {
+  display:flex; flex-wrap:wrap; justify-content:center; align-items:center; gap:8px;
+  font-size:14px; min-height:44px; max-width:100%; color:var(--muted);
+  background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:8px 14px
+}
+.pager-state { color:var(--link); font-weight:600 }
+.results-feedback:not(:empty) {
+  display:flex; justify-content:center; align-items:center; flex-wrap:wrap;
+  min-height:80px; text-align:center; gap:12px; padding:12px; color:var(--subtle); font-size:14px
+}
+.related > .results-feedback { border:1px solid var(--line); border-radius:14px; background:var(--panel); margin-bottom:36px }
+.results-feedback > button,.search-empty a {
+  display:inline-flex; align-items:center; justify-content:center; cursor:pointer;
+  min-height:40px; padding:8px 14px; border:1px solid var(--line); border-radius:11px;
+  font:600 14px/20px var(--font-sans); background:var(--panel); color:var(--link)
+}
+.results-feedback > button:hover,.search-empty a:hover { background:var(--raised); text-decoration:none }
+.results-feedback > button:focus-visible,.search-empty a:focus-visible { outline:2px solid var(--link); outline-offset:2px }
+.search-layout .search-empty {
+  display:grid; gap:12px; justify-items:center; max-width:32rem; padding:28px 16px;
+  margin:clamp(28px,7vh,72px) auto; background:var(--panel); border:1px solid var(--line); border-radius:16px
+}
+.search-empty strong { color:var(--ink); font:600 20px/26px var(--font-display) }
+.search-empty p { font-size:14px; line-height:21px; margin:0 }
+@media(pointer:coarse) { .results-feedback > button,.search-empty a { min-height:44px } }
 .day { position:relative; margin-top:10px; display:grid; grid-template-columns:170px minmax(0,1fr); align-items:start }
 /* A short final date must still be able to reach the top of the viewport. */
 .day.requested-day:last-of-type { min-height:calc(100dvh - 60px) }
