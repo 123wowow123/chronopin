@@ -60,7 +60,8 @@ fn pointer(c: &mut Chrome, selector: &str, test_press: bool) -> Result<()> {
         c.wait(&format!(
             r#"(()=>{{
           const e=document.querySelector({selector:?});
-          return e.matches(':active') && Number.parseFloat(getComputedStyle(e).scale)<1;
+          const scale=getComputedStyle(e).scale;
+          return e.matches(':active') && (Number.parseFloat(scale)<1);
         }})()"#
         ))?;
     }
@@ -208,7 +209,7 @@ fn notification_preview(c: &mut Chrome) -> Result<()> {
         '<div class="notices" data-unread="14"><div class="notice-controls"><button data-read-all aria-label="Mark all as read"><svg class="nav-icon"></svg></button><span role="status"></span></div>'+
         '<section class="notice-section"><h3>Following<span>2</span></h3><div class="notice-rows">'+
         '<div class="notice"><strong data-new class="sr">New</strong><div class="notice-body"><a href="/person/page" class="notice-subject">Reader</a> has posted a pin.</div></div>'+
-        '<details class="notice-day"><summary>Today</summary><div class="notice"><div class="notice-body">Watched trade</div></div></details></div></section></div>')"#)?;
+        '<a class="notice-yesterday" href="/notifications/trades?day=2026-12-30#trades-2026-12-30">Yesterday · 1 Buy · ABC</a></div></section></div>')"#)?;
     c.wait("notifyTest.reads===0 && document.querySelector('#inbox [data-unread-badge]').textContent==='9+' && document.querySelector('[data-drawer-inbox]').ariaLabel.includes('14')")?;
     c.resize(390, 844)?;
     pointer(c, TRIGGER, true)?;
@@ -224,8 +225,7 @@ fn notification_preview(c: &mut Chrome) -> Result<()> {
     c.eval("notifyTest.save(503)")?;
     c.wait("!!document.querySelector('#inbox-items [data-read-all]:enabled')")?;
     rows(c, "#inbox-items", 1)?;
-    pointer(c, "#inbox-items .notice-day > summary", true)?;
-    c.wait("document.querySelector('#inbox').open && document.querySelector('#inbox-items .notice-day').open")?;
+    visible(c, "#inbox-items .notice-yesterday")?;
     key(c, "Shift", 16)?;
     assert_eq!(
         c.eval(
@@ -541,16 +541,132 @@ fn viewport_edges() -> Result<()> {
     Ok(())
 }
 
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+#[ignore = "requires Chrome and a disposable reader fixture"]
+async fn notification_history() -> Result<()> {
+    let server = fixture::layout().await?;
+    let mut c = Chrome::launch(server.port)?;
+    c.call("Page.bringToFront", json!({}))?;
+    let user=reqwest::Client::builder().no_proxy().redirect(reqwest::redirect::Policy::none()).build()?
+        .post(format!("{}auth/local",c.base))
+        .json(&json!({"email":"readerpages@example.invalid","password":env::var("CHRONOPIN_FIXTURE_PASSWORD")?}))
+        .send().await?.error_for_status()?.json::<Value>().await?;
+    let token = user["token"].as_str().ok_or("Missing reader")?;
+    c.call("Network.setCookie",json!({"url":c.base,"name":"token","value":token,"httpOnly":true,"path":"/","sameSite":"Lax"}))?;
+    for (width, touch) in [(1440, false), (390, true)] {
+        c.resize(width, 960)?;
+        c.call(
+            "Emulation.setTouchEmulationEnabled",
+            json!({"enabled":touch}),
+        )?;
+        c.call(
+            "Page.navigate",
+            json!({"url":format!("{}notifications",c.base)}),
+        )?;
+        c.wait("location.pathname==='/notifications' && document.readyState==='complete' && !!document.querySelector('.notice-feed .notice')")?;
+        c.eval("document.fonts.ready.then(()=>true)")?;
+        let day=c.eval(r#"(()=>{
+            const rows=[...document.querySelectorAll('.notice-overview .notice-day')];
+            if(rows.length!==4 || document.querySelector('.notice-trades details') ||
+               document.documentElement.scrollWidth>innerWidth ||
+               !rows.every(row=>row.tagName==='A' && row.innerText.includes('TEST') &&
+                 [...row.querySelectorAll('small')].every(el=>el.offsetHeight && el.scrollWidth<=el.clientWidth)))return null;
+            const target=rows[1];
+            if(!target.innerText.includes('City Bond'))return null;
+            const date=target.querySelector('time').dateTime;
+            return target.getAttribute('href')==='/notifications/trades?day='+date+'#trades-'+date ? date : null;
+        })()"#)?;
+        let day = day
+            .as_str()
+            .ok_or("Missing dated trade links or hidden assets")?;
+        super::chat::screenshot(&mut c, &format!("notifications-{width}"))?;
+        super::chat::press(
+            &mut c,
+            &format!(r#".notice-day[href$="trades-{day}"]"#),
+            touch,
+        )?;
+        c.wait(&format!(r#"(()=>{{
+            if(location.pathname!=='/notifications/trades' || location.search!=='?day={day}' ||
+               location.hash!=='#trades-{day}' || document.readyState!=='complete' || scrollY<=0)return false;
+            const target=document.querySelector('.trade-day:target');
+            if(!target || !target.innerText.includes('City Bond'))return false;
+            const y=target.getBoundingClientRect().top;
+            return y>=50 && y<=100;
+        }})()"#))?;
+        assert!(c.errors.is_empty(), "{:?}", c.errors);
+    }
+    Ok(())
+}
+
+#[test]
+#[ignore = "requires Chrome"]
+fn notification_trade_links() -> Result<()> {
+    let mut c = Chrome::launch(0)?;
+    c.call("Page.bringToFront", json!({}))?;
+    let style = concat!(
+        include_str!("../../static/chronopin.css"),
+        include_str!("../../static/notices.css"),
+    );
+    c.eval(&format!(
+        "document.head.appendChild(document.createElement('style')).textContent={}",
+        json!(style)
+    ))?;
+    c.eval(r##"document.body.innerHTML='<main id="content"><section class="workspace notice-page"><div class="notices"><div class="notice-columns"><aside class="notice-overview"><section class="notice-trades">'+
+        '<a class="notice-day" href="#trades-2026-12-30"><time>Dec 30</time><span class="notice-totals">'+
+        '<span class="notice-Buys"><b>1</b> Buy<small>ABC</small></span><span class="notice-Sells"><b>1</b> Sell<small>San Diego Municipal Bond</small></span>'+
+        '</span></a></section></aside><div class="notice-feed">Today</div></div></div></section></main>'+
+        '<div class="inbox-panel"><a class="notice-yesterday" href="#trades-2026-12-31">Yesterday</a></div>';"##)?;
+    for (width, touch) in [(1440, false), (390, true)] {
+        c.resize(width, 844)?;
+        c.call(
+            "Emulation.setTouchEmulationEnabled",
+            json!({"enabled":touch}),
+        )?;
+        c.wait("document.documentElement.scrollWidth<=innerWidth && [...document.querySelectorAll('.notice-day small')].every(el=>el.offsetHeight>0 && el.scrollWidth<=el.clientWidth && el.scrollHeight<=el.clientHeight)")?;
+        for (selector, expected) in [
+            (".notice-day", "location.hash==='#trades-2026-12-30'"),
+            (".notice-yesterday", "location.hash==='#trades-2026-12-31'"),
+        ] {
+            let point = c.eval(&format!(
+                r#"(()=>{{
+                const e=document.querySelector({selector:?}), r=e.getBoundingClientRect();
+                // Date links must also work near the right edge.
+                const x=r.right-parseFloat(getComputedStyle(e).paddingRight), y=r.top+r.height/2;
+                return e.contains(document.elementFromPoint(x,y))?[x,y]:null;
+            }})()"#
+            ))?;
+            assert!(point.is_array(), "Covered {selector} at {width}px");
+            if touch {
+                c.call(
+                    "Input.dispatchTouchEvent",
+                    json!({"type":"touchStart","touchPoints":[{"x":point[0],"y":point[1],"id":1}]}),
+                )?;
+                c.call(
+                    "Input.dispatchTouchEvent",
+                    json!({"type":"touchEnd","touchPoints":[]}),
+                )?;
+            } else {
+                for kind in ["mousePressed", "mouseReleased"] {
+                    c.call("Input.dispatchMouseEvent",json!({"type":kind,"x":point[0],"y":point[1],"button":"left","buttons":if kind=="mousePressed"{1}else{0},"clickCount":1}))?;
+                }
+            }
+            c.wait(expected)?;
+        }
+        c.eval("location.hash=''")?;
+    }
+    Ok(())
+}
+
 #[test]
 #[ignore = "requires Chrome"]
 fn notification_arrival() -> Result<()> {
-    for full in [true, false] {
+    for filter in ["unread", ""] {
         let mut c = Chrome::launch(0)?;
         c.call("Page.bringToFront", json!({}))?;
         c.resize(390, 844)?;
         c.eval(&format!(r#"(()=>{{
           document.body.innerHTML='<details id="inbox"><summary aria-label="Notifications"><span data-unread-badge></span></summary><div id="inbox-items"></div></details>'+
-           '<main><div data-notice-arrival="{full}"><div data-premium-preview></div></div><div class="notices" data-unread="3">'+
+           '<main><div data-premium-preview></div><div class="notices" data-unread="3"><div class="notice-feed" data-filter="{filter}"><section class="notice-section">Alerts</section></div>'+
            '<div class="notice-controls"><button data-read-all>Read</button><span role="status"></span></div></div></main>';
           Object.defineProperty(document,'prerendering',{{configurable:true,value:true}});
           window.cpLabel=key=>key;
@@ -572,10 +688,12 @@ fn notification_arrival() -> Result<()> {
         )?;
         c.wait("!!document.querySelector('main a.notice-premium')")?;
         c.eval("document.dispatchEvent(new Event('visibilitychange'))")?;
-        assert_eq!(c.eval("acknowledgements")?, if full { 1 } else { 0 });
+        assert_eq!(c.eval("acknowledgements")?, 0);
+        pointer(&mut c, "main [data-read-all]", false)?;
+        c.wait("acknowledgements===1 && document.querySelector('[data-unread-badge]').hidden && !document.querySelector('main [data-read-all]')")?;
         assert_eq!(
-            c.eval("document.querySelector('[data-unread-badge]').hidden")?,
-            full
+            c.eval("!!document.querySelector('.notice-section')")?,
+            filter.is_empty()
         );
         assert!(c.errors.is_empty(), "{:?}", c.errors);
     }

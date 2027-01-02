@@ -114,7 +114,13 @@
     const ticker=find('[data-ticker-form]');
     ticker.elements.tickers.value='qrs';ticker.requestSubmit();await wait();
     check(find('[data-ticker-list] a').textContent==='QRS','add ticker');
-    find('[data-ticker-list] button').click();await wait();
+    check(ticker.querySelector('button svg[aria-hidden=true]'),'add ticker icon');
+    const removeTicker=find('[data-ticker-list] button');
+    check(removeTicker.type==='button'&&removeTicker.title==='Remove QRS'&&removeTicker.getAttribute('aria-label')===removeTicker.title,'ticker-specific removal label');
+    check(!removeTicker.textContent&&removeTicker.querySelector('svg[aria-hidden=true] path'),'ticker removal icon');
+    removeTicker.click();
+    check(removeTicker.disabled&&ticker.querySelector('[role=status]').textContent==='Saving…','ticker removal feedback');
+    await wait();
     check(!find('[data-ticker-list] a'),'remove ticker');
     find('[data-move-list="QRS"] button').click();await wait();
     check(movement.symbol==='QRS'&&movement.threshold===5&&movement.pinId===123,'set movement');

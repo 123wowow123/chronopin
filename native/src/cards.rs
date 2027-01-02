@@ -6,6 +6,36 @@ mod site;
 mod text;
 mod topic;
 
+#[derive(Debug, PartialEq, serde::Serialize)]
+pub(crate) enum Countdown {
+    Cancelled,
+    Live,
+    Past(i64),
+    Future(i64, bool),
+    Undated,
+}
+pub(crate) fn share_time(
+    start: Option<i64>,
+    end: Option<i64>,
+    status: &str,
+    now: i64,
+) -> Countdown {
+    if status == "cancelled" {
+        return Countdown::Cancelled;
+    }
+    let Some(start) = start else {
+        return Countdown::Undated;
+    };
+    let end = end.unwrap_or(start + 10800);
+    if now >= start && now <= end {
+        Countdown::Live
+    } else if now > end {
+        Countdown::Past(((now - end) / 86400).max(1))
+    } else {
+        Countdown::Future((start - now) / 3600, status == "estimated")
+    }
+}
+
 pub(crate) fn revision(data: &impl serde::Serialize) -> String {
     use sha2::Digest;
     let hash = sha2::Sha256::digest(serde_json::to_vec(data).expect("share metadata"));
@@ -161,7 +191,6 @@ fn graphic(section: &str, lang: &str) -> Result<Bytes, S> {
             lang,
             &crate::pages::seo::caption(section, lang),
             295,
-            true,
         )
     {
         static SMALL: LazyLock<image::RgbaImage> =

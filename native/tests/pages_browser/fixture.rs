@@ -77,6 +77,22 @@ async fn start(media: bool) -> Result<Fixture> {
         db.batch_execute(r#"INSERT INTO "Favorite"("userId","pinId") VALUES(994002,994029),(994002,994001) ON CONFLICT DO NOTHING;
         INSERT INTO "ThreadWatch"("userId","pinId") VALUES(994002,994029) ON CONFLICT DO NOTHING;
         INSERT INTO "PersonTradeWatch"("userId","personId") VALUES(994002,994001) ON CONFLICT DO NOTHING;"#).await?;
+        // Several complete filing days give dated trade links room to scroll,
+        // including on a tall desktop. The second line has no stock symbol.
+        db.batch_execute(r#"
+            INSERT INTO "PersonTrade"(id,"personId",chamber,"filingId",asset,ticker,"txType","txDate","filedDate","sourceUrl")
+            SELECT 994720+2*d+i,994001,'house','notice-'||d,asset,ticker,kind,current_date-d,current_date-d,'https://example.invalid/filing'
+            FROM generate_series(1,12) d CROSS JOIN (VALUES
+                (0,'Page Works','TEST','purchase'),(1,'City Bond',NULL,'sale')
+            ) AS lines(i,asset,ticker,kind) ON CONFLICT DO NOTHING;
+            INSERT INTO "Notification"(id,"userId","actorId",type,"personId","tradeFiling","utcCreatedDateTime","utcReadDateTime")
+            SELECT 994720+d,994002,994001,'trade',994001,'notice-'||d,now()-d*interval '1 day',now()
+            FROM generate_series(1,3) d ON CONFLICT DO NOTHING;
+            INSERT INTO "Notification"(id,"userId","actorId",type,"pinId","utcCreatedDateTime")
+            VALUES (994725,994002,994001,'thread',994029,now()-interval '3 hours'),
+                   (994726,994002,994001,'update',994001,now()-interval '1 hour')
+            ON CONFLICT DO NOTHING;
+        "#).await?;
         db.batch_execute(include_str!("venue.sql")).await?;
         db.batch_execute(include_str!("related.sql")).await?;
         Ok::<_, Box<dyn std::error::Error>>(())

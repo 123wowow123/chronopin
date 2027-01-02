@@ -155,16 +155,23 @@
   const existing=document.querySelector('main .notices');
   if(existing){
     count(Number(existing.dataset.unread));
-    // Match the full feed on arrival. Never acknowledge a prefetch, a
-    // filtered list or an older pagination page, even on a signed-in GET.
-    const overview=document.querySelector('main [data-notice-arrival]');
-    if(overview){
+    // Leave the unread view usable until the reader explicitly acknowledges it.
+    const form=existing.querySelector('.notice-filter form');
+    if(form){
+      const select=form.querySelector('select');
+      const button=form.querySelector('button');
+      const text=document.createElement('span');
+      text.textContent=select.value?select.selectedOptions[0].textContent:button.textContent;
+      text.setAttribute('aria-hidden','true');
+      button.replaceWith(text);
+      select.addEventListener('change',()=>form.requestSubmit());
+    }
+    if(document.querySelector('main [data-premium-preview]')){
       const arrive=()=>{
         if(document.hidden||document.prerendering)return;
         document.removeEventListener('visibilitychange',arrive);
         document.removeEventListener('prerenderingchange',arrive);
         premium();
-        if(overview.dataset.noticeArrival==='true')markRead(existing.querySelector('[data-read-all]'),true);
       };
       document.addEventListener('visibilitychange',arrive);
       document.addEventListener('prerenderingchange',arrive);
@@ -206,6 +213,17 @@
       }
       document.querySelectorAll('.notices [data-new],.notices [data-read-all]').forEach(el=>el.remove());
       document.querySelectorAll('.notices').forEach(el=>el.dataset.unread='0');
+      document.querySelector('.notice-count')?.remove();
+      const unread=document.querySelector('.notice-feed[data-filter="unread"]');
+      if(unread){
+        unread.querySelectorAll('.notice-section,nav:not(.notice-filter)').forEach(el=>el.remove());
+        if(!unread.querySelector('.notice-empty')){
+          const empty=document.createElement('p');
+          empty.className='notice-empty';
+          empty.textContent=t('No notifications.');
+          unread.append(empty);
+        }
+      }
       if(!automatic)status.textContent=t('Saved.');
       setTimeout(()=>document.querySelectorAll('.notice-controls:not(:has(button))').forEach(el=>el.remove()),automatic?0:1500);
     }catch{

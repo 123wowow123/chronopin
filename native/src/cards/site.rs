@@ -96,20 +96,26 @@ pub(super) fn mosaic(tiles: &[RgbImage], cols: usize, rows: usize) -> RgbImage {
 }
 
 pub(super) fn cover(mut canvas: RgbImage, lang: &str, title: &str) -> Result<Bytes, S> {
-    let logo = brand::mark(150, 1., false, false).map_err(db_error)?;
-    overlay(&mut canvas, &logo, 96, 163);
-    lettering::draw_at(&mut canvas, "Chronopin", 278., 276, 146., [237; 3]);
-    if !title.is_empty() && text::title(&mut canvas, lang, title, 320, false) {
-        return encode(canvas);
+    // Keep branding and captions inside the center 4:5 crop. Dim busy
+    // photos only behind the text so the outer tiles remain recognizable.
+    for (x, _, pixel) in canvas.enumerate_pixels_mut() {
+        let dim = 1. - 0.43 * ((360. - x.abs_diff(W / 2) as f32) / 130.).clamp(0., 1.);
+        for c in &mut pixel.0 {
+            *c = (*c as f32 * dim) as u8;
+        }
     }
-    for (n, line) in [
-        "Discover and track upcoming release dates,",
-        "events, and other important dates.",
-    ]
-    .iter()
-    .enumerate()
-    {
-        lettering::draw_at(&mut canvas, line, 96., 391 + 57 * n as i32, 55., [204; 3]);
+    let logo = brand::mark(128, 1., false, false).map_err(db_error)?;
+    overlay(&mut canvas, &logo, (W - logo.width()) / 2, 75);
+    let line = |canvas: &mut RgbImage, text: &str, baseline, size, color| {
+        use ab_glyph::{Font, ScaleFont};
+        let font = lettering::FONT.as_scaled(size);
+        let width: f32 = text.chars().map(|c| font.h_advance(font.glyph_id(c))).sum();
+        lettering::draw_at(canvas, text, (W as f32 - width) / 2., baseline, size, color);
+    };
+    line(&mut canvas, "Chronopin", 300, 108., [255; 3]);
+    if title.is_empty() || !text::title(&mut canvas, lang, title, 326) {
+        line(&mut canvas, "Track upcoming releases,", 405, 44., [231; 3]);
+        line(&mut canvas, "events and key dates.", 460, 44., [231; 3]);
     }
     encode(canvas)
 }

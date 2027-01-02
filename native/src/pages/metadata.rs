@@ -353,17 +353,32 @@ pub(super) fn social(
             &pin["utcEndDateTime"],
             &pin["dateConfidence"],
             &pin["address"],
+            &pin["latitude"],
+            &pin["longitude"],
+            &pin["company"],
         ));
-        format!(
-            "v=5&lang={language}&h={}&r={rev}",
-            Utc::now().timestamp() / 3600
-        )
+        // An event can start or finish midway through the UTC hour.
+        // Keep both the URL and renderer cache in step with the visible clock.
+        let now = Utc::now().timestamp();
+        let timestamp = |key: &str| {
+            DateTime::parse_from_rfc3339(field(pin, key))
+                .ok()
+                .map(|date| date.timestamp())
+        };
+        let clock = crate::cards::share_time(
+            timestamp("utcStartDateTime"),
+            timestamp("utcEndDateTime"),
+            field(pin, "dateConfidence"),
+            now,
+        );
+        let tick = crate::cards::revision(&clock);
+        format!("v=6&lang={language}&h={}&r={rev}&t={tick}", now / 3600)
     } else if let Some(rev) = page.and_then(|p| p.listing_revision.as_ref()) {
         format!("v=3&r={rev}")
     } else if path == "/og/site" || path.starts_with("/og/topic/") {
-        format!("d={}&lang={language}", Utc::now().date_naive())
+        format!("d={}&lang={language}&v=4", Utc::now().date_naive())
     } else {
-        format!("v=3&lang={language}")
+        format!("v=4&lang={language}")
     };
     let image = format!("{origin}{}?{}", esc(&path), esc(&version));
     let _ = write!(
@@ -457,7 +472,7 @@ mod discovery_tests {
             None,
         );
         assert!(tags.contains("noindex, follow"));
-        assert_eq!(tags.matches("/og/pin/12?v=5").count(), 3);
+        assert_eq!(tags.matches("/og/pin/12?v=6").count(), 3);
         assert!(tags.contains(r#"property="og:image:type" content="image/jpeg""#));
         assert!(tags.contains(r#"property="og:image:alt" content="Safe""#));
         assert!(tags.find("og:image").unwrap() < tags.find("application/ld+json").unwrap());
@@ -506,5 +521,16 @@ mod discovery_tests {
         assert_ne!(initial, changed);
         value["media"][0]["thumbName"] = json!("second.jpg");
         assert_ne!(changed, image(&value));
+        for (key, new_value) in [
+            ("company", json!("Example")),
+            ("latitude", json!(12.6)),
+            ("longitude", json!(-65.0)),
+            ("utcStartDateTime", json!("2030-04-02T04:12:00Z")),
+            ("utcEndDateTime", json!("2030-04-02T04:42:00Z")),
+        ] {
+            let before = image(&value);
+            value[key] = new_value;
+            assert_ne!(before, image(&value), "{key}");
+        }
     }
 }

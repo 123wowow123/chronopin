@@ -46,7 +46,7 @@ pub(super) fn raster(
     })
 }
 
-pub(super) fn title(canvas: &mut RgbImage, lang: &str, text: &str, y: u32, center: bool) -> bool {
+pub(super) fn title(canvas: &mut RgbImage, lang: &str, text: &str, y: u32) -> bool {
     let clean = text.split_whitespace().collect::<Vec<_>>().join(" ");
     let clean = clean.chars().take(110).collect::<String>();
     let size = if clean.chars().count() > 40 { 48 } else { 58 };
@@ -54,10 +54,10 @@ pub(super) fn title(canvas: &mut RgbImage, lang: &str, text: &str, y: u32, cente
         "<span font_desc='Sans Bold {size}' foreground='#ffffff'>{}</span>",
         html_escape::encode_text(&clean)
     );
-    let Some(image) = raster(lang, &markup, center, 1020, 154) else {
+    let Some(image) = raster(lang, &markup, true, H * 4 / 5 - 32, 176) else {
         return false;
     };
-    let x = if center { (W - image.width()) / 2 } else { 90 };
-    overlay(canvas, &image, x, y + (154 - image.height()) / 2);
+    let x = (W - image.width()) / 2;
+    overlay(canvas, &image, x, y + (176 - image.height()) / 2);
     true
 }

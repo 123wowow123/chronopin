@@ -121,13 +121,9 @@
 .contact-details dt {color:var(--subtle)}
 .contact-details dd {margin:0;overflow-wrap:anywhere}
 #content > .document:has(.contact-details) > .about-start {margin-top:40px}
-.document:has(.contact-details) .about-start .btn {background:var(--raised);color:var(--ink);box-shadow:inset 0 0 0 1px var(--line)}
 #content > .document:has(.about-start) > ul {display:grid;gap:8px;list-style:disc;padding-inline-start:20px;margin:0}
 .about-links, .about-start {display:flex;align-items:center;flex-wrap:wrap;gap:8px}
 .about-links {font-size:14px;gap:4px 16px}
-.about-start .btn {display:inline-flex;align-items:center;border-radius:8px;background:var(--raised);color:var(--ink);font-size:14px;line-height:20px;font-weight:600;padding:8px 16px}
-.about-start .btn:first-child {background:var(--accent);color:white}
-.about-start .btn:hover {filter:brightness(1.1);text-decoration:none}
 .results.history > nav {margin-top:0;display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-bottom:16px;color:var(--subtle);font-size:12px;line-height:16px}
 .results.history > nav a {color:inherit}
 .results.history > nav a:hover {color:var(--ink)}

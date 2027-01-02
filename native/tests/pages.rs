@@ -4,6 +4,8 @@ mod job_pins;
 // Run on the same disposable container network as native/tests/isolated.sh.
 #[path = "pages_browser/seed.rs"]
 mod seed;
+#[path = "pages_browser/sharing.rs"]
+mod sharing;
 use reqwest::{Client, redirect::Policy};
 use serde_json::{Value, json};
 const SERVER: &str = "http://cp-test-web:3080";
@@ -505,6 +507,7 @@ async fn render_legacy_pages() {
     ad_cycle(&client, &admin, &reader, &db).await;
     ads_season::check(&client, &db).await;
     translation_cycle(&client, &admin, &reader, &db).await;
+    sharing::check(&client, &db).await;
     metrics_cycle(&client, &reader, &db).await;
     operations_cycle(&client, &admin, &reader, &db).await;
     company_cycle(&client, &admin, &reader, &db).await;
@@ -1531,6 +1534,27 @@ async fn editor_cycle(client: &Client, admin: &str, reader: &str, db: &tokio_pos
         .unwrap();
     assert!(html.contains(r#"id="inbox""#));
     assert!(html.contains(r#"option value="pin" selected"#));
+    // Reading or switching tabs must not acknowledge the current batch.
+    let feed = |kind: &str| {
+        client
+            .get(format!("{SERVER}/notifications?type={kind}"))
+            .bearer_auth(reader)
+    };
+    for kind in ["watching", "unread"] {
+        let html = feed(kind)
+            .send()
+            .await
+            .unwrap()
+            .error_for_status()
+            .unwrap()
+            .text()
+            .await
+            .unwrap();
+        assert!(html.contains(&format!(
+            r#"href="/notifications?type={kind}" aria-current="page""#
+        )));
+        assert!(html.contains("Map fixture") && html.contains("data-read-all"));
+    }
     client
         .post(format!("{SERVER}/api/notifications/read"))
         .bearer_auth(reader)
@@ -1551,6 +1575,16 @@ async fn editor_cycle(client: &Client, admin: &str, reader: &str, db: &tokio_pos
         .await
         .unwrap();
     assert!(!html.contains("data-read-all"));
+    let unread = feed("unread")
+        .send()
+        .await
+        .unwrap()
+        .error_for_status()
+        .unwrap()
+        .text()
+        .await
+        .unwrap();
+    assert!(!unread.contains("Map fixture") && unread.contains("No notifications."));
     let url = format!("{SERVER}/api/pins/994081");
     let edit = |body: Value| client.put(&url).bearer_auth(admin).json(&body);
     let v = json!({"latitude":21.5,"longitude":179,"flightPath":{"points":[[23,179],[24,181]],"label":"Trip","estimated":true}});
