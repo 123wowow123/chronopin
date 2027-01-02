@@ -15,19 +15,38 @@ pub(super) struct Pin {
     category: String,
     place: String,
     location: Option<(f64, f64)>,
-    pictures: Vec<String>,
+    pictures: Vec<Photo>,
     video: Option<serde_json::Value>,
 }
 
-fn distinct(values: Vec<String>) -> Vec<String> {
-    let mut names: Vec<String> = Vec::new();
+#[derive(Clone, PartialEq, serde::Serialize)]
+struct Photo {
+    primary: String,
+    original: Option<String>,
+}
+
+fn distinct(values: Vec<serde_json::Value>) -> Vec<Photo> {
+    let mut names: Vec<Photo> = Vec::new();
     for value in values {
-        let key = object_name(&value).unwrap_or(&value);
-        if !key.is_empty() && !names.iter().any(|s| object_name(s).unwrap_or(s) == key) {
-            names.push(value);
-            if names.len() == 6 {
-                break;
-            }
+        let thumb = value[0].as_str().unwrap_or_default().trim();
+        let original = value[1].as_str().unwrap_or_default().trim();
+        let primary = if thumb.is_empty() { original } else { thumb };
+        let key = object_name(primary).unwrap_or(primary);
+        if key.is_empty()
+            || names
+                .iter()
+                .any(|s| object_name(&s.primary).unwrap_or(&s.primary) == key)
+        {
+            continue;
+        }
+        // Only retry public source URLs, never interpret an untrusted original as a storage key.
+        let backup = original != primary && media::import::address(original).is_ok();
+        names.push(Photo {
+            primary: primary.to_owned(),
+            original: backup.then(|| original.to_owned()),
+        });
+        if names.len() == 6 {
+            break;
         }
     }
     names
@@ -50,22 +69,78 @@ pub(super) async fn fetch(key: &str) -> Option<Bytes> {
     Some(bytes.into())
 }
 
-async fn pictures(pin: &Pin) -> Vec<Bytes> {
-    let items = futures_util::future::join_all(pin.pictures.iter().map(|key| async move {
-        tokio::time::timeout(Duration::from_secs(3), fetch(key))
-            .await
-            .ok()
-            .flatten()
+// Keep the same memory bound as the original serial decoder, even when
+// multiple thumbnails become ready together. Retain only cell-sized tiles.
+async fn tile(bytes: Bytes, count: usize) -> Option<RgbImage> {
+    static DECODERS: Semaphore = Semaphore::const_new(3);
+    let permit = DECODERS.acquire().await.ok()?;
+    tokio::task::spawn_blocking(move || {
+        let _guard = permit;
+        let (cols, rows) = grid(count);
+        Some(crop(decode(bytes)?, W / cols, H / rows))
+    })
+    .await
+    .ok()?
+}
+
+async fn load_tile<F: Future<Output = Option<Bytes>>>(
+    source: &str,
+    seconds: u64,
+    count: usize,
+    load: &impl Fn(String) -> F,
+) -> Option<RgbImage> {
+    let bytes = tokio::time::timeout(Duration::from_secs(seconds), load(source.to_owned()))
+        .await
+        .ok()??;
+    tile(bytes, count).await
+}
+
+async fn pictures<F: Future<Output = Option<Bytes>>>(
+    pin: &Pin,
+    load: impl Fn(String) -> F,
+) -> (Vec<RgbImage>, bool) {
+    let count = pin.pictures.len();
+    let load = &load;
+    let items = futures_util::future::join_all(pin.pictures.iter().map(|photo| async move {
+        if let Some(image) = load_tile(&photo.primary, 3, count, load).await {
+            return (Some(image), false);
+        }
+        let fallback = match &photo.original {
+            Some(url) => load_tile(url, 1, count, load).await,
+            None => None,
+        };
+        (fallback, true)
     }))
     .await;
-    let mut photos: Vec<_> = items.into_iter().flatten().collect();
+    // Missing, corrupt and substituted photos must not become permanent layers.
+    let mut retry = items.iter().any(|(_, failed)| *failed);
+    let mut photos: Vec<_> = items.into_iter().filter_map(|(image, _)| image).collect();
     if photos.is_empty()
         && let Some(video) = &pin.video
-        && let Ok(Some(bytes)) = tokio::time::timeout(Duration::from_secs(1), poster(video)).await
     {
-        photos.push(bytes);
+        // Try a stored still even when there were photo records. Their
+        // downloads can return HTTP 200 and still be undecodable.
+        if let Some(name) = video["thumbName"]
+            .as_str()
+            .filter(|name| object_name(name).is_some())
+        {
+            if let Some(still) = load_tile(name, 1, 1, load).await {
+                return (vec![still], retry);
+            }
+            retry = true;
+        }
+        if crate::pages::youtube_poster(video).is_some() {
+            if let Ok(Some(bytes)) =
+                tokio::time::timeout(Duration::from_secs(1), poster(video)).await
+                && let Some(still) = tile(bytes, 1).await
+            {
+                photos.push(still);
+            } else {
+                retry = true;
+            }
+        }
     }
-    photos
+    (photos, retry)
 }
 
 pub(super) fn crop(im: DynamicImage, w: u32, h: u32) -> RgbImage {
@@ -84,14 +159,12 @@ fn grid(count: usize) -> (u32, u32) {
         _ => (3, 2),
     }
 }
-fn mosaic(count: usize, photos: impl IntoIterator<Item = DynamicImage>) -> Option<RgbImage> {
-    let (cols, rows) = grid(count);
-    let (w, h) = (W / cols, H / rows);
-    // Decode and downsample one source at a time, retaining only cell-sized tiles.
-    let tiles: Vec<_> = photos.into_iter().map(|im| crop(im, w, h)).collect();
-    if tiles.is_empty() {
-        return None;
+fn mosaic(tiles: Vec<RgbImage>) -> Option<RgbImage> {
+    let (w, h) = tiles.first()?.dimensions();
+    if (w, h) == (W, H) {
+        return tiles.into_iter().next();
     }
+    let (cols, rows) = (W / w, H / h);
     let mut canvas = RgbImage::new(W, H);
     for cell in 0..cols * rows {
         replace(
@@ -130,23 +203,15 @@ async fn background(id: i32, pin: &Pin) -> (Option<RgbImage>, bool) {
     if let Some(bg) = cached_layer(&key, (W, H)).await {
         return (Some(bg), false);
     }
-    let photos = pictures(pin).await;
-    let Ok((image, temporary, data)) = tokio::task::spawn_blocking(move || {
-        let mut decoded = 0;
-        let image = mosaic(
-            count,
-            photos
-                .into_iter()
-                .filter_map(decode)
-                .inspect(|_| decoded += 1),
-        );
-        let temporary = decoded < count.max(1);
+    let (photos, temporary) = pictures(pin, |key| async move { fetch(&key).await }).await;
+    let Ok((image, data)) = tokio::task::spawn_blocking(move || {
+        let image = mosaic(photos);
         let data = if temporary {
             None
         } else {
             image.as_ref().and_then(|im| encode(im.clone()).ok())
         };
-        (image, temporary, data)
+        (image, data)
     })
     .await
     else {
@@ -186,7 +251,7 @@ async fn build(id: i32, pin: Pin, now: i64) -> Result<(Bytes, bool), S> {
 }
 // Share concurrent scrapes of the same revision. Recheck that the pin is
 // public before consulting the cache, including for deleted pins.
-type Key = (i32, Option<String>, i64, Vec<String>, &'static str, String);
+type Key = (i32, Option<String>, i64, Vec<Photo>, &'static str, String);
 type Entry = Arc<OnceCell<(Bytes, bool, Instant)>>;
 async fn cached(key: Key) -> Entry {
     static CACHE: Mutex<VecDeque<(Key, Entry)>> = Mutex::const_new(VecDeque::new());
@@ -211,7 +276,7 @@ const CARD_SQL: &str = r#"
           p.address::text,c.name::text AS company,p."utcUpdatedDateTime"::text,
           (SELECT t.name::text FROM "PinTag" t WHERE t."pinId"=p.id AND t.kind='category'
            ORDER BY t.id LIMIT 1) AS category,
-          ARRAY(SELECT COALESCE(NULLIF(m."thumbName",''),m."originalUrl")::text
+          ARRAY(SELECT jsonb_build_array(m."thumbName",m."originalUrl")
               FROM "PinMedium" pm JOIN "Medium" m ON m.id=pm."mediumId"
               WHERE pm."pinId"=p.id AND pm."utcDeletedDateTime" IS NULL AND m.type='1'
                 AND COALESCE(NULLIF(m."thumbName",''),m."originalUrl") IS NOT NULL
@@ -223,22 +288,15 @@ const CARD_SQL: &str = r#"
             ORDER BY COALESCE(pm.weight,1) DESC,m.id LIMIT 1) AS video
         FROM "Pin" p LEFT JOIN "Company" c ON c.id=p."companyId"
         WHERE p.id=$1 AND p."utcDeletedDateTime" IS NULL"#;
-fn sources(row: &tokio_postgres::Row) -> (Vec<String>, Option<serde_json::Value>) {
-    let video: Option<serde_json::Value> = row.get("video");
-    let mut pictures = distinct(row.get("pictures"));
-    if pictures.is_empty()
-        && let Some(key) = video
-            .as_ref()
-            .and_then(|m| m["thumbName"].as_str())
-            .filter(|s| object_name(s).is_some())
-    {
-        pictures.push(key.to_owned());
-    }
-    (pictures, video)
+fn sources(row: &tokio_postgres::Row) -> (Vec<Photo>, Option<serde_json::Value>) {
+    (distinct(row.get("pictures")), row.get("video"))
 }
-fn photo_key(id: i32, pictures: &[String], video: Option<&serde_json::Value>) -> String {
-    let source =
-        serde_json::to_vec(&(pictures, video.and_then(crate::pages::youtube_poster))).unwrap();
+fn photo_key(id: i32, pictures: &[Photo], video: Option<&serde_json::Value>) -> String {
+    let source = serde_json::to_vec(&(
+        pictures,
+        video.map(|m| (&m["thumbName"], crate::pages::youtube_poster(m))),
+    ))
+    .unwrap();
     cache_name(id, "collage", source)
 }
 fn map_key(id: i32, lat: f64, lon: f64) -> String {
@@ -290,6 +348,13 @@ pub(super) async fn image(
         pictures.clone(),
         lang,
         revision(&(
+            share_time(
+                row.get("start_at"),
+                row.get("end_at"),
+                row.get::<_, Option<&str>>("dateConfidence")
+                    .unwrap_or_default(),
+                now,
+            ),
             &title,
             &video,
             row.get::<_, Option<String>>("category"),
@@ -333,7 +398,7 @@ pub(super) async fn image(
         if *retry {
             "public, max-age=60"
         } else {
-            "public, max-age=3600, s-maxage=3600, stale-while-revalidate=86400"
+            "public, max-age=3600, must-revalidate"
         },
     ))
 }
@@ -359,14 +424,64 @@ mod tests {
                 "f",
                 "g",
             ]
-            .map(String::from)
+            .map(|s| serde_json::json!([s, null]))
             .into(),
         );
-        assert_eq!(names, ["a", "b", "c", "d", "e", "f"]);
+        assert_eq!(
+            names.iter().map(|p| p.primary.as_str()).collect::<Vec<_>>(),
+            ["a", "b", "c", "d", "e", "f"]
+        );
+    }
+    async fn fixture(key: String) -> Option<Bytes> {
+        match key.as_str() {
+            "still" | "good" | "https://example.org/original" => encode(image(201).to_rgb8()).ok(),
+            "bad" => Some(Bytes::from_static(b"broken picture")),
+            _ => None,
+        }
+    }
+    #[tokio::test]
+    async fn recover_corrupt_and_missing_thumbnails_without_caching_substitutions() {
+        use serde_json::json;
+        let mut pin = Pin::default();
+        let (tiles, retry) = pictures(&pin, fixture).await;
+        assert!(tiles.is_empty() && !retry);
+        pin.video = Some(json!({"thumbName":"still"}));
+        let (tiles, retry) = pictures(&pin, fixture).await;
+        assert_eq!(tiles[0].dimensions(), (W, H));
+        assert!(!retry);
+        let video = pin.video.take();
+        pin.pictures = distinct(vec![json!(["bad", null]), json!(["missing", null])]);
+        let (tiles, retry) = pictures(&pin, fixture).await;
+        assert!(tiles.is_empty() && retry);
+        pin.video = video;
+        let (tiles, retry) = pictures(&pin, fixture).await;
+        assert!(retry);
+        assert_eq!(tiles[0].dimensions(), (W, H));
+        pin.pictures = distinct(vec![
+            json!(["bad", "https://example.org/original"]),
+            json!(["good", null]),
+            json!(["missing", null]),
+        ]);
+        let (tiles, retry) = pictures(&pin, fixture).await;
+        assert!(retry);
+        assert_eq!(tiles.len(), 2);
+        assert_eq!(tiles[0].dimensions(), (W / 3, H / 2));
+        assert_eq!(mosaic(tiles).unwrap().dimensions(), (W, H));
+    }
+    #[test]
+    fn layer_key_tracks_video_and_recovery_sources() {
+        use serde_json::json;
+        let photo = distinct(vec![json!(["a", null])]);
+        let backup = distinct(vec![json!(["a", "https://example.org/a.jpg"])]);
+        assert_ne!(photo_key(9, &photo, None), photo_key(9, &backup, None));
+        assert_ne!(
+            photo_key(9, &[], Some(&json!({"thumbName":"first"}))),
+            photo_key(9, &[], Some(&json!({"thumbName":"second"})))
+        );
     }
     #[test]
     fn original_grid_repeats_successful_photos() {
-        assert!(mosaic(0, []).is_none());
+        assert!(mosaic(vec![]).is_none());
         for (count, available) in [
             (1, 1),
             (2, 2),
@@ -377,7 +492,11 @@ mod tests {
             (6, 6),
             (6, 2),
         ] {
-            let card = mosaic(count, (1..=available).map(image)).unwrap();
+            let (cols, rows) = grid(count);
+            let tiles = (1..=available)
+                .map(|i| crop(image(i), W / cols, H / rows))
+                .collect::<Vec<_>>();
+            let card = mosaic(tiles).unwrap();
             for (i, (x, y)) in [
                 (50, 25),
                 (600, 25),

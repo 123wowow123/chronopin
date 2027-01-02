@@ -47,7 +47,9 @@ SELECT row_to_json(r) FROM (WITH visible AS (
         AND NOT EXISTS (SELECT FROM "UserBlock" WHERE ("blockerId","blockedId") IN ((n."userId",n."actorId"),(n."actorId",n."userId")))
         AND NOT EXISTS (SELECT 1 FROM "CompanyBlock" cb WHERE cb."userId" = n."userId" AND cb."companyId" = COALESCE(n."companyId", p."companyId"))
           AND n."userId" = $1 AND n."utcDeletedDateTime" IS NULL
-          AND ($4::text IS NULL OR n."type"::text = $4)
+          AND ($4::text IS NULL OR n."type"::text = $4
+               OR ($4 = 'unread' AND n."utcReadDateTime" IS NULL)
+               OR ($4 = 'watching' AND n."type" IN ('today','start','soon','update','thread','move','ticker','trade','company','companyUpdate','pin')))
       ),
       entries AS (
         -- The newest of each batch stands for it, and a batch counts as read

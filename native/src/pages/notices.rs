@@ -20,18 +20,42 @@ const TYPES: &[(&str, &str)] = &[
 ];
 
 pub(super) fn filter(p: &Params) -> Option<&'static str> {
-    let k = p.get("type")?;
-    TYPES.iter().find(|(key, _)| key == k).map(|x| x.0)
+    match p.get("type")?.as_str() {
+        "unread" => Some("unread"),
+        "watching" => Some("watching"),
+        k => TYPES.iter().find(|(key, _)| *key == k).map(|x| x.0),
+    }
 }
-pub(super) fn selector(kind: Option<&str>) -> String {
-    let mut out = String::from(
-        r#"<form method="get" class="notice-filter"><select name="type" aria-label="Notifications"><option value="">All notifications</option>"#,
-    );
+fn selector(kind: Option<&str>) -> String {
+    let mut out = String::from(r#"<nav class="notice-filter" aria-label="Notifications">"#);
+    for (key, text) in [
+        ("", "All"),
+        ("unread", "Unread"),
+        ("watching", "Watching"),
+        ("search", "Search alerts"),
+    ] {
+        let current = if kind.unwrap_or_default() == key {
+            r#" aria-current="page""#
+        } else {
+            ""
+        };
+        let href = if key.is_empty() {
+            String::from("/notifications")
+        } else {
+            format!("/notifications?type={key}")
+        };
+        let _ = write!(out, r#"<a href="{href}"{current}>{}</a>"#, label(text));
+    }
+    out.push_str(r#"<form method="get"><select name="type" aria-label="Filter notifications"><option value="">All notifications</option>"#);
     for &(k, name) in TYPES {
         let selected = if Some(k) == kind { " selected" } else { "" };
-        let _ = write!(out, r#"<option value="{k}"{selected}>{name}</option>"#);
+        let _ = write!(
+            out,
+            r#"<option value="{k}"{selected}>{}</option>"#,
+            label(name)
+        );
     }
-    out.push_str("</select><button>Filter</button></form>");
+    out.push_str("</select><button>Filter</button></form></nav>");
     out
 }
 
@@ -124,8 +148,31 @@ fn trade_summary(rows: &[Value], day: NaiveDate, watched: bool) -> String {
         .into_iter()
         .zip(["Buys", "Sells"])
     {
-        // Bonds and other unlisted assets can lack a ticker. Show the published
-        // name in that case, never a made-up symbol.
+        trade_total(&mut out, name, side, 12);
+    }
+    out.push_str("</span></a></div>");
+    out
+}
+
+fn trade_label(name: &str, count: usize) -> String {
+    // Existing non-English labels are localized category names.
+    if count == 1 && locale::current().unwrap_or("en") == "en" {
+        label(name.trim_end_matches('s'))
+    } else {
+        label(name)
+    }
+}
+
+fn trade_total(out: &mut String, name: &str, side: special::trades::DaySide<'_>, limit: usize) {
+    let _ = write!(
+        out,
+        r#"<span class="notice-{name}"><b>{}</b> {}"#,
+        side.count,
+        trade_label(name, side.count)
+    );
+    // Unlisted assets such as bonds use their published name instead of a ticker.
+    let total = side.tickers.len() + side.assets.len();
+    if total > 0 {
         let class = if side.assets.is_empty() {
             ""
         } else {
@@ -135,25 +182,17 @@ fn trade_summary(rows: &[Value], day: NaiveDate, watched: bool) -> String {
             .tickers
             .into_iter()
             .chain(side.assets)
-            .collect::<Vec<_>>();
-        let mut summary = names
-            .iter()
-            .take(12)
-            .map(|s| esc(s))
+            .take(limit)
+            .map(esc)
             .collect::<Vec<_>>()
             .join(" · ");
-        if names.len() > 12 {
-            let _ = write!(summary, " +{}", names.len() - 12);
+        let _ = write!(out, "<small{class}>{names}");
+        if total > limit {
+            let _ = write!(out, " +{}", total - limit);
         }
-        let _ = write!(
-            out,
-            r#"<span class="notice-{name}"><b>{}</b> {}<small{class}>{summary}</small></span>"#,
-            side.count,
-            label(name)
-        );
+        out.push_str("</small>");
     }
-    out.push_str("</span></a></div>");
-    out
+    out.push_str("</span>");
 }
 
 fn label(key: &str) -> String {
@@ -192,21 +231,29 @@ fn pin_query(rows: &[&Value]) -> String {
         .join(",")
 }
 
+fn controls(unread: i64) -> String {
+    let mut out = String::new();
+    if unread > 0 {
+        let _ = write!(
+            out,
+            r#"<div class="notice-controls"><button type="button" data-read-all aria-label="Mark all as read" title="{}"><svg class="nav-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="m2 12 5 5L17 7m-5 9 2 1 9-10"/></svg><span>Mark all as read</span><span class="notice-short">Read all</span></button><span role="status"></span></div>"#,
+            label("Mark all as read")
+        );
+    }
+    out
+}
+
+#[cfg(test)]
 pub(super) fn list(data: &[Value], unread: i64) -> String {
     list_inner(data, unread, None)
 }
 
-// The bell replaces the notification history's expandable filings with one
-// day of watch-list results. Non-trade notifications retain their ordering.
+// Bell previews group alerts by topic and link directly to yesterday's trades.
 fn list_inner(data: &[Value], unread: i64, summary: Option<&str>) -> String {
-    let mut out = format!(r#"<div class="notices" data-unread="{unread}">"#);
-    if unread > 0 {
-        let _ = write!(
-            out,
-            r#"<div class="notice-controls"><button type="button" data-read-all aria-label="Mark all as read" title="{}"><svg class="nav-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="m2 12 5 5L17 7m-5 9 2 1 9-10"/></svg><span>Mark all as read</span></button><span role="status"></span></div>"#,
-            label("Mark all as read")
-        );
-    }
+    let mut out = format!(
+        r#"<div class="notices" data-unread="{unread}">{}"#,
+        controls(unread)
+    );
     if let Some(html) = summary {
         out.push_str(html);
     }
@@ -245,21 +292,8 @@ fn list_inner(data: &[Value], unread: i64, summary: Option<&str>) -> String {
             r#"{}</span></h3><div class="notice-rows">"#,
             rows.len()
         );
-        let mut rendered_trades = false;
         for &n in &rows {
-            if field(n, "type") == "trade" {
-                if !rendered_trades {
-                    let filings = rows
-                        .iter()
-                        .copied()
-                        .filter(|v| field(v, "type") == "trade")
-                        .collect::<Vec<_>>();
-                    trades(&mut out, &filings);
-                    rendered_trades = true;
-                }
-            } else {
-                row(&mut out, n);
-            }
+            row(&mut out, n, false);
         }
         out.push_str("</div></section>");
     }
@@ -267,63 +301,111 @@ fn list_inner(data: &[Value], unread: i64, summary: Option<&str>) -> String {
     out
 }
 
-fn trades(out: &mut String, filings: &[&Value]) {
-    if filings.is_empty() {
-        return;
-    }
-    let href = "/notifications/trades";
+// Use complete watched filing days, independent of the page, category and
+// notification delivery time. Match the date window of /notifications/trades.
+pub(super) async fn recent_trades(app: &App, viewer: i32, today: NaiveDate) -> Result<Vec<Value>> {
+    let db = app.db().await?;
+    let rows = db.query(r#"
+        WITH watched AS (
+            SELECT "filedDate", "personId", "filingId", "txType", ticker, asset
+            FROM "PersonTrade" t
+            WHERE "filedDate" BETWEEN greatest(current_date, $2::date) - 27 AND least(current_date, $2::date)
+              AND (EXISTS (SELECT FROM "PersonTradeWatch" w WHERE w."userId"=$1 AND w."personId"=t."personId" AND w."utcDeletedDateTime" IS NULL)
+                OR EXISTS (SELECT FROM "PersonTradeWatchAll" w WHERE w."userId"=$1 AND w."utcDeletedDateTime" IS NULL))
+              AND "txType" IN ('purchase','sale','partial')
+        )
+        SELECT json_build_object('filed',"filedDate",'lines',json_agg(json_build_object('kind',"txType",'ticker',ticker,'asset',asset)))
+        FROM watched WHERE "filedDate" IN (SELECT DISTINCT "filedDate" FROM watched ORDER BY 1 DESC LIMIT 4)
+        GROUP BY "filedDate","personId","filingId" ORDER BY "filedDate" DESC
+    "#,&[&viewer,&today]).await.map_err(crate::db_error)?;
+    Ok(rows.into_iter().map(|r| r.get(0)).collect())
+}
+
+fn trades(out: &mut String, filings: &[Value]) {
+    out.push_str(r#"<section class="notice-trades"><div class="notice-trade-title"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m2 18 7-7 4 4 8-9m-7 0h7v7"/></svg>"#);
     let _ = write!(
         out,
-        r#"<div class="notice-trades"><div class="notice-trade-title"><strong>{}</strong><a href="{href}">See more</a></div>"#,
+        r#"<h2>{}</h2><a href="/notifications/trades">See all →</a></div>"#,
         label("Notable trades")
     );
-    let mut days = std::collections::BTreeMap::<&str, Vec<&Value>>::new();
-    for &n in filings {
-        let date = n["tradeFiledDate"]
-            .as_str()
-            .unwrap_or_else(|| field(n, "groupDay"));
-        days.entry(date).or_default().push(n)
-    }
-    for (date, items) in days.into_iter().rev() {
-        let date = esc(date);
+    for rows in filings.chunk_by(|a, b| a["filed"] == b["filed"]).take(4) {
+        let Ok(date) = field(&rows[0], "filed").parse::<NaiveDate>() else {
+            continue;
+        };
         let _ = write!(
             out,
-            r#"<details class="notice-day"><summary><time data-day datetime="{date}">{date}</time><span class="notice-totals">"#
+            r#"<a class="notice-day" href="/notifications/trades?day={date}#trades-{date}"><time data-day datetime="{date}">{}</time><span class="notice-totals">"#,
+            date.format("%b %-d")
         );
-        for (side, key, tag) in [
-            ("Buys", "tradeBuys", "tradeBuyTickers"),
-            ("Sells", "tradeSells", "tradeSellTickers"),
-        ] {
-            let total = items.iter().filter_map(|n| n[key].as_i64()).sum::<i64>();
-            let mut symbols = Vec::new();
-            for symbol in items
-                .iter()
-                .flat_map(|n| super::items(n, tag))
-                .filter_map(Value::as_str)
-            {
-                if !symbols.contains(&symbol) {
-                    symbols.push(symbol)
-                }
-            }
-            let summary = symbols
-                .iter()
-                .take(5)
-                .map(|s| esc(s))
-                .collect::<Vec<_>>()
-                .join(" · ");
-            let _ = write!(
-                out,
-                r#"<span class="notice-{side}"><b>{total}</b> {}<small>{summary}</small></span>"#,
-                label(side)
-            );
+        for (side, name) in special::trades::totals(rows)
+            .into_iter()
+            .zip(["Buys", "Sells"])
+        {
+            trade_total(out, name, side, 5);
         }
-        out.push_str("</span></summary>");
-        for n in items {
-            row(out, n);
-        }
-        out.push_str("</details>");
+        out.push_str("</span></a>");
     }
-    out.push_str("</div>");
+    if filings.is_empty() {
+        out.push_str(r#"<a class="notice-empty" href="/trades">Explore notable trades →</a>"#);
+    }
+    out.push_str("</section>");
+}
+
+pub(super) fn history(
+    data: &[Value],
+    unread: i64,
+    kind: Option<&str>,
+    pager: &str,
+    filings: &[Value],
+) -> String {
+    let mut out = format!(
+        r#"<section class="workspace notice-page"><div class="notices" data-unread="{unread}">
+        <div class="notice-heading"><h1>Notifications</h1>"#
+    );
+    if unread > 0 {
+        let _ = write!(
+            out,
+            r#"<span class="notice-count">{unread}<span> unread</span></span>"#
+        );
+    }
+    let _ = write!(
+        out,
+        r#"{}<a class="notice-settings" href="/profile/notifications" aria-label="Notification settings" title="Notification settings"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 6h5m4 0h7M4 12h10m4 0h2M4 18h3m4 0h9M9 4v4h4V4zM14 10v4h4v-4zM7 16v4h4v-4z"/></svg></a></div>
+        <div class="notice-columns"><aside class="notice-overview">{}"#,
+        controls(unread),
+        navigation::forecast()
+    );
+    trades(&mut out, filings);
+    let _ = write!(
+        out,
+        r#"</aside><div class="notice-feed" data-filter="{}">{}"#,
+        kind.unwrap_or_default(),
+        selector(kind)
+    );
+    for rows in data.chunk_by(|a, b| a["groupDay"] == b["groupDay"]) {
+        let date = esc(field(&rows[0], "groupDay"));
+        let _ = write!(
+            out,
+            r#"<section class="notice-section"><h3><time data-day datetime="{date}">{date}</time></h3><div class="notice-rows">"#
+        );
+        for n in rows {
+            row(&mut out, n, true);
+        }
+        out.push_str("</div></section>");
+    }
+    if data.is_empty() {
+        let _ = write!(
+            out,
+            r#"<p class="notice-empty">{}</p>"#,
+            label("No notifications.")
+        );
+    }
+    let _ = write!(
+        out,
+        r#"{pager}</div><div data-premium-preview></div></div></div>
+        <nav class="notice-links" aria-label="Account"><a href="/profile">My profile</a><a href="/profile/notifications">Settings</a><a href="/notifications/trades">Watched trades</a><a href="/profile/search-alerts">Search alerts</a></nav></section>"#
+    );
+    out
 }
 
 // Only insert pre-escaped links for known placeholders. User content never
@@ -407,7 +489,24 @@ fn alert_message(n: &Value) -> Option<String> {
     ))
 }
 
-fn row(out: &mut String, n: &Value) {
+fn notice_icon(kind: &str) -> Option<(&'static str, &'static str)> {
+    Some(match kind {
+        "today" | "start" | "soon" => ("blue", "M4 6h16v15H4zM4 10h16M8 3v5M16 3v5M9 15l2 2 4-4"),
+        "trade" | "ticker" | "move" => ("mint", "M2 18l7-7 4 4 8-9M14 6h7v7"),
+        "search" => ("mint", "M18 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0M16 16l5 5"),
+        "company" | "companyUpdate" => (
+            "gold",
+            "M6 3h15v15q0 3-3 3H5q-3 0-3-3V8h4v10M10 7h7M10 11h7m-7 4h4",
+        ),
+        "thread" | "update" | "pin" => (
+            "lilac",
+            "M2 12Q12 -3 22 12Q12 27 2 12ZM15 12a3 3 0 1 0-6 0 3 3 0 1 0 6 0",
+        ),
+        _ => return None,
+    })
+}
+
+fn row(out: &mut String, n: &Value, history: bool) {
     let kind = field(n, "type");
     let actor = &n["actor"];
     let user = field(actor, "userName");
@@ -478,12 +577,19 @@ fn row(out: &mut String, n: &Value) {
         out,
         r#"<span class="notice-face{shape}" aria-hidden="true">"#
     );
-    let initial = subject
-        .trim_start_matches('@')
-        .chars()
-        .next()
-        .unwrap_or('•');
-    out.push_str(&esc(&initial.to_string()));
+    if history && let Some((tone, path)) = notice_icon(kind) {
+        let _ = write!(
+            out,
+            r#"<svg class="{tone}" viewBox="0 0 24 24"><path d="{path}"/></svg>"#
+        );
+    } else {
+        let initial = subject
+            .trim_start_matches('@')
+            .chars()
+            .next()
+            .unwrap_or('•');
+        out.push_str(&esc(&initial.to_string()));
+    }
     if !photo.is_empty()
         && (safe_url(photo)
             || (photo.starts_with('/') && !photo.starts_with("//") && !photo.contains('\\'))
@@ -618,10 +724,15 @@ fn row(out: &mut String, n: &Value) {
         out.push_str(&reason);
     }
     out.push_str("</small>");
+    if history {
+        out.push_str("</div>");
+    }
     if let Some(date) = n["utcCreatedDateTime"].as_str() {
         let _ = write!(out, r#"<time data-ago datetime="{}"></time>"#, esc(date));
     }
-    out.push_str("</div>");
+    if !history {
+        out.push_str("</div>");
+    }
     if kind == "follow" && n["followingBack"] == false && id(actor) > 0 {
         let _ = write!(
             out,
@@ -632,14 +743,22 @@ fn row(out: &mut String, n: &Value) {
     out.push_str("</div>");
 }
 
+const TRADE_SIDES: [(&str, &str, &str, &str); 2] = [
+    ("Buys", "tradeBuys", "tradeBuyTickers", "tradeBuyAssets"),
+    ("Sells", "tradeSells", "tradeSellTickers", "tradeSellAssets"),
+];
+
+fn trade_names<'a>(n: &'a Value, key: &str) -> impl Iterator<Item = &'a str> {
+    items(n, key)
+        .iter()
+        .filter_map(Value::as_str)
+        .map(str::trim)
+        .filter(|name| !name.is_empty())
+}
+
 fn trade_detail(out: &mut String, n: &Value) {
-    for (label, key, assets) in [
-        ("Buys", "tradeBuyTickers", "tradeBuyAssets"),
-        ("Sells", "tradeSellTickers", "tradeSellAssets"),
-    ] {
-        let mut values = items(n, key)
-            .iter()
-            .filter_map(Value::as_str)
+    for (name, key, tickers, assets) in TRADE_SIDES {
+        let mut values = trade_names(n, tickers)
             .map(|s| {
                 format!(
                     r#"<a href="/search?q=ticker%3A{}">{}</a>"#,
@@ -648,18 +767,19 @@ fn trade_detail(out: &mut String, n: &Value) {
                 )
             })
             .collect::<Vec<_>>();
-        values.extend(items(n, assets).iter().filter_map(Value::as_str).map(esc));
+        values.extend(trade_names(n, assets).map(esc));
+        let count = n[key].as_u64().map_or(values.len(), |v| v as usize);
         if !values.is_empty() {
             let _ = write!(
                 out,
-                r#"<p class="notice-{label}"><b>{}</b> {}</p>"#,
-                self::label(label),
+                r#"<p class="notice-{name}"><b>{}</b> {}</p>"#,
+                trade_label(name, count),
                 values.join(", ")
             );
         }
     }
     if !items(n, "tradeConflicts").is_empty() {
-        out.push_str("<details><summary>Committee overlaps</summary>");
+        out.push_str("<div><strong>Committee overlaps</strong>");
         for entry in items(n, "tradeConflicts") {
             let _ = write!(
                 out,
@@ -669,7 +789,7 @@ fn trade_detail(out: &mut String, n: &Value) {
                 esc(field(entry, "sector"))
             );
         }
-        out.push_str("</details>");
+        out.push_str("</div>");
     }
 }
 
@@ -694,6 +814,13 @@ fn bell_links_to_one_complete_local_day_and_keeps_history_separate() {
     assert!(html.contains("<b>2</b> Sells<small class=\"with-assets\">BBB · &lt;Bond&gt;</small>"));
     assert!(!html.contains("OLD") && !html.contains("notice-day") && html.contains("News"));
     assert!(list(&notes, 1).contains("OLD"));
+    let single = trade_summary(
+        &[json!({"lines":[{"kind":"sale","asset":"City Bond"}]})],
+        day,
+        true,
+    );
+    assert!(single.contains(r#"<b>1</b> Sell<small class="with-assets">City Bond</small>"#));
+    assert!(single.contains("<b>0</b> Buys</span>"));
     let quiet = trade_summary(&[], day, false);
     assert!(quiet.contains(r#"href="/trades?day=2026-12-30#trades-2026-12-30""#));
     assert_eq!(quiet.matches("<b>0</b>").count(), 2);
@@ -702,15 +829,31 @@ fn bell_links_to_one_complete_local_day_and_keeps_history_separate() {
 #[test]
 fn notices_keep_titles_safe_and_in_the_right_section() {
     let data = json!([
-        {"type":"company","companyName":"SpaceX","pinTitle":"SpaceX","companyLogoUrl":"javascript:unsafe","pinId":7},
-        {"type":"trade","tradeFiledDate":"2026-03-07","tradeBuys":1,"tradeBuyTickers":["QQQ"],"read":false},
-        {"type":"trade","tradeFiledDate":"2026-03-07","tradeSells":2,"tradeSellAssets":["<b>unsafe</b>"]},
-        {"type":"company","companyName":"<test>{pin}","pinId":42,"pinTitle":"A & B"},
+        {"type":"company","companyName":"SpaceX","groupDay":"2026-03-08","pinTitle":"SpaceX","companyLogoUrl":"javascript:unsafe","pinId":7},
+        {"type":"trade","groupDay":"2026-03-07","tradeFiledDate":"2026-03-07","tradeBuys":1,"tradeBuyTickers":["QQQ"],"read":false},
+        {"type":"trade","groupDay":"2026-03-07","tradeFiledDate":"2026-03-07","tradeSells":2,"tradeSellAssets":["<b>unsafe</b>"]},
+        {"type":"company","groupDay":"2026-03-07","companyName":"<test>{pin}","pinId":42,"pinTitle":"A & B"},
     ]);
-    let html = list(data.as_array().unwrap(), 1);
+    let filings = [
+        json!({"filed":"2026-03-07","lines":[{"kind":"purchase","ticker":"QQQ"},{"kind":"sale","asset":"<b>unsafe</b>"}]}),
+        json!({"filed":"2026-03-07","lines":[{"kind":"sale","asset":"<b>unsafe</b>"}]}),
+        json!({"filed":"2026-03-05","lines":[{"kind":"sale","ticker":"ABC"}]}),
+    ];
+    let html = history(data.as_array().unwrap(), 1, Some("unread"), "", &filings);
     assert_eq!(html.matches("class=\"notice-section\"").count(), 2);
-    assert_eq!(html.matches("class=\"notice-day\"").count(), 1);
-    assert!(html.contains("<b>1</b> Buys") && html.contains("<b>2</b> Sells"));
+    assert_eq!(html.matches("class=\"notice-day\"").count(), 2);
+    assert!(!html.contains("<details") && !html.contains("<summary"));
+    assert!(html.contains(r#"href="/notifications?type=unread" aria-current="page""#));
+    assert!(html.contains(r#"href="/notifications/trades?day=2026-03-07#trades-2026-03-07""#));
+    assert!(html.contains(r#"href="/notifications/trades?day=2026-03-05#trades-2026-03-05""#));
+    assert!(html.contains("<b>1</b> Buy<small>QQQ</small>"));
+    assert!(html.contains("<b>1</b> Sell<small>ABC</small>"));
+    assert!(
+        html.contains(
+            r#"<b>2</b> Sells<small class="with-assets">&lt;b&gt;unsafe&lt;/b&gt;</small>"#
+        )
+    );
+    assert!(html.contains("<b>Buy</b>") && html.contains("&lt;b&gt;unsafe&lt;/b&gt;"));
     assert!(html.contains("href=\"/pin/7\">View pin"));
     assert!(html.contains("A &amp; B") && html.contains("&lt;test&gt;{pin}"));
     assert!(!html.contains("javascript:") && !html.contains("<b>unsafe"));

@@ -319,28 +319,19 @@ async fn notifications(
         .unwrap_or(0)
         .clamp(0, 1000000);
     let kind = notices::filter(&p);
-    let result =
-        crate::notifications::entries(&app, viewer, zone(&headers).name(), kind, 51, offset)
-            .await?;
+    let tz = zone(&headers);
+    let today = Utc::now().with_timezone(&tz).date_naive();
+    let (result, trades) = tokio::join!(
+        crate::notifications::entries(&app, viewer, tz.name(), kind, 51, offset),
+        notices::recent_trades(&app, viewer, today)
+    );
+    let result = result?;
     let unread = result["unreadCount"].as_i64().unwrap_or_default();
     let data = items(&result, "notifications");
     let total = offset + data.len() as i64;
     let values = &data[..data.len().min(50)];
-    let mut html = format!(
-        r#"<section class="workspace notice-page"><div class="notice-title">{}<h1>{title}</h1></div>"#,
-        account::BACK_TO_MENU
-    );
-    let _ = write!(
-        html,
-        r#"<div class="notice-overview" data-notice-arrival="{}">{}<div data-premium-preview></div></div>"#,
-        offset == 0 && kind.is_none(),
-        navigation::forecast()
-    );
-    html.push_str(&notices::selector(kind));
-    html.push_str(&notices::list(values, unread));
-    html.push_str(&dashboard::pager(&p, uri.path(), offset, 50, total));
-    html.push_str(r#"<nav class="notice-links" aria-label="Notifications"><a href="/profile">My profile</a><a href="/notifications">All notifications</a><a href="/notifications/trades">Watched trades</a><a href="/profile/notifications">Settings</a></nav>"#);
-    html.push_str("</section>");
+    let pager = dashboard::pager(&p, uri.path(), offset, 50, total);
+    let html = notices::history(values, unread, kind, &pager, &trades.unwrap_or_default());
     Ok(doc(title, "", &html).into_response())
 }
 

@@ -62,10 +62,10 @@
 .profile-page :is(input:not([type=checkbox],[type=radio],[type=file]),select,textarea):focus { outline:2px solid var(--link); outline-offset:-2px }
 .profile-page input[type=checkbox] { width:16px; height:16px; margin:0 6px 0 0; accent-color:var(--accent); vertical-align:middle }
 .profile-page small { font-size:14px; color:var(--subtle); margin-top:-10px }
-.profile-page button:not([data-open-menu],[data-relation]) {
+.profile-page button:not([data-open-menu],[data-relation],.ticker-remove) {
   justify-self:start; border-radius:8px; background:var(--accent); color:white; padding:8px 16px; font-weight:600;
 }
-.profile-page button:not([data-open-menu],[data-relation]):enabled:hover { background:var(--color-accent-hover); text-decoration:none }
+.profile-page button:not([data-open-menu],[data-relation],.ticker-remove):enabled:hover { background:var(--color-accent-hover); text-decoration:none }
 .profile-page button:disabled { opacity:.55; cursor:wait }
 .profile-page [role=status]:not(:empty) { color:var(--muted) }
 .profile-picture { display:grid; grid-template-columns:80px minmax(0,1fr); align-items:center; gap:16px }
@@ -108,7 +108,33 @@
 .profile-page [data-listing-place] small {font-size:12px;margin:0}
 .profile-page [data-location-manual] summary {cursor:pointer;line-height:26px}
 .profile-page [data-listing-place] [role=alert] {color:var(--color-danger)}
-.profile-page [data-alert-settings] form button { margin:0; min-height:40px }
+[data-ticker-list] {display:flex;flex-wrap:wrap;gap:12px;list-style:none;padding:0;margin:0 0 18px}
+[data-ticker-list]:empty {display:none}
+[data-ticker-list] li {
+  display:flex;align-items:center;gap:3px;padding-inline:13px 2px;border-radius:24px;
+  background:light-dark(#f0f5fe,var(--raised));border:1px solid light-dark(#dce7fa,var(--line));
+}
+[data-ticker-list] a {color:light-dark(#1957ad,var(--link));font:600 14px/20px var(--font-sans);padding-block:8px}
+.profile-page .ticker-remove {
+  display:grid;place-items:center;margin:0;padding:0;width:36px;height:36px;border-radius:50%;
+  color:light-dark(#c93143,var(--color-danger-soft));background:transparent;transition:background-color .16s;
+}
+.ticker-remove svg {stroke-width:2.3}
+.ticker-remove:enabled:hover {background:light-dark(#ffe6ec,#572632)}
+.ticker-remove:enabled:active {background:light-dark(#ffccd6,#783042);scale:1}
+.ticker-remove:focus-visible {outline:2px solid currentColor;outline-offset:0}
+.profile-page form[data-ticker-form] label {min-width:0;font-size:13px}
+.profile-page [data-ticker-form] input[name=tickers] {
+  height:42px;border:1px solid light-dark(#d5ddea,var(--line));border-radius:11px;
+  background:var(--panel);font-size:14px;box-shadow:0 1px 2px #0c203008;
+}
+[data-ticker-form] svg {stroke-width:1.8;flex:none}
+[data-ticker-form] [role=status] {flex-basis:100%}
+[data-ticker-form] [role=status]:empty {display:none}
+@media(pointer:coarse),(width < 64rem){
+  .profile-page .ticker-remove {width:44px;height:44px}
+  .profile-page [data-ticker-form] input[name=tickers] {height:44px}
+}
 .profile-page [data-alert-settings] [data-push]:not([hidden]) { margin-bottom:16px }
 #campaigns {min-width:0}
 #campaigns button {margin:0;min-height:40px}
@@ -201,12 +227,6 @@
 .create-page #quick-note-hint { margin:9px 0 0; font-size:12px; line-height:16px; color:var(--subtle) }
 .create-page [role=status]:empty { display:none }
 .quick-actions { display:flex; flex-wrap:wrap; align-items:center; justify-content:flex-end; gap:8px; margin-top:16px }
-.quick-actions :is(a,button) { font-weight:600; padding:8px 16px; border-radius:8px }
-.quick-actions a { box-shadow:inset 0 0 0 1px var(--line); background:var(--raised); color:var(--ink) }
-.quick-actions a:hover { background:var(--raised-2); text-decoration:none }
-.quick-actions [type=submit] { padding-inline:24px; background:var(--accent); color:white }
-.quick-actions [type=submit]:enabled:hover { background:var(--color-accent-hover); text-decoration:none }
-.quick-actions button:disabled { opacity:.55 }
 .pin-review > p { margin-top:0; color:var(--subtle) }
 .publisher-page.my-listings { max-width:52rem; color:var(--ink) }
 .my-listings > header { flex-wrap:wrap; row-gap:12px }

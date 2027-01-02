@@ -57,6 +57,30 @@ article h2 a{color:var(--ink)}
 .account{max-width:600px}.account nav{display:flex;gap:16px;flex-wrap:wrap;margin-bottom:22px}
 .account label{display:block;margin-top:12px}
 .account input:not([type=checkbox]),.account select{display:block;width:100%;padding:10px;border-radius:8px;background:var(--field);border:1px solid var(--line);color:var(--ink)}
+/* Main form actions share a target size and states. Keep icon, destructive and provider controls separate. */
+:is(
+  :is(.account,.profile-page) form:not([data-method=DELETE],:where(#campaigns form,.plan-controls form)) > button:not([type=button]),
+  .profile-page [data-push] > button,
+  .quick-actions > :is(a,button),
+  .about-start > .btn
+):not([hidden]) {
+  display:inline-flex; align-items:center; justify-content:center; gap:9px;
+  min-height:42px; max-width:100%; padding:8px 16px; border-radius:11px;
+  font:600 14px/20px var(--font-sans); text-align:center; text-decoration:none;
+  color:white; background:#2265cf; border:1px solid #1e5fc7;
+  box-shadow:inset 0 1px #ffffff29,0 2px 4px #154ca31f;
+  transition:background-color .16s,border-color .16s;
+  &:hover:not(:disabled) {background:#1856b6;text-decoration:none}
+  &:active:not(:disabled) {background:#174790;scale:1}
+  &:is(.quick-actions a,.about-start .btn:not(:first-child),.document:has(.contact-details) .btn) {
+    background:var(--panel); color:var(--ink); border-color:light-dark(#d5ddea,var(--line)); box-shadow:0 1px 2px #0c203008;
+    &:hover {background:light-dark(#f2f6fd,var(--raised));border-color:light-dark(#bdcce5,var(--muted))}
+    &:active {background:light-dark(#e7effd,var(--raised-2))}
+  }
+  &:focus-visible {outline:3px solid light-dark(#aacfff,var(--link));outline-offset:2px}
+  &:disabled {opacity:.55;cursor:wait}
+  @media (pointer:coarse) {min-height:44px}
+}
 .account button{margin-top:20px;padding:10px 16px;border-radius:8px;background:var(--link);color:var(--page);font-weight:600}
 .account button:disabled{opacity:.65;cursor:wait}.account small{color:var(--muted)}
 .relation{display:flex;align-items:center;flex-wrap:wrap;gap:10px;padding:12px 0;border-top:1px solid var(--line)}
@@ -191,9 +215,8 @@ article h2 a{color:var(--ink)}
 .stop{display:grid;place-items:center;border:2px solid #fff;border-radius:50%;background:#1d4ed8;color:white;font-size:12px;font-weight:bold}
 .stop.current{background:#b43256}
 .insight [aria-pressed=true],[data-map-tools] [aria-pressed=true]{border-color:var(--link);color:var(--link)}
-[data-ticker-list]{display:flex;flex-wrap:wrap;list-style:none;gap:8px;padding:0}
-[data-ticker-list] li,[data-move-list]>div{padding:7px;background:var(--raised);border-radius:8px}
-[data-alert-settings] button,[data-move-list] button{margin-inline-start:10px}
+[data-move-list]>div{padding:7px;background:var(--raised);border-radius:8px}
+[data-move-list] button{margin-inline-start:10px}
 [data-move-list] input{width:7em;background:var(--field);border:1px solid var(--line);border-radius:6px;color:var(--ink);padding:5px}
 [data-move-list]>div,.insight [data-price]{margin:10px 0}
 [data-quote]{font-weight:600;font-size:13px;color:var(--link);font-variant-numeric:tabular-nums}

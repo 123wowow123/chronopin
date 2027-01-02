@@ -578,6 +578,7 @@ fn rendered(
     let mut body = std::borrow::Cow::Borrowed(body);
     for src in [
         r#"src="/assets/forms.js""#,
+        r#"src="/assets/alerts.js""#,
         r#"src="/assets/pin-editor.js""#,
         r#"src="/assets/plans.js""#,
         r#"src="/assets/person-premium.js""#,

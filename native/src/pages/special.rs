@@ -65,13 +65,13 @@ fn sample_report() -> String {
     }
     let ctr = clicks as f64 * 100.0 / views as f64;
     let mut out = format!(
-        r#"<div class="ad-example">
-        <section><h2>A sample ad</h2><p>Here’s how a reader sees the headline, description and picture.</p>
-        <article><img src="/ads/example-bagels.png" alt="" width="72" height="72" loading="lazy"><small>Sponsored · example.com</small><h3>Sample Bagel Shop</h3>Fresh bagels baked every morning, a block from the park.</article></section>
-        <section><h2>A sample live report</h2><p>Example figures for a $10 package of 5,000 views after two weeks.</p>
-        <article><b>{views} views · {} people · {clicks} clicks · {ctr:.2}% CTR</b>
+        r#"<section class="ad-example"><h2>See how your ad performs</h2>
+        <p>Sample report for the first two weeks of a 5,000-view campaign.</p>
+        <article><dl class="ad-totals"><div><dt>Views</dt><dd>{views}</dd></div><div><dt>People reached</dt><dd>{}</dd></div>
+        <div><dt>Clicks</dt><dd>{clicks}</dd></div><div><dt>Click rate</dt><dd>{ctr:.2}%</dd></div></dl>
+        <div class="ad-stats"><div><h3>Daily views</h3>
         <div class="ad-days" role="group" aria-label="Example daily views">{bars}</div>
-        <p role="status">Choose a day to see views, people and clicks.</p><h3>Clicks by city</h3><dl>"#,
+        <p role="status">Choose a day for details.</p></div><div><h3>Clicks by city</h3><dl class="ad-cities">"#,
         (people * 8 + 5) / 10
     );
     let mut left = clicks;
@@ -87,10 +87,13 @@ fn sample_report() -> String {
             (clicks * share + 50) / 100
         };
         left -= count;
-        let _ = write!(out, "<dt>{city}</dt><dd>{count}</dd>");
+        let _ = write!(
+            out,
+            r#"<dt>{city}</dt><dd><meter aria-hidden="true" min="0" max="{clicks}" value="{count}"></meter>{count}</dd>"#
+        );
     }
     out.push_str(
-        r#"</dl></article></section></div><script defer src="/assets/plans.js"></script>"#,
+        r#"</dl></div></div></article></section><script defer src="/assets/plans.js"></script>"#,
     );
     out
 }
@@ -101,16 +104,22 @@ async fn advertise() -> Html<String> {
         "",
         &format!(
             r##"<section class="plan-page advertise">
-        <div class="plan-intro"><strong>Advertise on Chronopin</strong>
-        <h1>Reach people following what’s next</h1>
-        <p>Start with 1,000 views for $5. Place your ad alongside relevant pins and track views and clicks in your dashboard.</p>
-        <div class="entry-actions"><a class="plan-login" href="/profile/ads">Create an ad</a><a class="plan-login" href="#pricing">See pricing</a></div></div>
+        <div class="plan-intro">
+        <div><strong>Advertise on Chronopin</strong>
+        <h1>Reach people planning what’s next</h1>
+        <p>Put your business alongside the places, events and products people follow. Start with 1,000 views for $5.</p>
+        <div class="entry-actions"><a class="plan-login" href="/profile/ads">Create an ad <span aria-hidden="true">→</span></a><a class="plan-login" href="#pricing">See pricing</a></div></div>
+        <figure><figcaption>Ad preview</figcaption><article><img src="/ads/example-bagels.png" alt="" width="80" height="80">
+        <div><small>Sponsored · example.com</small><h3>Sample Bagel Shop</h3>Fresh bagels baked every morning, a block from the park.</div></article></figure></div>
         <h2>Where your ad can appear</h2>
-        <div class="plan-perks">
-        <article><h3>The timeline</h3><p>Between daily updates as readers browse upcoming events and recent news.</p></article>
-        <article><h3>Pin pages</h3><p>Beside the event, release or launch a reader is already looking at.</p></article>
-        <article><h3>Guides and lists</h3><p>In restaurant, product and car guides, and the side panel and menu.</p></article></div>
-        <h2 id="pricing">Pricing</h2><p>Choose a package to start a draft. You can review your ad before paying.</p>
+        <div class="plan-perks ad-places">
+        <article><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 3v18M10 6h10M10 12h7M10 18h10M3 6h4M3 12h4M3 18h4"/></svg>
+        <h3>Timeline</h3><p>Between updates as readers catch up on news and upcoming events.</p></article>
+        <article><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M20 10q0 5-8 12Q4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
+        <h3>Pins and maps</h3><p>Alongside a place, product launch or event someone is exploring.</p></article>
+        <article><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></svg>
+        <h3>Guides and lists</h3><p>In restaurant, product and car guides, the side panel and the menu.</p></article></div>
+        <h2 id="pricing">Choose your reach</h2><p>Pick a package and review your ad before you pay. Only the monthly plan renews automatically.</p>
         <div class="plan-perks ad-packages">
         <a href="/profile/ads?plan=1000"><h3>1,000 views</h3><b>$5</b> once<small>Choose 1,000 views →</small></a>
         <a href="/profile/ads?plan=5000"><h3>5,000 views</h3><b>$10</b> once<small>Choose 5,000 views →</small></a>
@@ -119,11 +128,11 @@ async fn advertise() -> Html<String> {
         <input type="hidden" name="plan" value="custom">
         <div><h3>Custom campaign</h3><p>$1.75 per 1,000 views</p><small id="view-limits">10,000 to 1,000,000 views in steps of 1,000</small></div>
         <label>Views<input name="views" type="number" min="10000" max="1000000" step="1000" value="10000" required aria-describedby="view-limits"></label>
-        <output aria-live="polite"></output><button class="plan-login">Start draft</button></form>
+        <output aria-live="polite">$17.50 once</output><button class="plan-login">Start draft</button></form>
         {}
-        <h2>How it works</h2><ol>
+        <h2>How it works</h2><ol class="ad-steps">
         <li>Write a headline and a short description, then add your link and an optional picture.</li>
-        <li>Choose how many views to buy. Only the monthly card plan renews automatically.</li>
+        <li>Select a package or set your own view count.</li>
         <li>Pay and submit the ad for review.</li>
         <li>Track daily views, unique visitors and clicks in <a href="/profile/ads">My ads</a>.</li></ol>
         <div class="entry-actions"><a class="plan-login" href="/profile/ads">Create an ad</a><a href="/contact">Contact Chronopin</a></div></section>"##,

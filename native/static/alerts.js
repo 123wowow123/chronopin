@@ -12,9 +12,9 @@
     if(!res.ok)throw Error(res.status);
     return res.status===204?null:res.json();
   }
-  function button(parent,label,action){
+  function button(parent,label,action,feedback=parent){
     const b=document.createElement('button');b.type='button';b.textContent=t(label);parent.append(b);
-    b.onclick=()=>perform(parent,b,action);
+    b.onclick=()=>perform(feedback,b,action);
     return b;
   }
   function status(parent,text){
@@ -34,16 +34,35 @@
   }
   async function tickerList(){
     const api='/api/own-tickers',list=settings.querySelector('[data-ticker-list]'),form=settings.querySelector('[data-ticker-form]');
+    function icon(path){
+      const ns='http://www.w3.org/2000/svg';
+      const svg=document.createElementNS(ns,'svg'),line=document.createElementNS(ns,'path');
+      svg.setAttribute('aria-hidden','true');
+      svg.setAttribute('viewBox','0 0 24 24');
+      svg.setAttribute('width','18');svg.setAttribute('height','18');
+      svg.setAttribute('fill','none');svg.setAttribute('stroke','currentColor');
+      svg.setAttribute('stroke-linecap','round');
+      line.setAttribute('d',path);svg.append(line);
+      return svg;
+    }
     function draw({symbols}){
       list.replaceChildren();
       for(const symbol of symbols){
         const chip=document.createElement('li');
         const link=document.createElement('a');link.href=pagePath('/search?q='+encodeURIComponent('ticker:'+symbol));
         link.textContent=symbol;chip.append(link);list.append(chip);
-        button(chip,'Remove',async()=>draw(await request(api+'?symbol='+encodeURIComponent(symbol),'DELETE')));
+        const remove=button(chip,'Remove',async()=>{
+          const data=await request(api+'?symbol='+encodeURIComponent(symbol),'DELETE');
+          draw(data);
+        },form);
+        remove.className='ticker-remove';
+        remove.title=remove.textContent+' '+symbol;
+        remove.setAttribute('aria-label',remove.title);
+        remove.replaceChildren(icon('M6 6l12 12M6 18L18 6'));
       }
     }
     const submit=form.querySelector('button');
+    submit.prepend(icon('M12 5v14M5 12h14'));
     form.onsubmit=e=>{
       e.preventDefault();
       perform(form,submit,async()=>{

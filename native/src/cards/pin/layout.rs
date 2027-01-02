@@ -4,7 +4,28 @@ use ab_glyph::{Font, ScaleFont};
 use lettering::{FONT, draw_at};
 
 const TEXT: [u8; 3] = [237; 3];
-const MUTED: [u8; 3] = [154, 162, 184];
+const MUTED: [u8; 3] = [193, 202, 223];
+
+// The same 1200×630 JPEG is displayed full-width or cropped centrally.
+// A 4:5 crop leaves 504px. Keep 16px of padding inside it on both sides.
+const CONTENT: u32 = H * 4 / 5 - 32;
+const LEFT: u32 = (W - CONTENT) / 2;
+const MAP_W: u32 = 252;
+const MAP_H: u32 = 158;
+const FOOTER: u32 = 428;
+const TOP: u32 = 100;
+const BODY_H: u32 = FOOTER - TOP - 18;
+
+fn timer_bounds(has_map: bool) -> (u32, u32) {
+    (
+        LEFT,
+        if has_map {
+            CONTENT - MAP_W - 20
+        } else {
+            CONTENT
+        },
+    )
+}
 const CORAL: [u8; 3] = [255, 90, 77];
 
 fn scale(px: u32) -> f32 {
@@ -96,75 +117,92 @@ fn panel(canvas: &mut RgbImage, rect: [u32; 4], r: u32, dark: bool, border: bool
     }
 }
 
-#[derive(Debug, PartialEq)]
-enum Countdown {
-    Cancelled,
-    Live,
-    Past(i64),
-    Future(i64, bool),
-    Undated,
-}
 fn countdown(pin: &Pin, now: i64) -> Countdown {
-    if pin.status == "cancelled" {
-        return Countdown::Cancelled;
-    }
-    let Some(start) = pin.start else {
-        return Countdown::Undated;
-    };
-    let end = pin.end.unwrap_or(start + 10800);
-    if now >= start && now <= end {
-        Countdown::Live
-    } else if now > end {
-        Countdown::Past(((now - end) / 86400).max(1))
-    } else {
-        Countdown::Future((start - now) / 3600, pin.status == "estimated")
-    }
+    share_time(pin.start, pin.end, &pin.status, now)
 }
-fn tile(canvas: &mut RgbImage, x: u32, n: &str, unit: &str) -> u32 {
-    let w = 110.max(width(n, 52).max(width(unit, 18)) + 40);
-    panel(canvas, [x, 470, w, 104], 16, false, true);
-    draw(canvas, n, x + (w - width(n, 52)) / 2, 530, 52, TEXT);
-    draw(canvas, unit, x + (w - width(unit, 18)) / 2, 558, 18, MUTED);
-    x + w + 14
+
+fn centered(
+    canvas: &mut RgbImage,
+    area: (u32, u32),
+    text: &str,
+    baseline: u32,
+    mut px: u32,
+    color: [u8; 3],
+) {
+    let (left, available) = area;
+    while width(text, px) > available && px > 1 {
+        px -= 1;
+    }
+    draw(
+        canvas,
+        text,
+        left + available.saturating_sub(width(text, px)) / 2,
+        baseline,
+        px,
+        color,
+    )
 }
-fn timing(canvas: &mut RgbImage, state: Countdown) {
+
+fn tile(canvas: &mut RgbImage, area: (u32, u32), y: u32, n: &str, unit: &str) {
+    let (x, w) = area;
+    panel(canvas, [x, y, w, 104], 16, false, true);
+    let inner = (x + 10, w - 20);
+    centered(canvas, inner, n, y + 61, 50, TEXT);
+    centered(canvas, inner, unit, y + 88, 18, MUTED);
+}
+fn timing(canvas: &mut RgbImage, state: Countdown, has_map: bool) {
+    let area = timer_bounds(has_map);
+    let mid = FOOTER + MAP_H / 2;
     match state {
-        Countdown::Cancelled => draw(canvas, "● Cancelled", 56, 564, 34, CORAL),
-        Countdown::Live => draw(canvas, "● Happening now", 56, 564, 34, [61, 220, 151]),
+        Countdown::Cancelled => centered(canvas, area, "● Cancelled", mid + 10, 32, CORAL),
+        Countdown::Live => centered(
+            canvas,
+            area,
+            "● Happening now",
+            mid + 10,
+            32,
+            [61, 220, 151],
+        ),
         Countdown::Past(days) => {
             tile(
                 canvas,
-                56,
+                (area.0 + (area.1 - 156) / 2, 156),
+                mid - 52,
                 &days.to_string(),
                 if days == 1 { "DAY AGO" } else { "DAYS AGO" },
             );
         }
         Countdown::Future(hours, predicted) => {
-            let x = tile(canvas, 56, &(hours / 24).to_string(), "DAYS");
-            let x = tile(canvas, x, &format!("{:02}", hours % 24), "HRS");
+            let w = ((area.1 - 12) / 2).min(124);
+            let x = area.0 + (area.1 - (2 * w + 12)) / 2;
+            let y = if predicted { mid - 70 } else { mid - 52 };
+            tile(canvas, (x, w), y, &(hours / 24).to_string(), "DAYS");
+            tile(
+                canvas,
+                (x + w + 12, w),
+                y,
+                &format!("{:02}", hours % 24),
+                "HRS",
+            );
             if predicted {
-                draw(canvas, "Predicted", x, 530, 22, [181, 123, 255]);
+                centered(canvas, area, "Predicted", y + 136, 22, [203, 167, 255]);
             }
         }
         Countdown::Undated => {}
     }
 }
-fn info(canvas: &mut RgbImage, pin: &Pin, has_map: bool) {
-    let max = if has_map { 616 } else { 1088 };
+fn info(canvas: &mut RgbImage, pin: &Pin) {
+    let max = CONTENT;
     let date = pin
         .start
         .and_then(|start| chrono::DateTime::from_timestamp(start, 0))
         .map(|date| date.format("%b %-d, %Y").to_string())
         .unwrap_or_default();
-    let meta = [
-        date.as_str(),
-        &pin.company,
-        if has_map { "" } else { &pin.place },
-    ]
-    .into_iter()
-    .filter(|s| !s.is_empty())
-    .collect::<Vec<_>>()
-    .join(" · ");
+    let meta = [date.as_str(), &pin.company, &pin.place]
+        .into_iter()
+        .filter(|s| !s.is_empty())
+        .collect::<Vec<_>>()
+        .join(" · ");
     let category = crate::pages::locale::label(pin.lang, &pin.category);
     let tag_height = if category.is_empty() { 0 } else { 54 };
     let mut meta = lines(&meta.chars().take(240).collect::<String>(), 26, max);
@@ -183,67 +221,71 @@ fn info(canvas: &mut RgbImage, pin: &Pin, has_map: bool) {
         _ => 40,
     };
     let (rows, step, height) = loop {
-        let rows = lines(&pin.title, px, max);
+        let mut rows = lines(&pin.title, px, max);
         let step = px * 112 / 100;
-        let height = tag_height + step * rows.len() as u32 + meta_height;
-        if height <= 342 || px <= 24 {
+        let limit = ((BODY_H - tag_height - meta_height) / step) as usize;
+        if rows.len() <= limit || px <= 30 {
+            if rows.len() > limit {
+                rows[limit - 1] = fit(&rows[limit - 1..].join(" "), px, max);
+                rows.truncate(limit);
+            }
+            let height = tag_height + step * rows.len() as u32 + meta_height;
             break (rows, step, height);
         }
         px -= 2;
     };
-    let mut y = 100 + (370 - height.min(370)) / 2;
+    let mut y = TOP + (BODY_H - height) / 2;
     if tag_height != 0 {
         let tag = fit(category, 22, max - 32);
-        panel(canvas, [56, y, width(&tag, 22) + 32, 38], 18, false, false);
-        draw(canvas, &tag, 72, y + 27, 22, [185, 192, 212]);
+        let w = width(&tag, 22) + 32;
+        panel(canvas, [(W - w) / 2, y, w, 38], 18, false, false);
+        centered(canvas, (LEFT, CONTENT), &tag, y + 27, 22, MUTED);
         y += tag_height;
     }
     for row in rows {
-        draw(canvas, &row, 56, y + px * 9 / 10, px, TEXT);
+        centered(canvas, (LEFT, CONTENT), &row, y + px * 9 / 10, px, TEXT);
         y += step;
     }
     for line in meta {
-        draw(canvas, &line, 56, y + 38, 26, MUTED);
+        centered(canvas, (LEFT, CONTENT), &line, y + 38, 26, MUTED);
         y += 30;
     }
 }
-fn street(canvas: &mut RgbImage, map: RgbImage, place: &str) {
-    for (x, y, p) in map.enumerate_pixels() {
-        if rounded(map.width(), map.height(), 24, x, y) {
-            canvas.put_pixel(720 + x, 40 + y, *p);
+fn street(canvas: &mut RgbImage, map: RgbImage, dated: bool) {
+    let left = if dated {
+        LEFT + CONTENT - MAP_W
+    } else {
+        (W - MAP_W) / 2
+    };
+    // Crop the cached street layer around its marker at native resolution.
+    let cx = (map.width() - MAP_W) / 2;
+    let cy = (map.height() - MAP_H) / 2;
+    for x in 0..MAP_W {
+        for y in 0..MAP_H {
+            if rounded(MAP_W, MAP_H, 16, x, y) {
+                canvas.put_pixel(left + x, FOOTER + y, *map.get_pixel(cx + x, cy + y));
+            }
         }
     }
-    if !place.is_empty() {
-        let label = fit(place, 22, 380);
-        panel(
-            canvas,
-            [736, 56, width(&label, 22) + 28, 39],
-            10,
-            true,
-            false,
-        );
-        draw(canvas, &label, 750, 83, 22, WHITE);
-    }
-    panel(canvas, [873, 554, 269, 28], 6, true, false);
-    draw(canvas, "© OpenStreetMap contributors", 884, 574, 16, WHITE);
+    let y = FOOTER + MAP_H - 30;
+    panel(canvas, [left + 6, y, MAP_W - 12, 24], 6, true, false);
+    centered(
+        canvas,
+        (left + 10, MAP_W - 20),
+        "© OpenStreetMap contributors",
+        y + 17,
+        15,
+        WHITE,
+    );
 }
 
-pub(super) fn render(
-    pin: &Pin,
-    now: i64,
-    background: Option<RgbImage>,
-    map: Option<RgbImage>,
-) -> RgbImage {
-    static LOGO: LazyLock<image::RgbaImage> =
-        LazyLock::new(|| brand::mark(44, 1., false, false).expect("bundled Chronopin logo"));
-    let mut canvas = if let Some(mut bg) = background {
+fn backdrop(background: Option<RgbImage>) -> RgbImage {
+    if let Some(mut bg) = background {
         for (x, _, pixel) in bg.enumerate_pixels_mut() {
-            let t = x as f32 / W as f32;
-            let show = if t < 0.45 {
-                0.05 + 0.10 * t / 0.45
-            } else {
-                0.15 + 0.20 * (t - 0.45) / 0.55
-            };
+            // Let the collage show on the wings while maintaining strong
+            // contrast for text, even against a white source photograph.
+            let t = x.abs_diff(W / 2).saturating_sub(CONTENT / 2) as f32 / LEFT as f32;
+            let show = 0.13 + 0.53 * t * t * (3. - 2. * t);
             for (v, tint) in pixel.0.iter_mut().zip([11., 13., 18.]) {
                 *v = (*v as f32 * show + tint * (1. - show)).round() as u8;
             }
@@ -258,16 +300,32 @@ pub(super) fn render(
                 (43. - t * 11.) as u8,
             ])
         })
-    };
-    overlay(&mut canvas, &LOGO, 56, 56);
-    draw(&mut canvas, "Chronopin", 114, 89, 30, TEXT);
+    }
+}
+
+pub(super) fn render(
+    pin: &Pin,
+    now: i64,
+    background: Option<RgbImage>,
+    map: Option<RgbImage>,
+) -> RgbImage {
+    static LOGO: LazyLock<image::RgbaImage> =
+        LazyLock::new(|| brand::mark(44, 1., false, false).expect("bundled Chronopin logo"));
+    let mut canvas = backdrop(background);
+    let logo_x = (W - 58 - width("Chronopin", 30)) / 2;
+    overlay(&mut canvas, &LOGO, logo_x, 36);
+    draw(&mut canvas, "Chronopin", logo_x + 58, 69, 30, TEXT);
     if matches!(pin.lang, "" | "en") || local::draw(&mut canvas, pin, now, map.is_some()).is_none()
     {
-        info(&mut canvas, pin, map.is_some());
-        timing(&mut canvas, countdown(pin, now));
+        info(&mut canvas, pin);
+        timing(&mut canvas, countdown(pin, now), map.is_some());
     }
     if let Some(tile) = map {
-        street(&mut canvas, tile, &pin.place);
+        street(
+            &mut canvas,
+            tile,
+            pin.start.is_some() || pin.status == "cancelled",
+        );
     }
     canvas
 }
@@ -290,22 +348,38 @@ mod tests {
         assert_eq!(countdown(&pin, 100801), Countdown::Cancelled);
     }
     #[test]
-    fn tall_map_keeps_long_labels_inside_card() {
+    fn square_and_portrait_crops_keep_all_content_and_map_marker() {
         let pin = Pin {
             title: "W".repeat(110),
             category: "X".repeat(120),
             place: "long place ".repeat(32),
+            start: Some(2_000_000_000),
+            status: "estimated".into(),
             ..Pin::default()
         };
-        let card = render(
-            &pin,
-            0,
-            None,
-            Some(RgbImage::from_pixel(440, 550, Rgb(WHITE))),
-        );
-        assert_eq!(card.get_pixel(940, 315).0, WHITE);
-        assert_ne!(card.get_pixel(720, 40).0, WHITE);
-        assert_eq!(card.get_pixel(940, 589).0, WHITE);
-        assert!(width(&fit(&pin.place, 22, 380), 22) <= 380);
+        let mut map = RgbImage::from_pixel(440, 550, Rgb(WHITE));
+        map.put_pixel(220, 275, Rgb(CORAL));
+        let card = render(&pin, 0, None, Some(map));
+        let blank = backdrop(None);
+        let marker_x = LEFT + CONTENT - MAP_W / 2;
+        assert_eq!(card.get_pixel(marker_x, FOOTER + MAP_H / 2).0, CORAL);
+        assert_eq!(card.get_pixel(marker_x, FOOTER + MAP_H / 2 - 1).0, WHITE);
+        for crop in [H, H * 4 / 5] {
+            let inset = (W - crop) / 2;
+            for (x, y, p) in card.enumerate_pixels() {
+                if x < inset || x >= W - inset {
+                    assert_eq!(p, blank.get_pixel(x, y), "foreground clipped at {x},{y}");
+                }
+            }
+            for (top, bottom, right) in [
+                (36, 80, W - inset),
+                (TOP + 54, FOOTER - 86, W - inset),
+                (FOOTER, FOOTER + MAP_H, LEFT + timer_bounds(true).1),
+            ] {
+                assert!(
+                    (top..bottom).any(|y| (inset..right).any(|x| card.get_pixel(x, y)[0] > 200))
+                );
+            }
+        }
     }
 }

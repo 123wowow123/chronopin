@@ -88,6 +88,11 @@ async fn paid_landings() -> Result<()> {
                 assert_eq!(c.eval("[...document.querySelectorAll('.plan-pair a')].map(a=>new URL(a.href).searchParams.get('redirect'))")?,json!(["/heavy-use#pass-month","/heavy-use#pass-subscription"]));
             }
             _ => {
+                assert_eq!(
+                    c.eval("[...document.querySelectorAll('.ad-packages a')].map(a=>a.pathname+a.search)")?,
+                    json!(["/profile/ads?plan=1000","/profile/ads?plan=5000","/profile/ads?plan=monthly"])
+                );
+                c.wait("document.querySelector('.advertise figure img').naturalWidth>0 && document.querySelectorAll('.ad-days button').length===14")?;
                 c.eval("document.querySelector('.ad-days button').click()")?;
                 c.wait("document.querySelector('.ad-days + [role=status]').textContent.includes('Day 1 ')")?;
                 for (n, expected) in [
