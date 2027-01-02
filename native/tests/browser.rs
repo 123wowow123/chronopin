@@ -610,12 +610,26 @@ fn timeline_browser() -> Result<()> {
         let initial = c.snapshot()?;
         // Ranking can fold the first chronological pin behind “Show more”.
         // Exercise restoration with a card that was actually on screen.
-        let first = c.eval(
-            r#"[...document.querySelectorAll('[id^="pin-"][data-start]')].find(slot=>{
-                const r=slot.getBoundingClientRect();
-                return r.width && r.bottom>0 && r.top<innerHeight && slot.querySelector('article');
-            }).id"#,
-        )?;
+        // Initial positioning can still be moving the viewport while the
+        // timeline is remounting cards. Read visibility and ID in one sample.
+        let started = Instant::now();
+        let first = loop {
+            let id = c.eval(
+                r#"[...document.querySelectorAll('[id^="pin-"][data-start]')].find(slot=>{
+                    const r=slot.getBoundingClientRect();
+                    return r.width && r.bottom>0 && r.top<innerHeight && slot.querySelector('article');
+                })?.id"#,
+            )?;
+            if id.is_string() {
+                break id;
+            }
+            if started.elapsed() >= Duration::from_secs(10) {
+                return Err(
+                    format!("No visible timeline card after positioning: {initial}").into(),
+                );
+            }
+            sleep(Duration::from_millis(50));
+        };
         for _ in 0..8 {
             let before = c.snapshot()?;
             c.eval("scrollTo(0,document.documentElement.scrollHeight)")?;
