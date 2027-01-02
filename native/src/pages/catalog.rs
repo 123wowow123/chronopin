@@ -327,11 +327,15 @@ pub(super) async fn products(
         .as_i64()
         .map(|n| n.to_string())
         .unwrap_or_else(|| Utc::now().format("%Y").to_string());
-    Ok(doc(
-        &format!("Products of {year}"),
-        "",
-        &product_page(&data, &year, q.get("shelf").map(String::as_str)),
-    ))
+    let mut body = product_page(&data, &year, q.get("shelf").map(String::as_str));
+    seo::listing(
+        &mut body,
+        "Product",
+        items(&data, "cards")
+            .iter()
+            .map(|v| (field(v, "name"), href(v))),
+    );
+    Ok(doc(&format!("Products of {year}"), "", &body))
 }
 
 fn product_page(data: &Value, year: &str, requested: Option<&str>) -> String {
@@ -667,10 +671,6 @@ fn music_page(songs: &[Value], pins: &LivePins, q: &Params) -> String {
         .iter()
         .map(|(s, _)| continent(s))
         .collect::<BTreeSet<_>>();
-    let countries = available
-        .iter()
-        .map(|(s, _)| country(s))
-        .collect::<BTreeSet<_>>();
     let charts = available
         .iter()
         .map(|(s, _)| field(s, "country"))
@@ -709,7 +709,21 @@ fn music_page(songs: &[Value], pins: &LivePins, q: &Params) -> String {
         .and_then(|x| x.parse::<u64>().ok())
         .filter(|y| years.contains(y));
     let region = selected("continent").filter(|s| continents.contains(s));
+    let countries = available
+        .iter()
+        .filter(|(song, _)| region.is_none_or(|v| v == continent(song)))
+        .map(|(s, _)| country(s))
+        .collect::<BTreeSet<_>>();
     let place = selected("country").filter(|s| countries.contains(s));
+    // Use the same validated state for the results, active tabs and links.
+    let year_text = year.map(|y| y.to_string());
+    let selected = |key: &str| match key {
+        "continent" => region,
+        "country" => place,
+        "year" => year_text.as_deref(),
+        "q" => Some(term).filter(|s| !s.is_empty()),
+        _ => None,
+    };
     let choices = [
         (
             "Year",
@@ -892,6 +906,26 @@ mod tests {
                 && !html.contains("img.test/hidden")
         );
         assert!(!html.contains("<iframe"));
+    }
+
+    #[test]
+    fn music_filters_discard_stale_countries_when_a_continent_changes() {
+        let mut pins = LivePins::default();
+        pins.paths.insert(1, "/pin/1/first".into());
+        pins.paths.insert(2, "/pin/2/second".into());
+        let songs = [
+            json!({"id":"first","pinId":1,"year":2025,"rank":1,"title":"First","continent":"Asia","country":"Japan"}),
+            json!({"id":"second","pinId":2,"year":2025,"rank":1,"title":"Second","continent":"Europe","country":"France"}),
+        ];
+        let params = Params::from([
+            ("continent".into(), "Asia".into()),
+            ("country".into(), "France".into()),
+        ]);
+        let page = music_page(&songs, &pins, &params);
+        assert!(page.contains(r#"id="track-first""#));
+        assert!(!page.contains(r#"id="track-second""#));
+        assert!(page.contains(">Japan</a>"));
+        assert!(!page.contains(">France</a>") && !page.contains("country=France"));
     }
 
     #[test]

@@ -32,7 +32,7 @@ async fn account_and_watch_cycle() {
         .build()
         .unwrap();
     for (path, ttl) in [
-        ("og/site", "max-age=86400"),
+        ("og/site", "max-age=300"),
         ("og/pin/991001", "max-age=3600"),
     ] {
         let response = web.get(format!("{base}/{path}")).send().await.unwrap();
@@ -1407,10 +1407,11 @@ async fn account_and_watch_cycle() {
         assert_eq!(res.headers()["cache-control"], "private, no-store");
         let html = res.text().await.unwrap();
         assert!(html.contains(field), "{page} should contain {field}");
-        if page == "preferences" {
+        if page == "notifications" {
             assert!(html.contains(r#"name="weeklyDigest" checked"#));
-        } else if page == "notifications" {
-            assert!(html.contains(r#"href="/profile/preferences">Preferences</a>"#));
+            assert!(html.contains(r#"name="remindBeforeStart""#));
+        } else if page == "preferences" {
+            assert!(html.contains(r#"data-request="birth""#));
             assert!(!html.contains(r#"name="weeklyDigest""#));
         }
     }

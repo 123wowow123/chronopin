@@ -1109,13 +1109,51 @@ function showRetry(button){
   setTimeout(()=>message.remove(),2000);
 }
 
+const profileTabs=document.querySelector('.profile-sections');
+if(profileTabs){
+  const edges=()=>{
+    const track=profileTabs.getBoundingClientRect();
+    const first=profileTabs.firstElementChild.getBoundingClientRect(),last=profileTabs.lastElementChild.getBoundingClientRect();
+    profileTabs.toggleAttribute('data-start-fade',Math.min(first.left,last.left)<track.left-1);
+    profileTabs.toggleAttribute('data-end-fade',Math.max(first.right,last.right)>track.right+1);
+  };
+  profileTabs.addEventListener('scroll',edges,{passive:true});
+  const showTab=()=>{
+    const tab=profileTabs.querySelector('[aria-current]');
+    if(!tab)return;
+    const track=profileTabs.getBoundingClientRect(), r=tab.getBoundingClientRect();
+    if(r.left<track.left || r.right>track.right)profileTabs.scrollLeft+=(r.left+r.right-track.left-track.right)/2;
+    edges();
+  };
+  showTab();
+  new ResizeObserver(showTab).observe(profileTabs);
+  document.fonts.ready.then(showTab);
+}
 for(const form of document.querySelectorAll('form[data-settings]')){
-  const button=form.querySelector('button'),status=form.querySelector('[role=status]');
+  const button=form.querySelector('button:not([type=button])'),status=form.querySelector('[role=status]');
   button.disabled=false;
+  const mode=form.dataset.settings;
+  if(mode==='password'){
+    const hint=form.querySelector('#password-hint'),bar=hint.querySelector('[data-strength]');
+    const input=form.elements.newPassword,confirm=form.elements.confirm;
+    function update(){
+      const value=input.value;
+      const score=[value.length>=8,value.length>=12,/[a-z]/.test(value)&&/[A-Z]/.test(value),/\d/.test(value),/[^a-z0-9]/i.test(value)].filter(Boolean).length;
+      const level=['Weak','Weak','Fair','Good','Strong','Strong'][score];
+      bar.hidden=!value;
+      bar.dataset.strength=level;
+      bar.firstElementChild.style.width=Math.max(10,score*20)+'%';
+      hint.firstElementChild.textContent=value?level:'Use 3 or more characters.';
+      confirm.setCustomValidity(confirm.value && value!==confirm.value?'New passwords must match.':'');
+    }
+    form.addEventListener('input',()=>{update();status.textContent='';});
+    form.addEventListener('reset',()=>queueMicrotask(update));
+    update();
+  }
   form.addEventListener('submit',async event=>{
     event.preventDefault();
     if(button.disabled)return;
-    const mode=form.dataset.settings,data=new FormData(form),body={};
+    const data=new FormData(form),body={};
     if(mode==='password'){
       if(data.get('newPassword')!==data.get('confirm')){
         status.textContent='New passwords must match.';
@@ -1123,6 +1161,8 @@ for(const form of document.querySelectorAll('form[data-settings]')){
       }
       body.oldPassword=data.get('oldPassword');
       body.newPassword=data.get('newPassword');
+    }else if(mode==='notifications'){
+      for(const k of ['remindBeforeStart','weeklyDigest'])body[k]=data.has(k);
     }else if(mode==='location'){
       const name=data.get('name').trim(),lat=data.get('latitude'),lon=data.get('longitude');
       if((name||lat||lon)&&(!lat||!lon)){
@@ -1133,7 +1173,7 @@ for(const form of document.querySelectorAll('form[data-settings]')){
       body.locationFromDevice=data.has('locationFromDevice');
     }else{
       for(const k of ['themePreference','localePreference','defaultFilterSpanPreference'])body[k]=data.get(k).trim()||null;
-      for(const k of ['showCardStockPrices','remindBeforeStart','weeklyDigest'])body[k]=data.has(k);
+      body.showCardStockPrices=data.has('showCardStockPrices');
     }
     button.disabled=true;
     status.textContent='Saving…';
@@ -1148,7 +1188,7 @@ for(const form of document.querySelectorAll('form[data-settings]')){
       if(mode==='preferences'){
         window.cpTheme(body.themePreference);
       }else if(mode==='password')form.reset();
-      else{
+      else if(mode==='location'){
         const saved=await res.json();
         for(const key of ['latitude','longitude','name'])form.elements.namedItem(key).value=saved.location?.[key]??'';
         form.elements.namedItem('locationFromDevice').checked=saved.locationFromDevice;

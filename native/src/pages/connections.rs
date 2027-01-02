@@ -239,7 +239,11 @@ pub(super) async fn page(
             ));
         }
         if empty {
-            out.push_str("<p>Nothing here yet.</p>");
+            out.push_str(match (blocked, company) {
+                (true, true) => "<p>No blocked companies.</p>",
+                (true, false) => "<p>No blocked people.</p>",
+                _ => "<p>You aren’t following any companies yet.</p>",
+            });
         }
         out.push_str("</div>");
     }

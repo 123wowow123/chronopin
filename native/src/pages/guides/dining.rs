@@ -164,9 +164,9 @@ fn hidden(out: &mut String, p: &Params, skip: &str) {
 fn media(item: &Value, details: &Value) -> Value {
     let pics = items(details, "photos")
         .iter()
-        .map(|p| json!({"originalUrl":p["src"],"authorName":p["credit"]}))
+        .map(|p| json!({"thumbName":p["src"],"authorName":p["credit"]}))
         .collect::<Vec<_>>();
-    json!({"media":pics,"originalUrl":item["image"]})
+    json!({"media":pics,"thumbName":item["image"],"authorName":item["imageNote"]})
 }
 fn link(item: &Value) -> String {
     if let Some(id) = item["pinId"].as_i64().or_else(|| item["id"].as_i64()) {
@@ -280,8 +280,10 @@ pub(super) async fn restaurants(
     headers: HeaderMap,
     Path(region): Path<String>,
     Query(mut p): Query<Params>,
-) -> Result<Html<String>> {
-    let (name, state, nation) = PLACES.get(&region).ok_or(MISSING)?;
+) -> Result<Response> {
+    let Some((name, state, nation)) = PLACES.get(&region) else {
+        return Ok(Redirect::temporary("/restaurants?browse=1").into_response());
+    };
     let viewer = crate::auth::viewer(&app, &headers).await?;
     let rows = guide::region_data(&app, &region, viewer).await?;
     let mut pages = BTreeMap::new();
@@ -450,7 +452,14 @@ pub(super) async fn restaurants(
         discussion::menu_dialog(&mut out, 0, viewer, &format!("{path}?view={view}#openings"));
         out.push_str(r#"<script defer src="/assets/forms.js"></script>"#);
     }
-    Ok(doc(&title, "", &out))
+    seo::listing(
+        &mut out,
+        "Restaurant",
+        items(&result, "items")
+            .iter()
+            .map(|v| (field(v, "name"), link(v))),
+    );
+    Ok(doc(&title, "", &out).into_response())
 }
 
 #[cfg(test)]
@@ -472,6 +481,20 @@ mod tests {
                 && href.ends_with("#openings")
         );
     }
+    #[test]
+    fn venue_gallery_uses_stored_thumbnails_and_keeps_credits() {
+        let data = media(
+            &json!({"image":"/thumb/entry.jpg"}),
+            &json!({"photos":[
+                {"src":"/thumb/entry.jpg","credit":"Venue"},
+                {"src":"http://127.0.0.1:10000/thumb/room.jpg","credit":"Dining room"}
+            ]}),
+        );
+        let html = catalog::gallery(&data, "/pin/42", "Example", "", None);
+        assert_eq!(html.matches("<img ").count(), 2);
+        assert!(html.contains("Venue") && html.contains("Dining room"));
+    }
+
     #[test]
     fn venue_links_never_leave_the_site() {
         assert_eq!(

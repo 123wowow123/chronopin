@@ -29,7 +29,7 @@
         const response = await fetch(path,{method:'POST',headers:{'Content-Type':'application/json'},
           credentials:'same-origin', redirect:'error', body:JSON.stringify(data),signal:AbortSignal.timeout(20000)});
         if (response.status === 401) {
-          location.assign('/login?redirect='+encodeURIComponent(location.pathname));
+          location.assign('/login?redirect='+encodeURIComponent(location.pathname+(location.search||'')+(location.hash||'')));
           return;
         }
         if (!response.ok) throw new Error('Billing unavailable');
@@ -58,4 +58,18 @@ for (const chart of document.querySelectorAll('.ad-days')) {
   };
   for (const button of chart.querySelectorAll('button')) button.setAttribute('aria-pressed','false');
   for (const type of ['pointerover','focusin','click']) chart.addEventListener(type, select);
+}
+
+// The quote is illustrative. The checkout endpoint calculates the amount again.
+for (const form of document.querySelectorAll('.ad-quote')) {
+  const views = form.elements.views;
+  const cost = form.querySelector('output');
+  function update() {
+    cost.textContent = views.validity.valid
+      ? '$'+(views.valueAsNumber / 1000 * 1.75).toFixed(2)+' once'
+      : 'Check view count';
+  }
+  views.addEventListener('input', update);
+  addEventListener('pageshow', update);
+  update();
 }

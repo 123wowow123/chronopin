@@ -22,11 +22,35 @@ pub(super) fn routes() -> Router<App> {
         .route("/signup", get(account))
         .route("/signup/details", get(account))
         .route("/profile", get(account))
+        .route("/profile/", get(recover_tab))
+        .route("/profile/{*tab}", get(recover_tab))
         .route("/verify-email", get(verify))
         .route("/notifications", get(notifications))
         .route("/notifications/preview", get(notices::preview))
         .route("/trades/preview", get(notices::guest_trades))
         .route("/profile/search-alerts", get(search_alerts))
+}
+
+// Static routes win. Keep a valid tab's query through canonicalization and
+// sign-in, but discard stale parameters on unknown profile links.
+async fn recover_tab(OriginalUri(uri): OriginalUri) -> Redirect {
+    let path = uri.path().trim_end_matches('/');
+    if matches!(
+        path,
+        "/profile"
+            | "/profile/notifications"
+            | "/profile/blocked"
+            | "/profile/preferences"
+            | "/profile/ads"
+            | "/profile/password"
+            | "/profile/following"
+            | "/profile/search-alerts"
+    ) {
+        let query = uri.query().map(|q| format!("?{q}")).unwrap_or_default();
+        Redirect::permanent(&format!("{path}{query}"))
+    } else {
+        Redirect::temporary("/profile")
+    }
 }
 
 fn profile_form(profile: &Value, mode: &str) -> String {

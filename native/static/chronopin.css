@@ -309,19 +309,19 @@ input[type=range]:disabled {cursor:default; opacity:.55}
 .setting-grid output {display:block; font-size:13px; margin-top:10px; color:var(--subtle)}
 .setting-grid label:has([role=switch]), #campaigns label:has([role=switch]) {cursor:pointer}
 .setting-grid label:has([role=switch]:enabled):hover, #campaigns label:has([role=switch]:enabled):hover {color:var(--link)}
-:is(.setting-grid,#campaigns) input[type=checkbox][role=switch] {
+:is(.setting-grid,#campaigns,.profile-choice) input[type=checkbox][role=switch] {
   appearance:none; padding:0; flex:none; margin:0 4px; width:38px; height:22px; border:0;
   border-radius:999px; background:var(--rail); box-shadow:inset 0 0 0 1px var(--line); cursor:pointer;
 }
-:is(.setting-grid,#campaigns) [role=switch]::before {content:""; display:block; margin:3px; width:16px; height:16px; border-radius:50%; background:white; box-shadow:0 1px 2px #0003}
-:is(.setting-grid,#campaigns) input[type=checkbox][role=switch]:checked {background:var(--accent)}
-:is(.setting-grid,#campaigns) [role=switch]:checked::before {translate:16px 0}
-:is(.setting-grid,#campaigns) [role=switch]:checked:dir(rtl)::before {translate:-16px 0}
-:is(.setting-grid,#campaigns) [role=switch]:disabled {opacity:.55; cursor:wait}
-:is(.setting-grid,#campaigns) [role=switch]:enabled:active {scale:.96}
+:is(.setting-grid,#campaigns,.profile-choice) [role=switch]::before {content:""; display:block; margin:3px; width:16px; height:16px; border-radius:50%; background:white; box-shadow:0 1px 2px #0003}
+:is(.setting-grid,#campaigns,.profile-choice) input[type=checkbox][role=switch]:checked {background:var(--accent)}
+:is(.setting-grid,#campaigns,.profile-choice) [role=switch]:checked::before {translate:16px 0}
+:is(.setting-grid,#campaigns,.profile-choice) [role=switch]:checked:dir(rtl)::before {translate:-16px 0}
+:is(.setting-grid,#campaigns,.profile-choice) [role=switch]:disabled {opacity:.55; cursor:wait}
+:is(.setting-grid,#campaigns,.profile-choice) [role=switch]:enabled:active {scale:.96}
 @media (forced-colors:active) {
-  :is(.setting-grid,#campaigns) input[type=checkbox][role=switch] {appearance:auto}
-  :is(.setting-grid,#campaigns) [role=switch]::before {display:none}
+  :is(.setting-grid,#campaigns,.profile-choice) input[type=checkbox][role=switch] {appearance:auto}
+  :is(.setting-grid,#campaigns,.profile-choice) [role=switch]::before {display:none}
 }
 
 /* Native date fields otherwise size to their localized text on iPhone. */
@@ -341,3 +341,6 @@ input[type=range]:disabled {cursor:default; opacity:.55}
   .document .contact-details {grid-template-columns:fit-content(30%) minmax(0,1fr);column-gap:12px}
   .document .contact-details dt {overflow-wrap:anywhere}
 }
+
+.related-guides {display:flex;flex-wrap:wrap;justify-content:center;gap:8px 24px;max-width:64rem;margin:20px auto;padding:16px;border-top:1px solid var(--line);font-size:14px}
+.related-guides a {display:inline-flex;align-items:center;min-height:40px;font-weight:600}

@@ -22,6 +22,11 @@ pub async fn pages(db: &tokio_postgres::Client, password: &str) -> String {
         OVERRIDING SYSTEM VALUE VALUES(994001,994001,'house','test-pages','Page Works','TEST','purchase',current_date,current_date,'https://example.invalid/filing')
         ON CONFLICT(id) DO UPDATE SET "filedDate"=current_date,"txDate"=current_date;
         INSERT INTO "PinTag"(id,"pinId",name,kind,source) VALUES(994001,994001,'Page Guide','topic','user'),(994002,994001,'Food','category','user') ON CONFLICT DO NOTHING;
+        INSERT INTO "Listing"(id,"pinId","userId",kind,title,description,photos,status,"utcDeletedDateTime") VALUES
+        (994501,994001,994002,'item','Camera & lens','Camera kit',ARRAY['listing/fixture.jpg'],'available',NULL),
+        (994502,994001,994002,'item','Sold fixture','',ARRAY['listing/fixture.jpg'],'sold',NULL),
+        (994503,994001,994002,'item','Removed fixture','',ARRAY['listing/fixture.jpg'],'available',now())
+        ON CONFLICT DO NOTHING;
         INSERT INTO "IndustryForecast"(id,industry,slug,title,tags) VALUES(994001,'Pages','pages','Sample report',ARRAY['Page Guide']) ON CONFLICT DO NOTHING;"#).await.unwrap();
     hash
 }

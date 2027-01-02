@@ -8,7 +8,7 @@ use axum::{
 use regex::{Captures, Regex};
 use std::sync::LazyLock;
 
-pub(super) const LANGUAGES: &[(&str, &str)] = &[
+pub(crate) const LANGUAGES: &[(&str, &str)] = &[
     ("en", "English"),
     ("es", "Español"),
     ("fr", "Français"),
@@ -79,7 +79,7 @@ async fn dispatch(lang: &'static str, mut req: Request, next: Next) -> Response 
     }
     response
 }
-pub(super) fn label<'a>(lang: &str, key: &'a str) -> &'a str {
+pub(crate) fn label<'a>(lang: &str, key: &'a str) -> &'a str {
     LABELS[lang][key].as_str().unwrap_or(key)
 }
 const CHAT_LABELS: &[&str] = &[

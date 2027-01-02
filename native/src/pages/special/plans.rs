@@ -35,9 +35,16 @@ impl Plan {
             "adfree" => "AdFreeSubscription",
             _ => return Err(StatusCode::BAD_REQUEST),
         };
+        // A one-time pass may keep status "active" after its 30 days.
+        // Only subscriptions can renew, matching the access check in access.sql.
+        let subscription = if kind == "heavy" {
+            "s.plan='subscription'"
+        } else {
+            "TRUE"
+        };
         let sql = format!(
             r#"SELECT u.role='admin',s."stripeCustomerId" IS NOT NULL,
-            s.status IN ('active','trialing','past_due') AS recurring,
+            {subscription} AND s.status IN ('active','trialing','past_due') AS recurring,
             s."cancelAtPeriodEnd",s."currentPeriodEnd">now() AS current,
             s."currentPeriodEnd"::date::text,
             (SELECT max("utcEndDateTime")::date::text FROM "PrepaidPlan"
@@ -118,6 +125,9 @@ impl Plan {
             _ => "profile.adFreeActive",
         };
         let _ = write!(out, "<strong>{}</strong>", text(label));
+        if kind == "heavy" {
+            let _ = write!(out, "<p>{}</p>", text("heavy.activeOff"));
+        }
         if let Some(end) = &self.date {
             let label = if self.renews {
                 "premium.renews"
@@ -149,7 +159,7 @@ pub(in crate::pages) async fn profile(
     plan.returning = returning;
     let _ = write!(
         out,
-        r#"<div class="profile-panel plan-controls" data-billing><h2>{}</h2>"#,
+        r#"<div id="ad-free" class="profile-panel plan-controls" data-billing><h2>{}</h2>"#,
         text("profile.adFreeLabel")
     );
     plan.status(out, "adfree");
@@ -178,20 +188,33 @@ pub(in crate::pages) async fn profile(
     plan.finish(out);
     Ok(())
 }
-fn comparison(out: &mut String) {
+fn comparison(out: &mut String, signed_in: bool) {
     let _ = write!(
         out,
-        r#"<h2>{}</h2><div class="plan-table" tabindex="0" role="region" aria-label="{}"><table><thead><tr><td></td>"#,
+        r#"<h2 id="compare">{}</h2><div class="plan-table" tabindex="0" role="region" aria-label="{}"><table><thead><tr><td></td>"#,
         text("premium.compareTitle"),
         text("premium.compareTitle")
     );
     for k in ["Free", "AdFree", "Premium", "Bundle"] {
-        let _ = write!(
-            out,
-            r#"<th scope="col">{}<small>{}</small></th>"#,
-            text(&format!("premium.plan{k}")),
-            text(&format!("premium.price{k}"))
-        );
+        let label = text(&format!("premium.plan{k}"));
+        let price = text(&format!("premium.price{k}"));
+        out.push_str(r#"<th scope="col">"#);
+        if k == "AdFree" {
+            let target = if signed_in {
+                "/profile#ad-free".into()
+            } else {
+                signin::link("/login", "/profile#ad-free")
+            };
+            let _ = write!(out, r#"<a href="{target}">{label}</a>"#);
+        } else if k == "Free" {
+            out.push_str(&label);
+        } else {
+            let _ = write!(out, r##"<a href="#membership">{label}</a>"##);
+        }
+        if price != label {
+            let _ = write!(out, "<small>{price}</small>");
+        }
+        out.push_str("</th>");
     }
     out.push_str("</tr></thead><tbody>");
     for (name, enabled) in [
@@ -234,7 +257,11 @@ fn heavy_options(out: &mut String, plan: &Plan, user: i32) {
     let _ = write!(
         out,
         r#"<div class="plan-controls" data-billing><h2>{}</h2>"#,
-        text("heavy.choosePay")
+        text(if plan.renews || plan.returning {
+            "heavy.metaTitle"
+        } else {
+            "heavy.choosePay"
+        })
     );
     plan.status(out, "heavy");
     if !plan.renews && !plan.returning {
@@ -248,7 +275,7 @@ fn heavy_options(out: &mut String, plan: &Plan, user: i32) {
             }
             let _ = write!(
                 out,
-                r#"<article><h3>{}</h3><p><b>{price}</b> {}</p><ul>"#,
+                r#"<article id="pass-{option}"><h3>{}</h3><p><b>{price}</b> {}</p><ul>"#,
                 text(&format!("heavy.{k}Name")),
                 text(&format!("heavy.{k}Unit"))
             );
@@ -257,7 +284,7 @@ fn heavy_options(out: &mut String, plan: &Plan, user: i32) {
             }
             out.push_str("</ul>");
             if user <= 0 {
-                sign_in(out, "/heavy-use", "heavy.signIn");
+                sign_in(out, &format!("/heavy-use#pass-{option}"), "heavy.signIn");
             } else {
                 let key = if plan.active {
                     "heavy.addMonth".to_string()
@@ -333,7 +360,7 @@ pub(super) async fn page(
         "heavy.intro"
     });
     let mut out = format!(
-        r#"<section class="plan-page{extra}"><div class="plan-intro"><strong>{title}</strong><h1>{heading}</h1><p>{intro}</p></div>"#,
+        r#"<section class="plan-page{extra}"><div class="plan-intro"><strong>{title}</strong><h1>{heading}</h1><p>{intro}</p>"#,
         extra = if premium { "" } else { " heavy" }
     );
     let mut plan = if user > 0 {
@@ -350,6 +377,32 @@ pub(super) async fn page(
         && query
             .get("paid")
             .is_some_and(|v| v == "1" || (premium && v == "bundle"));
+    if premium {
+        out.push_str(r#"<div class="entry-actions">"#);
+        if user <= 0 {
+            sign_in(&mut out, "/premium#membership", "premium.signIn");
+            let _ = write!(out, "<b>{}</b>", text("premium.pricePremium"));
+        } else {
+            let key = if plan.active || plan.admin {
+                "premium.on"
+            } else if plan.returning {
+                "payment.pending"
+            } else {
+                "premium.go"
+            };
+            let _ = write!(
+                out,
+                r##"<a class="plan-login" href="#membership">{}</a>"##,
+                text(key)
+            );
+        }
+        let _ = write!(
+            out,
+            r##"<a href="#compare">{}</a></div>"##,
+            text("premium.compareTitle")
+        );
+    }
+    out.push_str("</div>");
     if !premium {
         heavy_options(&mut out, &plan, user);
         let _ = write!(out, "<h2>{}</h2>", text("heavy.whatYouGet"));
@@ -375,9 +428,17 @@ pub(super) async fn page(
             r#"<p class="plan-record"><a href="/predictions">{}</a></p>"#,
             text("premium.trackRecord")
         );
-        comparison(&mut out);
+        comparison(&mut out, user > 0);
+        out.push_str(r#"<div class="plan-offer" id="membership">"#);
         if user <= 0 {
-            sign_in(&mut out, "/premium", "premium.signIn");
+            let _ = write!(
+                out,
+                "<p><strong>{} · {}</strong><br>{}</p>",
+                text("premium.planBundle"),
+                text("premium.priceBundle"),
+                text("premium.bundleSave")
+            );
+            sign_in(&mut out, "/premium#membership", "premium.signIn");
         } else {
             out.push_str(r#"<div class="plan-controls" data-billing>"#);
             plan.status(&mut out, "premium");
@@ -412,6 +473,12 @@ pub(super) async fn page(
             }
             plan.finish(&mut out);
         }
+        let _ = write!(
+            out,
+            r#"</div><p class="plan-alternatives"><a href="/heavy-use">{}</a> · {}</p>"#,
+            text("heavy.metaTitle"),
+            text("heavy.intro")
+        );
         // The directory shows public counts only. Individual positions are
         // fetched from the private, entitlement-checked profile endpoint.
         let db = app.db().await?;
@@ -438,7 +505,13 @@ pub(super) async fn page(
             out.push_str("</ul>");
         }
     } else {
-        let _ = write!(out, "<h2>{}</h2>", text("heavy.questions"));
+        let _ = write!(
+            out,
+            r#"<p class="plan-alternatives"><a href="/premium">{}</a> · {}</p><h2>{}</h2>"#,
+            text("premium.title"),
+            text("premium.description"),
+            text("heavy.questions")
+        );
         for i in 1..=4 {
             let _ = write!(
                 out,
@@ -493,6 +566,21 @@ mod tests {
         html.clear();
         trader_link(&mut html, "<Sample>", 1, None);
         assert_eq!(html, "<li>&lt;Sample&gt; · 1</li>");
+    }
+    #[test]
+    fn plan_links_keep_the_selected_destination() {
+        let mut html = String::new();
+        comparison(&mut html, false);
+        assert!(html.contains("/login?redirect=%2Fprofile%23ad-free"));
+        html.clear();
+        comparison(&mut html, true);
+        assert!(html.contains(r#"href="/profile#ad-free""#));
+        assert!(!html.contains("/login"));
+        html.clear();
+        heavy_options(&mut html, &Plan::default(), 0);
+        for option in ["month", "subscription"] {
+            assert!(html.contains(&format!("/login?redirect=%2Fheavy-use%23pass-{option}")));
+        }
     }
     #[test]
     fn translated_plans_have_complete_labels() {

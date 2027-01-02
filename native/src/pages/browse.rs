@@ -412,9 +412,9 @@ mod panel_tests {
 
 pub(super) struct Entry {
     pub(super) slug: String,
-    name: String,
+    pub(super) name: String,
     pub(super) count: i32,
-    image: Option<String>,
+    pub(super) image: Option<String>,
     category: bool,
 }
 pub(super) async fn entries(app: &App, kind: &str) -> Result<Vec<Entry>> {
@@ -699,6 +699,13 @@ pub(super) struct Dates {
     recent: Vec<i32>,
 }
 impl Dates {
+    pub(super) fn preview_ids(self) -> Vec<i32> {
+        self.upcoming
+            .into_iter()
+            .take(40)
+            .chain(self.recent.into_iter().take(40))
+            .collect()
+    }
     pub(super) fn contains(&self, pin: i32) -> bool {
         self.recent.contains(&pin) || self.upcoming.contains(&pin)
     }
@@ -1264,8 +1271,21 @@ fn map_filters(p: &Params, now: DateTime<Utc>, viewer: i32) -> String {
 async fn map_page(
     State(app): State<App>,
     headers: HeaderMap,
-    Query(mut p): Query<Params>,
+    Query(p): Query<Params>,
 ) -> Result<Response> {
+    let listing = match p
+        .get("listing")
+        .and_then(|x| x.parse::<i32>().ok())
+        .filter(|n| *n > 0)
+    {
+        Some(n) => crate::cards::listing(&app, n).await?,
+        None => None,
+    };
+    seo::MAP_LISTING
+        .scope(listing, map_view(app, headers, p))
+        .await
+}
+async fn map_view(app: App, headers: HeaderMap, mut p: Params) -> Result<Response> {
     search::posted_span(&mut p);
     let viewer = crate::auth::viewer(&app, &headers).await?;
     if viewer == 0 && p.get("f").is_some_and(|s| s == "watch") {

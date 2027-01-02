@@ -389,6 +389,16 @@ fn video_link(m: &Value) -> Option<Video> {
     })
 }
 
+pub(crate) fn youtube_poster(m: &Value) -> Option<String> {
+    video_link(m)?.poster()
+}
+impl Video {
+    fn poster(&self) -> Option<String> {
+        (self.provider == "YouTube")
+            .then(|| format!("https://i.ytimg.com/vi/{}/hqdefault.jpg", self.id))
+    }
+}
+
 fn local_poster(src: &str) -> bool {
     if src.contains(char::is_control) {
         return false;
@@ -421,12 +431,7 @@ fn media(out: &mut String, p: &Value, link: &str, detail: bool) {
                 });
             // Prefer the stored poster. A provider still is sufficient for a
             // YouTube link without a local thumbnail. Never mount the player.
-            let src = src.or_else(|| {
-                video
-                    .as_ref()
-                    .filter(|v| v.provider == "YouTube")
-                    .map(|v| format!("https://i.ytimg.com/vi/{}/hqdefault.jpg", v.id))
-            });
+            let src = src.or_else(|| video.as_ref().and_then(Video::poster));
             if src.is_none() && video.is_none() {
                 return None;
             }

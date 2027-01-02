@@ -11,6 +11,8 @@ mod chat;
 mod chat_delivery;
 #[path = "pages_browser/fixture.rs"]
 mod fixture;
+#[path = "pages_browser/landing.rs"]
+mod landing;
 #[path = "pages_browser/layout.rs"]
 mod layout;
 #[path = "pages_browser/media_controls.rs"]

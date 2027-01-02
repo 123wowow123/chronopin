@@ -102,27 +102,31 @@ async fn advertise() -> Html<String> {
         &format!(
             r##"<section class="plan-page advertise">
         <div class="plan-intro"><strong>Advertise on Chronopin</strong>
-        <h1>Put your business in front of people who follow what's next</h1>
-        <p>Your ad sits beside the pins people already care about. Buy a fixed number of views or subscribe monthly, and see exactly how it does.</p>
+        <h1>Reach people following what’s next</h1>
+        <p>Start with 1,000 views for $5. Place your ad alongside relevant pins and track views and clicks in your dashboard.</p>
         <div class="entry-actions"><a class="plan-login" href="/profile/ads">Create an ad</a><a class="plan-login" href="#pricing">See pricing</a></div></div>
-        <h2>Where it shows</h2><p>The same ad appears in every place readers look.</p>
+        <h2>Where your ad can appear</h2>
         <div class="plan-perks">
-        <article><h3>The timeline</h3><p>Between the days people scroll to see what is coming and what just happened.</p></article>
+        <article><h3>The timeline</h3><p>Between daily updates as readers browse upcoming events and recent news.</p></article>
         <article><h3>Pin pages</h3><p>Beside the event, release or launch a reader is already looking at.</p></article>
         <article><h3>Guides and lists</h3><p>In restaurant, product and car guides, and the side panel and menu.</p></article></div>
-        {}
         <h2 id="pricing">Pricing</h2><p>Choose a package to start a draft. You can review your ad before paying.</p>
-        <div class="plan-perks">
-        <a href="/profile/ads?plan=1000"><h3>1,000 views</h3><b>$5</b> once</a>
-        <a href="/profile/ads?plan=5000"><h3>5,000 views</h3><b>$10</b> once</a>
-        <a href="/profile/ads?plan=monthly"><h3>15,000 views</h3><b>$20</b> per month</a>
-        <a href="/profile/ads?plan=custom"><h3>Custom campaign</h3><b>$1.75</b> per thousand views<p>From 10,000 to 1,000,000 views.</p></a></div>
+        <div class="plan-perks ad-packages">
+        <a href="/profile/ads?plan=1000"><h3>1,000 views</h3><b>$5</b> once<small>Choose 1,000 views →</small></a>
+        <a href="/profile/ads?plan=5000"><h3>5,000 views</h3><b>$10</b> once<small>Choose 5,000 views →</small></a>
+        <a href="/profile/ads?plan=monthly"><h3>15,000 views</h3><b>$20</b> per month<small>Choose monthly →</small></a></div>
+        <form class="ad-quote" action="/profile/ads" method="get">
+        <input type="hidden" name="plan" value="custom">
+        <div><h3>Custom campaign</h3><p>$1.75 per 1,000 views</p><small id="view-limits">10,000 to 1,000,000 views in steps of 1,000</small></div>
+        <label>Views<input name="views" type="number" min="10000" max="1000000" step="1000" value="10000" required aria-describedby="view-limits"></label>
+        <output aria-live="polite"></output><button class="plan-login">Start draft</button></form>
+        {}
         <h2>How it works</h2><ol>
         <li>Write a headline and a short description, then add your link and an optional picture.</li>
-        <li>Choose how many views to buy. Only the monthly plan renews.</li>
+        <li>Choose how many views to buy. Only the monthly card plan renews automatically.</li>
         <li>Pay and submit the ad for review.</li>
         <li>Track daily views, unique visitors and clicks in <a href="/profile/ads">My ads</a>.</li></ol>
-        <a href="/contact">Contact Chronopin</a></section>"##,
+        <div class="entry-actions"><a class="plan-login" href="/profile/ads">Create an ad</a><a href="/contact">Contact Chronopin</a></div></section>"##,
             sample_report()
         ),
     )

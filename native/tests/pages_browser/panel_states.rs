@@ -174,6 +174,7 @@ fn pin_menu(c: &mut Chrome, member: bool) -> Result<()> {
         const items=[...document.querySelectorAll('#pin-actions [data-share]')];
         if (items.map(x=>x.dataset.share).join(',')!=='sms,whatsapp,facebook,x,reddit,linkedin,email,copy') return false;
         const url=location.origin+'/pin/994001/first-page';
+        if (items[0].protocol!=='sms:' || new URL(items[0].href).searchParams.get('body')!==url) return false;
         return items.every(x=>x.getAttribute('role')==='menuitem' && x.querySelector('svg') &&
           (x.tagName==='BUTTON' ? x.dataset.share==='copy' :
            decodeURIComponent(x.href).includes(url) &&

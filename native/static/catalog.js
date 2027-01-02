@@ -73,19 +73,32 @@
   }
 
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+  // Recheck after fonts settle and on orientation changes. Only scroll the
+  // horizontal strip, so a bookmarked section keeps its vertical position.
+  function revealSelection(strip, smooth = false) {
+    const active = strip.querySelector('a[aria-current]');
+    if (!active || strip.scrollWidth <= strip.clientWidth) return;
+    const tab = active.getBoundingClientRect(), nav = strip.getBoundingClientRect();
+    const label = strip.querySelector(':scope > strong');
+    const inset = label && getComputedStyle(label).position === 'sticky' ? label.offsetWidth : 0;
+    const rtl = getComputedStyle(strip).direction === 'rtl';
+    const left = nav.left + (rtl ? 0 : inset), right = nav.right - (rtl ? inset : 0);
+    if (tab.left < left || tab.right > right) {
+      strip.scrollBy({left:(tab.left + tab.right - left - right) / 2,
+        behavior:smooth && !reduced.matches ? 'smooth' : 'instant'});
+    }
+  }
+  const strips = guide.querySelectorAll('.dining-countries,.dining-states,.dining-cities,.dining-tabs,.activity-cities,.activity-tabs,.activity-types,.catalog-years,.catalog-shelves,.catalog-music-filters nav');
+  const observer = new ResizeObserver(entries => {
+    for (const {target} of entries) revealSelection(target);
+  });
+  for (const strip of strips) observer.observe(strip);
+  document.fonts.ready.then(() => strips.forEach(strip => revealSelection(strip)));
   const shelves = guide.querySelector('.product-browser .catalog-shelves');
   if (shelves) {
     const tabs = [...shelves.querySelectorAll('[data-shelf-link]')];
     const panels = guide.querySelectorAll('.product-browser > [data-shelf]');
-    function reveal() {
-      const active = shelves.querySelector('[aria-current]');
-      if (!active) return;
-      const tab = active.getBoundingClientRect(), nav = shelves.getBoundingClientRect();
-      if (tab.left < nav.left || tab.right > nav.right) {
-        shelves.scrollBy({left:(tab.left + tab.right - nav.left - nav.right) / 2,
-          behavior:reduced.matches ? 'instant' : 'smooth'});
-      }
-    }
+    const reveal = () => revealSelection(shelves, true);
     function showShelf() {
       const key = new URLSearchParams(location.search).get('shelf');
       const active = tabs.find(t => t.dataset.shelfLink === key) || tabs[0];
@@ -120,7 +133,6 @@
       if (before !== shelves.scrollLeft) event.preventDefault();
     },{passive:false});
     addEventListener('popstate',showShelf);
-    addEventListener('resize',reveal);
     reveal();
   }
   for (const gallery of guide.querySelectorAll('.catalog-gallery')) {

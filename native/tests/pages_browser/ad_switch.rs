@@ -205,3 +205,60 @@ fn pin_ads_fit_the_shorter_column() -> Result<()> {
     );
     Ok(())
 }
+
+#[test]
+#[ignore = "requires Chrome"]
+fn campaign_picture_and_checkout_retry() -> Result<()> {
+    let mut c = Chrome::launch(0)?;
+    c.resize(390, 844)?;
+    c.eval(&format!(
+        "document.body.innerHTML={}",
+        json!(ui::controls(false).split("<script").next().unwrap())
+    ))?;
+    c.eval(
+        r#"(()=>{
+       window.attempts=[];
+       window.fetch=async(path,init)=>{
+         const suffix=path.slice('/api/advertise/ads'.length);
+         if(init.method==='GET')return Response.json([]);
+         attempts.push([init.method,suffix]);
+         if(suffix==='/7/image'){
+           if(init.body.get('picture')?.name!=='test.png')throw Error('Missing image');
+           return Response.json({imageUrl:'/image'});
+         }
+         if(suffix==='/7/checkout')return new Response('{}',{status:503});
+         const data=JSON.parse(init.body);
+         if(data.impressions!==5000 || 'picture' in data)throw Error('Wrong fields');
+         return Response.json({...data,id:7});
+       };
+    })()"#,
+    )?;
+    c.eval(include_str!("../../static/advertiser.js"))?;
+    c.wait("!document.querySelector('#creative').hidden")?;
+    c.eval(
+        r#"(()=>{
+       const fields=document.querySelector('#creative').elements;
+       fields.namedItem('title').value='Test';
+       fields.url.value='https://example.com';
+       document.querySelector('[name=package][value="5000"]').click();
+       const transfer=new DataTransfer();
+       transfer.items.add(new File(['fixture'],'test.png',{type:'image/png'}));
+       fields.picture.files=transfer.files;
+       fields.picture.dispatchEvent(new Event('change'));
+       document.querySelector('#ad-pay').click();
+    })()"#,
+    )?;
+    c.wait("document.querySelector('#ad-message').textContent.includes('unavailable')")?;
+    c.eval("document.querySelector('#ad-save').click()")?;
+    c.wait("document.querySelector('#creative').hidden")?;
+    assert_eq!(
+        c.eval("attempts")?,
+        json!([
+            ["POST", ""],
+            ["PUT", "/7/image"],
+            ["POST", "/7/checkout"],
+            ["PATCH", "/7"]
+        ])
+    );
+    Ok(())
+}

@@ -74,6 +74,9 @@ async fn start(media: bool) -> Result<Fixture> {
         let (db, connection) = tokio_postgres::connect(&dsn, tokio_postgres::NoTls).await?;
         tokio::spawn(connection);
         seed::pages(&db, &env::var("CHRONOPIN_FIXTURE_PASSWORD")?).await;
+        db.batch_execute(r#"INSERT INTO "Favorite"("userId","pinId") VALUES(994002,994029),(994002,994001) ON CONFLICT DO NOTHING;
+        INSERT INTO "ThreadWatch"("userId","pinId") VALUES(994002,994029) ON CONFLICT DO NOTHING;
+        INSERT INTO "PersonTradeWatch"("userId","personId") VALUES(994002,994001) ON CONFLICT DO NOTHING;"#).await?;
         db.batch_execute(include_str!("venue.sql")).await?;
         db.batch_execute(include_str!("related.sql")).await?;
         Ok::<_, Box<dyn std::error::Error>>(())

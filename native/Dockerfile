@@ -11,7 +11,7 @@ RUN printf '%s\n' "$CHRONOPIN_REVISION" > /work/revision
 RUN cargo test --locked --release --bins && cargo build --locked --release --bins
 
 FROM alpine:3
-RUN apk add --no-cache ca-certificates postgresql17-client poppler-utils
+RUN apk add --no-cache ca-certificates postgresql17-client poppler-utils pango-tools font-noto font-noto-cjk font-noto-arabic font-noto-devanagari font-noto-thai
 WORKDIR /srv
 COPY --from=builder /work/target/release/chronopin /usr/local/bin/
 COPY --from=builder /work/target/release/jobs /usr/local/bin/

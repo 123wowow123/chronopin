@@ -129,6 +129,7 @@ fn chart(path: &str) -> Option<ReportChart> {
             tables: &[
                 ("By page", &["Page", "Visits"]),
                 ("By source", &["Source", "Visits"]),
+                ("Restaurants opened", &["Pin", "Clicks"]),
             ],
             sql: r#"WITH visits AS (
               SELECT day,path,source,hits FROM "LandingVisit" WHERE ($1::date IS NULL OR day >= $1)
@@ -137,6 +138,10 @@ fn chart(path: &str) -> Option<ReportChart> {
             )
             SELECT json_build_object(
               'daily',(SELECT json_agg(json_build_array(day,a,b) ORDER BY day) FROM daily),
+              'restaurants',(SELECT json_agg(json_build_array(coalesce(p.title,'Deleted pin (#'||c.id||')'),c.n,p.id) ORDER BY c.n DESC,c.id) FROM
+                (SELECT "pinId" id,sum(hits) n FROM "LandingClick" WHERE ($1::date IS NULL OR day >= $1)
+                 GROUP BY "pinId" ORDER BY n DESC,id LIMIT 25) c
+                LEFT JOIN "Pin" p ON p.id=c.id AND p."utcDeletedDateTime" IS NULL),
               'clicks',(SELECT sum(hits) FROM "LandingClick" WHERE ($1::date IS NULL OR day >= $1)),
               'rows',(SELECT json_agg(json_build_array(path,n)) FROM
                 (SELECT path,sum(hits) n FROM visits GROUP BY path ORDER BY n DESC,path LIMIT 25) pages),
@@ -413,7 +418,7 @@ pub(super) fn plot(
 }
 
 fn details(out: &mut String, chart: &ReportChart, data: &Value) {
-    for ((title, headers), key) in chart.tables.iter().zip(["rows", "extra"]) {
+    for ((title, headers), key) in chart.tables.iter().zip(["rows", "extra", "restaurants"]) {
         let _ = write!(out, r#"<section class="traffic-panel"><h2>{title}</h2>"#);
         let Some(rows) = data[key].as_array().filter(|r| !r.is_empty()) else {
             out.push_str("<p>No records in this period.</p></section>");

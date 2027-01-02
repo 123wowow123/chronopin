@@ -356,7 +356,7 @@ fn activity(out: &mut String, item: &Entry<'_>, pin: &Value, city: &str, trip: &
     );
 }
 
-const LIVE: &str = r#"SELECT DISTINCT ON (p."sourceUrl") p.id,p."sourceUrl",p.title
+pub(super) const LIVE: &str = r#"SELECT DISTINCT ON (p."sourceUrl") p.id,p."sourceUrl",p.title
     FROM "Pin" p LEFT JOIN "PinConfidence" c ON c."pinId"=p.id
     WHERE p."sourceUrl"=ANY($1::text[]) AND p."utcDeletedDateTime" IS NULL
     AND NOT EXISTS(SELECT FROM "UserBlock" WHERE ("blockerId","blockedId") IN (($2,p."userId"),(p."userId",$2)))
@@ -369,13 +369,16 @@ pub(super) async fn page(
     headers: HeaderMap,
     OriginalUri(uri): OriginalUri,
     Query(p): Query<Params>,
-) -> Result<Html<String>> {
+) -> Result<Response> {
     let path = uri.path();
     let city = path.strip_prefix("/activities/").unwrap_or_default();
     let origin = if city.is_empty() {
         None
     } else {
-        Some(CITIES.get(city).ok_or(MISSING)?)
+        let Some(city) = CITIES.get(city) else {
+            return Ok(Redirect::temporary("/activities").into_response());
+        };
+        Some(city)
     };
     let value = |key: &str| p.get(key).map(String::as_str).unwrap_or("");
     let radius = value("radius")
@@ -607,7 +610,7 @@ pub(super) async fn page(
     let title = origin
         .map(|o| format!("Seasonal things to do in {}", o.0))
         .unwrap_or_else(|| "Seasonal activities in major US cities".into());
-    Ok(doc(&title, "", &out))
+    Ok(doc(&title, "", &out).into_response())
 }
 
 #[cfg(test)]
