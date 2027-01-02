@@ -332,8 +332,9 @@
             loginTarget(link);
           }
           document.querySelectorAll('[data-member], #inbox').forEach(node => node.remove());
-          const mark = menu.querySelector('[data-close-menu] svg');
-          document.querySelector('[data-navbar] .nav-menu-trigger').replaceChildren(mark.cloneNode(true));
+          // Keep the menu icon when the account hint expires.
+          const avatar = primary.querySelector('.nav-avatar');
+          if (avatar) avatar.replaceWith(...avatar.childNodes);
           return;
         }
         window.cpCardOrigin?.(user.locationLatitude, user.locationLongitude, 'account');
@@ -1041,8 +1042,13 @@
     const path = points.map(({close}, i) => (i ? 'L' : 'M') + x(i).toFixed(1) + ' ' + y(close).toFixed(1)).join(' ');
     svg.querySelector('.stock-line').setAttribute('d', path);
     svg.querySelector('.stock-area').setAttribute('d', path + ' L632 140 L46 140 Z');
-    top.textContent = Math.round(max);
-    bottom.textContent = Math.round(min);
+    // Leave room for prices below one dollar and high-priced shares.
+    const tick = value => {
+      const label = Number(value.toPrecision(5)).toString();
+      return label.length <= 7 ? label : value.toExponential(1);
+    };
+    top.textContent = tick(max);
+    bottom.textContent = tick(min);
     start.textContent = points[0].day.slice(0, 7);
     end.textContent = points.at(-1).day.slice(0, 7);
     for (const range of panel.querySelectorAll('[data-days]')) range.setAttribute('aria-pressed', String(range === button));
@@ -1074,7 +1080,9 @@
       svg.addEventListener('pointermove', event => {
         const box = svg.getBoundingClientRect();
         if (!box.width) return;
-        const ratio = ((event.clientX - box.left) / box.width * 640 - 46) / 586;
+        const view = svg.viewBox.baseVal;
+        const pointer = view.x + (event.clientX - box.left) / box.width * view.width;
+        const ratio = (pointer - x(0)) / (x(points.length - 1) - x(0));
         show(Math.round(Math.max(0, Math.min(1, ratio)) * (points.length - 1)));
       });
       for (const event of ['pointerleave','pointercancel','blur']) svg.addEventListener(event, () => show(null));

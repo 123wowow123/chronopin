@@ -4,7 +4,27 @@ html{scrollbar-color:var(--raised-2) transparent;scrollbar-gutter:stable;--deskt
 html:has(.map-screen,#timeline){scrollbar-gutter:auto}
 :where([id],a,button,input,select,textarea,[tabindex],[contenteditable]):not(header *){scroll-margin-top:60px}
 body{margin:0;background:var(--page);color:var(--ink);font:15px/1.55 var(--font-sans);overflow-wrap:anywhere;overflow-x:clip;-webkit-font-smoothing:antialiased}
-::selection{background:color-mix(in oklab,var(--accent) 55%,transparent);color:white}
+::selection{background:var(--accent);color:white}
+:where(input,textarea)::placeholder {color:var(--subtle);opacity:1}
+/* Keep the keyboard shortcut visible over sticky navigation without reflow. */
+.skip:focus {
+  position:fixed;z-index:1000;inset-block-start:5px;inset-inline-start:8px;
+  display:flex;align-items:center;min-height:44px;padding:0 16px;
+  color:var(--link);background:var(--panel);border-radius:9px;font-weight:600;
+  outline:2px solid currentColor;outline-offset:0;
+}
+@media(forced-colors:active) {
+  :is(a,button,input,select,textarea,summary,[tabindex],[contenteditable]):focus-visible {
+    outline:2px solid Highlight!important;outline-offset:-2px
+  }
+  :is(.btn,[role=switch],[aria-pressed=true],[aria-current=page]) {border:1px solid ButtonText}
+}
+@media(prefers-reduced-motion:reduce) {
+  html:focus-within,*,*::before,*::after {
+    scroll-behavior:auto!important;animation-duration:.01ms!important;
+    animation-iteration-count:1!important;transition-duration:.01ms!important;
+  }
+}
 @media(width < 64rem){input:not([type=checkbox],[type=radio],[type=range],[type=file],[type=color]),textarea,select{font-size:max(1rem,1em)!important}}
 h1,h2,h3{line-height:1.25;letter-spacing:-.02em;margin:0 0 .7em}
 h1{font-size:clamp(24px,2.3vw,34px)}h2{font-size:21px}

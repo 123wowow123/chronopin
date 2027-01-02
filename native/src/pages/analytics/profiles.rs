@@ -150,16 +150,25 @@ fn rankings(out: &mut String, rows: &[Value], kind: &str) {
             .as_i64()
             .filter(|n| *n > 0 && !field(row, title_key).is_empty())
             .map(|n| format!("/pin/{n}"));
+        let name = esc(field(row, "name"));
         if let Some(pic) = pic {
             let destination = href
                 .as_deref()
                 .or_else(|| row["picturePageUrl"].as_str().filter(|url| safe_url(url)));
             if let Some(url) = destination {
-                let _ = write!(
-                    out,
-                    r#"<a href="{}" tabindex="-1" aria-hidden="true" rel="noreferrer">"#,
-                    esc(url)
-                );
+                if href.is_some() {
+                    // The adjacent text link leads to this same pin.
+                    let _ = write!(
+                        out,
+                        r#"<a href="{url}" tabindex="-1" aria-hidden="true" rel="noreferrer">"#
+                    );
+                } else {
+                    let _ = write!(
+                        out,
+                        r#"<a href="{}" aria-label="Photo source for {name}" target="_blank" rel="noopener noreferrer">"#,
+                        esc(url)
+                    );
+                }
             }
             let _ = write!(
                 out,
@@ -171,7 +180,6 @@ fn rankings(out: &mut String, rows: &[Value], kind: &str) {
             }
         }
         out.push_str("<div>");
-        let name = esc(field(row, "name"));
         if let Some(url) = href {
             let _ = write!(out, r#"<a href="{url}">{name}</a>"#);
         } else {
@@ -438,6 +446,26 @@ pub(in crate::pages) fn after_text(out: &mut String, pin: &Value, signals: &Valu
     for row in items(data, "event-info") {
         event(out, row);
     }
+}
+
+#[test]
+fn ranking_photos_only_skip_keyboard_focus_for_duplicate_pin_links() {
+    let mut photo = json!({"name":"A & B", "pictureUrl":"https://example.org/image.png", "picturePageUrl":"https://example.org/source"});
+    let render = |row: &Value| {
+        let mut html = String::new();
+        rankings(&mut html, std::slice::from_ref(row), "competitors");
+        html
+    };
+    let html = render(&photo);
+    assert!(html.contains(r#"aria-label="Photo source for A &amp; B" target="_blank""#));
+    assert!(!html.contains("tabindex"));
+    photo["picturePageUrl"] = json!("javascript:bad");
+    assert!(!render(&photo).contains("javascript:"));
+    photo["competitorPinId"] = json!(42);
+    photo["competitorTitle"] = json!("Example");
+    let html = render(&photo);
+    assert!(html.contains(r#"href="/pin/42" tabindex="-1""#));
+    assert!(html.contains(r#"<a href="/pin/42">A &amp; B</a>"#));
 }
 
 #[test]

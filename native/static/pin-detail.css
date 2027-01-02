@@ -72,12 +72,15 @@
 [data-pin-side] .thread .calendar-subscribe button[role=menuitem]:is(:hover,:focus-visible) { background:var(--raised) }
 [data-pin-side] .thread-watch { position:relative; display:flex; flex:none }
 [data-pin-side] .thread-watch button {
-  width:24px; height:24px; overflow:hidden; font-size:0; border:0; padding:4px;
+  width:32px; height:32px; overflow:hidden; font-size:0; border:0; padding:4px;
   background:transparent; color:var(--subtle); border-radius:6px;
 }
 [data-pin-side] .thread-watch svg {
-  pointer-events:none; position:absolute; inset:4px; width:16px; height:16px;
+  pointer-events:none; position:absolute; inset:0; margin:auto; width:16px; height:16px;
   color:var(--subtle); fill:none; stroke:currentColor; stroke-width:2;
+}
+[data-pin-side] .thread-head :is(button,a,summary):focus-visible {
+  outline:2px solid var(--link); outline-offset:2px;
 }
 [data-pin-side] .thread-watch button:is(:hover,:focus-visible) + svg { color:var(--ink) }
 [data-pin-side] .thread-watch button[aria-pressed=true] + svg { color:var(--link) }
@@ -130,8 +133,12 @@
 [data-pin-side] .thread-scroll.scrolling { opacity:.9 }
 @media (width < 40rem) {
   [data-pin-page] [data-pin-side] .thread { padding-inline:12px }
-  [data-pin-side] .thread .calendar-subscribe > summary { padding:6px 8px }
-  [data-pin-side] .thread .thread-head > div { flex:none }
+  [data-pin-side] .thread .calendar-subscribe > summary {
+    padding:6px 8px; justify-content:center; min-width:44px; min-height:44px;
+  }
+  [data-pin-side] .thread-watch button { width:44px; height:44px; border-radius:50% }
+  [data-pin-side] .thread .thread-head > a { display:flex; align-items:center; min-height:44px }
+  [data-pin-side] .thread .thread-head > div { flex-wrap:wrap; max-width:100%; gap:4px }
   [data-pin-side] .thread-scroll { inset-inline-end:14px }
 }
 [data-pin-page] .story-sources, [data-pin-page] .pin-correction {

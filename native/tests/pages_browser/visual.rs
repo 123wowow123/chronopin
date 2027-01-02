@@ -54,6 +54,15 @@ fn detects_missing_button_and_layout_changes() {
     }
     assert!(!matches(&before, &after));
     assert!(!matches(&before, &RgbImage::new(320, 844)));
+    let blank = RgbImage::from_pixel(TILE_W, TILE_H, image::Rgb([245; 3]));
+    let mut panel = blank.clone();
+    for x in 55..TILE_W {
+        for y in 4..42 {
+            panel.put_pixel(x, y, image::Rgb([170; 3]));
+        }
+    }
+    assert!(overview_matches(&blank, &blank));
+    assert!(!overview_matches(&blank, &panel));
 }
 
 fn compare(c: &mut Chrome, name: &str) -> Result<bool> {
@@ -66,7 +75,7 @@ fn compare(c: &mut Chrome, name: &str) -> Result<bool> {
     let reference = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("tests/visual")
         .join(format!("{name}.png"));
-    if env::var("UPDATE_VISUAL").as_deref() == Ok("1") && env::var_os("CI").is_none() {
+    if updating() {
         fs::write(reference, bytes)?;
         return Ok(true);
     }
@@ -74,10 +83,7 @@ fn compare(c: &mut Chrome, name: &str) -> Result<bool> {
     if matches(&expected, &actual) {
         return Ok(true);
     }
-    let report = env::var_os("VISUAL_REPORT")
-        .map(PathBuf::from)
-        .unwrap_or_else(|| env::temp_dir().join("visual-diffs"));
-    fs::create_dir_all(&report)?;
+    let report = report_dir()?;
     fs::write(report.join(format!("{name}-actual.png")), bytes)?;
     fs::copy(reference, report.join(format!("{name}-expected.png")))?;
     if expected.dimensions() == actual.dimensions() {
@@ -199,6 +205,214 @@ async fn highlight_row_sizes() -> Result<()> {
         })()"#,
         )?;
         super::chat::screenshot(&mut c, &format!("highlights-{w}"))?;
+    }
+    Ok(())
+}
+
+// The inventory covers many pages with live counts and dates. Compare coarse
+// colour and placement across the whole viewport alongside the stricter
+// per-component and full-resolution screenshot tests.
+const TILE_W: u32 = 72;
+const TILE_H: u32 = 48;
+const COLUMNS: u32 = 10;
+
+fn overview_matches(a: &RgbImage, b: &RgbImage) -> bool {
+    if a.dimensions() != b.dimensions() {
+        return false;
+    }
+    let mut total = 0;
+    let mut changed = 0;
+    for (p, q) in a.pixels().zip(b.pixels()) {
+        let delta =
+            p.0.iter()
+                .zip(q.0)
+                .map(|(x, y)| u32::from(x.abs_diff(y)))
+                .sum::<u32>()
+                / 3;
+        total += delta;
+        changed += u32::from(delta > 30);
+    }
+    let n = TILE_W * TILE_H;
+    total <= n * 7 && changed * 100 <= n * 7
+}
+
+fn updating() -> bool {
+    env::var("UPDATE_VISUAL").as_deref() == Ok("1") && env::var_os("CI").is_none()
+}
+
+fn report_dir() -> Result<PathBuf> {
+    let report = env::var_os("VISUAL_REPORT")
+        .map(PathBuf::from)
+        .unwrap_or_else(|| env::temp_dir().join("visual-diffs"));
+    fs::create_dir_all(&report)?;
+    Ok(report)
+}
+
+#[derive(Default)]
+pub(super) struct Overview {
+    labels: Vec<String>,
+    tiles: Vec<RgbImage>,
+}
+impl Overview {
+    pub(super) fn page(&mut self, c: &mut Chrome, path: &str, width: i32) -> Result<()> {
+        let shot = c.call(
+            "Page.captureScreenshot",
+            json!({"format":"jpeg","quality":80,"fromSurface":true,"optimizeForSpeed":true}),
+        )?;
+        let bytes = STANDARD.decode(shot["data"].as_str().ok_or("missing viewport")?)?;
+        let image = image::load_from_memory(&bytes)?.into_rgb8();
+        assert_eq!(image.dimensions(), (width as u32, 844), "{path}");
+        self.labels.push(format!("{width} {path}"));
+        self.tiles.push(image::imageops::resize(
+            &image,
+            TILE_W,
+            TILE_H,
+            FilterType::Triangle,
+        ));
+        Ok(())
+    }
+    pub(super) fn verify(&self) -> Result<()> {
+        let mut sheet = RgbImage::new(
+            COLUMNS * TILE_W,
+            (self.tiles.len() as u32).div_ceil(COLUMNS) * TILE_H,
+        );
+        let xy = |i: usize| ((i as u32 % COLUMNS) * TILE_W, (i as u32 / COLUMNS) * TILE_H);
+        for (i, tile) in self.tiles.iter().enumerate() {
+            let (x, y) = xy(i);
+            image::imageops::replace(&mut sheet, tile, x.into(), y.into());
+        }
+        let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/visual");
+        let file = root.join("pages.png");
+        let index = root.join("pages.txt");
+        let labels = self.labels.join("\n") + "\n";
+        if updating() {
+            sheet.save(file)?;
+            fs::write(index, labels)?;
+            return Ok(());
+        }
+        assert_eq!(
+            labels,
+            fs::read_to_string(&index)?,
+            "Review the new route inventory"
+        );
+        let expected = image::open(&file)?.into_rgb8();
+        assert_eq!(expected.dimensions(), sheet.dimensions());
+        let mut failures = Vec::new();
+        for (i, tile) in self.tiles.iter().enumerate() {
+            let (x, y) = xy(i);
+            let before = image::imageops::crop_imm(&expected, x, y, TILE_W, TILE_H).to_image();
+            if !overview_matches(&before, tile) {
+                failures.push(&self.labels[i]);
+            }
+        }
+        if !failures.is_empty() {
+            let dir = report_dir()?;
+            sheet.save(dir.join("pages-actual.png"))?;
+            fs::copy(file, dir.join("pages-expected.png"))?;
+            fs::copy(index, dir.join("pages.txt"))?;
+            return Err(format!("Page layout changes: {failures:?}").into());
+        }
+        Ok(())
+    }
+}
+
+// Crop to the open control so an unrelated date or card cannot dominate
+// the comparison. Keep real pointer, focus and keyboard states intact.
+pub(super) fn panel(c: &mut Chrome, name: &str, selector: &str) -> Result<()> {
+    let area=c.eval(&format!(r#"(async()=>{{
+        await document.fonts.ready;
+        const el=document.querySelector({selector:?});
+        await Promise.all(el.getAnimations().filter(a=>a.effect.getTiming().iterations===1).map(a=>a.finished.catch(()=>{{}})));
+        await new Promise(requestAnimationFrame);
+        const r=el.getBoundingClientRect();
+        return [innerWidth,document.documentElement.dataset.theme,
+            Math.max(0,Math.floor(r.left)), Math.max(0,Math.floor(r.top)),
+            Math.min(innerWidth,Math.ceil(r.right)), Math.min(innerHeight,Math.ceil(r.bottom))];
+    }})()"#))?;
+    let key = format!(
+        "{name}-{}-{}",
+        area[0],
+        area[1].as_str().ok_or("missing theme")?
+    );
+    let coord = |i: usize| area[i].as_u64().unwrap_or_default() as u32;
+    let (x, y, right, bottom) = (coord(2), coord(3), coord(4), coord(5));
+    assert!(
+        right > x + 16 && bottom > y + 16,
+        "Panel outside viewport: {key} {area}"
+    );
+    let shot = c.call(
+        "Page.captureScreenshot",
+        json!({"format":"png","fromSurface":true}),
+    )?;
+    let png = STANDARD.decode(shot["data"].as_str().ok_or("missing screenshot")?)?;
+    let frame = image::load_from_memory(&png)?.into_rgb8();
+    let region = image::imageops::crop_imm(&frame, x, y, right - x, bottom - y).to_image();
+    let tile = image::imageops::resize(&region, TILE_W, TILE_H, FilterType::Triangle);
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/visual/panels");
+    let reference = root.join(format!("{key}.png"));
+    if updating() {
+        fs::create_dir_all(&root)?;
+        tile.save(reference)?;
+    } else if !overview_matches(&image::open(&reference)?.into_rgb8(), &tile) {
+        let dir = report_dir()?;
+        fs::copy(reference, dir.join(format!("{key}-expected.png")))?;
+        tile.save(dir.join(format!("{key}-actual.png")))?;
+        region.save(dir.join(format!("{key}-detail.png")))?;
+        return Err(format!("Panel changed: {key}").into());
+    }
+    Ok(())
+}
+
+#[tokio::test]
+#[ignore = "requires Chrome and disposable layout data"]
+async fn accessible_shell() -> Result<()> {
+    let server = fixture::layout().await?;
+    let mut c = Chrome::launch(server.port)?;
+    c.call("Page.bringToFront", json!({}))?;
+    for width in [1440, 320] {
+        c.resize(width, 844)?;
+        c.call("Page.navigate", json!({"url":format!("{}login",c.base)}))?;
+        c.wait("location.pathname==='/login' && !!document.querySelector('#login') && document.readyState==='complete'")?;
+        for theme in ["light", "dark", "cream"] {
+            c.eval(&format!("window.cpTheme('{theme}')"))?;
+            let failures=c.eval(r#"(()=>{
+                const palette=getComputedStyle(document.documentElement);
+                const luminance=key=>{
+                    const hex=key==='white'?'#ffffff':palette.getPropertyValue('--color-'+key).trim();
+                    const rgb=hex.slice(1).match(/../g).map(s=>parseInt(s,16)/255)
+                       .map(c=>c<=.04045?c/12.92:((c+.055)/1.055)**2.4);
+                    return rgb[0]*.2126+rgb[1]*.7152+rgb[2]*.0722;
+                };
+                const failures=[];
+                for(const text of ['ink','muted','subtle','link','danger','success','white']){
+                    for(const surface of text==='white'?['accent','accent-hover']:['panel','page','field','raised']){
+                        const [a,b]=[luminance(text),luminance(surface)].sort((x,y)=>x-y);
+                        if(!((b+.05)/(a+.05)>=4.5)) failures.push([text,surface]);
+                    }
+                }
+                return failures;
+            })()"#)?;
+            assert_eq!(failures, json!([]), "Insufficient contrast in {theme}");
+        }
+        if width == 320 {
+            assert_eq!(c.eval("[...document.querySelectorAll('#login input,#login button')].filter(e=>e.offsetWidth).every(e=>e.offsetHeight>=44)")?,true);
+        }
+        c.call("Emulation.setEmulatedMedia",json!({"features":[{"name":"forced-colors","value":"active"},{"name":"prefers-reduced-motion","value":"reduce"}]}))?;
+        c.eval("document.querySelector('.skip').focus()")?;
+        assert_eq!(
+            c.eval(
+                r#"(()=>{
+            const skip=document.activeElement, r=skip.getBoundingClientRect();
+            return skip.matches('.skip') && r.top>=0 && r.bottom<=innerHeight &&
+                document.elementFromPoint(r.left+r.width/2,r.top+r.height/2)===skip &&
+                getComputedStyle(skip).outlineStyle==='solid' &&
+                document.querySelector(skip.hash)===document.querySelector('main');
+        })()"#
+            )?,
+            true,
+            "Skip link hidden by header at {width}"
+        );
+        c.call("Emulation.setEmulatedMedia", json!({"features":[]}))?;
     }
     Ok(())
 }

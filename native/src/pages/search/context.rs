@@ -387,11 +387,11 @@ fn stock(html: &mut String, symbol: &str) {
         html,
         r#"<figure class="company-stock" data-company-stock="{symbol}" hidden>
     <figcaption><strong>${symbol}</strong><span><b></b><small></small></span></figcaption>
-    <svg viewBox="0 0 640 160" tabindex="0" role="img" aria-label="{symbol} closing prices">
+    <svg viewBox="-144 -32 800 248" tabindex="0" role="img" aria-label="{symbol} closing prices">
       <path class="stock-area"/><path class="stock-line"/>
       <g visibility="hidden"><line y1="10" y2="140"/><circle r="5"/></g>
-      <text x="38" y="14" text-anchor="end"></text><text x="38" y="140" text-anchor="end"></text>
-      <text x="46" y="155"></text><text x="632" y="155" text-anchor="end"></text>
+      <text x="30" y="24" text-anchor="end"></text><text x="30" y="148" text-anchor="end"></text>
+      <text x="46" y="198"></text><text x="632" y="198" text-anchor="end"></text>
     </svg>
     <div><button type="button" data-days="31">1M</button><button type="button" data-days="183">6M</button><button type="button" data-days="366">1Y</button></div>
     </figure>"#

@@ -55,17 +55,49 @@
 
 /* Keep long profile and product names readable in the narrow search rail and drawer. */
 .search-context .search-profile { overflow-wrap:anywhere }
+.search-context :is(.company-panel,.search-profile.relation) { padding:12px 14px }
+.search-context :is(.search-initial,.search-profile h2 img,.search-person > a img) {
+  width:36px; height:36px; flex:none;
+}
+.search-context .search-profile h2, .search-context .search-person > a { gap:10px }
+.search-context .search-profile .user-menu {
+  padding:0; border:none; margin:0; margin-inline-start:auto;
+}
+.search-context .search-profile .user-menu:not(:hover,:focus-visible,[aria-expanded=true],:active) {
+  background:transparent;
+}
+.search-context :is(button,a,summary,svg[tabindex]):focus-visible {
+  outline:2px solid var(--color-link); outline-offset:2px;
+}
+.search-context .company-parents a { min-height:44px }
+.search-context .company-parents a span:empty { display:none }
+.search-context .company-parents a img { display:block; width:100%; height:100% }
+/* The name needs the full line at sidebar widths. Place the count,
+   sparkline and score together below it. Drop empty image slots. */
+.search-context .company-product > summary {
+  grid-template-columns:48px max-content minmax(0,1fr) max-content;
+  column-gap:8px; min-height:52px;
+}
+.search-context .company-product > summary:has(.product-picture:empty) {
+  grid-template-columns:max-content minmax(0,1fr) max-content;
+}
+.search-context .company-product .product-picture:empty { display:none }
+.search-context .company-product > summary strong { grid-column:-4/-1 }
+.search-context .company-product > summary b { grid-area:2/-2/3/-1; white-space:nowrap }
+.search-context .company-product > summary small { font-size:12px; line-height:16px }
+.search-context .company-product > summary svg { width:100%; height:16px; max-width:80px }
+.search-context .company-product > summary:focus-visible { background:var(--raised) }
 .search-context :is(.search-profile h2 a:first-of-type,.company-product strong) {
   display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2;
   white-space:normal; line-height:1.3;
 }
-.search-context .company-stock { border-radius:12px; padding:14px 16px }
+.search-context .company-stock { border-radius:12px; padding:12px 14px }
 .search-context .company-sentiment small { font-size:11px }
 
 .search-context .search-person { gap:12px }
 .search-person > a { display:flex; align-items:center; gap:10px; color:var(--ink) }
 .search-person > a:hover { color:var(--link); text-decoration:none }
-.search-person > a img { flex:none; width:40px; height:40px; border-radius:50%; object-fit:cover }
+.search-person > a img { border-radius:50%; object-fit:cover }
 .search-person > a span:first-of-type { flex:1; min-width:0 }
 .search-person > a strong { font-size:16px; font-weight:600; line-height:1.3 }
 .search-person > a small { display:block; color:var(--subtle); font-size:12px; line-height:16px }
@@ -173,7 +205,7 @@
   [data-drawer-panels] .panel-highlights ol { max-height:21rem; overflow-y:auto }
   [data-drawer-panels] .timeline-controls > summary { padding-block:15px }
   .panel-range input[type=range] { height:44px }
-  .panel-ticks button { padding:6px; font-size:14px }
+  .panel-ticks button { padding:6px; font-size:14px; min-width:44px; min-height:44px }
 }
 @media (width >= 64rem) {
   [data-drawer-panels] { display:none }
@@ -517,6 +549,15 @@ dialog.panel-cloud {
 [data-event-span] > button {grid-column:1/-1; justify-self:center; margin-top:0}
 @media(width < 64rem) {
   .timeline-controls .panel-body {overflow:visible}
+  .search-context .company-stock button,
+  .search-context .search-profile :is(.user-menu,.search-wiki,.search-social a,.search-social button) {
+    min-height:44px; min-width:44px;
+  }
+  .search-context .search-profile .search-social :is(a,button) { padding-inline:12px }
+  .search-context .search-profile .user-menu { margin-inline-end:-6px }
+  .search-context :is(.products-more > summary,.company-about > summary) {
+    display:flex; align-items:center; min-height:44px;
+  }
   [data-drawer-panels] .timeline-controls > summary {padding:12px 8px}
   [data-drawer-panels] .panel-body > a {padding:18px 8px}
   [data-drawer-panels] .panel-switch,[data-drawer-panels] .panel-range {padding:12px 8px}

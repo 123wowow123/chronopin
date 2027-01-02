@@ -226,6 +226,7 @@ fn notification_preview(c: &mut Chrome) -> Result<()> {
     c.wait("!!document.querySelector('#inbox-items [data-read-all]:enabled')")?;
     rows(c, "#inbox-items", 1)?;
     visible(c, "#inbox-items .notice-yesterday")?;
+    super::visual::panel(c, "inbox", "#inbox .inbox-panel")?;
     key(c, "Shift", 16)?;
     assert_eq!(
         c.eval(
@@ -263,6 +264,9 @@ fn desktop(c: &mut Chrome, role: &str) -> Result<()> {
         visible(c, ".nav-weather-body")?;
         c.wait(r#"document.querySelectorAll('.nav-weather-links a.nav-row').length===9 && !!document.querySelector('.nav-weather-scroll [data-guest-trades] > *')"#)?;
         finish_forecast(c, ".nav-weather-body")?;
+        if role == "guest" {
+            super::visual::panel(c, "weather", ".nav-weather-body")?;
+        }
         rows(c, ".nav-weather-links", 9)?;
         escape(c, WEATHER)?;
     } else {
@@ -287,12 +291,18 @@ fn desktop(c: &mut Chrome, role: &str) -> Result<()> {
         );
         pointer(c, MESSAGES, true)?;
         visible(c, "#messages-menu .inbox-panel")?;
+        if role == "reader" {
+            super::visual::panel(c, "chat", "#messages-menu .inbox-panel")?;
+        }
         pointer(c, BELL, true)?;
         visible(c, "#inbox .inbox-panel")?;
         c.wait("!document.querySelector('#messages-menu').open")?;
         escape(c, BELL)?;
         pointer(c, ACCOUNT, true)?;
         visible(c, ".nav-account-body")?;
+        if role == "reader" {
+            super::visual::panel(c, "account", ".nav-account-body")?;
+        }
         c.wait(r#"!document.querySelector('.nav-account-body [data-watched]') &&
             document.querySelector('.timeline-controls [data-watched]').ariaChecked==='false' &&
             document.querySelector('[data-navbar] .nav-create').getAttribute('href')==='/create?type=listing'"#)?;
@@ -342,6 +352,9 @@ fn drawer(c: &mut Chrome, role: &str) -> Result<()> {
         !document.querySelector('#site-menu').getAnimations().length"#,
     )?;
     visible(c, "#site-menu")?;
+    if role == "reader" {
+        super::visual::panel(c, "drawer", "#site-menu")?;
+    }
     c.wait(
         r#"(() => {
             const links = document.querySelectorAll('#site-menu :is([data-view-switch],.nav-topics,.nav-curated) a');
@@ -351,7 +364,9 @@ fn drawer(c: &mut Chrome, role: &str) -> Result<()> {
     )?;
     c.wait(
         r#"!!document.querySelector('#site-menu [data-view="timeline"][aria-current="page"]') &&
-        !document.querySelector('[data-navbar] nav').getClientRects().length"#,
+        !document.querySelector('[data-navbar] [data-view="timeline"]').getClientRects().length &&
+        [...document.querySelectorAll('#site-menu .nav-row, #site-menu [data-view-switch] a, [data-close-menu]')]
+          .filter(e=>e.offsetHeight).every(e=>e.offsetHeight>=44)"#,
     )?;
     pointer(c, "#site-menu .timeline-controls > summary", false)?;
     c.wait("document.querySelector('#site-menu .timeline-controls').open")?;
@@ -501,6 +516,46 @@ async fn interaction_states() -> Result<()> {
 
 // An empty classic scrollbar gutter used to leave a strip past the map.
 // The fixed controls must also stay behind a long, open panel on both edges.
+#[tokio::test]
+#[ignore = "requires Chrome and the loopback pages.rs fixture"]
+async fn mobile_view_shortcut() -> Result<()> {
+    let fixture = fixture::layout().await?;
+    let mut c = Chrome::launch(fixture.port)?;
+    c.resize(320, 720)?;
+    c.call(
+        "Page.navigate",
+        json!({"url":format!("{}search?q=Page",c.base)}),
+    )?;
+    for (path, view) in [("/search", "map"), ("/map", "timeline")] {
+        let selector = format!(r#"[data-navbar] [data-view="{view}"]"#);
+        c.wait(&format!(
+            r#"location.pathname==={path:?} && document.readyState==='complete' &&
+              document.querySelector({selector:?})?.offsetWidth===44"#
+        ))?;
+        visible(&mut c, &selector)?;
+        c.wait(
+            r#"(()=>{
+              const bar=document.querySelector('[data-navbar]');
+              const visible=[...bar.querySelectorAll('nav a')].filter(e=>e.offsetHeight);
+              const link=visible[0];
+              const search=bar.querySelector('#site-search');
+              return visible.length===1 && link.ariaLabel && link.offsetHeight===44 &&
+                new URL(link.href).searchParams.get('q')==='Page' &&
+                search.clientWidth>=64 && bar.scrollWidth<=bar.clientWidth+1 &&
+                bar.querySelector('[data-open-menu]').offsetHeight===44;
+            })()"#,
+        )?;
+        if view == "map" {
+            pointer(&mut c, &selector, true)?;
+        } else {
+            c.eval(&format!("document.querySelector({selector:?}).focus()"))?;
+            key(&mut c, "Enter", 13)?;
+        }
+    }
+    c.wait("location.pathname==='/search' && new URLSearchParams(location.search).get('q')==='Page' && document.readyState==='complete'")?;
+    Ok(())
+}
+
 #[test]
 #[ignore = "requires Chrome"]
 fn viewport_edges() -> Result<()> {

@@ -107,8 +107,11 @@
 .pi-odds .up i { background:var(--color-success,#169373) }
 .pi-odds .down i { background:var(--color-danger,#de5353) }
 .pin-insight .pi-list>li { display:flex; gap:12px; align-items:center; margin-top:10px; font-size:14px }
-.pi-list>li>div { min-width:0; flex:1 }
-.pi-list img { width:64px; height:48px; border-radius:7px; object-fit:cover }
+.pi-list>li>div { min-width:0; flex:1; overflow-wrap:anywhere }
+.pi-list img { display:block; width:64px; height:48px; border-radius:7px; object-fit:cover }
+[data-pin-side] .pi-list>li { gap:10px; line-height:20px }
+[data-pin-side] .pi-list>li>:is(a,img) { flex:none; border-radius:7px }
+[data-pin-side] .pi-list img { width:72px }
 .pi-list audio { height:32px; max-width:100%; margin-top:4px }
 .pin-insight .pi-list p { margin:3px 0; color:var(--muted); font-size:13px }
 .pin-insight .pi-list small { display:block; margin-top:3px }
