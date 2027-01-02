@@ -255,6 +255,23 @@ pub(super) struct Overview {
 }
 impl Overview {
     pub(super) fn page(&mut self, c: &mut Chrome, path: &str, width: i32) -> Result<()> {
+        // The tap test scrolls auth forms down. On the feed, resizing across
+        // column breakpoints preserves the reader's position while cards mount.
+        // Compare the same starting point at each width.
+        if matches!(path, "/login" | "/signup" | "/" | "/search") {
+            c.eval(
+                r#"(async()=>{
+                const feed = document.querySelector('#timeline');
+                const target = feed?.querySelector('#pin-994001');
+                if (feed && !target) throw Error('Missing first fixture pin');
+                for(let i=0;i<3;i++){
+                    if(target) target.scrollIntoView({block:'start',behavior:'instant'});
+                    else scrollTo({top:0,behavior:'instant'});
+                    await new Promise(requestAnimationFrame);
+                }
+            })()"#,
+            )?;
+        }
         let shot = c.call(
             "Page.captureScreenshot",
             json!({"format":"jpeg","quality":80,"fromSurface":true,"optimizeForSpeed":true}),
