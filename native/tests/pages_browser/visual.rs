@@ -354,7 +354,10 @@ pub(super) fn panel(c: &mut Chrome, name: &str, selector: &str) -> Result<()> {
     let area=c.eval(&format!(r#"(async()=>{{
         await document.fonts.ready;
         const el=document.querySelector({selector:?});
-        await Promise.all(el.getAnimations().filter(a=>a.effect.getTiming().iterations===1).map(a=>a.finished.catch(()=>{{}})));
+        // A child can still be fading in after its panel has settled.
+        const animations=el.getAnimations({{subtree:true}});
+        await Promise.all(animations.filter(a=>a.playState==='running' &&
+            Number.isFinite(a.effect.getComputedTiming().endTime)).map(a=>a.finished.catch(()=>{{}})));
         await new Promise(requestAnimationFrame);
         const r=el.getBoundingClientRect();
         return [innerWidth,document.documentElement.dataset.theme,
