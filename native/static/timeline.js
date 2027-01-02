@@ -319,7 +319,9 @@ if((livePage||liveMenu)&&window.EventSource){
   }
   if(!livePage){
     liveMenu.addEventListener('cp-menu-open',connect);
-    liveMenu.addEventListener('close',disconnect);
+    // Reopening the drawer already fetches its highlights. Only a dropped
+    // connection while the menu stays open needs a reconnect refresh.
+    liveMenu.addEventListener('close',()=>{opened=false;disconnect();});
   }
   document.addEventListener('visibilitychange',connect);
   window.addEventListener('pagehide',disconnect);
@@ -441,6 +443,18 @@ if (rankedResults && 'IntersectionObserver' in window) {
     rankedResults.append(cards);
     return count;
   });
+}
+// The ordered collection stays live as pages are inserted. Avoid scanning
+// every pin (including offscreen slots) in each scroll frame.
+function visibleDay(feed,edge=60){
+  const days=feed.getElementsByClassName('day');
+  let lo=0, hi=days.length;
+  while(lo<hi){
+    const mid=(lo+hi)>>1;
+    if(days[mid].getBoundingClientRect().bottom<=edge)lo=mid+1;
+    else hi=mid;
+  }
+  return days[lo];
 }
 if (timeline && 'IntersectionObserver' in window) {
   const dwell=new Map(), visible=new Set(), seen=new Set(), batch=[];
@@ -613,7 +627,7 @@ if (timeline && 'IntersectionObserver' in window) {
   function rememberDate(){
     frame=0;
     if(width!==innerWidth)return;
-    const day=visibleDay();
+    const day=visibleDay(timeline);
     if(day)reading={day,top:day.getBoundingClientRect().top};
   }
   // Offscreen cards regain their natural heights when mounted. Keep the
@@ -750,20 +764,8 @@ if (timeline && 'IntersectionObserver' in window) {
   // Earlier pins can be inserted *inside* the first day, leaving its header
   // stationary. Measure a visible card after the fetch in case the reader
   // moved while waiting. Slots keep their IDs even while unmounted.
-  // The ordered collection stays live as pages are inserted. Avoid scanning
-  // every pin (including offscreen slots) in each scroll frame.
-  function visibleDay(){
-    const days=timeline.getElementsByClassName('day');
-    let lo=0, hi=days.length;
-    while(lo<hi){
-      const mid=(lo+hi)>>1;
-      if(days[mid].getBoundingClientRect().bottom<=60)lo=mid+1;
-      else hi=mid;
-    }
-    return days[lo];
-  }
   function visibleAnchor() {
-    const day=visibleDay();
+    const day=visibleDay(timeline);
     if(!day)return;
     const edge=day.querySelector('.rail').getBoundingClientRect();
     const y=tracks===1 || innerWidth<1024 ? edge.bottom : 52;
@@ -1086,6 +1088,7 @@ const pinToggles=(()=>{
           }
         }
       }
+      if(key!=='like') document.dispatchEvent(new Event('cp-watch-change'));
     }finally{
       for(const url of paths) {
         pending.delete(url);

@@ -247,9 +247,29 @@ body:has(#map-filter) [data-site-footer] {display:none}
   .brand b {display:none}
 }
 @media (width < 64rem) {
-  [data-navbar] > :is(nav,details,.nav-messages,.nav-account,#inbox) {display:none}
+  [data-navbar] > :is(details,.nav-messages,.nav-account,#inbox) {display:none}
+  /* The opposite view is one tap away. Reuse the desktop links so map
+     and timeline searches keep the same filters on every screen. */
+  [data-navbar] > nav:not(:has([data-view-switch] [aria-current])),
+  [data-navbar] > nav > :not([data-view-switch]),
+  [data-navbar] [data-view-switch] :is([aria-current],span) {display:none}
+  [data-navbar] [data-view-switch] {padding:0; background:none; box-shadow:none}
+  [data-navbar] [data-view-switch] a {width:44px; height:44px; padding:0}
+  [data-navbar] [data-view-switch] svg {width:22px; height:22px}
+  [data-navbar] > nav {flex:none; margin-inline:-6px}
+  .nav-menu-trigger {width:44px; height:44px; margin-inline:-8px -4px}
   #site-search {font-size:16px}
-  #site-menu {touch-action:pan-y}
+  [data-navbar] [data-search-slot] form > button:not([hidden]) {
+    display:grid; place-items:center; width:40px; height:44px; padding:0; margin:0;
+  }
+  #site-menu {touch-action:pan-y pinch-zoom; scroll-padding-block:56px 8px}
+  #site-menu :is(.nav-row,.nav-action,.nav-preferences button,.nav-preferences select,[data-view-switch] a),
+  #search-suggestions li {min-height:44px}
+}
+/* Leave room for typed text beside Clear and the view shortcut. */
+@media (width <= 360px) {
+  [data-navbar] {gap:7px}
+  #site-search {padding-inline:4px}
 }
 @media (min-width:64rem) {
   body:has([data-pin-page]) [data-navbar] {--desktop-edge:20px}
@@ -527,12 +547,13 @@ body:has(#map-filter) [data-site-footer] {display:none}
 .company-stock [data-direction=up] {color:var(--color-success)}
 .company-stock [data-direction=down] {color:var(--color-danger)}
 .company-stock svg {touch-action:pan-y; cursor:crosshair}
-.company-stock svg text {font-size:11px; fill:var(--subtle)}
-.company-stock svg .stock-line {stroke:var(--accent); stroke-width:2; stroke-linejoin:round}
+/* 800 SVG units span about 220 CSS pixels on the desktop rail. */
+.company-stock svg text {font-size:40px; fill:var(--subtle)}
+.company-stock svg .stock-line {stroke:var(--accent); stroke-width:1.5; vector-effect:non-scaling-stroke; stroke-linejoin:round}
 .company-stock svg .stock-area {fill:var(--accent); fill-opacity:.12; stroke:none}
 .company-stock svg line {stroke:var(--subtle)}
 .company-stock svg circle {fill:var(--accent); fill-opacity:1; stroke:var(--panel); stroke-width:2}
 .company-stock>div {display:flex; gap:6px; margin-top:4px}
-.company-stock button {padding:2px 10px; border:1px solid var(--line); border-radius:999px; color:var(--muted); font-size:12px}
+.company-stock button {flex:1; min-height:32px; padding:2px 10px; border:1px solid var(--line); border-radius:999px; color:var(--muted); font-size:12px}
 .company-stock button[aria-pressed=true] {color:var(--ink); border-color:var(--accent); background:var(--raised); font-weight:600}
 .company-stock button:disabled {opacity:.5; cursor:default}

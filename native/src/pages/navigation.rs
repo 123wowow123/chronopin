@@ -67,7 +67,7 @@ fn views() -> String {
     let timeline = text("Timeline", "Timeline");
     let map = text("Map", "Map");
     format!(
-        r#"<div data-view-switch><a data-view="timeline" href="/" aria-label="{timeline}">{}{timeline}</a><a data-view="map" href="/map" aria-label="{map}">{}{map}</a></div>"#,
+        r#"<div data-view-switch><a data-view="timeline" href="/" aria-label="{timeline}">{}<span>{timeline}</span></a><a data-view="map" href="/map" aria-label="{map}">{}<span>{map}</span></a></div>"#,
         icon(TIMELINE),
         icon(MAP)
     )
@@ -254,7 +254,7 @@ fn drawer(languages: &str, action: &str, member: bool) -> String {
 <div class="nav-preferences">{languages}<button type="button" id="theme">Change theme</button></div></details>
 </nav>{logout}</dialog>"#,
         close = text("Close menu", "Menu"),
-        menu = icon(MENU),
+        menu = icon("M6 6l12 12M18 6 6 18"),
         tools = icon(TOOLS),
         more_label = text("More", "More"),
         down = icon(DOWN),
@@ -287,7 +287,7 @@ pub(super) fn header(query: &str, languages: &str, bell: &str) -> String {
             ),
             format!(
                 r#"<span class="nav-avatar" aria-hidden="true">{}</span>"#,
-                icon(USER)
+                icon(MENU)
             ),
         )
     } else {

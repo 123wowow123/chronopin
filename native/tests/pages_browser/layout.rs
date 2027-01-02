@@ -67,6 +67,8 @@ async fn responsive_pages() -> Result<()> {
                 .to_owned(),
         );
     }
+    c.call("Emulation.setEmulatedMedia",json!({"features":[{"name":"prefers-color-scheme","value":"light"},{"name":"prefers-reduced-motion","value":"reduce"}]}))?;
+    let mut overview = super::visual::Overview::default();
     let mut previous = 0;
     let mut errors = vec![];
     let mut count = 0;
@@ -374,6 +376,9 @@ async fn responsive_pages() -> Result<()> {
                 {
                     errors.push(format!("{path} {v}"));
                 }
+                if matches!(width, 1440 | 390) {
+                    overview.page(&mut c, &path, width)?;
+                }
                 if path == "/admin/views"
                     && c.eval("!!document.querySelector('[data-traffic-map]')")? == true
                 {
@@ -444,6 +449,9 @@ async fn responsive_pages() -> Result<()> {
         println!("layout {count}/{expected} {path}");
     }
     println!("Checked {count} routes in {cases} viewports");
+    if errors.is_empty() {
+        overview.verify()?;
+    }
     assert!(errors.is_empty(), "{}", errors.join("\n"));
     assert_eq!((count, cases), (expected, expected_cases));
     Ok(())

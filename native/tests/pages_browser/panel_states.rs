@@ -155,6 +155,7 @@ fn pin_menu(c: &mut Chrome, member: bool) -> Result<()> {
     }
     painted_click(c, MENU, false)?;
     visible(c, "#pin-actions[role=menu]")?;
+    super::visual::panel(c, "pin-menu", "#pin-actions")?;
     c.wait("document.querySelector('.pin-story .card-menu').ariaExpanded==='true' && document.activeElement.matches('#pin-actions [data-action=share]')")?;
     if member {
         c.wait("!!document.querySelector('#pin-actions [data-action=interest]')")?;
@@ -170,6 +171,7 @@ fn pin_menu(c: &mut Chrome, member: bool) -> Result<()> {
     }
     painted_click(c, SHARE, false)?;
     visible(c, "#pin-actions .share-buttons")?;
+    super::visual::panel(c, "share", "#pin-actions")?;
     c.wait(r#"(()=>{
         const items=[...document.querySelectorAll('#pin-actions [data-share]')];
         if (items.map(x=>x.dataset.share).join(',')!=='sms,whatsapp,facebook,x,reddit,linkedin,email,copy') return false;
@@ -216,6 +218,13 @@ fn reactions(c: &mut Chrome, member: bool) -> Result<()> {
         return Ok(());
     }
     visible(c, "#pin-actions.reaction-options[role=group]")?;
+    // Verify the real symbols, then mark their positions for the snapshot.
+    // Host emoji fonts vary between monochrome and full-color glyphs.
+    let symbols = c.eval(r#"[...document.querySelectorAll('#pin-actions button[data-reaction] span')].map(s=>s.checkVisibility({visibilityProperty:true,opacityProperty:true}) && s.offsetWidth>0 && s.textContent)"#)?;
+    assert_eq!(symbols, json!(["❤️", "😆", "😮", "😢", "😡", "👍"]));
+    c.eval("[...document.querySelectorAll('#pin-actions button[data-reaction] span')].forEach(s=>{s.textContent='';s.style.cssText='width:.75em;height:.75em;background:currentColor;border-radius:50%'})")?;
+    super::visual::panel(c, "reactions", "#pin-actions")?;
+    c.eval(&format!("[...document.querySelectorAll('#pin-actions button[data-reaction] span')].forEach((s,i)=>{{s.removeAttribute('style');s.textContent={symbols}[i]}})"))?;
     c.wait(r#"[...document.querySelectorAll('#pin-actions button[data-reaction]')].map(b=>b.dataset.reaction).join(',')==='love,haha,wow,sad,angry,like'"#)?;
     key(c, "Home", 36)?;
     key(c, "ArrowLeft", 37)?;
@@ -266,6 +275,7 @@ fn suggestions(c: &mut Chrome, member: bool) -> Result<()> {
     click(c, SEARCH)?;
     c.call("Input.insertText", json!({"text":"Page Works"}))?;
     visible(c, "#search-suggestions:not([hidden])")?;
+    super::visual::panel(c, "suggestions", "#search-suggestions")?;
     c.wait(
         r#"(()=>{
        const option=document.querySelector('#search-suggestions [data-kind=company]');
@@ -328,6 +338,7 @@ fn cloud(c: &mut Chrome, mobile: bool) -> Result<()> {
     visible(c, "dialog.panel-cloud[open]")?;
     let recovery = ".panel-cloud .results-feedback button";
     visible(c, recovery)?;
+    super::visual::panel(c, "retry", ".panel-cloud")?;
     click(c, ".cloud-heading input")?;
     c.call(
         "Input.insertText",
@@ -350,6 +361,7 @@ fn cloud(c: &mut Chrome, mobile: bool) -> Result<()> {
         !!document.querySelector('.panel-cloud [data-cloud-main] a[data-name="Page Guide"]')"#,
     )?;
     let term = ".panel-cloud [data-cloud-main] a[data-name='Page Guide']";
+    super::visual::panel(c, "tags", ".panel-cloud")?;
     hover(c, term)?;
     c.wait(
         r#"(()=>{
@@ -390,6 +402,7 @@ fn cloud(c: &mut Chrome, mobile: bool) -> Result<()> {
     )?;
     click(c, ".panel-cloud nav [data-kind=city]")?;
     c.wait("document.querySelector('.panel-cloud nav [data-kind=city]').ariaPressed==='true' && !!document.querySelector('.cloud-world > svg path[d]')")?;
+    super::visual::panel(c, "cities", ".panel-cloud")?;
     key(c, "Escape", 27)?;
     c.wait("!document.querySelector('.panel-cloud').open && !!document.querySelector('[data-navbar] #site-search')")?;
     assert_eq!(
@@ -499,6 +512,7 @@ fn search(c: &mut Chrome, mobile: bool, member: bool) -> Result<()> {
         key(c, "Escape", 27)?;
         c.wait("document.activeElement.matches('[data-edit-range][aria-expanded=false]') && document.querySelector('.timeline-controls').open")?;
     }
+    super::visual::panel(c, "filters", ".timeline-controls")?;
     cloud(c, mobile)?;
     close_filters(c, mobile)?;
     let date = ".search-sort a[href*='sort=date']";
@@ -618,6 +632,46 @@ fn user_options(c: &mut Chrome, mobile: bool) -> Result<()> {
         click(c, "[data-navbar] > .nav-menu-trigger")?;
         c.wait("document.querySelector('#site-menu').matches(':modal') && !document.querySelector('#site-menu').getAnimations().length")?;
     }
+    // Check the real profile header plus narrow product cards with or
+    // without a photo. The sparkline must never steal the title's column.
+    let fits = c.eval(
+        r#"(() => {
+        const profile=document.querySelector('.search-context .search-profile');
+        const trigger=profile.querySelector('.user-menu');
+        const icon=trigger.querySelector('svg');
+        const size=innerWidth<1024 ? 44 : 32;
+        const center=el=>el.getBoundingClientRect().x + el.getBoundingClientRect().width/2;
+        if(trigger.offsetHeight<size || trigger.offsetWidth<size ||
+           Math.abs(center(trigger)-center(icon))>1 || profile.scrollWidth>profile.clientWidth+1)
+          return 'profile controls';
+        const product=document.createElement('section');
+        product.className='company-panel company-products';
+        product.innerHTML='<details class="company-product"><summary>'+
+          '<span class="product-picture"><img alt=""></span><strong>Extended Product Name</strong>'+
+          '<b>+0.22</b><small>28 pins</small><svg viewBox="0 0 104 22"></svg></summary></details>';
+        profile.after(product);
+        try {
+          const row=product.querySelector('summary');
+          const title=row.querySelector('strong');
+          const picture=row.querySelector('.product-picture');
+          const before=title.offsetWidth;
+          if(picture.offsetWidth!==48 || before<row.clientWidth-85 ||
+             row.scrollWidth>row.clientWidth+1) return 'product with photo';
+          picture.replaceChildren();
+          if(picture.offsetWidth || title.offsetWidth<before+48 ||
+             row.scrollWidth>row.clientWidth+1) return 'product without photo';
+          product.className='company-stock';
+          product.innerHTML='<svg viewBox="-144 -32 800 248"><text x="30" y="24" text-anchor="end">123.45</text></svg>'+
+            '<div><button>1M</button><button>6M</button><button>1Y</button></div>';
+          const tick=product.querySelector('text');
+          const pixels=parseFloat(getComputedStyle(tick).fontSize)*tick.getScreenCTM().a;
+          if(pixels<10 || tick.getBoundingClientRect().left<product.getBoundingClientRect().left ||
+             product.querySelector('button').offsetHeight<size) return 'stock axis or range';
+          return true;
+        } finally { product.remove() }
+    })()"#,
+    )?;
+    assert_eq!(fits, true, "Sidebar geometry: {fits}");
     let trigger = ".search-profile .user-menu";
     click(c, trigger)?;
     visible(c, "#pin-actions [data-action=user]")?;
@@ -691,6 +745,7 @@ fn pin_extras(c: &mut Chrome) -> Result<()> {
         }
         click(c, "#photos .reader-show")?;
         c.wait("document.querySelector('.reader-library').open")?;
+        super::visual::panel(c, "library", ".reader-library")?;
         // The viewer keeps every photo mounted. A person cannot flag their own
         // upload, so open the first reportable photo when one is available.
         let index=c.eval("Math.max(0,[...document.querySelectorAll('.reader-viewer article')].findIndex(a=>a.querySelector('.photo-flag')))+1")?;
@@ -699,6 +754,7 @@ fn pin_extras(c: &mut Chrome) -> Result<()> {
             &format!(".reader-library-grid button:nth-child({index})"),
         )?;
         c.wait("document.querySelector('.reader-viewer').open")?;
+        super::visual::panel(c, "photo", ".reader-viewer")?;
         if required
             || c.eval(
                 "!!document.querySelector('.reader-viewer article:not([hidden]) .photo-flag')",

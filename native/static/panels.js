@@ -770,23 +770,33 @@ window.cpFilterTerm = (field, name, reserved) => {
       const card = slot(pin);
       if (card && !card.hidden) return card.getBoundingClientRect().bottom > 56;
       // A yet-unloaded or folded card is not ahead once its day is past.
-      topDay ??= Array.from(feed.querySelectorAll('.day[data-day]'))
-        .find(day => day.getBoundingClientRect().bottom > 56)?.dataset.day || '';
+      topDay ??= visibleDay(feed,56)?.dataset.day || '';
       return pin.day >= topDay;
     });
   }
   function countWeek() {
-    week.hidden = !pins.length;
+    if (!pins.length) {
+      week.hidden = true;
+      return;
+    }
     const seen = pins.length - ahead().length;
     const count = (seen ? seen + '/' : '') + pins.length;
+    if (!week.hidden && week.lastElementChild.textContent === count) return;
+    week.hidden = false;
     week.lastElementChild.textContent = count;
     week.title = week.firstElementChild.textContent + ' · ' + week.dataset.watchedLabel + ' ' + count;
     week.setAttribute('aria-label',week.title);
   }
+  let weekRequest, recount;
   async function loadWeek() {
-    const res = await fetch('/api/pins/week-ahead?tz=' + encodeURIComponent(zone));
+    clearTimeout(recount);
+    weekRequest?.abort();
+    const request = weekRequest = new AbortController();
+    const res = await fetch('/api/pins/week-ahead?tz=' + encodeURIComponent(zone),{signal:request.signal});
     if (!res.ok) return;
-    pins = (await res.json()).pins.map(pin => ({
+    const data = await res.json();
+    if (request.signal.aborted) return;
+    pins = data.pins.map(pin => ({
       id:pin.id,day:pin.allDay ? pin.utcStartDateTime.slice(0,10) : clock.format(new Date(pin.utcStartDateTime))
     })).sort((a,b) => a.day.localeCompare(b.day));
     countWeek();
@@ -828,10 +838,9 @@ window.cpFilterTerm = (field, name, reserved) => {
   addEventListener('scroll',recountLater,{passive:true});
   addEventListener('resize',recountLater);
   document.addEventListener('cp-results',recountLater);
-  new MutationObserver(changes => {
-    if (changes.some(c=>c.target.matches('[data-toggle$="/favorite"]'))) loadWeek().catch(()=>{});
-  }).observe(feed,{subtree:true,attributes:true,attributeFilter:['aria-pressed']});
-  let recount;
+  // A remounted card may restore aria-pressed without changing any watch.
+  // Refresh once per successful write, including changes to an offscreen pin.
+  document.addEventListener('cp-watch-change',() => loadWeek().catch(()=>{}));
   document.addEventListener('cp-pin-change',() => {
     clearTimeout(recount);
     recount = setTimeout(() => loadWeek().catch(()=>{}),1000);
