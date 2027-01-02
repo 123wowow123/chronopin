@@ -218,7 +218,13 @@ fn reactions(c: &mut Chrome, member: bool) -> Result<()> {
         return Ok(());
     }
     visible(c, "#pin-actions.reaction-options[role=group]")?;
+    // Verify the real symbols, then mark their positions for the snapshot.
+    // Host emoji fonts vary between monochrome and full-color glyphs.
+    let symbols = c.eval(r#"[...document.querySelectorAll('#pin-actions button[data-reaction] span')].map(s=>s.checkVisibility({visibilityProperty:true,opacityProperty:true}) && s.offsetWidth>0 && s.textContent)"#)?;
+    assert_eq!(symbols, json!(["❤️", "😆", "😮", "😢", "😡", "👍"]));
+    c.eval("[...document.querySelectorAll('#pin-actions button[data-reaction] span')].forEach(s=>{s.textContent='';s.style.cssText='width:.75em;height:.75em;background:currentColor;border-radius:50%'})")?;
     super::visual::panel(c, "reactions", "#pin-actions")?;
+    c.eval(&format!("[...document.querySelectorAll('#pin-actions button[data-reaction] span')].forEach((s,i)=>{{s.removeAttribute('style');s.textContent={symbols}[i]}})"))?;
     c.wait(r#"[...document.querySelectorAll('#pin-actions button[data-reaction]')].map(b=>b.dataset.reaction).join(',')==='love,haha,wow,sad,angry,like'"#)?;
     key(c, "Home", 36)?;
     key(c, "ArrowLeft", 37)?;

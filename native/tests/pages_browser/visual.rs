@@ -312,8 +312,23 @@ impl Overview {
             fs::read_to_string(&index)?,
             "Review the new route inventory"
         );
-        let expected = image::open(&file)?.into_rgb8();
+        let mut expected = image::open(&file)?.into_rgb8();
         assert_eq!(expected.dimensions(), sheet.dimensions());
+        // The Linux serif fallback wraps the mobile activities heading onto
+        // another line. Compare those tiles with their reviewed Linux renders.
+        if cfg!(target_os = "linux") {
+            for (i, label) in self.labels.iter().enumerate() {
+                let name = match label.as_str() {
+                    "390 /activities" => "activities",
+                    "390 /activities/new-york" => "activities-new-york",
+                    _ => continue,
+                };
+                let tile = image::open(root.join(format!("{name}-390-linux.png")))?.into_rgb8();
+                assert_eq!(tile.dimensions(), (TILE_W, TILE_H));
+                let (x, y) = xy(i);
+                image::imageops::replace(&mut expected, &tile, x.into(), y.into());
+            }
+        }
         let mut failures = Vec::new();
         for (i, tile) in self.tiles.iter().enumerate() {
             let (x, y) = xy(i);
@@ -325,7 +340,7 @@ impl Overview {
         if !failures.is_empty() {
             let dir = report_dir()?;
             sheet.save(dir.join("pages-actual.png"))?;
-            fs::copy(file, dir.join("pages-expected.png"))?;
+            expected.save(dir.join("pages-expected.png"))?;
             fs::copy(index, dir.join("pages.txt"))?;
             return Err(format!("Page layout changes: {failures:?}").into());
         }

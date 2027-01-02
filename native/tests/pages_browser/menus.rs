@@ -292,6 +292,10 @@ fn desktop(c: &mut Chrome, role: &str) -> Result<()> {
         pointer(c, MESSAGES, true)?;
         visible(c, "#messages-menu .inbox-panel")?;
         if role == "reader" {
+            // Delivery tests can leave messages in People. Marketplace is empty
+            // in both the shared CI database and standalone local runs.
+            pointer(c, "#chats-marketplace", true)?;
+            c.wait("document.querySelector('#chats-marketplace').ariaSelected==='true' && !!document.querySelector('#chat-preview-results .chat-placeholder')")?;
             super::visual::panel(c, "chat", "#messages-menu .inbox-panel")?;
         }
         pointer(c, BELL, true)?;
